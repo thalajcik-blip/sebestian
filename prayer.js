@@ -3,22 +3,26 @@ import {cx,cz} from './chapel.mjs'
 
 import {crossDuration} from './devotion.js?blessing'
 const smooth=T.MathUtils.smoothstep
-const start=3.12,end=start+crossDuration,rise=end+3.6
-export function chapelPrayer(scene){
+const start=3.12,end=start+crossDuration,rise=end+5.9
+export function chapelPrayer(scene,audio){
  const spot=new T.Vector3(cx+.16,0,cz-.15)
  const light=new T.PointLight(0xffcd8d,1.9,2.95)
  light.position.set(cx-.79,1.71,cz+.51)
  scene.add(light)
  const pose={prayer:true,heading:-Math.PI/2}
  const near=p=>p.x<cx+.83&&p.x>cx-.68&&Math.abs(p.z-cz)<.85
- let t=-1
+ let visits=0,t=-1
  function interact(p){
-  if(t<0&&near(p))t=0
-  else if(t>=end&&t<rise)t=rise
+  if(t<0&&near(p)){t=0;audio.say("kneel","prayer")}
+  else if(t>=end&&t<rise){t=rise;audio.say("farewell","leave")}
  }
  function update(dt,p){
   if(t<0)return null
+  const before=t
   t+=dt
+  if(before<start&&t>=start)audio.say("cross","prayer")
+  if(before<end&&t>=end)audio.say("prayer","prayer")
+  if(before<rise&&t>=rise)audio.say(visits++%2?"thanks":"farewell","prayer")
   if(t>=rise+3.12){t=-1;return null}
   const move=spot.distanceTo(p)
   if(move)p.lerp(spot,Math.min(1,dt*1.52/move))

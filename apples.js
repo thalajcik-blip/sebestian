@@ -85,7 +85,7 @@ export function appleTree(add,audio){
   const target=landing.clone().sub(base)
   const score=o=>flat(o.position,target)+o.position.y*.23
   fruit.sort((a,b)=>score(b)-score(a))
-  falling=fruit.pop();time=0;flight=0
+  audio.say("shake","apple");falling=fruit.pop();time=0;flight=0
 
  }
  function update(dt,pos,free){
@@ -99,7 +99,7 @@ export function appleTree(add,audio){
    const action={grip:hand,reach,bend,facing:start}
    if(pickTime>=1.08){
     lifting.removeFromParent()
-    lifting=null;count++;notice=1.35
+    audio.say("apple","apple");lifting=null;count++;notice=1.35
     if(stats)console.info('Apple collected',count)
    }
    return action
@@ -129,7 +129,7 @@ export function appleTree(add,audio){
    falling.position.lerpVectors(start,landing,Math.min(1,flight/duration))
    falling.position.y=bounce<0?start.y-4.905*flight*flight:landing.y+Math.max(0,bounce*(1.35-4.905*bounce))
    falling.rotation.z=flight*4
-   if(before<duration&&bounce>=0)audio.thud()
+   if(before<duration&&bounce>=0){audio.thud();audio.say("fall","apple")}
    if(bounce>.28){
     fresh=falling;ground.push(falling);falling=null
     if(stats)console.info('Apple landed: flight, peak tilt, distance',duration,tilt,flat(pos,landing))

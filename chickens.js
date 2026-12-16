@@ -79,7 +79,7 @@ function chicken(index){
  return {root,body,fan,throat,head,legs}
 }
 
-export function poultry(scene,free,debug=false,voice){
+export function poultry(scene,free,debug=false,voice,onAlarm){
  let seed=976,time=0
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const clear=(x,z)=>x> -2.35&&x<4.4&&z>1.65&&z<11.85&&free(x,z)&&
@@ -115,6 +115,7 @@ export function poultry(scene,free,debug=false,voice){
   }
   if(best===-Infinity){f.wait=.15;return}
   f.mode=escape?'flee':'walk'
+  if(escape)onAlarm?.()
   if(debug&&escape)console.info('Poultry startled',f.root.name,p.x,p.z,f.heading)
  }
  return (dt,player,food,onPeck)=>{

@@ -4,7 +4,7 @@ const {clamp,smoothstep}=T.MathUtils
 const sack=new T.Vector3(-2.04,.628,7.99),dish=new T.Vector3(-2.18,0,2.214)
 const dist=(p,x,z)=>hypot(x-p.x,z-p.z)
 const lathe=profile=>new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),80)
-export function feeding(scene,add,maps){
+export function feeding(scene,add,maps,audio){
  let seed=9761
  const random=()=> (seed=seed*16807%2147483647)/2147483647
  // Cross woven hessian with two dyed stripes and an uneven folded cuff.
@@ -82,6 +82,7 @@ export function feeding(scene,add,maps){
  function interact(p,yaw){
   if(action||!prompt(p))return
   action=held?'throw':'take';time=0
+  audio.say(held?'scatter':'grain','feed')
   if(held){
    // Find open ground in the yard, leaving room for the flock around the pile.
    let best=Infinity

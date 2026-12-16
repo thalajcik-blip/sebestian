@@ -1,4 +1,4 @@
-import {bell} from './bell.js'
+import {bell} from './bell.js?voice'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cx,cz} from './chapel.mjs'

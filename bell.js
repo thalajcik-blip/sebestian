@@ -38,6 +38,7 @@ export function bell(add,profile,bronze,iron,audio){
  }
  function pull(pos){
   if(clock||!near(pos))return
+  audio.say("bell")
   clock=audio.ring(lead)
   previous=-1
  }
@@ -58,7 +59,7 @@ export function bell(add,profile,bronze,iron,audio){
   if(!clock)return null
   if(stats)for(const hit of strikes)if(previous<hit&&t>=hit)console.info('Bell strike',hit,t,angle,pos.x,pos.z)
   previous=t
-  if(t>=14.184)clock=null
+  if(t>=14.184){clock=null;audio.say("praise","bell",true)}
   const reach=smooth(t,-lead,-.12)*(1-smooth(t,.23,.58))
   return reach&&near(pos)?{grip,reach}:null
  }

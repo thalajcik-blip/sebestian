@@ -36,6 +36,7 @@ export function windlass(add,maps,audio){
  const foam=new T.MeshBasicMaterial({color:0xc2dfdd,transparent:true,depthWrite:false,side:T.DoubleSide})
  const rings=[0,1,2].map(()=>add(new T.RingGeometry(.955,1,48).rotateX(-PI/2),foam.clone(),2,surface+.007,rope.position.z))
  const drops=Array.from({length:18},()=>add(new T.SphereGeometry(.012,6,5),water,2,0,0))
+ let raises=0
  let progress=0,direction=1,full=false,wet=false,waiting=false,reach=0,age=10,fill=0,noise=0,latched=false
  const stance=new T.Vector3(),hand=new T.Vector3()
  let side=1,effort=0
@@ -70,6 +71,8 @@ export function windlass(add,maps,audio){
   if(!reach)effort=0
   if(moving&&reach===1&&dt){
    effort=direction<0?1:.45
+   if(progress===0)audio.say('lower','well')
+   if(progress===1)audio.say(raises++%2?'crank':'heavy','well')
    const cadence=(1-.13*cos(progress*4*PI))*(direction<0?.91:1)
    progress=clamp(progress+direction*dt*cadence/2.35,0,1)
    noise-=dt
@@ -79,8 +82,8 @@ export function windlass(add,maps,audio){
    }
    if(progress===0||progress===1){
     waiting=true
-    if(progress===1)fill=.62
-    else direction=1
+    if(progress===1){fill=.62;audio.say('water','well')}
+    else{direction=1;audio.say('full','well')}
     if(stats)console.info('Windlass stop: depth, full',progress,full)
    }
   }else noise=0

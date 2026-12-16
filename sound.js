@@ -1,4 +1,5 @@
-import {pastoral} from './pastoral.js'
+import {narrator} from './narrator.js'
+import {pastoral} from './pastoral.js?voice'
 import {playAccordion} from './accordion-track.js'
 import {cx,cz} from './chapel.mjs'
 import {meowSamples} from './meow.js'
@@ -20,7 +21,7 @@ export function soundscape(trees){
  }).catch(err=>console.warn('Animal recordings unavailable',err))
  const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
- let ctx,master,score,noise,nextSong=0,enabled=true,playing=false,heading=0
+ let ctx,master,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
  const grove=trees.filter(([x,z])=>Math.abs(x)<9&&Math.abs(z)<17)
  function voice(source,time,duration,volume,pan,attack=.006,loop=false){
   const gain=ctx.createGain(),stereo=ctx.createStereoPanner()
@@ -68,6 +69,7 @@ export function soundscape(trees){
   master=ctx.createGain()
   master.gain.value=0
   master.connect(ctx.destination)
+  speech=narrator(ctx,master,location.search.includes("stats"))
   score=pastoral(ctx,master)
   if(location.search.includes('stats')){
    meter=ctx.createAnalyser()
@@ -95,6 +97,7 @@ export function soundscape(trees){
   if(active&&enabled&&!ctx&&window.AudioContext)init()
   if(!ctx)return
   const audible=playing&&enabled&&!document.hidden
+  speech.play(audible)
   if(audible)ctx.resume().catch(()=>{})
   master.gain.setTargetAtTime(audible?.76:0,ctx.currentTime,audible?.12:.018)
  }
@@ -126,7 +129,8 @@ export function soundscape(trees){
   return ()=>ctx.currentTime-start
  }
  function update(pos,yaw,solo){
-  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15)
+  speech?.update()
+  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15,speech.speaking)
   if(channel){
    const dx=cx-pos.x,dz=cz-pos.z,d=Math.hypot(dx,dz,7)
    if(channel.analyser&&pos.z>1){
@@ -246,10 +250,26 @@ export function soundscape(trees){
   note(ctx.currentTime,168,85,57,.16,.17,0)
   air(ctx.currentTime,780,1,.45,0,.16)
  }
+ function lockSound(keys){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  if(keys){
+   for(const [i,hz] of [1670,2310,1920,2980,1670,2570].entries()){
+    const on=t+i*.047
+    note(on,hz,hz,hz*.995,.31,.053,.08,.002)
+    note(on,hz*1.52,hz*1.52,hz*1.51,.19,.018,.08,.002)
+   }
+  }else{
+   air(t,890,1.3,.77,0,.14,.004)
+   note(t,370,240,136,.17,.13,0)
+   air(t+.085,1950,1,.69,0,.1,.002)
+   note(t+.085,634,510,490,.19,.086,0,.002)
+  }
+ }
  function stats(){
   if(score)console.info('Morning Pastoral gain',score.volume)
   console.info('Game mix peak, total steps, grass steps, staff taps',peak,steps,grassSteps,taps)
   peak=0
  }
- return {music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+ return {say:(...args)=>speech?.say(...args),lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

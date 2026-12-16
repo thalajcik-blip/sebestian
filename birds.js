@@ -51,7 +51,7 @@ function songbird(coat,breast){
  return {bird,body,head,tail,wings}
 }
 
-export function songbirds(scene,branches,fence,debug=false){
+export function songbirds(scene,branches,fence,debug=false,onAlarm){
  if(!fence.length||branches.length<4)return ()=>{}
  const occupied=new Set(),flock=[]
  let seed=381,time=0
@@ -96,6 +96,7 @@ export function songbirds(scene,branches,fence,debug=false){
    if(airborne&&fence.includes(seat)&&distance(player,seat)<2.85)depart(player,true)
    else if(!airborne){
     wait-=dt
+    if(alarm)onAlarm?.()
     if(wait<=0||alarm)depart(player,alarm)
    }
    let spread=0,pitch=0

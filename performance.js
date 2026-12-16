@@ -8,6 +8,7 @@ export function benchMusic(bench,instrument,audio){
  const approach=spot.clone().add(new V(.53,0,0)),from=new V()
  const pose={bench,music:true,heading:PI/2,position:new V(),rotation:new T.Quaternion(),instrument:instrument.root}
  const near=p=>p.x>bench.x+.48&&p.x<bench.x+1.47&&Math.abs(p.z-bench.z)<1.07
+ let visits=0
  let stage='idle',t=0,elapsed=0,track=null,exit=0,travel=0
  function stop(){
   track?.stop();track=null
@@ -15,8 +16,10 @@ export function benchMusic(bench,instrument,audio){
  function interact(p){
   if(stage==='idle'&&near(p)){
    from.copy(p);travel=Math.max(.35,from.distanceTo(approach)/1.55)
+   audio.say(['sit','play','sunshine','time'][visits%4],'bench')
    stage='sit';t=0;elapsed=0
   }else if(stage==='play'){
+   audio.say(visits++%2?'rise':'finish','bench')
    stop();exit=pose.extension;stage='return';t=0
   }
  }
@@ -25,7 +28,7 @@ export function benchMusic(bench,instrument,audio){
   t+=dt
   if(stage==='sit'){
    p.lerpVectors(from,approach,smoothstep(t,0,travel))
-   if(t>=travel+2.9){stage='play';t=0}
+   if(t>=travel+(visits%4===2?4.1:2.9)){stage='play';t=0}
   }
   if(stage==='play'&&dt>0){
    if(!track)track=audio.music(elapsed)
