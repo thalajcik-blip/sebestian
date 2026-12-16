@@ -1,7 +1,7 @@
 export const touchDevice=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0||new URLSearchParams(location.search).has('touch')
 document.documentElement.classList.toggle('touch',touchDevice)
 
-export function touchControls(canvas,{look,interact,camera,audio,pause}){
+export function touchControls(canvas,{look,interact,playSong,camera,audio,pause}){
  const get=id=>document.getElementById(id)
  const hud=get('controls'),stick=get('stick'),knob=stick.firstElementChild,action=get('action')
  const input={x:0,z:0,run:false,held:false}
@@ -63,6 +63,7 @@ export function touchControls(canvas,{look,interact,camera,audio,pause}){
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,end)
   for(const el of [canvas,hud])el.oncontextmenu=e=>e.preventDefault()
+  get('playSong').onclick=playSong
   get('pause').onclick=pause
   get('camera').onclick=camera
   get('volume').onclick=audio
@@ -70,8 +71,9 @@ export function touchControls(canvas,{look,interact,camera,audio,pause}){
   window.addEventListener('resize',reset)
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()})
  }
- function display(text,reading,praying){
-  if(!touchDevice)return text
+ function display(text,reading,praying,benchActions){
+  if(!touchDevice)return benchActions?text+'　│　F　·　Zahrát si':text
+  get('playSong').hidden=!benchActions
   stick.hidden=get('camera').hidden=praying
   if(praying&&walking!==null)stop()
   const hint=text.replace('Uvolněte E','Uvolněte tlačítko').replace('Držte E　·　','Podržte · ').replace(/E　[· ]?　?/,'')

@@ -1,7 +1,7 @@
 import * as T from 'three'
 const {sin,cos,hypot,PI}=Math
 const {clamp,smoothstep}=T.MathUtils
-const sack=new T.Vector3(-2.04,.628,7.99),dish=new T.Vector3(-2.18,0,2.214)
+const sack=new T.Vector3(-2.42,.628,10.72),dish=new T.Vector3(-2.18,0,2.214)
 const dist=(p,x,z)=>hypot(x-p.x,z-p.z)
 const lathe=profile=>new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),80)
 export function feeding(scene,add,maps,audio){
@@ -125,7 +125,7 @@ export function feeding(scene,add,maps,audio){
   if(time>.97){held=take;action=''}
   return {grip:hand,reach,bend:take?.43*reach:0}
  }
- return {dish,waterLevel,prompt,interact,update,get scattered(){return scattered},get busy(){return !!action},get food(){return age>.45&&remaining?aim:null},
+ return {sack,dish,waterLevel,prompt,interact,update,get scattered(){return scattered},get busy(){return !!action},get food(){return age>.45&&remaining?aim:null},
   peck(){remaining=Math.max(0,remaining-3)},
   cleared:(x,z)=>dist(sack,x,z)<.69||dist(dish,x,z)<.4,
   blocked:(x,z)=>dist(sack,x,z)<.52||dist(dish,x,z)<.29}

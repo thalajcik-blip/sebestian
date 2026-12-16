@@ -1,3 +1,4 @@
+import {neighbors} from './neighbors.js?portrait'
 import {articulation} from './articulation.js?lip2'
 import * as T from 'three'
 const V=T.Vector3,{smoothstep}=T.MathUtils
@@ -26,11 +27,12 @@ const lines=[
  [73.1,'S almárkou na zádech a s takovým velikým srdcem'],
  [76.3,'ti ten svět určitě bude naslouchat.']
 ]
-export function meeting(scene,tom,player,keys,audio){
+export function meeting(scene,tom,player,keys,audio,books){
  const sebJaw=articulation(player.root,true)
  const tomJaw=articulation(tom.root,false)
  let mouth=0,round=0
  sebJaw(0);tomJaw(0)
+ const visits=neighbors(scene,tom,player,audio,books,sebJaw)
  const track=new Audio('meeting.mp3')
  track.preload='metadata'
  const caption=document.querySelector('#dialogue')
@@ -40,7 +42,7 @@ export function meeting(scene,tom,player,keys,audio){
  let active=false,done=false,paused=false,t=0,fallback=false,playing=false,received=false
  function prompt(p){
   if(active)return 'E　·　Přeskočit rozhovor'
-  if(p.distanceTo(tom.position)>2.24)return ''
+  if(p.distanceTo(tom.position)>2.24)return visits.prompt(p)
   if(done)return 'Tomáš má klíče od gruntu.'
   return keys.carried?'E　·　Předat klíče Tomášovi':'Tomáš čeká na klíče. Nejdřív zamknu dům.'
  }
@@ -48,7 +50,9 @@ export function meeting(scene,tom,player,keys,audio){
   if(!fallback)track.play().catch(e=>{if(e.name!=='AbortError')fallback=true})
  }
  function start(p){
-  if(done||active||!keys.carried||!prompt(p))return false
+  if(active||visits.active)return false
+  if(p.distanceTo(tom.position)>2.24)return visits.start(p)
+  if(done||!keys.carried)return false
   active=true;paused=false
   toward.subVectors(p,tom.position).normalize()
   side.set(toward.z,0,-toward.x)
@@ -59,18 +63,22 @@ export function meeting(scene,tom,player,keys,audio){
   return true
  }
  function finish(){
+  if(visits.active)return visits.finish()
   if(!active)return
   if(!received)keys.give(ring)
   active=false;done=true
   sebJaw(0);tomJaw(0)
   track.pause()
   audio.dialogue(null)
+  audio.once('safe-hands','sale',false)
+  audio.once('years','sale',false)
   caption.hidden=true
   tom.root.add(ring)
   ring.position.set(-.143,.988,.108)
   ring.rotation.set(0,-.55,0)
  }
  function pause(value){
+  if(visits.active)return visits.pause(value)
   if(!active)return
   paused=value
   caption.hidden=value
@@ -91,6 +99,7 @@ export function meeting(scene,tom,player,keys,audio){
    tomJaw(playing?mouth:0,playing?round:0)
   }
   tom.update(dt,p,active?t:-1)
+  visits.update(dt,p)
   if(!active||paused)return
   const text=lines.findLast(([at])=>at<=t)[1]
   caption.hidden=false
@@ -116,6 +125,7 @@ export function meeting(scene,tom,player,keys,audio){
   }
  }
  function frame(cam,p){
+  if(visits.active)return visits.frame(cam)
   if(!active)return
   if(!paused)player.head.rotation.x+=t<2?.21:-.16+.021*Math.sin(t*2.7)
   const scale=Math.max(1,.83/cam.aspect)
@@ -136,5 +146,5 @@ export function meeting(scene,tom,player,keys,audio){
   }
   cam.lookAt(target)
  }
- return {start,prompt,pause,finish,update,frame,get active(){return active},get done(){return done}}
+ return {start,prompt,pause,finish,update,frame,visits,get active(){return active||visits.active},get done(){return done}}
 }

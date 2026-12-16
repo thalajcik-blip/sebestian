@@ -2,7 +2,7 @@ import * as T from 'three'
 const {smoothstep}=T.MathUtils
 
 // Reparent the playable instrument, retaining the bellows and all ten keys.
-export function accordionCarry(player,instrument,bench,audio){
+export function accordionCarry(player,instrument,audio){
  const pack=player.root.getObjectByName('pack')
  const root=instrument.root,scene=root.parent
  const home=root.position.clone(),rest=root.quaternion.clone()
@@ -28,7 +28,6 @@ export function accordionCarry(player,instrument,bench,audio){
  const target=new T.Vector3()
  mount.visible=false
  let carried=false,time=0,busy=false
- function atEnd(p){return p.z>bench.z+.44}
  function attach(){
   mount.add(root)
   root.position.set(0,-.153,-.27)
@@ -72,5 +71,5 @@ export function accordionCarry(player,instrument,bench,audio){
   cam.position.copy(home).add(new T.Vector3(.63,.83,-1.16).multiplyScalar(scale))
   cam.lookAt(home.x+.47,home.y+.53,home.z)
  }
- return {atEnd,begin,update,frame,get busy(){return busy},get carried(){return carried}}
+ return {begin,update,frame,get busy(){return busy},get carried(){return carried}}
 }

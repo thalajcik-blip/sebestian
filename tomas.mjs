@@ -6,7 +6,7 @@ import {writeFileSync} from 'node:fs'
 const {sin,cos,PI,sqrt,exp}=Math,V=T.Vector3
 let seed=1847,section='shirt'
 const rand=()=> (seed=seed*16807%2147483647)/2147483647
-const skin=0xcd8663,linen=0xefe1c4,leather=0x603720,edge=0x975a31,iron=0xb88b4d
+const skin=0xe9b59b,linen=0xefe1c4,leather=0x603720,edge=0x975a31,iron=0xb88b4d
 const wool=0x443b34,cap=0x443e35,hair=0x39251c,boot=0x3c271d
 const parts=new Map()
 function put(g,c){
@@ -219,12 +219,15 @@ for(let i=0;i<skull.position.count;i++){
  const beard=bell((y-1.566-.044*(x/.065)**2)/.022)*(.25+.16*rand())
  const moustache=bell((y-1.619+.012*(x/.026)**2)/.005)*bell(x/.027)*.35
  const tint=1-(beard+moustache)*T.MathUtils.smoothstep(z,-.01,.058)
+ const flush=bell((x-.044)/.025)*bell((y-1.641)/.019)*T.MathUtils.smoothstep(z,.01,.065)
+ skull.color.setY(i,skull.color.getY(i)*(1-.16*flush))
+ skull.color.setZ(i,skull.color.getZ(i)*(1-.10*flush))
  skull.color.setXYZ(i,skull.color.getX(i)*tint,skull.color.getY(i)*tint,skull.color.getZ(i)*tint)
 }
 for(const s of [-1,1]){
  oval(skin,.069*s,1.641,-.006,.012,.028,.018,.28)
  oval(0xa85946,.079*s,1.644,-.007,.003,.018,.011,.3)
- line(0xda9070,.003,[[.076*s,1.624,.006],[.081*s,1.646,.007],[.079*s,1.664,-.008],[.076*s,1.654,-.02],[.074*s,1.636,-.017]])
+ line(0xecbaa2,.003,[[.076*s,1.624,.006],[.081*s,1.646,.007],[.079*s,1.664,-.008],[.076*s,1.654,-.02],[.074*s,1.636,-.017]])
  line(skin,.002,[[.08*s,1.636,.002],[.082*s,1.643,-.008],[.08*s,1.654,-.005]])
  oval(0x75392a,s*.009,1.631,surface(.009,1.631),.0035,.0012,.0014,-.37,s*.25)
  const eye=(u,v)=>{
@@ -233,11 +236,11 @@ for(const s of [-1,1]){
  }
  grid(0xe4cdb6,32,12,(u,v)=>eye(s>0?u:1-u,2*v-1))
  for(const sign of [-1,1]){
-  grid(sign>0?0xc27a54:skin,32,10,(u,v)=>{
+  grid(sign>0?0xd69881:skin,32,10,(u,v)=>{
    const [x,y,z]=eye(s*sign>0?u:1-u,sign),h=y+sign*v*.008
    return [x,h,T.MathUtils.lerp(z,surface(x,h)-.001,v)+.0014*sin(PI*v)]
   })
-  line(sign>0?0x48261d:0xa96345,sign>0?.001:.00065,Array.from({length:19},(_,i)=>eye(i/18,sign)),24)
+  line(sign>0?0x48261d:0xb87866,sign>0?.001:.00065,Array.from({length:19},(_,i)=>eye(i/18,sign)),24)
  }
  oval(0x56372a,.03*s,1.665,.096,.0057,.0053,.0013,0,s*.38)
  oval(0x201916,.03*s,1.665,.097,.003,.0033,.0012,0,s*.38)
@@ -262,6 +265,8 @@ line(0x6a362d,.00075,Array.from({length:33},(_,i)=>{
  const t=i/16-1,x=.024*t,y=mouth(t)
  return [x,y,surface(x,y)+.004*(1-t*t)]
 }),32)
+// The last face primitives are optional whiskers, excluded on the neighbor.
+const bareFaceIndices=parts.get('head').reduce((n,g)=>n+g.index.count,0)
 for(let i=0;i<1980;i++){
  const x=(rand()-.5)*.123,u=Math.abs(x),y=i<880?1.618-.012*(u/.026)**2+rand()*.006:1.55+rand()*.073
  if(i<880?(u>.03||u<.003):(y>1.581+.04*(u/.065)**2||y<1.552+.042*(u/.065)**2))continue
@@ -320,6 +325,7 @@ for(const [name,geos] of parts){
  const mesh=new T.Mesh(mergeGeometries(geos),new T.MeshStandardMaterial({vertexColors:true,roughness:.82,side:T.DoubleSide}))
  if(name==='cap')mesh.geometry.scale(.82,1,.97).translate(0,.022,-.006)
  fitProportions(name,mesh.geometry)
+ if(name==='head')Object.assign(mesh.userData,{bareFaceIndices,skinVertices:skull.position.count})
  mesh.name=name;root.add(mesh)
 }
 globalThis.FileReader=class{async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend()}}

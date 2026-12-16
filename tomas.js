@@ -5,7 +5,7 @@ const {sin,cos,PI,atan2}=Math
 const {smoothstep,clamp,damp}=T.MathUtils
 const V=T.Vector3
 export async function roadman(scene){
- const {scene:model}=await new GLTFLoader().loadAsync('tomas.glb?proportions')
+ const {scene:model}=await new GLTFLoader().loadAsync('tomas.glb?portrait')
  const root=new T.Group()
  root.name='Tomáš'
  scene.add(root)

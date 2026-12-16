@@ -8,8 +8,11 @@ body{margin:0;background:radial-gradient(ellipse at 48% 42%,#686552,#2b3129 67%,
 <footer><span>Tažením otáčejte pohled · Kolečkem přibližte</span><div><button>Postava</button> <button>Tvář</button> <button>Almárka</button> <button>Chodidla</button> <button>Klobouk</button> <button>Hůl</button></div></footer>
 <script type="module">
 import * as T from 'three'
-import {walker} from './walker.js?stance'
+import {walker} from './walker.js?hat'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {roadman} from './tomas.js?portrait'
+import {articulation} from './articulation.js?lip2'
+import {villager} from './villagers.js?portrait'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.01,40)
 const r=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -19,15 +22,28 @@ document.body.append(r.domElement)
 const controls=new OrbitControls(cam,r.domElement)
 controls.minDistance=.41;controls.maxDistance=5.5;controls.maxPolarAngle=Math.PI*.51
 const tomas=new URLSearchParams(location.search).has('tomas')
+const neighbor=new URLSearchParams(location.search).has('sousedka')
 let model
-if(tomas){
+if(neighbor){
+ const base=await roadman(scene)
+ articulation(base.root,false)
+ scene.remove(base.root)
+ const woman=villager(scene,base.root,0,true)
+ model=woman.root
+ model.position.set(0,0,0)
+ woman.pose(1,new T.Vector3(0,0,1),-1,false,0,{open:0,round:0})
+ document.title='Sousedka · Postava'
+ document.querySelector('h1').innerHTML='Sousedka<i>Blažovická náves</i>'
+ document.querySelector('[download]').remove()
+ document.querySelector('footer div').innerHTML=['Postava','Tvář','Profil','Šátek','Ruce'].map(t=>'<button>'+t+'</button>').join('')
+}else if(tomas){
  document.title='Tomáš · Postava'
  document.querySelector('h1').innerHTML='Tomáš<i>Šebestiánův synovec · cestář</i>'
  document.querySelector('#other').textContent='Šebestián ↗'
  document.querySelector('#other').href='postava.html'
  document.querySelector('[download]').href='tomas.glb'
  document.querySelector('footer div').innerHTML=['Postava','Tvář','Šle','Záda','Boty','Profil'].map(t=>'<button>'+t+'</button>').join('')
- model=(await new GLTFLoader().loadAsync('tomas.glb?proportions')).scene
+ model=(await new GLTFLoader().loadAsync('tomas.glb?portrait')).scene
  scene.add(model)
 }else{
  const player=await walker(scene,()=>{})
@@ -49,12 +65,14 @@ const floor=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:
 floor.receiveShadow=true;floor.rotation.x=-Math.PI/2;scene.add(floor)
 function draw(){r.render(scene,cam)}
 function view(i){
- const [x,y,z,h,d]=tomas?[
+ const [x,y,z,h,d]=neighbor?[
+  [-1.24,1.34,3.54,.84,0],[0,1.51,.79,1.51,0],[.94,1.5,.04,1.46,0],[-.48,1.56,-.9,1.43,0],[-1.12,.79,.78,.76,0]
+ ][i]:tomas?[
   [-1.52,1.39,3.94,.93,0],[0,1.693,1.76,1.693,0],
   [.23,1.28,1.24,1.232,0],[-.45,1.46,-1.62,1.3,0],[-.58,.4,1.09,.18,0],[1.76,1.693,.019,1.693,.019]
- ][i]:[[-2.25,1.52,3.35,.88,0],[-.35,1.67,1.13,1.55,.32],[1.3,1.82,-2.14,1.19,-.12],[.096,.6,1.28,.074,.06],[-.74,.81,.39,.713,.16],[1.87,1.09,.55,1.055,.315]][i]
+ ][i]:[[-2.25,1.52,3.35,.88,0],[-.35,1.67,1.13,1.55,.32],[1.3,1.82,-2.14,1.19,-.12],[.096,.6,1.28,.074,.06],[-.51,1.98,.83,1.7,.26],[1.87,1.09,.55,1.055,.315]][i]
  cam.zoom=tomas&&(i===1||i===5)?2.23:1;cam.updateProjectionMatrix()
- cam.position.set(x,y,z);controls.target.set(tomas?0:i===4?-.274:i===5?.274:0,h,d);controls.update();draw()
+ cam.position.set(x,y,z);controls.target.set(!neighbor&&!tomas&&i===5?.274:0,h,d);controls.update();draw()
 }
 document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>view(i))
 controls.addEventListener('change',draw)

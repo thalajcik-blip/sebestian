@@ -34,8 +34,9 @@ export function views(scene,cam,boxes,trees){
   overview.value=mode===2
   label()
  }
- function update(pos,yaw,pitch,step,speed,dt){
+ function update(pos,yaw,pitch,step,speed,dt,film=false){
   marker.visible=false
+  if(film)return
   if(mode===0){
    const tilt=T.MathUtils.clamp(.235-pitch*.7,.02,.91)
    cam.rotation.set(-tilt,yaw,0,'YXZ')

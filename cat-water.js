@@ -41,6 +41,7 @@ export function catWater(scene,player,feed,well,audio,cat){
  function interact(p){
   if(action||!prompt(p))return
   action=held?'pour':'dip'
+  audio.say(held?'pour':'scoop','cat-water')
   if(!held)well.releaseCrank()
   time=0
   cup.visible=true
@@ -107,9 +108,14 @@ export function catWater(scene,player,feed,well,audio,cat){
   cam.position.copy(center).addScaledVector(offset,Math.max(1,.76/cam.aspect))
   cam.lookAt(center)
  }
+ function observe(p){
+  if(action||held)return
+  if(cat.drinking&&level>0&&p.distanceTo(dish)<4)audio.once('drinking')
+  else if(!served&&near(p))audio.once('dry-bowl')
+ }
  function hint(p){
   if(held)return 'Voda pro kocoura　·　Miska je u schodů do domu'
   return near(p)&&!level?'Pro vodu do misky zajdu ke studni na návsi.':''
  }
- return {prompt,interact,update,frame,hint,get served(){return served},get held(){return held},get busy(){return !!action}}
+ return {prompt,interact,update,frame,hint,observe,get served(){return served},get held(){return held},get busy(){return !!action}}
 }

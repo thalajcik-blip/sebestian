@@ -31,6 +31,7 @@ export function narrator(ctx,master,debug){
   last.set(name,now)
   queue.push({name,group,offset:0,buffer:load(name)})
   update()
+  return true
  }
  function update(){
   if(!enabled)return

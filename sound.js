@@ -1,4 +1,4 @@
-import {narrator} from './narrator.js?meeting'
+import {narrator} from './narrator.js?journey'
 import {pastoral} from './pastoral.js?voice'
 import {playAccordion} from './accordion-track.js'
 import {cx,cz} from './chapel.mjs'
@@ -339,5 +339,12 @@ export function soundscape(trees){
   return {open:level*(.39+.61*clamp(3*mid/total)),
    round:level*clamp(1-6*high/total)*clamp(2*low/total)}
  }
- return {packSound,dialogue,articulation,say:(...args)=>!dialogueTrack&&speech?.say(...args),lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+ // Remember only accepted lines. A busy channel must not consume a proximity cue.
+ const heard=new Set()
+ function say(...args){return !dialogueTrack&&speech?.say(...args)}
+ function once(name,group=name,ambient=true){
+  if(!heard.has(name)&&say(name,group,ambient)){heard.add(name);return true}
+  return false
+ }
+ return {packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

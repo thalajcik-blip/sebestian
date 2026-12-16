@@ -9,7 +9,7 @@
 #controls{position:fixed;inset:0;pointer-events:none;touch-action:none;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--b:max(18px,env(safe-area-inset-bottom));--t:max(12px,env(safe-area-inset-top))}
 #controls button,#stick{margin:0;pointer-events:auto;touch-action:none;border:1px solid #fff1c775;background:#20190ed6;color:#ffefcf;box-shadow:0 2px 8px #170e082e;-webkit-tap-highlight-color:transparent}
 #controls button{display:grid;place-items:center;border-radius:50%;width:46px;height:46px;padding:0}
-#controls #action[hidden]{display:none}
+#controls #actions button[hidden]{display:none}
 #controls button:active,#controls .pressed{filter:brightness(.8)}
 #controls svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #pause{position:absolute;left:var(--l);top:var(--t)}
@@ -18,7 +18,9 @@
 #stick{position:absolute;left:calc(var(--l) + 10px);bottom:calc(var(--b) + 8px);width:clamp(110px,21vmin,142px);aspect-ratio:1;border-radius:50%;background:#291e115e}
 #stick i{position:absolute;inset:31%;border-radius:50%;background:#ffeac4cc;border:1px solid #fff3db;box-shadow:0 2px 6px #0005}
 #stick.run{border-color:#ffe3a2;box-shadow:0 0 0 5px #ffdb8d36}
-#controls #action{position:absolute;right:var(--r);bottom:calc(var(--b) + 25px);width:max-content;max-width:min(47vw,300px);height:auto;min-height:56px;padding:13px 20px;background:#ffeac4;color:#38281a;border-radius:28px;letter-spacing:.07em;line-height:1.45}
+#actions{position:absolute;right:var(--r);bottom:calc(var(--b) + 25px);display:grid;justify-items:end;gap:12px}
+#controls #actions button{width:max-content;max-width:min(47vw,300px);height:auto;min-height:56px;padding:13px 20px;border-radius:28px;letter-spacing:.07em;line-height:1.45}
+#controls #actions #action{background:#ffeac4;color:#38281a}
 .touch aside{top:calc(max(12px,env(safe-area-inset-top)) + 15px);max-width:calc(100% - 248px);font-size:10px}
 .touch article{top:calc(max(12px,env(safe-area-inset-top)) + 55px);bottom:auto;max-width:min(86vw,440px);padding:10px 16px;font-size:14px}
 @media(max-height:460px){

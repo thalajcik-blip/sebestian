@@ -1,0 +1,283 @@
+import * as T from 'three'
+const {sin,cos,PI}=Math
+const {smoothstep,clamp}=T.MathUtils
+// Small block-printed rosettes for the scarf and apron.
+function print(base){
+ const tile=document.createElement('canvas')
+ tile.width=tile.height=128
+ const ctx=tile.getContext('2d')
+ ctx.fillStyle=base;ctx.fillRect(0,0,128,128)
+ ctx.fillStyle='#edcd97'
+ for(const c of [32,96]){
+  ctx.save();ctx.translate(c,c)
+  for(let i=0;i<5;i++){
+   ctx.rotate(PI*.4)
+   ctx.beginPath();ctx.ellipse(0,9,2,5,0,0,2*PI);ctx.fill()
+  }
+  ctx.restore()
+ }
+ const tex=new T.CanvasTexture(tile)
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.colorSpace=T.SRGBColorSpace
+ tex.repeat.set(6,7)
+ return tex
+}
+
+const gaussian=x=>Math.exp(-x*x)
+
+// The neighbor's relaxed hand hangs from the elbow. Use a single continuous
+// surface from the cuff over the wrist, with tapering curved finger paths.
+function fineHands(part,s,mesh,oval){
+ const arm=part('forearm'+s),elbow=arm.parent
+ arm.visible=part('hand'+s).visible=false
+ const skin=0xecc0a8
+ function limb(profile){
+  const center=new T.CatmullRomCurve3(profile.map(([x,y,z])=>new T.Vector3(x*s,y,z)))
+  const size=new T.CatmullRomCurve3(profile.map(([,,,a,b])=>new T.Vector3(a,b,0)))
+  const g=new T.PlaneGeometry(1,1,24,48),p=g.attributes.position
+  for(let j=0;j<=48;j++){
+   const t=j/48,c=center.getPoint(t),r=size.getPoint(t)
+   const tangent=center.getTangent(t)
+   const forward=new T.Vector3(1,0,0).cross(tangent).normalize()
+   const out=tangent.clone().cross(forward)
+   for(let i=0;i<=24;i++){
+    const a=2*PI*i/24
+    const v=c.clone().addScaledVector(out,r.x*cos(a)).addScaledVector(forward,r.y*sin(a))
+    p.setXYZ(j*25+i,v.x,v.y,v.z)
+   }
+  }
+  g.computeVertexNormals()
+  mesh(elbow,g,skin)
+ }
+ limb([[0,.032,0,.056,.055],[.001,-.04,.002,.058,.056],[.006,-.12,.017,.051,.05],
+  [.009,-.205,.038,.036,.038],[.01,-.274,.053,.025,.031],[.009,-.295,.058,.024,.032],
+  [.007,-.324,.065,.025,.04],[.003,-.355,.067,.022,.04],[.001,-.371,.066,.016,.035],[0,-.377,.065,.006,.029]])
+ for(let j=0;j<4;j++){
+  const z=.094-j*.0187,h=[.074,.08,.075,.062][j],r=.0091-.00034*j
+  const path=[[.004,-.354,z,r,r],[.002,-.37,z,r*1.03,r],[-.001,-.37-.39*h,z,r*.9,r*.91],
+   [-.002,-.37-.48*h,z,r*.92,r*.92],[-.009,-.37-.76*h,z,r*.78,r*.78],
+   [-.017,-.37-h+.005,z,r*.69,r*.68],[-.02,-.37-h,z,.001,.001]]
+  limb(path)
+  oval(elbow,0xf5cbb9,-s*.008,-.37-h+.009,z,.0013,.006,.0044).rotation.z=-s*.51
+ }
+ limb([[.002,-.304,.083,.012,.013],[-.002,-.327,.098,.014,.014],[-.012,-.345,.109,.012,.012],
+  [-.019,-.362,.114,.01,.01],[-.025,-.376,.115,.0088,.009],[-.027,-.382,.115,.002,.002]])
+}
+const browTones=[0x39251c,0x573724].map(hex=>new T.Color(hex))
+function soften(face,lining){
+ const g=face.geometry
+ g.setIndex(new T.BufferAttribute(g.index.array.slice(0,face.userData.bareFaceIndices),1))
+ lining.geometry=lining.geometry.clone()
+ const skin=new T.Color(0xf0c3ab)
+ for(const shape of [g,lining.geometry]){
+  const {position:p,color:c}=shape.attributes
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=Math.abs(x)
+   const blend=smoothstep(z,-.02,.06)
+   if(!blend)continue
+   const smile=Math.min(1,u/.028)**2*gaussian((y-1.6)/.022)*gaussian((u-.021)/.029)
+   p.setY(i,y+.0075*smile+.012*(1-smoothstep(y,1.534,1.59))*blend)
+   if(shape!==g)continue
+   // Round the jaw and lift the cheek pads, softening the brow ridge.
+   const cheek=gaussian((u-.047)/.026)*gaussian((y-1.644)/.023)
+   const nose=gaussian(u/.021)*gaussian((y-1.648)/.028)
+   const brow=gaussian((y-1.697)/.012)*gaussian((u-.036)/.032)
+   const jaw=gaussian((y-1.578)/.026)
+   p.setX(i,p.getX(i)*(1+blend*(.045*jaw-.085*nose)))
+   p.setZ(i,z+blend*(.0038*cheek-.005*nose-.0025*brow-.009*jaw))
+   if(y>1.67&&y<1.72&&browTones.some(tone=>Math.abs(c.getY(i)/c.getX(i)-tone.g/tone.r)<.0001)){
+    p.setY(i,1.696+(y-1.696)*.54+.003*sin(u*58)+.002*smoothstep(u,.049,.063))
+    c.setXYZ(i,.14,.088,.062)
+   }
+   // The underlying skin still has baked-in beard shadow. Restore only
+   // the skin pigment, leaving the modeled lips and nostrils intact.
+   if(i<face.userData.skinVertices){
+    const flush=.15*cheek+.08*nose
+    const k=.99+.008*sin(i*153+y*1243)+.008*sin(240*x+sin(y*433))
+    const tint=smoothstep(z,-.02,.035)
+    c.setXYZ(i,T.MathUtils.lerp(c.getX(i),skin.r*k,tint),T.MathUtils.lerp(c.getY(i),skin.g*k*(1-flush),tint),T.MathUtils.lerp(c.getZ(i),skin.b*k*(1-.64*flush),tint))
+   }
+  }
+  shape.computeVertexNormals()
+ }
+}
+
+
+// Wrap cloth from the hairline over the crown. The lower edge runs
+// behind the ears and the folds converge on a knot at the nape.
+function kerchief(head,mesh,oval,cord){
+ const fabric=print('#a13134')
+ fabric.repeat.set(7,3)
+ function wrap(hair){
+  const g=new T.PlaneGeometry(1,1,192,42),p=g.attributes.position
+  const colors=[]
+  for(let j=0;j<=42;j++)for(let i=0;i<=192;i++){
+   const a=2*PI*i/192-PI,t=j/42,f=cos(a),back=(1-f)*.5
+   const center=gaussian(a/.42)
+   const rim=1.064+1.48*back-.21*sin(a)**2-.038*center+(hair?.115+.015*gaussian(a/.09):0)
+   const phi=rim*(1-t)
+   const fold=.004*sin(47*t+3*f+.8*sin(9*a))*(1-t)**3+.0018*cos(9*a+3*t)*sin(phi)
+   const hem=.003*gaussian((t-.03)/.016)
+   const extra=hair?-.006+.0009*cos(91*a+15*t):fold+hem
+   const radius=.10+extra+.014*back
+   const x=radius*sin(phi)*sin(a)
+   const y=.141+(.15+extra)*cos(phi)
+   const z=(.139+extra+.029*back)*sin(phi)*f-.012*back+.005*center*gaussian(t/.18)
+   if(hair){
+    const strand=.87+.17*cos(79*a+44*t)+.09*sin(193*a+35*t)+.2*center
+    colors.push(strand,strand*.96,strand*.96)
+   }
+   p.setXYZ(j*193+i,x,y,z)
+  }
+  g.computeVertexNormals()
+  if(hair)g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  const piece=mesh(head,g,hair?0x95816e:0xffffff,hair?null:fabric)
+  piece.material.vertexColors=hair
+  return piece
+ }
+ wrap(true);wrap(false)
+ for(const s of [-1,1]){
+  const tail=new T.PlaneGeometry(1,1,12,24),p=tail.attributes.position
+  for(let j=0;j<=24;j++)for(let i=0;i<=12;i++){
+   const u=i/6-1,t=j/24
+   const w=.018+.024*sin(t*PI)
+   p.setXYZ(j*13+i,s*(.009+.064*t)+u*w,.046-t*(s>0?.19:.16)+s*u*.033*t*t,
+    -.13-.051*t+.011*cos(5*u+6*t)+.014*sin(PI*t))
+  }
+  tail.computeVertexNormals()
+  const pattern=fabric.clone();pattern.repeat.set(1,2)
+  mesh(head,tail,0xffffff,pattern)
+  const loop=oval(head,0xffffff,.025*s,.045,-.129,.034,.027,.039)
+  loop.rotation.z=s*.51
+  loop.material.map=pattern
+ }
+ const knot=oval(head,0x921d26,0,.043,-.152,.02,.031,.023)
+ knot.rotation.z=-.29
+ for(const y of [.034,.05])cord(head,0x7d2229,.002,[[-.017,y+.009,-.162],[0,y,-.176],[.017,y-.006,-.165]])
+}
+
+export function villager(scene,template,x,woman){
+ // Share the articulated base and mouth morphs, but keep independent poses.
+ const root=template.clone()
+ root.name=woman?'Sousedka':'Soused'
+ root.position.set(x,.256,-16.24)
+ root.rotation.y=0
+ root.scale.set(woman?.86:1.04,woman?.9:.96,woman?.96:1.05)
+ const part=name=>root.getObjectByName(name)
+ const body=part('shirt').parent,face=part('head'),head=face.parent
+ const lining=face.children[0]
+ part('braces').visible=false
+ scene.add(root)
+ function mesh(parent,g,color,map=null){
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({color,map,roughness:.92,side:T.DoubleSide}))
+  m.receiveShadow=m.castShadow=true
+  parent.add(m)
+  return m
+ }
+ function oval(parent,c,x,y,z,w,h,d){
+  const m=mesh(parent,new T.SphereGeometry(1,24,16),c)
+  m.position.set(x,y,z);m.scale.set(w,h,d)
+  return m
+ }
+ function cord(parent,color,r,points){
+  return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),24,r,5),color)
+ }
+ // Clothes are built in the same local coordinates as the moving joint.
+ function cloth(parent,rows,color,gap=0,fold=0,map=null){
+  const g=new T.PlaneGeometry(1,1,80,rows.length-1)
+  const p=g.attributes.position
+  rows.forEach(([y,w,d,opening=gap],j)=>{
+   for(let i=0;i<=80;i++){
+    const a=opening+(2*PI-2*opening)*i/80
+    const k=1+fold*(1-j/rows.length)*cos(a*22+.3*j)
+    p.setXYZ(j*81+i,w*sin(a)*k,y,d*cos(a)*k)
+   }
+  })
+  g.computeVertexNormals()
+  return mesh(parent,g,color,map)
+ }
+ const vest=woman?0x253961:0x363b30
+ const cut=woman?.048:.28
+ cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
+ const arms=[-1,1].map(s=>{
+  const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
+  if(woman)fineHands(part,s,mesh,oval)
+  else{
+   part('forearm'+s).visible=false
+   const sleeve=mesh(elbow,new T.CylinderGeometry(.079,.045,.32,24),0xebe0c6)
+   sleeve.position.set(.007*s,-.145,.03);sleeve.rotation.x=-.19
+  }
+  return {s,shoulder,elbow}
+ })
+ const hair=part('hair')
+ hair.material=new T.MeshStandardMaterial({color:woman?0x675449:0x998e7c,roughness:1})
+ face.geometry=face.geometry.clone()
+ const {position:p,color:c}=face.geometry.attributes
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i),u=Math.abs(p.getX(i)),z=p.getZ(i)
+  if(z<.005)continue
+  const brow=y>1.683&&y<1.712&&c.getX(i)<.18&&z>.068
+  if(brow&&!woman)c.setXYZ(i,.16,.105,.076)
+  if(y>1.71&&y<1.746&&z>.087){
+   const f=.5+.5*cos((y+.002*cos(u*120))*595)
+   const k=1-.10*f**6
+   c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)
+  }
+  const cheek=Math.exp(-(((y-1.636)/.04)**2)) * smoothstep(u,.02,.055)
+  p.setX(i,p.getX(i)*(1+cheek*(woman?.078:.08)*smoothstep(z,.005,.06)))
+  if(!woman&&y<1.596+.06*(u/.08)**2&&y>1.532){
+   const grey=.25+.06*sin(i*131)
+   c.setXYZ(i,grey,grey*.89,grey*.74)
+  }
+ }
+ if(woman){
+  part('cap').visible=false
+  hair.visible=false
+  soften(face,lining)
+  kerchief(head,mesh,oval,cord)
+  for(const s of [-1,1]){
+   cord(body,0xb55b42,.003,[[s*.027,.06,.16],[s*.027,.26,.171],[s*.04,.35,.174],[s*.101,.423,.141],[s*.118,.487,.096]])
+   for(let j=0;j<6;j++){
+    const h=.092+j*.04,d=.158+.014*j/5
+    cord(body,0xc49b64,.003,[[s*.022,h,d],[0,h-.014,d+.005],[-s*.022,h,d]])
+   }
+  }
+  cloth(root,[[.18,.37,.31],[.32,.366,.30],[.66,.301,.255],[.86,.267,.218],[.993,.221,.173],[1.04,.214,.164]],0x26232a,0,.045)
+  const apron=print('#35516e')
+  apron.repeat.set(7,10)
+  const bib=cloth(root,[[.272,.39,.33],[.4,.375,.327],[.69,.325,.28],[.92,.259,.212],[1.046,.23,.181]],0xffffff,2.1,.033,apron)
+  bib.rotation.y=PI
+  cloth(root,[[1.015,.232,.182],[1.057,.23,.18]],0x2d4664)
+ }else{
+  for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
+  for(const s of [-1,1]){
+   oval(head,0x9d9384,s*.021,.078,.131,.025,.008,.008).rotation.z=-s*.32
+   for(let i=0;i<18;i++){
+    const f=i/17
+    cord(head,i%3===0?0x91867b:0xaba091,.0025,[[s*.029,.024+.047*f,.12],[s*.051,.022+.035*f,.095],[s*.07,.047+.031*f,.052],[s*.077,.096+.024*f,.018]])
+   }
+  }
+  oval(head,0xb8ae9a,0,.029,.095,.051,.030,.037)
+ }
+ let clock=0
+ function pose(dt,player,t,talking,bow,voice){
+  clock+=dt
+  const turn=clamp(Math.atan2(player.x-x,player.z-root.position.z),-.65,.65)
+  const look=t>=0?.12:turn
+  root.rotation.y=T.MathUtils.damp(root.rotation.y,look*.6,5,dt)
+  body.rotation.x=.015+.009*sin(clock*2.7)+bow*.078
+  head.rotation.set(.13+bow*.32+.024*sin(clock*2.1)+(talking?.04*sin(t*4):0),look*.4,.018*sin(clock))
+  for(const {s,shoulder,elbow} of arms){
+   const lift=talking&&s===1?.4+.2*sin(t*2.2):0
+   shoulder.rotation.z=s*(woman?.055:.10)
+   elbow.rotation.x=T.MathUtils.damp(elbow.rotation.x,-.17-lift-.64*bow,5,dt)
+   shoulder.rotation.y=-s*.49*bow
+  }
+  for(const m of [face,lining]){
+   m.morphTargetInfluences[0]=voice.open
+   if(m.morphTargetInfluences.length>1)m.morphTargetInfluences[1]=voice.round
+  }
+  lining.visible=voice.open>.025
+ }
+ return {root,pose}
+}

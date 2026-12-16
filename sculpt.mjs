@@ -6,7 +6,7 @@ import {writeFileSync} from 'node:fs'
 globalThis.FileReader=class{async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend()}}
 const root=new T.Group(),V=T.Vector3,parts=new Map()
 root.name='Šebestián Kubínek'
-const linen=0xe6d6ba,skin=0xc4825f,shadow=0x9b563b,hair=0xf2e5cf,oak=0x79442b,felt=0x302a2a
+const linen=0xe6d6ba,skin=0xe5b198,shadow=0xb87764,hair=0xf2e5cf,oak=0x79442b,felt=0x302a2a
 const {sin,cos,PI}=Math
 let seed=1799
 const rnd=()=> (seed=seed*16807%2147483647)/2147483647
@@ -83,12 +83,12 @@ for(const s of [-1,1]){
  const foot=new T.BufferGeometry()
  foot.setAttribute('position',new T.Float32BufferAttribute(verts,3));foot.setIndex(faces);foot.computeVertexNormals();put(foot,skin)
  loft(skin,[[.048,x,z-.013,.03,.044],[.081,x,z-.016,.038,.046],[.119,x,z-.012,.034,.042],[.202,x,z,.047,.058]])
- for(let side of [-1,1])oval(0xc1805d,x+side*.031,.086-side*s*.008,z-.018,.011,.018,.016)
+ for(let side of [-1,1])oval(0xe2ab92,x+side*.031,.086-side*s*.008,z-.018,.011,.018,.016)
  const toes=[[-.036,.016,.208],[-.009,.0116,.206],[.012,.0108,.197],[.031,.0096,.187],[.047,.0087,.175]]
  for(const [offset,w,tip] of toes){
   const tx=x+s*(offset+.018),base=.132-Math.max(0,offset)*.32
-  oval(0xc58260,tx,w*1.07,z+(base+tip)/2,w*1.03,w*1.065,(tip-base)/2,0,s*.045)
-  oval(0xe4b594,tx+s*.001,w*2.03,z+tip-w*1.22,w*.63,.0019,w*.65,.19)
+  oval(0xe7b097,tx,w*1.07,z+(base+tip)/2,w*1.03,w*1.065,(tip-base)/2,0,s*.045)
+  oval(0xf2cdbd,tx+s*.001,w*2.03,z+tip-w*1.22,w*.63,.0019,w*.65,.19)
  }
  section='leg'+s
  const leg=[]
@@ -163,14 +163,14 @@ function hand(s,x,y,z,blessing=false){
    for(const shift of [-1,1]){
     const f=frames[i*16+shift]
     const line=[-.79,-.4,0,.4,.79].map(a=>f.c.clone().addScaledVector(f.across,f.rad*sin(a)).addScaledVector(f.out,s*f.rad*1.029*cos(a)).addScaledVector(f.axis,.00045*cos(a*3)).toArray())
-    tube(0xa56649,.00043,line,8,5)
+    tube(0xbd816f,.00043,line,8,5)
    }
   }
   const f=frames[steps-6],nail=new T.SphereGeometry(1,14,9)
   nail.scale(r*.59,r*.75,.0015)
   nail.applyMatrix4(new T.Matrix4().makeBasis(f.across,f.axis,f.out))
   const center=f.c.clone().addScaledVector(f.out,(thumb?-s:s)*f.rad*.94)
-  put(nail,0xd7997c,...center)
+  put(nail,0xefc4b1,...center)
  }
  for(let i=0;i<4;i++){
   const w=[.034,.010,-.013,-.034][i],r=[.0114,.0115,.0105,.0094][i]
@@ -187,7 +187,7 @@ function hand(s,x,y,z,blessing=false){
    [[.017,.087,-.033],[-.009,.098,-.032],[-.028,.08,-.03]]
   ]
   digit(blessing?[path[0],...curled[i]]:path,r)
-  oval(0xc38360,...at(.019,k-.003,w*.91),r*1.16,r*1.42,r*1.09)
+  oval(0xe4ad95,...at(.019,k-.003,w*.91),r*1.16,r*1.42,r*1.09)
 
  }
  oval(skin,...at(-.016,.051,.022),.025,.035,.023)
@@ -245,6 +245,13 @@ for(let j=0;j<=rows;j++){
 }
 const skull=new T.BufferGeometry()
 skull.setAttribute('position',new T.Float32BufferAttribute(face,3));skull.setIndex(tri);skull.computeVertexNormals();put(skull,skin)
+// Broken capillary warmth on the cheeks, bridge of the nose and ears.
+const cheeks=skull.attributes.color
+for(let i=0;i<cheeks.count;i++){
+ const x=Math.abs(face[i*3]),y=face[i*3+1],z=face[i*3+2]
+ const warmth=(bell((x-.066)/.038)*bell((y-1.56)/.033)+.72*bell(x/.027)*bell((y-1.557)/.021))*T.MathUtils.smoothstep(z,.21,.3)
+ cheeks.setXYZ(i,cheeks.getX(i)*(1+.045*warmth),cheeks.getY(i)*(1-.18*warmth),cheeks.getZ(i)*(1-.13*warmth))
+}
 function strand(c,width,points){
  const path=new T.CatmullRomCurve3(points.map(p=>new V(...p)))
  const steps=points.length>6?16:8
@@ -261,7 +268,7 @@ function strand(c,width,points){
 for(const s of [-1,1]){
  oval(skin,s*.106,1.568,.178,.018,.039,.025,.22)
  oval(shadow,s*.122,1.57,.18,.002,.021,.012)
- tube(0xcd906b,.004,[[s*.121,1.552,.19],[s*.124,1.576,.196],[s*.119,1.597,.18],[s*.118,1.586,.164]])
+ tube(0xe9b59d,.004,[[s*.121,1.552,.19],[s*.124,1.576,.196],[s*.119,1.597,.18],[s*.118,1.586,.164]])
  oval(0x804632,s*.016,1.546,.348,.005,.0026,.004,0,s*.42)
  // A convex eye opening with lids blended back into the socket.
  const upper=[],lower=[],crease=[]
@@ -296,15 +303,15 @@ for(const s of [-1,1]){
     return [x,h,z*(1-t)+(surface(x,h)-.002)*t+.0035*sin(t*PI)]
    }))
   }
-  ribbon(dir>0?layers:layers.reverse(),dir>0?0xb67452:skin)
+  ribbon(dir>0?layers:layers.reverse(),dir>0?0xd59883:skin)
  }
  tube(0x613a28,.00145,upper,30)
- tube(0xc18162,.00125,lower,30)
- strand(0x935438,.00095,crease.slice(3,22))
+ tube(0xda9e8d,.00125,lower,30)
+ strand(0xaf7661,.00095,crease.slice(3,22))
  oval(0x573b26,s*.042,1.5915,.314,.0076,.0077,.002,0,s*.39)
  oval(0x231914,s*.042,1.5915,.3156,.004,.0046,.0014,0,s*.39)
  oval(0xfff0db,s*.042-.0016,1.594,.317,.00125,.00125,.001)
- for(let k=0;k<2;k++)strand(0xa5664d,.001,[[s*.064,1.59,.299],[s*.073,1.592-.006*k,.287],[s*.082,1.594-.009*k,.273]])
+ for(let k=0;k<2;k++)strand(0xc28572,.001,[[s*.064,1.59,.299],[s*.073,1.592-.006*k,.287],[s*.082,1.594-.009*k,.273]])
  // Layer dark roots under lighter, swept brow hairs.
  for(let i=0;i<116;i++){
   const t=rnd(),x=.012+.059*t,y=1.605+.009*sin(t*PI)+(.014-.007*t)*rnd()

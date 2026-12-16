@@ -1,5 +1,5 @@
 import {openArm} from './open-arm.js?reach'
-import {devotionalPose} from './devotion.js?reach'
+import {devotionalPose} from './devotion.js?hat'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -9,7 +9,7 @@ const {smoothstep,clamp}=T.MathUtils
 const advance=t=>t*t*(3-2*t)
 const V=T.Vector3
 export async function walker(scene,contact){
- const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?blessing')
+ const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?portrait')
  const root=new T.Group()
  root.rotation.y=PI+.1
  scene.add(root)
@@ -45,12 +45,6 @@ export async function walker(scene,contact){
  // capsule through the scenery. Targets are world-space grip centres.
  const handling=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),grip.getObjectByName('hand1'),true)
  handling.show(false)
- const wornHat=hatArm.getObjectByName('hat').clone()
- const hatPivot=new T.Group()
- hatPivot.position.set(0,.248,.041)
- hatPivot.rotation.set(0,-PI/2,PI/2)
- wornHat.position.set(.28,-.545,-.153)
- hatPivot.add(wornHat);head.add(hatPivot);hatPivot.visible=false
  const staged={origin:new V(),target:new V()}
  let pending=false,originalYaw=null
  function reach(origin,target,bend=0,roll=0,heading=-PI/2){
@@ -235,7 +229,6 @@ export async function walker(scene,contact){
   const action=pending?staged:null
   pending=false
   handling.show(!!action)
-  hatPivot.visible=!!action
   if(action){
    if(originalYaw===null)originalYaw=root.rotation.y
    root.rotation.y=action.heading
@@ -245,7 +238,7 @@ export async function walker(scene,contact){
    root.position.copy(pos)
   }
   const kneel=pull?.kneel||0
-  if(pull?.prayer)root.position.y=.05
+  if(pull?.prayer)root.position.y=.05*smoothstep(pull.phase,0,.52)
   clock+=dt
   const sit=pull?.sit||0
   const dist=pull?.music&&sit?0:delta.length(),speed=dist/Math.max(.001,dt)

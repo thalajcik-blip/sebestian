@@ -34,7 +34,14 @@ export function chapel(box,surfaces){
  }
  for(const s of [-1,1])block(0,8.635,s*1.04,1.58,.15,.15,'533b27',false,1)
  block(0,8.75,0,.22,.21,2.1,'533b27',false,1)
- // Boundary wall behind the smaller building
- block(0,.74,-3,15,1.48,.36,'e5cc99',true)
- block(0,1.51,-3,15,.13,.48,'d89869',false,3)
+ // Leave the lane between the orchard walls open for the departure.
+ for(const [lo,hi] of [[-7.5,2.1],[5.2,7.5]]){
+  block((lo+hi)/2,.74,-3,hi-lo,1.48,.36,'e5cc99',true)
+  block((lo+hi)/2,1.51,-3,hi-lo,.13,.48,'d89869',false,3)
+ }
+ for(const x of [2.1,5.2]){
+  block(x,.92,-3,.55,1.84,.55,trim,true)
+  block(x,1.83,-3,.66,.13,.66,lime)
+  block(x,1.94,-3,.73,.11,.73,'c07651',false,3)
+ }
 }

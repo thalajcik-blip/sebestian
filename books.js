@@ -70,7 +70,7 @@ export function bookPacking(scene,player,wood,audio){
  function start(){
   if(packed||busy)return
   busy=true
-  audio.say('books','books')
+  audio.once('choose-books','books',false)
  }
  function update(dt){
   if(!busy)return
@@ -78,6 +78,8 @@ export function bookPacking(scene,player,wood,audio){
   time+=dt
   const ease=(a,b)=>smoothstep(time,a,b)
   const cue=(at,type)=>{if(prev<at&&time>=at)audio.packSound(type)}
+  if(prev<1.36&&time>=1.36)audio.say('readers','books')
+  if(prev<7.62&&time>=7.62)audio.say('packed','books')
   cue(.32,'open')
   door.rotation.y=2.12*(ease(.32,1.05)-ease(6.96,7.63))
   const atDoor=()=>grip.copy(knob).applyQuaternion(door.quaternion).add(door.position)

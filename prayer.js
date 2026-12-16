@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
 
-import {crossDuration} from './devotion.js?blessing'
+import {crossDuration} from './devotion.js?hat'
 const smooth=T.MathUtils.smoothstep
 const start=3.12,end=start+crossDuration,rise=end+5.9
 export function chapelPrayer(scene,audio){
@@ -23,11 +23,12 @@ export function chapelPrayer(scene,audio){
   if(before<start&&t>=start)audio.say("cross","prayer")
   if(before<end&&t>=end)audio.say("prayer","prayer")
   if(before<rise&&t>=rise)audio.say(visits++%2?"thanks":"farewell","prayer")
-  if(t>=rise+3.12){completed=true;t=-1;return null}
+  if(t>=rise+3.65){completed=true;t=-1;return null}
   const move=spot.distanceTo(p)
   if(move)p.lerp(spot,Math.min(1,dt*1.52/move))
   // Reverse the pick-up in the same order, keeping the props still until contact.
   const phase=Math.min(t,rise+3.65-t)
+  pose.phase=phase
   pose.kneel=smooth(phase,.72,1.9)
   pose.place=smooth(phase,.89,2.14)
   pose.release=smooth(phase,2.28,start)

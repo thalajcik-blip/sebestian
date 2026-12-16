@@ -12,6 +12,8 @@ C cycles between follow camera (default), first person and overhead.
 Run node sculpt.mjs to rebuild kubinek.glb. Keep mesh names intact for walker.js,
 which animates the character at runtime using the distance covered each frame.
 E interacts with nearby objects. Hold E to turn the well crank. Escape pauses.
+At the bench, E packs the accordion once the books are packed. F plays a song.
+Touch controls offer separate buttons for these actions.
 On touch screens the left stick moves the player, with a run at the outer
 edge. Drag the scene to look around. The lower-right action button supports
 both taps and holds. Use ?touch to preview the controls on desktop or

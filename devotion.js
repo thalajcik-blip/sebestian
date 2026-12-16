@@ -32,9 +32,49 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
  const right=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),open)
  const fingers=right.palm.children[0]
  const forehead=new V(),tip=new V()
- const brim=new T.Group(),felt=hat.clone()
- felt.position.set(.28,-.545,-.153)
- brim.add(felt);root.add(brim)
+ // One physical hat. Outside prayer the head owns it, including during
+ // camera cuts, dialogue gestures and seated accordion performance.
+ const brim=new T.Group()
+ const worn=new V(0,.248,.041)
+ const hatOnHead=new Q().setFromEuler(new T.Euler(0,-PI/2,PI/2))
+ hat.position.set(.28,-.545,-.153)
+ brim.add(hat)
+ function wear(){
+  head.add(brim)
+  brim.position.copy(worn)
+  brim.quaternion.copy(hatOnHead)
+ }
+ wear()
+ const home=new V(),edge=new V()
+ function relaxedHand(){
+  return home.set(-.065,-.728,.05).applyQuaternion(hatArm.quaternion).add(hatArm.position)
+   .applyQuaternion(torso.quaternion).add(torso.position)
+ }
+ function lowerHat(phase){
+  if(brim.parent!==root)root.add(brim)
+  // Lift clear of the crown before bringing the brim past the right ear.
+  const lift=smoothstep(phase,.63,.94)
+  const sweep=smoothstep(phase,.82,1.53)
+  const down=smoothstep(phase,1.13,2.18)
+  brim.position.copy(worn).applyQuaternion(head.quaternion).add(head.position)
+   .applyQuaternion(torso.quaternion).add(torso.position)
+  brim.position.y+=.126*lift
+  brim.position.x-=.36*sweep
+  brim.position.z+=.14*sweep
+  brim.position.lerp(local.set(-.34,.018,.54),down)
+  brim.quaternion.multiplyQuaternions(torso.quaternion,head.quaternion)
+   .multiply(hatOnHead).slerp(hatOnHead,lift)
+  brim.rotateZ(-.22*sin(PI*sweep))
+  brim.rotateX(-1.35*down)
+  // Approach the edge from the side. The hand stays on this point until
+  // the felt rests on the floor, then the path reverses on standing.
+  const take=smoothstep(phase,.04,.62)
+  edge.set(.015,-.04,.151).applyQuaternion(brim.quaternion).add(brim.position)
+  edge.y+=.036*down
+  edge.lerp(relaxedHand(),1-take)
+  edge.x-=.104*sin(PI*take)
+  edge.z+=.22*sin(PI*take)
+ }
  const local=new V(),centre=new V(),rotation=new Q(),pose=new T.Euler()
  const floorRotation=new Q()
  const shaft=new V(.08,-.824,.258).normalize()
@@ -56,25 +96,11 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   carrier.quaternion.copy(torso.quaternion).slerp(rotation.identity(),store)
   staff.position.lerp(seat(.25,.862,-.27),store)
   staff.quaternion.slerp(caneRest,store)
-  // Put the hat on to free the button hand.
-  brim.position.set(-.071,-.879,.043).applyQuaternion(hatArm.quaternion).add(hatArm.position)
-   .applyQuaternion(torso.quaternion).add(torso.position)
-  centre.set(0,.248,.041).applyQuaternion(head.quaternion).add(head.position)
-   .applyQuaternion(torso.quaternion).add(torso.position)
-  brim.position.lerp(centre,store)
-  brim.position.x-=.22*sin(PI*store)
-  brim.position.y+=.205*sin(PI*store)
-  rotation.multiplyQuaternions(torso.quaternion,head.quaternion)
-   .multiply(hatOnHead)
-  brim.quaternion.multiplyQuaternions(torso.quaternion,hatArm.quaternion).slerp(rotation,store)
   fingers.morphTargetInfluences[0]=0
   const keys=root.worldToLocal(instrument.localToWorld(local.set(-.113,.052+.023*handKey,.105-.006*press)))
-  // Sweep around the shoulder on the way from the brim to the lap.
-  const releaseHat=smoothstep(sit,.38,1)
   const releaseCane=smoothstep(sit,.44,1)
-  right.palm.position.set(.006,.176,.007).applyQuaternion(brim.quaternion).add(brim.position)
-   .lerp(centre.set(-.29,.698,.29),releaseHat).lerp(keys,take)
-  right.palm.position.z+=.265*sin(PI*releaseHat)
+  right.palm.position.copy(relaxedHand()).lerp(centre.set(-.29,.698,.29),sit).lerp(keys,take)
+  right.palm.position.z+=.105*sin(PI*sit)
   right.palm.position.y+=.054*sin(PI*take)
   right.solve(torso,0,0,1,sit)
   const bass=root.worldToLocal(instrument.localToWorld(local.set(.152+extension,.15,.035)))
@@ -83,10 +109,10 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   left.palm.position.z+=.13*sin(PI*releaseCane)
   left.solve(torso,0,0,1,sit)
  }
- const hatOnHead=new Q().setFromEuler(new T.Euler(0,-PI/2,PI/2))
  return action=>{
   const on=!!action
-  left.show(on);right.show(on);brim.visible=on
+  left.show(on);right.show(on)
+  if(!action?.prayer&&brim.parent!==head)wear()
   hatArm.visible=sleeve.visible=grip.visible=!on
   const equipped=root.userData.booksPacked!==false
   carrier.visible=equipped&&!!action?.music
@@ -96,25 +122,19 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   const {place,release,sign,join}=action
   const touch=smoothstep(sign,.39,.73)*(1-smoothstep(sign,1.08,1.42))
   fingers.morphTargetInfluences[0]=smoothstep(sign,-.22,.42)*(1-join)
-  brim.position.set(-.071,-.879,.043).applyQuaternion(hatArm.quaternion).add(hatArm.position)
-  brim.position.applyQuaternion(torso.quaternion).add(torso.position).lerp(local.set(-.34,.018,.54),place)
-  // Keep the hat within reach until the shoulders have lowered.
-  brim.position.y+=.19*sin(PI*place)
-  brim.quaternion.multiplyQuaternions(torso.quaternion,hatArm.quaternion)
-   .slerp(rotation.setFromEuler(pose.set(0,-PI/2,PI/2,'XYZ')),place)
+  lowerHat(action.phase)
   staff.position.lerp(local.set(.41,.026,.415),place)
   staff.position.y+=.105*sin(PI*place)
   staff.quaternion.slerp(floorRotation,place)
   for(const [side,arm] of [[-1,right],[1,left]]){
    const {palm}=arm
    if(side<0){
-    palm.position.set(.006,.259,.007).applyQuaternion(brim.quaternion).add(brim.position)
+    palm.position.copy(edge)
     palm.quaternion.copy(brim.quaternion)
    }else{
     palm.position.copy(staff.position)
     palm.position.y+=.031*place
    }
-   if(side<0)palm.position.y+=.076*place
    let pitch=PI,roll=0
    if(side<0)[pitch,roll]=signOfCross(sign,centre)
    else centre.set(.032+.05*(1-join),.212+.15*join,.289+.066*join)
@@ -135,7 +155,7 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
    palm.position.y+=.105*sin(PI*release)
    if(side>0)palm.quaternion.copy(rotation)
    else palm.quaternion.slerp(rotation,release)
-   arm.solve(torso,0,1-release,1-clasp)
+   arm.solve(torso,0,1-release,side<0?1-release:1-clasp)
   }
  }
 }

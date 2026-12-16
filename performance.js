@@ -1,11 +1,11 @@
-import {accordionCarry} from './accordion-carry.js?reach'
+import {accordionCarry} from './accordion-carry.js?bench'
 import * as T from 'three'
 import {songLength,fingering} from './accordion-track.js'
 const V=T.Vector3,{smoothstep}=T.MathUtils
 const {PI,sin}=Math
 
 export function benchMusic(bench,instrument,audio,player,books){
- const carry=accordionCarry(player,instrument,bench,audio)
+ const carry=accordionCarry(player,instrument,audio)
  let resumePacking=false
  function transfer(){
   stage='transfer';carry.begin()
@@ -18,16 +18,20 @@ export function benchMusic(bench,instrument,audio,player,books){
  const spot=new V(bench.x+.105,0,bench.z+.26)
  const approach=spot.clone().add(new V(.53,0,0)),from=new V()
  const pose={bench,music:true,heading:PI/2,position:new V(),rotation:new T.Quaternion(),instrument:instrument.root}
- const near=p=>p.x>bench.x+.48&&p.x<bench.x+1.82&&Math.abs(p.z-bench.z)<1.07
+ const near=p=>p.x>bench.x+.28&&p.x<bench.x+2.06&&p.z>=bench.z-1.07&&p.z<bench.z+1.64
  let visits=0
  let stage='idle',t=0,elapsed=0,track=null,exit=0,travel=0
  function stop(){
   track?.stop();track=null
  }
- function interact(p){
+ function interact(p,playSong=false){
   if(stage==='idle'&&near(p)){
-   if(books.packed&&carry.atEnd(p)){
-    if(!carry.carried)transfer()
+   if(!playSong){
+    if(books.packed&&!carry.carried){
+     audio.once('take-music','instrument',false)
+     audio.once('song-heart','instrument',false)
+     transfer()
+    }
     return
    }
    resumePacking=carry.carried
@@ -88,10 +92,10 @@ export function benchMusic(bench,instrument,audio,player,books){
   if(carry.busy)return carry.carried?'Sundávám harmoniku…':'Připínám harmoniku k almárce…'
   if(stage==='idle'){
    if(!near(p))return ''
-   if(carry.atEnd(p)&&books.packed)return carry.carried?'✓ Harmonika je připnutá k almárce.':'E　·　Vzít harmoniku na cestu'
-   return 'E　·　Posadit se a zahrát na harmoniku'
+   if(!books.packed)return 'Nejdřív zabal knihy u stolu, pak můžeš přibalit harmoniku.'
+   return carry.carried?'✓ Harmonika je připnutá k almárce.':'E　·　Zabalit harmoniku'
   }
   return stage==='play'?'E　·　Odložit harmoniku a vstát':''
  }
- return {get carrying(){return carry.carried},get transferring(){return carry.busy},get active(){return stage!=='idle'},get playing(){return stage==='play'},interact,update,frame,prompt,stop}
+ return {near,get carrying(){return carry.carried},get transferring(){return carry.busy},get active(){return stage!=='idle'},get playing(){return stage==='play'},interact,update,frame,prompt,stop}
 }
