@@ -1,5 +1,5 @@
-import {openArm} from './open-arm.js?seam'
-import {devotionalPose} from './devotion.js?seam'
+import {openArm} from './open-arm.js?reach'
+import {devotionalPose} from './devotion.js?reach'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -41,6 +41,23 @@ export async function walker(scene,contact){
  plantedGrip.add(staff)
  const right=openArm(root,1,sleeve,hatArm.getObjectByName('hand-1'))
  const devotion=devotionalPose(root,torso,hatArm,sleeve,grip,plantedGrip,right,head)
+ // A close-up can stage the body by the prop without moving the navigation
+ // capsule through the scenery. Targets are world-space grip centres.
+ const handling=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),grip.getObjectByName('hand1'),true)
+ handling.show(false)
+ const wornHat=hatArm.getObjectByName('hat').clone()
+ const hatPivot=new T.Group()
+ hatPivot.position.set(0,.248,.041)
+ hatPivot.rotation.set(0,-PI/2,PI/2)
+ wornHat.position.set(.28,-.545,-.153)
+ hatPivot.add(wornHat);head.add(hatPivot);hatPivot.visible=false
+ const staged={origin:new V(),target:new V()}
+ let pending=false,originalYaw=null
+ function reach(origin,target,bend=0,roll=0,heading=-PI/2){
+  staged.origin.copy(origin);staged.target.copy(target)
+  Object.assign(staged,{bend,roll,heading})
+  pending=true
+ }
  const target=new V()
  const shaft=new V(.08,-.824,.258),length=shaft.length()
  const axis=shaft.clone().normalize(),tip=new V(),plant=new V(),direction=new V()
@@ -215,7 +232,18 @@ export async function walker(scene,contact){
  function update(pos,delta,dt,visible,active,pull){
   root.visible=visible
   if(!active && clock>0)return
-  root.position.copy(pos)
+  const action=pending?staged:null
+  pending=false
+  handling.show(!!action)
+  hatPivot.visible=!!action
+  if(action){
+   if(originalYaw===null)originalYaw=root.rotation.y
+   root.rotation.y=action.heading
+   root.position.copy(action.origin)
+  }else{
+   if(originalYaw!==null){root.rotation.y=originalYaw;originalYaw=null}
+   root.position.copy(pos)
+  }
   const kneel=pull?.kneel||0
   if(pull?.prayer)root.position.y=.05
   clock+=dt
@@ -243,7 +271,7 @@ export async function walker(scene,contact){
   const load=pace*(1-run)*smoothstep(canePhase,0,.16)*(1-smoothstep(canePhase,.29,.54))
   const swing=cos(phase-.24)*pace,shift=sin(phase-.16)*pace
   const drop=(.026+.036*run)*pace*cos(phase-.13)**2+.017*load
-  const bendDown=pull?.bend||0
+  const bendDown=action?.bend??pull?.bend??0
   const supportWeight=rest*(1-(pull?.reach||pull?.kneel||0))
   const lean=.94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
@@ -285,6 +313,15 @@ export async function walker(scene,contact){
   // Carry the cane higher progressively as the step length increases.
   caneRun+=(run-caneRun)*(1-Math.exp(-dt*10))
   support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest)
+  if(action){
+   hatArm.visible=false
+   const palm=handling.palm
+   palm.position.copy(action.target)
+   root.worldToLocal(palm.position)
+   head.rotation.x+=clamp((1.45-palm.position.y)*.37-.24*bendDown,-.22,.39)
+   handling.solve(torso,1,0,1,1)
+   palm.rotateY(action.roll)
+  }
   for(const {foot,s,p,rest,leg} of legs){
    // Linear ground contact followed by a smooth return arc.
    const u=(cycle+(s<0?.5:0))%1
@@ -330,5 +367,5 @@ export async function walker(scene,contact){
    leg.geometry.computeVertexNormals()
   }
  }
- return {update,root,legs,grip}
+ return {update,reach,root,legs,grip,head}
 }

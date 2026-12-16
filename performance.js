@@ -1,13 +1,24 @@
+import {accordionCarry} from './accordion-carry.js?reach'
 import * as T from 'three'
 import {songLength,fingering} from './accordion-track.js'
 const V=T.Vector3,{smoothstep}=T.MathUtils
 const {PI,sin}=Math
 
-export function benchMusic(bench,instrument,audio){
+export function benchMusic(bench,instrument,audio,player,books){
+ const carry=accordionCarry(player,instrument,bench,audio)
+ let resumePacking=false
+ function transfer(){
+  stage='transfer';carry.begin()
+ }
+ function sitDown(p){
+  from.copy(p);travel=Math.max(.35,from.distanceTo(approach)/1.55)
+  audio.say(['sit','play','sunshine','time'][visits%4],'bench')
+  stage='sit';t=0;elapsed=0
+ }
  const spot=new V(bench.x+.105,0,bench.z+.26)
  const approach=spot.clone().add(new V(.53,0,0)),from=new V()
  const pose={bench,music:true,heading:PI/2,position:new V(),rotation:new T.Quaternion(),instrument:instrument.root}
- const near=p=>p.x>bench.x+.48&&p.x<bench.x+1.47&&Math.abs(p.z-bench.z)<1.07
+ const near=p=>p.x>bench.x+.48&&p.x<bench.x+1.82&&Math.abs(p.z-bench.z)<1.07
  let visits=0
  let stage='idle',t=0,elapsed=0,track=null,exit=0,travel=0
  function stop(){
@@ -15,9 +26,13 @@ export function benchMusic(bench,instrument,audio){
  }
  function interact(p){
   if(stage==='idle'&&near(p)){
-   from.copy(p);travel=Math.max(.35,from.distanceTo(approach)/1.55)
-   audio.say(['sit','play','sunshine','time'][visits%4],'bench')
-   stage='sit';t=0;elapsed=0
+   if(books.packed&&carry.atEnd(p)){
+    if(!carry.carried)transfer()
+    return
+   }
+   resumePacking=carry.carried
+   if(resumePacking)transfer()
+   else sitDown(p)
   }else if(stage==='play'){
    audio.say(visits++%2?'rise':'finish','bench')
    stop();exit=pose.extension;stage='return';t=0
@@ -25,6 +40,13 @@ export function benchMusic(bench,instrument,audio){
  }
  function update(dt,p){
   if(stage==='idle')return null
+  if(stage==='transfer'){
+   if(carry.update(dt)){
+    if(carry.carried){stage='idle';resumePacking=false}
+    else sitDown(p)
+   }
+   return null
+  }
   t+=dt
   if(stage==='sit'){
    p.lerpVectors(from,approach,smoothstep(t,0,travel))
@@ -48,18 +70,28 @@ export function benchMusic(bench,instrument,audio){
   pose.rotation.setFromEuler(new T.Euler(-.09,PI/2,.045*pose.sway,'YXZ'))
   instrument.move(pose)
   if(phase>=0||stage==='return')p.lerpVectors(approach,spot,pose.sit)
-  if(stage==='return'&&phase<=0){stage='idle';return null}
+  if(stage==='return'&&phase<=0){
+   if(resumePacking)transfer()
+   else stage='idle'
+   return null
+  }
   return pose
  }
  function frame(cam){
   if(stage==='idle')return
+  if(carry.busy)return carry.frame(cam)
   const distance=2.05*Math.max(1,.75/cam.aspect)
   cam.position.set(spot.x+distance,1.31,spot.z+.41*distance)
   cam.lookAt(spot.x+.14,.97-.20*pose.sit,spot.z-.08)
  }
  function prompt(p){
-  if(stage==='idle')return near(p)?'E　·　Posadit se a zahrát na harmoniku':''
+  if(carry.busy)return carry.carried?'Sundávám harmoniku…':'Připínám harmoniku k almárce…'
+  if(stage==='idle'){
+   if(!near(p))return ''
+   if(carry.atEnd(p)&&books.packed)return carry.carried?'✓ Harmonika je připnutá k almárce.':'E　·　Vzít harmoniku na cestu'
+   return 'E　·　Posadit se a zahrát na harmoniku'
+  }
   return stage==='play'?'E　·　Odložit harmoniku a vstát':''
  }
- return {get active(){return stage!=='idle'},get playing(){return stage==='play'},interact,update,frame,prompt,stop}
+ return {get carrying(){return carry.carried},get transferring(){return carry.busy},get active(){return stage!=='idle'},get playing(){return stage==='play'},interact,update,frame,prompt,stop}
 }

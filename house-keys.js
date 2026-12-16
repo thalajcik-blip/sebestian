@@ -54,19 +54,15 @@ export function houseKeys(scene,player,audio){
   k.position.set(i===1?.032:.019,-.015,(i-1)*.025)
   return k
  })
- // Use the traveller's curled hand and linen for the first-person insert.
- const wrist=new T.Group(),hand=player.root.getObjectByName('hand1').clone()
- hand.position.set(-.274,-.84,-.294)
- const cuff=new T.Mesh(new T.CylinderGeometry(.076,.056,.48,24),
-  new T.MeshStandardMaterial({color:0xe6d6b3,roughness:1}))
- cuff.position.y=.325
- wrist.add(hand,cuff);bundle.add(wrist)
+ const stance=lock.clone().add(new V(.86,0,.2)).setY(.128)
+ const target=new V()
  let away=false
  let stage='open',time=0,clock=0
  const near=p=>p.x>home.x&&Math.hypot(p.x-lock.x,p.z-lock.z)<1.92
  function prompt(p){
   if(stage==='turning')return time<1.26?'Zamykám dům…':'Beru si klíče…'
   if(!near(p))return ''
+  if(stage==='given')return 'Dům je zamčený. Klíče má Tomáš.'
   return stage==='open'?'E　·　Zamknout dům a vzít klíče':'Dům je zamčený. Klíče mám u sebe.'
  }
  function interact(p){
@@ -79,6 +75,7 @@ export function houseKeys(scene,player,audio){
    if(p.distanceToSquared(lock)>10)away=true
    if(away&&near(p)){away=false;audio.say('locked','door',true)}
   }
+  if(stage==='given')return
   clock+=dt
   const moving=stage==='turning'
   if(moving){
@@ -92,12 +89,16 @@ export function houseKeys(scene,player,audio){
   if(!bundle.visible)return
   const turn=smoothstep(time,.56,1.22),out=smoothstep(time,1.42,1.84)
   const drop=smoothstep(time,1.78,2.4)
-  bundle.position.set(.093+.166*out+.22*drop,-.45*drop,.28*drop)
+  bundle.position.set(.093+.166*out+.18*drop,-.39*drop,.055*drop)
   main.rotation.x=PI*turn
-  wrist.visible=moving
-  const reach=smoothstep(time,.09,.55)
-  wrist.position.set(.014+.24*(1-reach),-.23*(1-reach),.019+.21*(1-reach))
-  wrist.rotation.set(.96*(turn-.5),-.63,-PI/2,'YZX')
+ if(moving){
+   const approach=1-smoothstep(time,0,.55)
+   target.copy(lock).add(bundle.position)
+   target.x+=.022+.29*approach
+   target.y-=.34*approach
+   target.z+=.045*approach
+   player.reach(stance,target,.045,.36-1.42*turn+.65*drop)
+  }
   const sway=.03*sin(clock*2.7)+.21*sin(turn*PI*2)+.25*sin(out*PI)
   spares.forEach((key,i)=>{
    key.rotation.set(0,PI/2+(i-1)*.6,PI/2+(i-1)*.22+sway*(1+i*.35),'YZX')
@@ -106,10 +107,23 @@ export function houseKeys(scene,player,audio){
  function frame(cam){
   if(stage!=='turning')return
   const scale=Math.max(1,.79/cam.aspect)
-  cam.position.copy(lock).add(new V(.45,.095,-.36).multiplyScalar(scale))
-  cam.lookAt(lock.x+.084,lock.y+.014,lock.z)
+  cam.position.copy(lock).add(new V(.53,.235,-.96).multiplyScalar(scale))
+  cam.lookAt(lock.x+.435,lock.y+.042,lock.z)
  }
  update(0)
- return {prompt,interact,update,frame,get busy(){return stage==='turning'},
+ function give(parent){
+  if(stage!=='carried')return
+  stage='given'
+  parent.add(bundle)
+  bundle.visible=true
+  bundle.position.set(0,0,0)
+  bundle.rotation.set(0,0,Math.PI/2)
+  main.rotation.set(0,0,0)
+  hanger.position.set(0,0,0)
+  hanger.rotation.set(0,Math.PI/2,0)
+  for(const [i,key] of spares.entries())key.rotation.set(0,0,(i-1)*.32)
+  audio.lockSound(true)
+ }
+ return {prompt,interact,update,frame,give,get busy(){return stage==='turning'},
   get locked(){return stage==='carried'||time>=1.16},get carried(){return stage==='carried'}}
 }

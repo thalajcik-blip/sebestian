@@ -108,6 +108,9 @@ export function yardCat(scene,free,meow,debug=false){
  root.rotation.y=sunAngle
  // A short circuit between the sunny patch and the gate, clear of the bench.
  const route=[[.92,6.94],[.34,5.63],[-.47,4.4],[.29,3.55],[1.16,4.81],[1.21,6.1]]
+ // Branch off the normal walk at the gate and return along the same path.
+ let thirsty=false,detour=0,drink=0
+ const path=[route[3],[-1.39,1.88],[-1.88,1.99],[-1.39,1.88],route[3]]
  let time=0,next=12,target=0,stand=0,walk=0,step=0,look=0,close=false,last=-10
  pose(0,0,0,0,0,0)
  function update(dt,player){
@@ -122,34 +125,47 @@ export function yardCat(scene,free,meow,debug=false){
     meow(p,player)
    }
   }
-  if(!target&&time>=next){
+  if(!target&&(thirsty||time>=next)){
    target=1
    if(debug)console.info('Cat stroll',time)
   }
   const moving=target!==0
   stand=clamp(stand+(moving?1:-1)*dt*1.65,0,1)
-  const [x,z]=route[target%route.length]
-  const angle=moving?Math.atan2(x-p.x,z-p.z):sunAngle
+  if(thirsty&&target===3&&!detour)detour=1
+  drink=Math.max(0,drink-dt)
+  const [x,z]=detour?path[detour]:route[target%route.length]
+  const angle=drink?Math.atan2(-.3,.224):moving?Math.atan2(x-p.x,z-p.z):sunAngle
   const diff=angle-root.rotation.y
   root.rotation.y+=Math.atan2(sin(diff),cos(diff))*(1-Math.exp(-dt*5))*stand
   const ahead=dx*sin(angle)+dz*cos(angle)
-  const go=moving&&stand===1&&(d>.66||ahead<0)&&cos(diff)>.65
+  const go=moving&&!drink&&stand===1&&(thirsty||detour||d>.66||ahead<0)&&cos(diff)>.65
   walk=lerp(walk,go?1:0,1-Math.exp(-dt*10))
   if(go){
    const stride=.61*walk*dt
    const nx=p.x+stride*sin(angle),nz=p.z+stride*cos(angle)
    if(free(nx,nz))p.set(nx,0,nz)
    step+=stride*2*PI/.37
-   if(Math.hypot(x-p.x,z-p.z)<.045&&++target>route.length){
-    target=0
-    next=time+18+Math.random()*17
-    if(debug)console.info('Cat resting',time,p.x,p.z)
+   if(Math.hypot(x-p.x,z-p.z)<.045){
+    if(detour){
+     if(detour===2){drink=5;thirsty=false}
+     if(++detour===path.length){detour=0;target=4}
+    }else if(++target>route.length){
+     target=0
+     next=time+18+Math.random()*17
+     if(debug)console.info('Cat resting',time,p.x,p.z)
+    }
    }
   }
   look=lerp(look,close?1:0,1-Math.exp(-dt*7))
   const turn=Math.atan2(dx,dz)-root.rotation.y
   head.rotation.y=look*clamp(Math.atan2(sin(turn),cos(turn)),-1.12,1.12)+.09*sin(time*1.4)
   pose(time,smoothstep(stand,0,1),walk,step,look,sin(PI*clamp((time-last)/.73,0,1)))
+  if(drink){
+   const bend=smoothstep(Math.min(drink,5-drink),0,.55)
+   head.rotation.y*=1-bend
+   head.rotation.x=lerp(head.rotation.x,.82+.07*sin(time*13),bend)
+   head.position.y=lerp(head.position.y,-.086+.007*sin(time*13),bend)
+  }
  }
- return {update,position:p}
+ return {update,position:p,invite(){thirsty=true},get drinking(){return drink>0}}
 }

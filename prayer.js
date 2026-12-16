@@ -11,7 +11,7 @@ export function chapelPrayer(scene,audio){
  scene.add(light)
  const pose={prayer:true,heading:-Math.PI/2}
  const near=p=>p.x<cx+.83&&p.x>cx-.68&&Math.abs(p.z-cz)<.85
- let visits=0,t=-1
+ let completed=false,visits=0,t=-1
  function interact(p){
   if(t<0&&near(p)){t=0;audio.say("kneel","prayer")}
   else if(t>=end&&t<rise){t=rise;audio.say("farewell","leave")}
@@ -23,7 +23,7 @@ export function chapelPrayer(scene,audio){
   if(before<start&&t>=start)audio.say("cross","prayer")
   if(before<end&&t>=end)audio.say("prayer","prayer")
   if(before<rise&&t>=rise)audio.say(visits++%2?"thanks":"farewell","prayer")
-  if(t>=rise+3.12){t=-1;return null}
+  if(t>=rise+3.12){completed=true;t=-1;return null}
   const move=spot.distanceTo(p)
   if(move)p.lerp(spot,Math.min(1,dt*1.52/move))
   // Reverse the pick-up in the same order, keeping the props still until contact.
@@ -46,5 +46,5 @@ export function chapelPrayer(scene,audio){
   if(t<0)return near(p)?'E　·　Pokleknout a pomodlit se':''
   return t>=end&&t<rise?'E　·　Vstát':''
  }
- return {get active(){return t>=0},prompt,interact,update,frame}
+ return {get completed(){return completed},get active(){return t>=0},prompt,interact,update,frame}
 }

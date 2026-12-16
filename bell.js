@@ -32,6 +32,7 @@ export function bell(add,profile,bronze,iron,audio){
  const binding=add(new T.CylinderGeometry(.038,.038,.046,16),new T.MeshStandardMaterial({color:0x822f21}),grip.x,0,grip.z)
  const guide=new T.Vector3(grip.x,6,grip.z),end=new T.Vector3(),up=new T.Vector3(0,1,0)
  let clock=null,previous=-1
+ let rang=false
  const stats=location.search.includes('stats')
  function near(pos){
   return pos.x<cx+2.1&&Math.abs(pos.z-cz)<1.32&&Math.hypot(pos.x-grip.x,pos.z-grip.z)<.87
@@ -58,11 +59,12 @@ export function bell(add,profile,bronze,iron,audio){
   line.position.y=4.47-line.scale.y/2
   if(!clock)return null
   if(stats)for(const hit of strikes)if(previous<hit&&t>=hit)console.info('Bell strike',hit,t,angle,pos.x,pos.z)
+  if(t>=strikes[0])rang=true
   previous=t
   if(t>=14.184){clock=null;audio.say("praise","bell",true)}
   const reach=smooth(t,-lead,-.12)*(1-smooth(t,.23,.58))
   return reach&&near(pos)?{grip,reach}:null
  }
  update(grip)
- return {pull,update,prompt:pos=>near(pos)?clock?'Zvoní…':'E　·　Zatáhnout za provaz':''}
+ return {get rang(){return rang},pull,update,prompt:pos=>near(pos)?clock?'Zvoní…':'E　·　Zatáhnout za provaz':''}
 }

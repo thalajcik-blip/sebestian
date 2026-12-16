@@ -4,11 +4,15 @@ const {smoothstep,clamp}=T.MathUtils
 
 // A two-link sleeve terminating at the wrist. Reuse the open hand mesh on
 // both sides, so the fingers can meet instead of gripping an invisible cane.
-export function openArm(root,side,source,openHand){
+export function openArm(root,side,source,openHand,curled=false){
  const sleeve=new T.Mesh(source.geometry.clone(),source.material)
  const hand=new T.Mesh(openHand.geometry,openHand.material)
  const palm=new T.Group()
- hand.position.set(.274,-.804,-.16)
+ if(curled){
+  // The cane grip is authored on the opposite side of the chest.
+  hand.scale.x=-1
+  hand.position.set(.274,-.925,-.294)
+ }else hand.position.set(.274,-.804,-.16)
  palm.add(hand)
  palm.scale.x=-side
  root.add(palm,sleeve)
@@ -78,6 +82,7 @@ export function openArm(root,side,source,openHand){
   }
   p.needsUpdate=true
   sleeve.geometry.computeVertexNormals()
+  sleeve.geometry.computeBoundingSphere()
  }
  return {palm,solve,show(on){palm.visible=sleeve.visible=on}}
 }

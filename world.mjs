@@ -56,10 +56,6 @@ for(let s of [-1,1]){
 }
 box(2,2.6,-8,2.6,.18,.18,1)
 box(-2.16,.81,4.64,.9,.13,1.34,1,'cda175',0,true)
-for(let j=0;j<4;j++){
- box(-2,.91+j*.105,4.96,.38,.1,.54,1,'732f23')
- box(-1.99,.91+j*.105,4.96,.38,.075,.51,0,'ebce92')
-}
 // The bench uses the same timbers for light baking, collisions and rendering.
 const bench={x:-2.51,z:6.53}
 function timber(x,y,z,w,h,d,angle=0,solid=false){
@@ -74,6 +70,6 @@ for(const s of [-1,1]){
  timber(-.024,.173,s*.79,.37,.075,.061)
  timber(.015,.282,s*.626,.056,.059,.402,s*.72)
 }
-stops.push([-2,4.64,'Knihy na cestu','V almárce nosím knihy od vesnice k vesnici. Některé prodám, jiné daruji.'],[2,-8,'Na návsi','Na chvíli si odložím almárku do stínu. Od studny už vidím cestu mezi sady.'])
+stops.push([2,-8,'Na návsi','Na chvíli si odložím almárku do stínu. Od studny už vidím cestu mezi sady.'])
 writeFileSync('world.json',JSON.stringify({boxes,surfaces,trees,stops,bench}))
 writeFileSync('bake.in',[boxes.length,...boxes.map(b=>b.slice(0,7).concat(b[8]).join(' ')),surfaces.length,...surfaces.map(s=>s.join(' '))].join('\n'))

@@ -125,5 +125,8 @@ export function windlass(add,maps,audio){
   return {grip:hand,reach:smoothstep(reach,0,1),crank:true,angle,effort,heading:side>0?PI:-.645,side}
  }
  update(0,handle.position,false)
- return {near,prompt,update,approach}
+ return {near,prompt,update,approach,pail,
+  get ready(){return full&&progress===0&&!waiting},
+  releaseCrank(){waiting=true;latched=false}
+ }
 }

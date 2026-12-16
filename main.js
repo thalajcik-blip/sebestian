@@ -1,41 +1,46 @@
-import {houseKeys} from './house-keys.js?voice'
+import {journey} from './journey.js?tasks'
+import {roadman} from './tomas.js?gesture'
+import {meeting} from './meeting.js?reach'
+import {houseKeys} from './house-keys.js?reach'
 import {touchControls,touchDevice} from './touch.js'
-import {benchMusic} from './performance.js?voice'
+import {benchMusic} from './performance.js?reach'
 import {accordion} from './accordion.js?music'
-import {chapelPrayer} from './prayer.js?voice'
-import {feeding} from './feeding.js?voice'
-import {appleTree} from './apples.js?voice'
+import {chapelPrayer} from './prayer.js?journey'
+import {feeding} from './feeding.js?journey'
+import {appleTree} from './apples.js?journey'
 import {woodpile,blockX,blockZ,blockDistance} from './woodpile.js'
 import {gardenBench} from './bench.js'
 import {grapevine} from './grapevine.js'
 import {paintHouse} from './folk.js?homes'
-import {windlass} from './windlass.js?voice'
+import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
-import {belfry} from './belfry.js?voice'
+import {belfry} from './belfry.js?journey'
 import {cx,cz} from './chapel.mjs'
 import {fence} from './fence.js'
 import {windows} from './windows.js?lime'
 import {fallingLeaves} from './falling-leaves.js'
-import {yardCat} from './cat.js'
+import {yardCat} from './cat.js?water'
+import {catWater} from './cat-water.js?journey'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
 import {butterflies} from './butterflies.js?canopy'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?houses'
-import {soundscape} from './sound.js?voice'
-import {walker} from './walker.js?cane'
+import {soundscape} from './sound.js?books'
+import {walker} from './walker.js?reach'
 import {orchard} from './orchard.js?apples'
 import {tuft,flowers} from './garden.js?canopy'
 import {views} from './view.js?walk2'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
-import {furnish} from './details.js?grain'
-import {post} from './post.js?touch'
+import {furnish} from './details.js?books'
+import {bookPacking} from './books.js?reach'
+import {post} from './post.js?reach'
 const $=q=>document.querySelector(q),V=T.Vector3
 const render=new T.WebGLRenderer({antialias:false})
 document.body.prepend(render.domElement)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,110)
-const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?bench').then(r=>r.json()),fetch('light.bin?bench').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
+const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?books').then(r=>r.json()),fetch('light.bin?bench').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
 const {boxes,trees,stops}=world
 // Keep the full foundation footprint for navigation under the recessed facade.
 const obstacles=boxes.filter(b=>b[9]).map(b=>{
@@ -126,8 +131,10 @@ const fenceSeats=fence(boxes,submit,maps[1])
 flush()
 tree.colorSpace=T.SRGBColorSpace
 const audio=soundscape(trees)
-const player=await walker(scene,audio.contact)
+const [player,tom]=await Promise.all([walker(scene,audio.contact),roadman(scene)])
+const books=bookPacking(scene,player,maps[1],audio)
 const doorKeys=houseKeys(scene,player,audio)
+const conversation=meeting(scene,tom,player,doorKeys,audio)
 const view=views(scene,cam,boxes,trees)
 const apples=appleTree(add,audio)
 const {seats:branches,crowns,map:leafTexture}=orchard(trees,tree,add,view.overview,submit,apples)
@@ -136,7 +143,7 @@ const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'
 furnish(add,maps)
 const feed=feeding(scene,add,maps,audio)
 gardenBench(add,world)
-const music=benchMusic(world.bench,accordion(add,world.bench),audio)
+const music=benchMusic(world.bench,accordion(add,world.bench),audio,player,books)
 woodpile(add,maps)
 const prayer=chapelPrayer(scene,audio)
 const bell=belfry(add,maps,audio)
@@ -259,13 +266,25 @@ if(atPrayer){
  pitch=.12
  view.toggle()
 }
-start.disabled=false;start.textContent=atKeys?'Ke dveřím　 →':atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
+const atTom=new URLSearchParams(location.search).has('tomas')
+if(atTom){
+ pos.copy(tom.position);pos.z+=3.8
+ yaw=0;pitch=-.19
+ if(!view.firstPerson)view.toggle()
+}
+const atBooks=new URLSearchParams(location.search).has('knihy')
+if(atBooks){
+ pos.set(-.94,0,4.63)
+ yaw=Math.PI/2;pitch=-.38
+ if(!view.firstPerson)view.toggle()
+}
+start.disabled=false;start.textContent=atBooks?'Ke knihám　 →':atTom?'Za Tomášem　 →':atKeys?'Ke dveřím　 →':atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
 let entered=false,idle=0,walked=0,running=0,trip=0,planned=false
 function remark(name){
- if(!music.active&&!prayer.active&&!doorKeys.busy&&!feed.busy)audio.say(name,name,true)
+ if(!music.active&&!prayer.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!feed.busy)audio.say(name,name,true)
 }
 function travelVoice(dt,speed){
- if(!dt||music.active||prayer.active||doorKeys.busy)return
+ if(!dt||music.active||prayer.active||conversation.active||books.busy||waterRun.busy||doorKeys.busy)return
  if(speed>.16){
   idle=0
   walked+=dt
@@ -273,7 +292,7 @@ function travelVoice(dt,speed){
    if(running<2&&running+dt>=2)remark('run')
    running+=dt
   }else if(walked>=9){
-   remark(trip++%2?'load':'walking')
+   remark(books.packed&&trip++%2?'load':'walking')
    walked=0
   }
  }else{
@@ -285,22 +304,23 @@ function travelVoice(dt,speed){
  }
 }
 function play(v){
+ conversation.pause(!v)
  if(!v)music.stop()
  controls.show(v)
  audio.play(v)
  if(v&&!entered){
   entered=true
-  if(!location.search.match(/klice|modlitba|harmonika|zvon|rumpal|jablon|zrni/))audio.say('morning')
+  if(!location.search.match(/knihy|tomas|klice|modlitba|harmonika|zvon|rumpal|jablon|zrni/))audio.say('morning')
  }
  $('#view').hidden=!v;active=v;vel.set(0,0,0);$('main').inert=v;keys.clear();$('main').style.opacity=v?0:1;start.disabled=v;$('b').hidden=!v||!view.firstPerson
  if(!v){$('article').textContent='';$('aside').textContent='';start.textContent='Pokračovat　 →'}
 }
 function look(dx,dy){
- if(!active||doorKeys.busy||music.active||prayer.active)return
+ if(!active||conversation.active||books.busy||waterRun.busy||doorKeys.busy||music.active||prayer.active)return
  yaw-=dx;pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
 }
 function camera(){
- if(active&&!doorKeys.busy&&!music.active&&!prayer.active){view.toggle();$('b').hidden=!view.firstPerson}
+ if(active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!music.active&&!prayer.active){view.toggle();$('b').hidden=!view.firstPerson}
 }
 function toggleAudio(){
  const enabled=audio.toggle()
@@ -309,16 +329,22 @@ function toggleAudio(){
  $('#volume').setAttribute('aria-pressed',String(!enabled))
 }
 function interact(){
- if(!active||doorKeys.busy)return
+ if(active&&conversation.active){conversation.finish();return}
+ if(active&&!feed.busy&&!music.active&&!prayer.active&&!doorKeys.busy&&!books.busy&&!waterRun.busy&&conversation.start(pos)){
+  vel.set(0,0,0);reading=false;return
+ }
+ if(!active||conversation.active||books.busy||waterRun.busy||doorKeys.busy||conversation.prompt(pos))return
   if(music.active||(!feed.busy&&!feed.prompt(pos)&&music.prompt(pos))){music.interact(pos);vel.set(0,0,0);reading=false}
   else if(prayer.active||prayer.prompt(pos)){prayer.interact(pos);vel.set(0,0,0);reading=false}
+  else if(!feed.busy&&waterRun.prompt(pos)){waterRun.interact(pos);vel.set(0,0,0);reading=false}
   else if(feed.prompt(pos)){feed.interact(pos,yaw);vel.set(0,0,0)}
+  else if(books.prompt(pos)){books.start();vel.set(0,0,0);reading=false}
   else if(doorKeys.prompt(pos)){doorKeys.interact(pos);vel.set(0,0,0);reading=false}
   else if(apples.prompt(pos)){apples.interact(pos);if(apples.gathering)vel.set(0,0,0)}
   else if(bell.prompt(pos))bell.pull(pos)
   else if(near&&!well.near(pos)){
    reading=!reading
-   if(reading)audio.say(near[0]===2?'square':'books')
+   if(reading)audio.say('square')
   }
 }
 const controls=touchControls(canvas,{look,camera,interact,audio:toggleAudio,pause:()=>play(false)})
@@ -337,6 +363,7 @@ if(!touchDevice){
 window.onkeydown=e=>{
  keys.add(e.code)
  if(e.repeat)return
+ if(e.code==='KeyQ')checklist.switchList()
  if(e.code==='KeyC')camera()
  if(e.code==='KeyM')toggleAudio()
  if(e.code==='Escape')play(false)
@@ -349,7 +376,9 @@ function free(x,z){
 const windView=new V()
 const drift=fallingLeaves(crowns,leafTexture,add,free,location.search.includes('stats'))
 const cat=yardCat(scene,free,(p,q)=>{audio.meow(p,q);remark("cat")},location.search.includes('stats'))
+const waterRun=catWater(scene,player,feed,well,audio,cat)
 const hens=poultry(scene,(x,z)=>free(x,z)&&Math.hypot(x-cat.position.x,z-cat.position.z)>.51,location.search.includes('stats'),audio.poultry,()=>remark("hens"))
+const checklist=journey({books,music,doorKeys,conversation,feed,waterRun,apples,prayer,bell,tom,bench:world.bench,touch:touchDevice})
 let prev=performance.now(),frames=[]
 function tick(now){
  const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
@@ -358,17 +387,20 @@ function tick(now){
  const input=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
  input.applyAxisAngle(new V(0,1,0),yaw)
- const crankKey=active&&(keys.has('KeyE')||pad.held)&&!input.lengthSq()
+ const crankKey=active&&!conversation.active&&(keys.has('KeyE')||pad.held)&&!input.lengthSq()
  if(well.approach(pos,dt,crankKey))vel.set(0,0,0)
- vel.lerp(input.multiplyScalar(active&&!doorKeys.busy&&!music.active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
+ vel.lerp(input.multiplyScalar(active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!music.active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
  for(let a of ['x','z']){
  let t=pos.clone();t[a]+=vel[a]*dt
- if(free(t.x,t.z))pos.copy(t);else vel[a]=0
+ if(free(t.x,t.z)&&t.distanceTo(tom.position)>.84)pos.copy(t);else vel[a]=0
  }
  const praying=prayer.update(dt,pos)
  const performing=music.update(dt,pos)
  doorKeys.update(dt,pos)
- const cinematic=!!(praying||performing||doorKeys.busy)
+ books.update(dt)
+ waterRun.update(dt)
+ conversation.update(dt,pos)
+ const cinematic=!!(praying||music.active||conversation.active||books.busy||waterRun.busy||doorKeys.busy)
  const picking=apples.update(dt,pos,free)
  const delta=pos.clone().sub(lastPos)
  const speed=Math.min(1,delta.length()/Math.max(.001,dt)*.5)
@@ -379,21 +411,25 @@ function tick(now){
  const turning=well.update(dt,pos,crankKey)
  const feedingArm=feed.update(dt,pos)
  const ringing=bell.update(pos)
- player.update(pos,delta,dt,!doorKeys.busy&&(cinematic||!view.firstPerson),active,performing||praying||ringing||turning||feedingArm||picking)
+ player.update(pos,delta,dt,cinematic||!view.firstPerson,active,performing||praying||ringing||turning||feedingArm||picking)
  view.update(pos,yaw,pitch,step,speed,dt)
  prayer.frame(cam)
  music.frame(cam)
  doorKeys.frame(cam)
+ books.frame(cam)
+ waterRun.frame(cam)
+ conversation.frame(cam,pos)
+ checklist.update(active,cinematic,view.overview.value,cam,dt)
  $('#houseKeys').hidden=!active||!doorKeys.carried
  if(active){
  $('#view').hidden=cinematic
  $('b').hidden=cinematic||!view.firstPerson
  near=stops.find(([x,z])=>Math.hypot(x-pos.x,z-pos.z)<(x===-2?1.9:2.45))
- if(!near||well.near(pos))reading=false
+ if(!near||well.near(pos)||books.busy)reading=false
  const chapelHint=prayer.prompt(pos)
- const hint=performing?music.prompt(pos):praying||chapelHint?chapelHint:feed.prompt(pos)||doorKeys.prompt(pos)||(!feed.busy&&music.prompt(pos))||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')
+ const hint=books.busy?books.prompt(pos):conversation.prompt(pos)|| (music.active?music.prompt(pos):praying||chapelHint?chapelHint:(!feed.busy&&waterRun.prompt(pos))||feed.prompt(pos)||books.prompt(pos)||doorKeys.prompt(pos)||(!feed.busy&&music.prompt(pos))||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')||waterRun.hint(pos)||(doorKeys.carried&&!books.packed?'Zabal knihy u stolu před domem.':books.packed&&!music.carrying?'Vezmi harmoniku z kraje lavičky.':doorKeys.carried?'Najdi Tomáše na návsi mezi studnou a kapličkou.':''))
  $('article').textContent=controls.display(hint,reading,cinematic)
- $('aside').textContent=performing?(music.playing?'Hra na harmoniku':''):praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
+ $('aside').textContent=conversation.active?'':performing?(music.playing?'Hra na harmoniku':''):praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  }
 
  advanceWind(dt)
@@ -403,7 +439,7 @@ function tick(now){
  cat.update(dt,pos)
  hens(dt,pos,feed.food,feed.peck)
  updateWindows()
- draw()
+ draw(cinematic)
  if(frames.length===90){
  if(location.search.includes('stats'))audio.stats()
  frames.sort((a,b)=>a-b);if(location.search.includes('stats'))console.info('90 frames median/p95 ms, x,z',frames[45],frames[85],pos.x,pos.z,cam.position.y,view.mode,player.legs.map(l=>l.foot.position.toArray().map(n=>n.toFixed(3)).join(",")).join(" / "));frames=[]

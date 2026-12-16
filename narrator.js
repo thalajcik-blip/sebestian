@@ -64,5 +64,5 @@ export function narrator(ctx,master,debug){
   if(!on){halt();if(active)active.loading=false}
   else update()
  }
- return {say,play,update,get speaking(){return !!active?.source}}
+ return {say,play,update,clear(){halt();active=null;queue.length=0},get speaking(){return !!active?.source}}
 }

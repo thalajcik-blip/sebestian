@@ -88,8 +88,9 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   const on=!!action
   left.show(on);right.show(on);brim.visible=on
   hatArm.visible=sleeve.visible=grip.visible=!on
-  carrier.visible=!!action?.music
-  pack.visible=!carrier.visible
+  const equipped=root.userData.booksPacked!==false
+  carrier.visible=equipped&&!!action?.music
+  pack.visible=equipped&&!carrier.visible
   if(!on)return
   if(action.music)return musician(action)
   const {place,release,sign,join}=action

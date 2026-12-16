@@ -65,14 +65,23 @@ export function feeding(scene,add,maps,audio){
   float shine=smoothstep(.72,.79,length(q))*(1.-smoothstep(.80,.86,length(q)));
   outgoingLight+=vec3(.42,.55,.68)*(.24*sky+edge+.32*shine*smoothstep(.05,.4,q.x));
   #include <opaque_fragment>`)}
- add(new T.CircleGeometry(.128,64).rotateX(-PI/2),water,dish.x,.064,dish.z).castShadow=false
- add(new T.TorusGeometry(.126,.0012,6,60).rotateX(PI/2),rim,dish.x,.065,dish.z)
+ const surface=add(new T.CircleGeometry(.128,64).rotateX(-PI/2),water,dish.x,.064,dish.z)
+ surface.castShadow=false
+ const meniscus=add(new T.TorusGeometry(.126,.0012,6,60).rotateX(PI/2),rim,dish.x,.065,dish.z)
+ function waterLevel(u){
+  surface.visible=meniscus.visible=u>0
+  surface.position.y=.014+.05*u
+  meniscus.position.y=surface.position.y+.001
+  surface.scale.setScalar(.85+.15*u)
+  meniscus.scale.copy(surface.scale)
+ }
+ waterLevel(0)
  const scatter=new T.InstancedMesh(kernel,grainMat,132)
  scatter.receiveShadow=true;scene.add(scatter);scatter.frustumCulled=false;scatter.count=0
  const scatterSeed=seed
  const grains=Array.from({length:132},()=>{const a=random()*PI*2,r=Math.sqrt(random())*.63;return [sin(a)*r,cos(a)*r,random()*.14,random()*.13+.38]})
  const aim=new T.Vector3(),hand=new T.Vector3(),origin=new T.Vector3()
- let held=false,action='',time=0,age=Infinity,remaining=0
+ let scattered=false,held=false,action='',time=0,age=Infinity,remaining=0
  function prompt(p){
   if(action)return action==='take'?'Nabírám zrní…':'Sypu zrní…'
   if(held&&p.z>1.8&&p.z<11.9)return 'Hrst zrní　·　E　 Nasypat slepicím'
@@ -99,7 +108,7 @@ export function feeding(scene,add,maps,audio){
  function update(dt,p){
   time+=dt;age+=dt
   const take=action==='take'
-  if(action&&!take&&time>=.36&&held){held=false;age=0;remaining=grains.length}
+  if(action&&!take&&time>=.36&&held){scattered=true;held=false;age=0;remaining=grains.length}
   if(age<1){
    seed=scatterSeed
    scatter.count=remaining
@@ -116,7 +125,7 @@ export function feeding(scene,add,maps,audio){
   if(time>.97){held=take;action=''}
   return {grip:hand,reach,bend:take?.43*reach:0}
  }
- return {prompt,interact,update,get busy(){return !!action},get food(){return age>.45&&remaining?aim:null},
+ return {dish,waterLevel,prompt,interact,update,get scattered(){return scattered},get busy(){return !!action},get food(){return age>.45&&remaining?aim:null},
   peck(){remaining=Math.max(0,remaining-3)},
   cleared:(x,z)=>dist(sack,x,z)<.69||dist(dish,x,z)<.4,
   blocked:(x,z)=>dist(sack,x,z)<.52||dist(dish,x,z)<.29}

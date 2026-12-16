@@ -1,0 +1,33 @@
+#journey{position:fixed;left:max(3vw,env(safe-area-inset-left));top:3%;width:262px;max-width:92vw;color:#fff4db;background:#211b13ed;border:1px solid #e5c9924d;border-radius:6px;box-shadow:0 4px 16px #21140638;z-index:2;pointer-events:none}
+#journey button{background:none;color:inherit;display:flex;align-items:center;text-align:left;width:100%;margin:0;padding:12px;gap:10px;letter-spacing:.11em}
+#journey button::after{content:'⌄';font:17px Georgia;color:#e3c18d}
+#journey button[aria-expanded=true]::after{transform:rotate(180deg)}
+#journey button span{flex:1;font-size:10px;color:#edcc96}
+#journey strong{display:block;color:#fff4db;text-transform:none;font:16px/1.2 Georgia;letter-spacing:0;margin-top:4px}
+#journey output{font:15px Georgia;letter-spacing:0}
+#journey section{border-top:1px solid #f1d4a533;margin:0 12px;padding:5px 0 10px;pointer-events:auto;max-height:calc(100dvh - 150px);overflow:auto;touch-action:pan-y}
+#journey ul{margin:0;padding:0;list-style:none}
+#journey li{display:flex;align-items:center;gap:9px;padding:4px 0;font:15px Georgia}
+#journey small{display:block;color:#edcc96;font-size:10px;letter-spacing:.14em;padding:12px 0 6px}
+#extraCount{float:right}
+#journey i,#places span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:600 11px system-ui;background:#f5d399;color:#38271a}
+#journey .extras i,#places .extra{color:#fff3d4;background:#434b35;border:1px solid #ffe6af99}
+#journey .checked{color:#b9b59f}
+#journey .checked i{background:none;border:1px solid #babf93;color:#ccda99}
+#places{position:fixed;inset:0;pointer-events:none}
+#places span{position:absolute;transform:translate(-50%,-50%);width:25px;height:25px;border:2px solid #3c301e;box-shadow:0 2px 6px #0006;font-size:13px}
+#places span[hidden]{display:none}
+body #houseKeys{left:auto;right:3%;top:calc(3% + 45px)}
+.touch #journey{top:max(12px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + 54px);max-width:calc(100vw - 198px)}
+.touch #journey button{min-height:46px;padding:6px 9px;gap:5px}
+.touch #journey strong{font-size:14px}
+.touch #journey kbd,.touch aside{display:none}
+.touch #journey section{position:absolute;top:calc(100% + 6px);left:0;width:min(254px,calc(100vw - 94px));background:#211b13f7;border:1px solid #e5c9924d;border-radius:6px;margin:0;padding:7px 12px;max-height:calc(100dvh - 210px)}
+.touch #journey button span{min-width:0}
+.touch #journey strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch #journey output{white-space:nowrap}
+@media(max-width:355px){.touch #journey strong{display:none}}
+@media(max-height:460px){.touch #journey section{max-height:calc(100dvh - 96px);left:-54px;width:min(230px,40vw)}}
+
+.touch body #houseKeys{left:auto;right:max(15px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 55px)}
+@media(max-width:700px){body aside{display:none}#journey{left:12px;width:232px}#journey strong{font-size:14px}}

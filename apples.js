@@ -48,7 +48,7 @@ export function appleTree(add,audio){
  }
  function prompt(pos){
   if(lifting)return 'Sbírám jablko…'
-  if(notice>0)return 'Jablko v almárce　·　Celkem '+count
+  if(notice>0)return 'Jablko na cestu　·　Celkem '+count
   if(falling)return close(pos)?'Jablko padá…':''
   if(nearest(pos))return 'E　·　Sebrat jablko'
   if(close(pos)&&fruit.length)return 'E　·　Zatřást jabloní'
@@ -142,5 +142,5 @@ export function appleTree(add,audio){
   shake.normal.copy(normal).applyQuaternion(trunk.quaternion)
   return shake
  }
- return {attach,update,prompt,interact,get gathering(){return !!lifting||time<1.78}}
+ return {attach,update,prompt,interact,get collected(){return count>0},get gathering(){return !!lifting||time<1.78}}
 }

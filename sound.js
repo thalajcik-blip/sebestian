@@ -1,4 +1,4 @@
-import {narrator} from './narrator.js'
+import {narrator} from './narrator.js?meeting'
 import {pastoral} from './pastoral.js?voice'
 import {playAccordion} from './accordion-track.js'
 import {cx,cz} from './chapel.mjs'
@@ -21,6 +21,7 @@ export function soundscape(trees){
  }).catch(err=>console.warn('Animal recordings unavailable',err))
  const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
+ let dialogueTrack=null,voiceMeter,voiceSamples,spectrum
  let ctx,master,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
  const grove=trees.filter(([x,z])=>Math.abs(x)<9&&Math.abs(z)<17)
  function voice(source,time,duration,volume,pan,attack=.006,loop=false){
@@ -94,6 +95,7 @@ export function soundscape(trees){
  }
  function play(active){
   playing=active
+  if(dialogueTrack)dialogueTrack.muted=!active||!enabled||document.hidden
   if(active&&enabled&&!ctx&&window.AudioContext)init()
   if(!ctx)return
   const audible=playing&&enabled&&!document.hidden
@@ -130,7 +132,7 @@ export function soundscape(trees){
  }
  function update(pos,yaw,solo){
   speech?.update()
-  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15,speech.speaking)
+  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15,!!dialogueTrack||speech.speaking)
   if(channel){
    const dx=cx-pos.x,dz=cz-pos.z,d=Math.hypot(dx,dz,7)
    if(channel.analyser&&pos.z>1){
@@ -227,6 +229,15 @@ export function soundscape(trees){
   air(t+.07,1450,4,.21,pan,.24,.032)
   note(t+.19,104,75,60,.13,.062,pan)
  }
+ function pour(duration){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  air(t,1850,.68,.34,0,duration,.045)
+  for(let i=0;i<duration-.09;i+=.046){
+   const f=330+180*i/duration+Math.random()*270
+   note(t+i,f*.65,f*1.6,f,.09,.047,0)
+  }
+ }
  function splash(p){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime,pan=wellPan(p,2)
@@ -250,6 +261,21 @@ export function soundscape(trees){
   note(ctx.currentTime,168,85,57,.16,.17,0)
   air(ctx.currentTime,780,1,.45,0,.16)
  }
+ function packSound(type){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  if(type==='paper'){
+   air(t,2300,.65,.13,.15,.29,.05)
+   air(t+.07,4200,.8,.065,0,.24,.055)
+  }else if(type==='open'){
+   note(t,246,326,203,.41,.035,-.2,.06)
+   air(t,880,2,.073,-.2,.5,.07)
+  }else{
+   note(t,145,93,59,.17,.13,-.1)
+   air(t,460,.8,.31,-.1,.16)
+   if(type==='close')note(t+.05,1720,1640,1390,.13,.048,0)
+  }
+ }
  function lockSound(keys){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
@@ -271,5 +297,47 @@ export function soundscape(trees){
   console.info('Game mix peak, total steps, grass steps, staff taps',peak,steps,grassSteps,taps)
   peak=0
  }
- return {say:(...args)=>speech?.say(...args),lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+ function dialogue(track){
+  dialogueTrack=track
+  speech?.clear()
+  if(track){
+   track.volume=.92;track.muted=!enabled||!playing
+   if(ctx){
+    voiceMeter=ctx.createAnalyser()
+    voiceMeter.fftSize=1024
+    voiceMeter.smoothingTimeConstant=.26
+    spectrum=new Float32Array(voiceMeter.frequencyBinCount)
+    voiceSamples=new Float32Array(voiceMeter.fftSize)
+    ctx.createMediaElementSource(track).connect(voiceMeter).connect(master)
+   }
+  }else{
+   voiceMeter?.disconnect()
+   voiceMeter=null
+  }
+ }
+ // Estimate vowel openness and rounding from the two lower formant bands.
+ // Attenuate sibilants and breaths even if their overall level is high.
+ function articulation(){
+  if(!voiceMeter)return {open:0,round:0}
+  voiceMeter.getFloatTimeDomainData(voiceSamples)
+  let power=0
+  for(const sample of voiceSamples)power+=sample*sample
+  const rms=Math.sqrt(power/voiceSamples.length)
+  if(rms<.009)return {open:0,round:0}
+  voiceMeter.getFloatFrequencyData(spectrum)
+  const hz=ctx.sampleRate/voiceMeter.fftSize
+  let low=0,mid=0,high=0,hiss=0
+  for(let i=1;i<spectrum.length&&i*hz<6500;i++){
+   const f=i*hz,energy=10**(spectrum[i]/10)
+   if(f<370)low+=energy
+   else if(f<1050)mid+=energy
+   else if(f<3000)high+=energy
+   else hiss+=energy
+  }
+  const total=low+mid+high+hiss+1e-10
+  const level=clamp((rms-.009)*12.5)*(1-hiss/total)
+  return {open:level*(.39+.61*clamp(3*mid/total)),
+   round:level*clamp(1-6*high/total)*clamp(2*low/total)}
+ }
+ return {packSound,dialogue,articulation,say:(...args)=>!dialogueTrack&&speech?.say(...args),lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }
