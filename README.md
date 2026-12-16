@@ -11,7 +11,11 @@ WASD walks, Shift runs, mouse looks (drag if pointer lock is unavailable),
 C cycles between follow camera (default), first person and overhead.
 Run node sculpt.mjs to rebuild kubinek.glb. Keep mesh names intact for walker.js,
 which animates the character at runtime using the distance covered each frame.
-E toggles a reflection at the books or well, Escape pauses.
+E interacts with nearby objects. Hold E to turn the well crank. Escape pauses.
+On touch screens the left stick moves the player, with a run at the outer
+edge. Drag the scene to look around. The lower-right action button supports
+both taps and holds. Use ?touch to preview the controls on desktop or
+?harmonika to start by the accordion on the bench.
 
 The supplied world.json and light.bin are ready to use. To regenerate both run
 sh bake.sh with Node and Clang C++17. world.mjs exports the seeded architecture

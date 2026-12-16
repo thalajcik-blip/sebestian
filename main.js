@@ -1,3 +1,5 @@
+import {touchControls,touchDevice} from './touch.js'
+import {accordion} from './accordion.js'
 import {chapelPrayer} from './prayer.js?blessing'
 import {feeding} from './feeding.js?handful'
 import {appleTree} from './apples.js?elbow'
@@ -25,7 +27,7 @@ import {views} from './view.js?walk2'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {furnish} from './details.js?grain'
-import {post} from './post.js'
+import {post} from './post.js?touch'
 const $=q=>document.querySelector(q),V=T.Vector3
 const render=new T.WebGLRenderer({antialias:false})
 document.body.prepend(render.domElement)
@@ -128,6 +130,7 @@ const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'
 furnish(add,maps)
 const feed=feeding(scene,add,maps)
 gardenBench(add,world)
+accordion(add,world.bench)
 woodpile(add,maps)
 const prayer=chapelPrayer(scene)
 const bell=belfry(add,maps,audio)
@@ -155,9 +158,9 @@ worker.onmessage=({data})=>{
  flutter=butterflies(scene,flowers(submit,free,grassMargin),free)
  flush();worker.terminate()
 }
-const draw=post(render,scene,cam,sun,probes),keys=new Set(),pos=new V(.7,0,9),vel=new V()
+const draw=post(render,scene,cam,sun,probes,touchDevice),keys=new Set(),pos=new V(.7,0,9),vel=new V()
 let yaw=.10,pitch=-.07,active=false,drag=false,step=0,near,reading=false
-const start=$('button'),canvas=render.domElement
+const start=$('main button'),canvas=render.domElement
 const atFeed=new URLSearchParams(location.search).has('zrni')
 const atDish=new URLSearchParams(location.search).has('miska')
 if(atFeed||atDish){
@@ -185,6 +188,13 @@ if(atBench){
  yaw=Math.atan2(pos.x-world.bench.x,pos.z-world.bench.z)
  pitch=-.304
  view.toggle()
+}
+const atAccordion=new URLSearchParams(location.search).has('harmonika')
+if(atAccordion){
+ pos.set(world.bench.x+.84,0,world.bench.z+.29)
+ yaw=Math.atan2(.824,-.454)
+ pitch=-.84
+ if(!view.firstPerson)view.toggle()
 }
 const atHome=new URLSearchParams(location.search).has('dum')
 const atFolk=new URLSearchParams(location.search).has('naves')
@@ -229,35 +239,54 @@ if(atPrayer){
  pitch=.12
  view.toggle()
 }
-start.disabled=false;start.textContent=atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
+start.disabled=false;start.textContent=atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
 function play(v){
+ controls.show(v)
  audio.play(v)
  $('#view').hidden=!v;active=v;vel.set(0,0,0);$('main').inert=v;keys.clear();$('main').style.opacity=v?0:1;start.disabled=v;$('b').hidden=!v||!view.firstPerson
  if(!v){$('article').textContent='';$('aside').textContent='';start.textContent='Pokračovat　 →'}
 }
-start.onclick=()=>{play(true);canvas.requestPointerLock?.()?.catch(()=>{})}
-document.onpointerlockchange=()=>{if(!document.pointerLockElement)play(false)}
-canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
-canvas.onpointerup=()=>drag=false
-document.onmousemove=e=>{
- if(active&&!prayer.active&&(drag||document.pointerLockElement)){yaw-=e.movementX*.0023;pitch=T.MathUtils.clamp(pitch-e.movementY*.0023,-1.45,1.45)}
+function look(dx,dy){
+ if(!active||prayer.active)return
+ yaw-=dx;pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
 }
-window.onkeydown=e=>{
- if(e.code==='KeyC'&&active&&!prayer.active&&!e.repeat){view.toggle();$('b').hidden=!view.firstPerson}
- if(e.code==='KeyM'&&!e.repeat){
-  const enabled=audio.toggle()
-  $('#muted').hidden=enabled
-  $('#sound').textContent=enabled?'M　 Zvuk':'M　 Zapnout zvuk'
- }
- keys.add(e.code)
- if(e.code==='Escape')play(false)
- if(e.code==='KeyE'&&active&&!e.repeat){
+function camera(){
+ if(active&&!prayer.active){view.toggle();$('b').hidden=!view.firstPerson}
+}
+function toggleAudio(){
+ const enabled=audio.toggle()
+ $('#muted').hidden=enabled
+ $('#sound').textContent=enabled?'M　 Zvuk':'M　 Zapnout zvuk'
+ $('#volume').setAttribute('aria-pressed',String(!enabled))
+}
+function interact(){
+ if(!active)return
   if(prayer.active||prayer.prompt(pos)){prayer.interact(pos);vel.set(0,0,0);reading=false}
   else if(feed.prompt(pos)){feed.interact(pos,yaw);vel.set(0,0,0)}
   else if(apples.prompt(pos)){apples.interact(pos);if(apples.gathering)vel.set(0,0,0)}
   else if(bell.prompt(pos))bell.pull(pos)
   else if(near&&!well.near(pos))reading=!reading
+}
+const controls=touchControls(canvas,{look,camera,interact,audio:toggleAudio,pause:()=>play(false)})
+start.onclick=()=>{
+ play(true)
+ if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
+}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice)play(false)}
+if(!touchDevice){
+ canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
+ canvas.onlostpointercapture=()=>drag=false
+ document.onmousemove=e=>{
+  if(drag||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)
  }
+}
+window.onkeydown=e=>{
+ keys.add(e.code)
+ if(e.repeat)return
+ if(e.code==='KeyC')camera()
+ if(e.code==='KeyM')toggleAudio()
+ if(e.code==='Escape')play(false)
+ if(e.code==='KeyE')interact()
 }
 window.onkeyup=e=>keys.delete(e.code);window.onblur=()=>keys.clear()
 function free(x,z){
@@ -271,10 +300,13 @@ let prev=performance.now(),frames=[]
 function tick(now){
  const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
  const lastPos=pos.clone()
- const input=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize().applyAxisAngle(new V(0,1,0),yaw)
- const crankKey=active&&keys.has('KeyE')&&!input.lengthSq()
+ const pad=controls.input
+ const input=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize()
+ if(pad.x||pad.z)input.set(pad.x,0,pad.z)
+ input.applyAxisAngle(new V(0,1,0),yaw)
+ const crankKey=active&&(keys.has('KeyE')||pad.held)&&!input.lengthSq()
  if(well.approach(pos,dt,crankKey))vel.set(0,0,0)
- vel.lerp(input.multiplyScalar(active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')?3.7:1.22):0),1-Math.exp(-dt*10))
+ vel.lerp(input.multiplyScalar(active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
  for(let a of ['x','z']){
  let t=pos.clone();t[a]+=vel[a]*dt
  if(free(t.x,t.z))pos.copy(t);else vel[a]=0
@@ -297,7 +329,8 @@ function tick(now){
  near=stops.find(([x,z])=>Math.hypot(x-pos.x,z-pos.z)<(x===-2?1.9:2.45))
  if(!near||well.near(pos))reading=false
  const chapelHint=prayer.prompt(pos)
- $('article').textContent=praying||chapelHint?chapelHint:feed.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')
+ const hint=praying||chapelHint?chapelHint:feed.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')
+ $('article').textContent=controls.display(hint,reading,!!praying)
  $('aside').textContent=praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  }
 

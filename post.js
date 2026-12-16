@@ -1,6 +1,6 @@
 import {hdr} from './hdr.js'
 import * as T from 'three'
-export function post(renderer,scene,camera,sun,probes){
+export function post(renderer,scene,camera,sun,probes,touch=false){
  const target=()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
  let frame=target(),last=target(),next=target()
  frame.depthBuffer=true;frame.depthTexture=new T.DepthTexture(1,1)
@@ -66,7 +66,7 @@ export function post(renderer,scene,camera,sun,probes){
  gl_FragColor=vec4(3.*c/(c+2.),1.);
  }`)
  function resize(){
- let scale=Math.min(1.4,devicePixelRatio,Math.sqrt(1500000/(innerWidth*innerHeight)))
+ let scale=Math.min(touch?1.2:1.4,devicePixelRatio,Math.sqrt((touch?620000:1500000)/(innerWidth*innerHeight)))
  let w=Math.floor(innerWidth*scale),h=Math.floor(innerHeight*scale)
  renderer.setSize(w,h,false);renderer.domElement.style.cssText='width:100%;height:100%'
  for(let t of [frame,last,next,output])t.setSize(w,h)

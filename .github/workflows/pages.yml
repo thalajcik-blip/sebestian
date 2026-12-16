@@ -30,7 +30,7 @@ jobs:
       - name: Assemble static site
         run: |
           mkdir -p site/node_modules/three/examples
-          cp *.html *.js chapel.mjs houses.mjs *.png *.glb *.bin *.mp3 world.json site/
+          cp *.html *.css *.js chapel.mjs houses.mjs *.png *.glb *.bin *.mp3 world.json site/
           cp -R node_modules/three/{LICENSE,build} site/node_modules/three/
           cp -R node_modules/three/examples/jsm site/node_modules/three/examples/
       - uses: actions/upload-pages-artifact@v3
