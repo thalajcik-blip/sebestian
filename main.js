@@ -1,3 +1,4 @@
+import {packing} from './packing.js'
 import {chapter,road} from './chapter.js'
 import {journey} from './journey.js?chapter'
 import {roadman} from './tomas.js?portrait'
@@ -135,6 +136,24 @@ const audio=soundscape(trees)
 const story=chapter(audio)
 const [player,tom]=await Promise.all([walker(scene,audio.contact),roadman(scene)])
 const books=bookPacking(scene,player,maps[1],audio)
+let arranging=false
+const openAlmara=packing(audio,success=>{
+ arranging=false
+ keys.clear()
+ controls.show(active)
+ if(success)books.start()
+ if(active&&!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
+})
+function arrangeBooks(){
+ if(books.packed||books.busy||arranging)return
+ arranging=true
+ reading=false
+ vel.set(0,0,0)
+ keys.clear()
+ controls.show(false)
+ document.exitPointerLock?.()
+ openAlmara()
+}
 const doorKeys=houseKeys(scene,player,audio)
 const conversation=meeting(scene,tom,player,doorKeys,audio,books)
 const view=views(scene,cam,boxes,trees)
@@ -291,7 +310,7 @@ const normalStart=![atNeighbor,atBooks,atTom,atKeys,atVine,atAccordion,atPrayer,
 if(normalStart)start.textContent='Začít příběh　 →'
 let entered=false,idle=0,walked=0,running=0,trip=0,planned=false
 function remark(name){
- if(story.active)return
+ if(story.active||arranging)return
  if(!music.active&&!prayer.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!feed.busy)audio.say(name,name,true)
 }
 function journeyVoice(lastPos){
@@ -403,7 +422,7 @@ function interact(){
   else if(prayer.active||prayer.prompt(pos)){prayer.interact(pos);vel.set(0,0,0);reading=false}
   else if(!feed.busy&&waterRun.prompt(pos)){waterRun.interact(pos);vel.set(0,0,0);reading=false}
   else if(feed.prompt(pos)){feed.interact(pos,yaw);vel.set(0,0,0)}
-  else if(books.prompt(pos)){books.start();vel.set(0,0,0);reading=false}
+  else if(books.prompt(pos))arrangeBooks()
   else if(doorKeys.prompt(pos)){doorKeys.interact(pos);vel.set(0,0,0);reading=false}
   else if(apples.prompt(pos)){apples.interact(pos);if(apples.gathering)vel.set(0,0,0)}
   else if(bell.prompt(pos))bell.pull(pos)
@@ -417,7 +436,7 @@ start.onclick=()=>{
  play(true)
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
-document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice)play(false)}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice&&!arranging)play(false)}
 if(!touchDevice){
  canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
  canvas.onlostpointercapture=()=>drag=false
@@ -426,6 +445,7 @@ if(!touchDevice){
  }
 }
 window.onkeydown=e=>{
+ if(arranging)return
  keys.add(e.code)
  if(e.repeat)return
  if(e.code==='KeyQ')checklist.switchList()
@@ -448,6 +468,11 @@ const checklist=journey({books,music,doorKeys,conversation,feed,waterRun,apples,
 let prev=performance.now(),frames=[]
 function tick(now){
  const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
+ if(arranging){
+  audio.update(pos,yaw,false)
+  requestAnimationFrame(tick)
+  return
+ }
  const lastPos=pos.clone()
  const pad=controls.input
  const input=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize()
