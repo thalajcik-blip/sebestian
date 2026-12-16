@@ -1,4 +1,4 @@
-import {openArm} from './open-arm.js?wrist'
+import {openArm} from './open-arm.js?seam'
 import * as T from 'three'
 const V=T.Vector3,Q=T.Quaternion
 const {smoothstep}=T.MathUtils
@@ -42,11 +42,56 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
  const normal=new V().crossVectors(new V(0,0,1),shaft).normalize()
  const floorBasis=new T.Matrix4().makeBasis(new V().crossVectors(normal,shaft).negate(),normal,shaft.clone().negate())
  floorRotation.setFromRotationMatrix(floorBasis).invert()
+ const pack=torso.getObjectByName('pack')
+ const carrier=new T.Group(),bag=pack.clone()
+ bag.position.set(0,-1.25,.252)
+ carrier.add(bag);root.add(carrier)
+ const caneRest=new Q().setFromUnitVectors(shaft,new V(0,-.976,.218).normalize())
+ function musician({bench,instrument,store,sit,take,lift,extension,handKey,press}){
+  // Anchor the pack and cane in the bench frame while the hips slide back.
+  const seat=(x,y,z)=>root.worldToLocal(local.set(bench.x+x,y,bench.z+z))
+  carrier.position.set(0,.33,-.252).applyQuaternion(torso.quaternion).add(torso.position)
+   .lerp(seat(.064,.84,-.58),store)
+  carrier.position.y+=.105*sin(PI*store)
+  carrier.quaternion.copy(torso.quaternion).slerp(rotation.identity(),store)
+  staff.position.lerp(seat(.25,.862,-.27),store)
+  staff.quaternion.slerp(caneRest,store)
+  // Put the hat on to free the button hand.
+  brim.position.set(-.071,-.879,.043).applyQuaternion(hatArm.quaternion).add(hatArm.position)
+   .applyQuaternion(torso.quaternion).add(torso.position)
+  centre.set(0,.248,.041).applyQuaternion(head.quaternion).add(head.position)
+   .applyQuaternion(torso.quaternion).add(torso.position)
+  brim.position.lerp(centre,store)
+  brim.position.x-=.22*sin(PI*store)
+  brim.position.y+=.205*sin(PI*store)
+  rotation.multiplyQuaternions(torso.quaternion,head.quaternion)
+   .multiply(hatOnHead)
+  brim.quaternion.multiplyQuaternions(torso.quaternion,hatArm.quaternion).slerp(rotation,store)
+  fingers.morphTargetInfluences[0]=0
+  const keys=root.worldToLocal(instrument.localToWorld(local.set(-.113,.052+.023*handKey,.105-.006*press)))
+  // Sweep around the shoulder on the way from the brim to the lap.
+  const releaseHat=smoothstep(sit,.38,1)
+  const releaseCane=smoothstep(sit,.44,1)
+  right.palm.position.set(.006,.176,.007).applyQuaternion(brim.quaternion).add(brim.position)
+   .lerp(centre.set(-.29,.698,.29),releaseHat).lerp(keys,take)
+  right.palm.position.z+=.265*sin(PI*releaseHat)
+  right.palm.position.y+=.054*sin(PI*take)
+  right.solve(torso,0,0,1,sit)
+  const bass=root.worldToLocal(instrument.localToWorld(local.set(.152+extension,.15,.035)))
+  left.palm.position.copy(staff.position).lerp(centre.set(.21,.666,.33),releaseCane)
+   .lerp(bass,smoothstep(lift,.08,.8))
+  left.palm.position.z+=.13*sin(PI*releaseCane)
+  left.solve(torso,0,0,1,sit)
+ }
+ const hatOnHead=new Q().setFromEuler(new T.Euler(0,-PI/2,PI/2))
  return action=>{
   const on=!!action
   left.show(on);right.show(on);brim.visible=on
   hatArm.visible=sleeve.visible=grip.visible=!on
+  carrier.visible=!!action?.music
+  pack.visible=!carrier.visible
   if(!on)return
+  if(action.music)return musician(action)
   const {place,release,sign,join}=action
   const touch=smoothstep(sign,.39,.73)*(1-smoothstep(sign,1.08,1.42))
   fingers.morphTargetInfluences[0]=smoothstep(sign,-.22,.42)*(1-join)

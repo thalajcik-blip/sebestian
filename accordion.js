@@ -5,7 +5,21 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 // One-row button accordion. Both ends stand on the seat, with the
 // bellows opening slightly wider at the top than at the base.
 export function accordion(add,bench){
- const batches=[[],[],[]]
+ const root=new T.Group(),keys=[]
+ let batches=[[],[],[]]
+ function finish(){
+  const group=new T.Group()
+  root.add(group)
+  for(const [i,parts] of batches.entries()){
+   if(!parts.length)continue
+   const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:i===1?.54:.025,roughness:[.49,.37,.87][i]})
+   const mesh=add(mergeGeometries(parts),mat,0,0,0)
+   if(!root.parent)mesh.parent.add(root)
+   group.add(mesh)
+  }
+  batches=[[],[],[]]
+  return group
+ }
  const {PI,cos,sin}=Math
  const dark=0x382621,edge=0x543329,brass=0xc58c48,aged=0x916137
  const ivory=0xffe2b0,leather=0x834326,black=0x100e0e
@@ -56,7 +70,19 @@ export function accordion(add,bench){
    }
   }
  }
- for(const s of [-1,1]){
+ const foldsGroup=finish()
+ // Stretch each pleat by its fraction of the tapered bellows width.
+ for(const mesh of foldsGroup.children){
+  const g=mesh.geometry,p=g.attributes.position.clone()
+  for(let i=0;i<p.count;i++){
+   const u=(p.getX(i)+.059)/(.116+angle*p.getY(i))
+   p.setX(i,p.getX(i)+.144*u)
+  }
+  g.morphAttributes.position=[p]
+  mesh.updateMorphTargets()
+ }
+ let bass
+ for(const s of [1,-1]){
   const a=s>0?-angle:0
   const centre=s>0?.056:-.059
   function end(c,x,y,z,w,height,d,m=0,r=0){
@@ -78,24 +104,41 @@ export function accordion(add,bench){
    end(black,.029,y,.078,.018,.005,.002,0,.001)
    end(aged,.029,y-.003,.079,.011,.0008,.001,1)
   }
+  if(s===1)bass=finish()
  }
  // Exposed ivory levers, wooden buttons and brass pivot pins.
  box(dark,-.133,.154,0,.04,.258,.139,0,.004)
  box(edge,-.149,.154,.068,.009,.255,.014,0,.002)
+ finish()
  for(let i=0;i<10;i++){
   const y=.052+i*.023
   box(ivory,-.121,y,.085,.055,.009,.007,0,.002,.08)
   stud(-.141,y-.002,.09,.0022,aged)
   stud(-.098,y+.002,.091,.010,aged)
   stud(-.098,y+.002,.095,.0084,i%3===0?0x825239:0x694331,0)
+  keys.push(finish())
  }
  // A worn retaining strap across the folds.
  box(leather,-.019,.138,.09,.119,.016,.005,2,.002,-.31)
  for(const x of [-.069,-.059,.031])stud(x,.138-(x+.019)*.32,.094,.0028)
  box(aged,.033,.122,.094,.012,.02,.004,1,.001,-.31)
- for(const [i,parts] of batches.entries()){
-  const geometry=mergeGeometries(parts).rotateY(PI/2+.11)
-  const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:i===1?.54:.025,roughness:[.49,.37,.87][i]})
-  add(geometry,mat,bench.x+.016,.474,bench.z+.744)
+ const strap=finish()
+ const home=new T.Vector3(bench.x+.016,.474,bench.z+.744)
+ root.position.copy(home)
+ root.rotation.y=PI/2+.11
+ const resting=root.quaternion.clone()
+ function move(pose){
+  root.position.lerpVectors(home,pose.position,pose.lift)
+  root.position.y+=.125*sin(PI*pose.lift)
+  root.quaternion.copy(resting).slerp(pose.rotation,pose.lift)
+  const extension=pose.extension
+  bass.position.x=extension
+  for(const mesh of foldsGroup.children)mesh.morphTargetInfluences[0]=extension/.144
+  strap.rotation.z=-.66*pose.lift
+  strap.position.x=-.11*pose.lift
+  strap.position.y=-.062*pose.lift
+  keys.forEach((g,i)=>g.position.z=i===pose.key?-.006*pose.press:0)
+  root.updateMatrixWorld()
  }
+ return {root,move}
 }

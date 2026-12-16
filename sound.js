@@ -1,21 +1,31 @@
+import {pastoral} from './pastoral.js'
+import {playAccordion} from './accordion-track.js'
 import {cx,cz} from './chapel.mjs'
 import {meowSamples} from './meow.js'
-import {yardVoices} from './poultry-audio.js'
+import {yardVoices} from './poultry-audio.js?animals'
 import {grassMargin} from './terrain.js?houses'
 
 const random=(a,b)=>a+Math.random()*(b-a)
 const clamp=x=>Math.min(1,Math.max(0,x))
 
 export function soundscape(trees){
- let yard,catCall,chime,channel,decoded
+ let accordionBuffer, yard,catCall,chime,channel,decoded
+ // One-second slots: meow, six calm clucks, four startled calls.
+ // Sources: meow, freesound_community-chicken-clucking-shortened-34245,
+ // and alex_jauk-chicken-noise-196746.
+ const animals={buffer:null}
+ const animalData=fetch('yard-animals.mp3').then(r=>{
+  if(!r.ok)throw new Error(r.statusText)
+  return r.arrayBuffer()
+ }).catch(err=>console.warn('Animal recordings unavailable',err))
  const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
- let ctx,master,noise,nextSong=0,enabled=true,playing=false,heading=0
+ let ctx,master,score,noise,nextSong=0,enabled=true,playing=false,heading=0
  const grove=trees.filter(([x,z])=>Math.abs(x)<9&&Math.abs(z)<17)
  function voice(source,time,duration,volume,pan,attack=.006,loop=false){
   const gain=ctx.createGain(),stereo=ctx.createStereoPanner()
   stereo.pan.value=pan
-  source.connect(gain).connect(stereo).connect(master)
+  source.connect(gain).connect(stereo).connect(duration?score.effects:master)
   gain.gain.value=volume
   if(!loop){
    gain.gain.setValueAtTime(0,time)
@@ -47,11 +57,18 @@ export function soundscape(trees){
  }
  function init(){
   ctx=new AudioContext()
+  animalData.then(data=>data&&ctx.decodeAudioData(data)).then(buffer=>{
+   animals.buffer=buffer
+  }).catch(err=>console.warn('Animal audio decode failed',err))
+  fetch('accordion.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
+   .then(buffer=>{accordionBuffer=buffer})
+   .catch(err=>console.error('Accordion recording unavailable',err))
   decoded=recording.then(data=>ctx.decodeAudioData(data)).then(buffer=>{chime=buffer})
     .catch(err=>console.error('Bell recording unavailable',err))
   master=ctx.createGain()
   master.gain.value=0
   master.connect(ctx.destination)
+  score=pastoral(ctx,master)
   if(location.search.includes('stats')){
    meter=ctx.createAnalyser()
    meter.fftSize=2048
@@ -70,7 +87,7 @@ export function soundscape(trees){
    lfo.connect(depth).connect(wind.gain)
    lfo.start()
   }
-  yard=yardVoices(ctx,master,!!meter)
+  yard=yardVoices(ctx,score.effects,!!meter,animals)
   nextSong=ctx.currentTime+.65
  }
  function play(active){
@@ -91,7 +108,7 @@ export function soundscape(trees){
   const src=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
   gain.gain.value=0
   src.connect(gain).connect(pan).connect(master)
-  channel={gain,pan}
+  channel={gain,pan,start}
   if(meter){
    channel.analyser=ctx.createAnalyser()
    channel.data=new Float32Array(channel.analyser.fftSize)
@@ -108,7 +125,8 @@ export function soundscape(trees){
   else decoded.then(begin)
   return ()=>ctx.currentTime-start
  }
- function update(pos,yaw){
+ function update(pos,yaw,solo){
+  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15)
   if(channel){
    const dx=cx-pos.x,dz=cz-pos.z,d=Math.hypot(dx,dz,7)
    if(channel.analyser&&pos.z>1){
@@ -170,7 +188,7 @@ export function soundscape(trees){
  }
  function meow(p,listener){
   if(!ctx||!playing||!enabled||document.hidden)return
-  if(!catCall){
+  if(!animals.buffer&&!catCall){
    const data=meowSamples(ctx.sampleRate)
    catCall=ctx.createBuffer(1,data.length,ctx.sampleRate)
    catCall.copyToChannel(data,0)
@@ -178,11 +196,11 @@ export function soundscape(trees){
   const dx=p.x-listener.x,dz=p.z-listener.z,d=Math.hypot(dx,dz)
   const pan=.83*(dx*Math.cos(heading)-dz*Math.sin(heading))/Math.max(.7,d)
   const src=ctx.createBufferSource()
-  src.buffer=catCall
-  src.playbackRate.value=random(.92,1.05)
-  voice(src,ctx.currentTime,catCall.duration,.16/(1+.24*d),pan,0,true)
-  src.start()
-  if(meter)console.info('Cat meow',d,pan)
+  src.buffer=animals.buffer||catCall
+  src.playbackRate.value=random(.96,1.04)
+  voice(src,ctx.currentTime,1,(animals.buffer?.39:.16)/(1+.24*d),pan,0,true)
+  src.start(0,0,1)
+  if(meter)console.info('Cat meow',animals.buffer?'recorded':'fallback',d,pan)
  }
  function poultry(id,p,running,listener,dt){
   if(yard&&playing&&enabled&&!document.hidden)yard(id,p,running,listener,heading,dt)
@@ -229,8 +247,9 @@ export function soundscape(trees){
   air(ctx.currentTime,780,1,.45,0,.16)
  }
  function stats(){
+  if(score)console.info('Morning Pastoral gain',score.volume)
   console.info('Game mix peak, total steps, grass steps, staff taps',peak,steps,grassSteps,taps)
   peak=0
  }
- return {play,ring,rustle,thud,creak,splash,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+ return {music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

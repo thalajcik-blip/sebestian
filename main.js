@@ -1,10 +1,12 @@
 import {touchControls,touchDevice} from './touch.js'
-import {accordion} from './accordion.js'
+import {benchMusic} from './performance.js?sample'
+import {accordion} from './accordion.js?music'
 import {chapelPrayer} from './prayer.js?blessing'
 import {feeding} from './feeding.js?handful'
 import {appleTree} from './apples.js?elbow'
 import {woodpile,blockX,blockZ,blockDistance} from './woodpile.js'
 import {gardenBench} from './bench.js'
+import {grapevine} from './grapevine.js'
 import {paintHouse} from './folk.js?homes'
 import {windlass} from './windlass.js?crank3'
 import {wellStone} from './well-stone.js'
@@ -19,8 +21,8 @@ import {songbirds} from './birds.js?fence'
 import {butterflies} from './butterflies.js?canopy'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?houses'
-import {soundscape} from './sound.js?apples'
-import {walker} from './walker.js?stance'
+import {soundscape} from './sound.js?pastoral'
+import {walker} from './walker.js?cane'
 import {orchard} from './orchard.js?apples'
 import {tuft,flowers} from './garden.js?canopy'
 import {views} from './view.js?walk2'
@@ -130,12 +132,13 @@ const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'
 furnish(add,maps)
 const feed=feeding(scene,add,maps)
 gardenBench(add,world)
-accordion(add,world.bench)
+const music=benchMusic(world.bench,accordion(add,world.bench),audio)
 woodpile(add,maps)
 const prayer=chapelPrayer(scene)
 const bell=belfry(add,maps,audio)
 wellStone(add)
 paintHouse(add)
+grapevine(add)
 const well=windlass(add,maps,audio)
 const mirror=new Reflector(new T.CircleGeometry(.82,48),{textureWidth:512,textureHeight:512,color:0x657478})
 mirror.rotation.x=-Math.PI/2;mirror.position.set(2,.64,-8);scene.add(mirror)
@@ -196,6 +199,13 @@ if(atAccordion){
  pitch=-.84
  if(!view.firstPerson)view.toggle()
 }
+const atVine=new URLSearchParams(location.search).has('vinic')
+if(atVine){
+ pos.set(5.65,0,-.38)
+ yaw=-1.01
+ pitch=.04
+ view.toggle()
+}
 const atHome=new URLSearchParams(location.search).has('dum')
 const atFolk=new URLSearchParams(location.search).has('naves')
 if(atHome||atFolk){
@@ -239,19 +249,20 @@ if(atPrayer){
  pitch=.12
  view.toggle()
 }
-start.disabled=false;start.textContent=atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
+start.disabled=false;start.textContent=atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
 function play(v){
+ if(!v)music.stop()
  controls.show(v)
  audio.play(v)
  $('#view').hidden=!v;active=v;vel.set(0,0,0);$('main').inert=v;keys.clear();$('main').style.opacity=v?0:1;start.disabled=v;$('b').hidden=!v||!view.firstPerson
  if(!v){$('article').textContent='';$('aside').textContent='';start.textContent='Pokračovat　 →'}
 }
 function look(dx,dy){
- if(!active||prayer.active)return
+ if(!active||music.active||prayer.active)return
  yaw-=dx;pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
 }
 function camera(){
- if(active&&!prayer.active){view.toggle();$('b').hidden=!view.firstPerson}
+ if(active&&!music.active&&!prayer.active){view.toggle();$('b').hidden=!view.firstPerson}
 }
 function toggleAudio(){
  const enabled=audio.toggle()
@@ -261,7 +272,8 @@ function toggleAudio(){
 }
 function interact(){
  if(!active)return
-  if(prayer.active||prayer.prompt(pos)){prayer.interact(pos);vel.set(0,0,0);reading=false}
+  if(music.active||(!feed.busy&&!feed.prompt(pos)&&music.prompt(pos))){music.interact(pos);vel.set(0,0,0);reading=false}
+  else if(prayer.active||prayer.prompt(pos)){prayer.interact(pos);vel.set(0,0,0);reading=false}
   else if(feed.prompt(pos)){feed.interact(pos,yaw);vel.set(0,0,0)}
   else if(apples.prompt(pos)){apples.interact(pos);if(apples.gathering)vel.set(0,0,0)}
   else if(bell.prompt(pos))bell.pull(pos)
@@ -306,32 +318,35 @@ function tick(now){
  input.applyAxisAngle(new V(0,1,0),yaw)
  const crankKey=active&&(keys.has('KeyE')||pad.held)&&!input.lengthSq()
  if(well.approach(pos,dt,crankKey))vel.set(0,0,0)
- vel.lerp(input.multiplyScalar(active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
+ vel.lerp(input.multiplyScalar(active&&!music.active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
  for(let a of ['x','z']){
  let t=pos.clone();t[a]+=vel[a]*dt
  if(free(t.x,t.z))pos.copy(t);else vel[a]=0
  }
  const praying=prayer.update(dt,pos)
+ const performing=music.update(dt,pos)
+ const cinematic=!!(praying||performing)
  const picking=apples.update(dt,pos,free)
  const delta=pos.clone().sub(lastPos)
  const speed=Math.min(1,delta.length()/Math.max(.001,dt)*.5)
  step+=delta.length()*4.4
- audio.update(pos,yaw)
+ audio.update(pos,yaw,music.playing)
  const turning=well.update(dt,pos,crankKey)
  const feedingArm=feed.update(dt,pos)
  const ringing=bell.update(pos)
- player.update(pos,delta,dt,!!praying||!view.firstPerson,active,praying||ringing||turning||feedingArm||picking)
+ player.update(pos,delta,dt,cinematic||!view.firstPerson,active,performing||praying||ringing||turning||feedingArm||picking)
  view.update(pos,yaw,pitch,step,speed,dt)
  prayer.frame(cam)
+ music.frame(cam)
  if(active){
- $('#view').hidden=!!praying
- $('b').hidden=!!praying||!view.firstPerson
+ $('#view').hidden=cinematic
+ $('b').hidden=cinematic||!view.firstPerson
  near=stops.find(([x,z])=>Math.hypot(x-pos.x,z-pos.z)<(x===-2?1.9:2.45))
  if(!near||well.near(pos))reading=false
  const chapelHint=prayer.prompt(pos)
- const hint=praying||chapelHint?chapelHint:feed.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')
- $('article').textContent=controls.display(hint,reading,!!praying)
- $('aside').textContent=praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
+ const hint=performing?music.prompt(pos):praying||chapelHint?chapelHint:feed.prompt(pos)||(!feed.busy&&music.prompt(pos))||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')
+ $('article').textContent=controls.display(hint,reading,cinematic)
+ $('aside').textContent=performing?(music.playing?'Hra na harmoniku':''):praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  }
 
  advanceWind(dt)

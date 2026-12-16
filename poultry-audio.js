@@ -39,7 +39,7 @@ export function callSamples(kind,rate){
  return data
 }
 
-export function yardVoices(ctx,master,debug){
+export function yardVoices(ctx,master,debug,animals){
  const buffers={}
  for(const kind of Object.keys(calls)){
   const samples=callSamples(kind,ctx.sampleRate)
@@ -52,6 +52,14 @@ export function yardVoices(ctx,master,debug){
   gain.connect(pan).connect(master)
   return {gain,pan,next:[1.2,4.2,7.8,10.5][id],running:false,repeat:0}
  })
+ // Rotate through the calls across the whole flock to avoid unison.
+ const slots={cluck:[1,2,3,4,5,6],alarm:[7,8,9,10]}
+ const last={cluck:0,alarm:0}
+ function nextSlot(kind){
+  const pool=slots[kind]
+  const choices=pool.filter(n=>n!==last[kind])
+  return last[kind]=choices[Math.floor(Math.random()*choices.length)]
+ }
  let time=0
  function update(id,p,running,listener,yaw,dt){
   if(id===0)time+=dt
@@ -77,19 +85,22 @@ export function yardVoices(ctx,master,debug){
     old.node.stop(now+.05)
    }
    const node=ctx.createBufferSource(),volume=ctx.createGain()
-   node.buffer=buffers[kind]
+   const slot=animals?.buffer&&slots[kind]?nextSlot(kind):0
+   node.buffer=slot?animals.buffer:buffers[kind]
    node.playbackRate.value=[.96,1.09,1,.89][id]*random(.93,1.065)
-   volume.gain.value=running?.174:kind==='crow'?.145:.084
+   volume.gain.value=slot?(running?.36:.18):running?.174:kind==='crow'?.145:.084
    node.connect(volume).connect(v.gain)
    v.source={node,volume}
    node.onended=()=>{if(v.source?.node===node)v.source=null}
-   node.start()
-   if(debug)console.info('Yard call',kind,id,time.toFixed(2),d.toFixed(2))
+   if(slot)node.start(0,slot,1)
+   else node.start()
+   if(debug)console.info('Yard call',kind,id,time.toFixed(2),d.toFixed(2),'slot',slot)
    if(running){
     v.alarmed=true
-    v.next=time+random(.32,.49)
+    v.next=time+(slot?1/node.playbackRate.value+random(.02,.23):random(.32,.49))
     v.repeat=0
    }else if(id===3)v.next=time+random(32,57)
+   else if(slot)v.next=time+random(9,19)
    else{
     if(!v.repeat)v.repeat=Math.floor(random(1,4))
     v.next=time+(--v.repeat?random(.21,.41):random(10,21))

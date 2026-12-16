@@ -23,8 +23,10 @@ export function openArm(root,side,source,openHand){
  })
  const shoulder=new V(),elbow=new V(),axis=new V(),pole=new V(),v=new V()
  const lower=new Q(),upper=new Q(),q=new Q(),up=new V(0,1,0)
- function solve(torso,brace=0,carrying=0,hold=0){
-  shoulder.set(side*.207,.535,.113).applyQuaternion(torso.quaternion).add(torso.position)
+ function solve(torso,brace=0,carrying=0,hold=0,seat=null){
+  if(seat!==null)shoulder.set(side*.179,.503,.106)
+  else shoulder.set(side*.207,.535,.113)
+  shoulder.applyQuaternion(torso.quaternion).add(torso.position)
   const wrist=palm.position
   axis.subVectors(wrist,shoulder)
   const d=Math.max(.001,axis.length())
@@ -38,7 +40,13 @@ export function openArm(root,side,source,openHand){
   pole.set(side*.67,-1,-.38)
   // With the hands low, bend behind the wrist in the sagittal plane.
   // This keeps the bend direction stable as the wrist passes the hip.
-  if(carrying){
+  if(seat!==null){
+   // A low sideways reach crosses the ordinary elbow pole. Keep the elbow
+   // behind the wrist until the instrument comes forward onto the lap.
+   const front=smoothstep(seat,.62,1)*(side>0?1:smoothstep(axis.z,-.12,.52))
+   pole.set(side*(.24+.52*front),-.78*front,-1+.58*front)
+   if(side<0)pole.lerp(v.set(-1,-.28,-.18),smoothstep(seat,.05,.62)*(1-smoothstep(seat,.73,1)))
+  }else if(carrying){
    v.set(side*.24,-axis.z,axis.y)
    pole.lerp(v,carrying)
   }
@@ -59,6 +67,13 @@ export function openArm(root,side,source,openHand){
    v.set(x*width,y+.012*cuff,z*width).applyQuaternion(q)
    if(t<.5)v.addScaledVector(wrist,1-2*t).addScaledVector(elbow,2*t)
    else v.addScaledVector(elbow,2-2*t).addScaledVector(shoulder,2*t-1)
+   if(seat!==null&&t>.78){
+    // Fade out humerus rotation at the seam. The last ring stays buried
+    // inside the moving coat even when the arm swings out sideways.
+    const seam=smoothstep(t,.78,1)
+    axis.set(side*.128+x,.525+y,.105+z).applyQuaternion(torso.quaternion).add(torso.position)
+    v.lerp(axis,seam)
+   }
    p.setXYZ(i,v.x,v.y,v.z)
   }
   p.needsUpdate=true

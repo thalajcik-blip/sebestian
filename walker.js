@@ -1,5 +1,5 @@
-import {openArm} from './open-arm.js?wrist'
-import {devotionalPose} from './devotion.js?blessing'
+import {openArm} from './open-arm.js?seam'
+import {devotionalPose} from './devotion.js?seam'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -84,19 +84,21 @@ export async function walker(scene,contact){
   lowerQ.setFromUnitVectors(up,line.subVectors(elbow,wrist).normalize())
   upperQ.setFromUnitVectors(up,line.subVectors(shoulder,elbow).normalize())
  }
- // At rest the palm bears down on the crook. Keep the elbow just
- // behind the shoulder and carry the forearm line through the wrist.
- function restArm(){
+ // The shaft pivots under the palm. Solve to the handle first, then
+ // locate the cuff on the forearm independently of the shaft tilt.
+ function caneArm(rest){
   shoulder.set(.207,.535,.113).applyQuaternion(torso.quaternion).add(torso.position)
-  wrist.copy(cuff)
-  line.subVectors(wrist,shoulder)
+  line.subVectors(grip.position,shoulder)
   const d=Math.max(.001,line.length())
   line.divideScalar(d)
-  const along=(d*d+.277**2-.255**2)/(2*d)
-  down.set(.13,0,-1)
+  const along=(d*d+.277**2-.34**2)/(2*d)
+  down.set(.21-.08*rest,0,-1)
   down.addScaledVector(line,-down.dot(line)).normalize()
   elbow.copy(shoulder).addScaledVector(line,along)
    .addScaledVector(down,Math.sqrt(Math.max(0,.277**2-along**2)))
+  palm.setFromUnitVectors(up,line.subVectors(elbow,grip.position).normalize())
+  grip.quaternion.copy(palm).slerp(restingPalm,rest)
+  wrist.set(0,.085,.009).applyQuaternion(grip.quaternion).add(grip.position)
   sleeveFrames()
  }
  function sleevePoint(i){
@@ -135,7 +137,7 @@ export async function walker(scene,contact){
   plantedGrip.position.lerp(direction,reach)
   plantedGrip.quaternion.setFromUnitVectors(axis,direction.subVectors(tip,plantedGrip.position).normalize())
  }
- let planted=false
+ let planted=false,caneRun=0
  const restingPalm=new T.Quaternion().setFromEuler(new T.Euler(-.595,0,.048))
  const restSleeve=new Float32Array(neutral.length)
  function support(u,stride,load,run,pull,rest){
@@ -161,22 +163,27 @@ export async function walker(scene,contact){
   plantedGrip.position.copy(grip.position)
   plantedGrip.quaternion.copy(grip.quaternion)
   grip.quaternion.slerp(restingPalm,rest)
-  devotion(pull?.prayer?pull:null)
-  if(pull?.prayer)return
+  devotion(pull?.prayer||pull?.music?pull:null)
+  if(pull?.prayer||pull?.music)return
   if(pull?.shake&&pull.reach>0)return brace(pull)
+  if(!pull){
+   caneArm(rest)
+   for(let i=0;i<arm.count;i++)sleevePoint(i).toArray(arm.array,i*3)
+   arm.needsUpdate=true
+   sleeve.geometry.computeVertexNormals()
+   return
+  }
   if(rest>0){
-   cuff.set(0,.085,.009).applyQuaternion(grip.quaternion).add(grip.position)
-   restArm()
+   caneArm(rest)
+   grip.quaternion.copy(plantedGrip.quaternion).slerp(restingPalm,rest)
    for(let i=0;i<arm.count;i++)sleevePoint(i).toArray(restSleeve,i*3)
   }
   const crank=pull?.crank?pull.reach:0
-  if(pull){
-   target.copy(pull.grip)
-   root.worldToLocal(target)
-   if(crank)turnArm(pull)
-   grip.position.lerp(target,pull.reach)
-   grip.position.y+=.08*sin(PI*crank)
-  }
+  target.copy(pull.grip)
+  root.worldToLocal(target)
+  if(crank)turnArm(pull)
+  grip.position.lerp(target,pull.reach)
+  grip.position.y+=.08*sin(PI*crank)
   cuff.set(0,.085,.009).applyQuaternion(grip.quaternion).add(grip.position)
   offset.copy(cuff).sub(torso.position).applyQuaternion(directionQuat.copy(torso.quaternion).invert())
   offset.y+=.92
@@ -212,7 +219,8 @@ export async function walker(scene,contact){
   const kneel=pull?.kneel||0
   if(pull?.prayer)root.position.y=.05
   clock+=dt
-  const dist=delta.length(),speed=dist/Math.max(.001,dt)
+  const sit=pull?.sit||0
+  const dist=pull?.music&&sit?0:delta.length(),speed=dist/Math.max(.001,dt)
   if(pull||dist>.0001){
    const aim=pull?.facing||pull?.grip
    const facing=pull?.heading??(pull?Math.atan2(aim.x-pos.x,aim.z-pos.z)-.39:Math.atan2(delta.x,delta.z))
@@ -248,6 +256,16 @@ export async function walker(scene,contact){
    head.rotation.x+=.35*pull.bow+.065*kneel
    hatArm.rotation.x=-torso.rotation.x
   }
+  if(sit){
+   torso.position.y-=.33*sit
+   torso.position.z+=.03*sit
+   torso.rotation.x+=.15*sin(PI*sit)-.055*sit
+   const reach=pull.take-pull.lift
+   torso.rotation.z+=.145*reach+.034*pull.sway
+   torso.rotation.y-=.14*reach
+   head.rotation.x+=.24*sit+.046*pull.sway
+   head.rotation.y-=.39*(pull.take-pull.lift)
+  }
   if(pull?.shake){
    torso.rotation.x+=.145*pull.reach
    head.rotation.x-=.14*pull.reach
@@ -264,7 +282,9 @@ export async function walker(scene,contact){
    head.rotation.y+=reach*.17
    hatArm.rotation.x-=reach*(.11+.06*push)
   }
-  support(canePhase,stride,load,run,pull,rest)
+  // Carry the cane higher progressively as the step length increases.
+  caneRun+=(run-caneRun)*(1-Math.exp(-dt*10))
+  support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest)
   for(const {foot,s,p,rest,leg} of legs){
    // Linear ground contact followed by a smooth return arc.
    const u=(cycle+(s<0?.5:0))%1
@@ -272,7 +292,7 @@ export async function walker(scene,contact){
    const swingTime=clamp((u-stance)/(1-stance),0,1)
    const z=(stance*.5-u+advance(swingTime))*stride*pace
    const rise=sin(PI*swingTime)**2*(.073+.09*run)*pace
-   foot.position.set(s*(.12-.026*pace),.085+rise,z)
+   foot.position.set(s*(.12-.026*pace),.085+rise,z+.45*sit)
    foot.rotation.x=rise*(3.25*cos(PI*swingTime)+.62)
    // Fold the shin back along the floor and roll the toes under the ankle.
    const fold=clamp(kneel+(s*.13)*sin(PI*kneel),0,1)
@@ -288,6 +308,14 @@ export async function walker(scene,contact){
     p.setXYZ(i,rest[j]+(foot.position.x-s*.148)*lower+torso.position.x*t,
      rest[j+1]+rise*lower+(torso.position.y-.92)*t,
      rest[j+2]+torso.position.z*t-s*.17*(1-(rest[j+1]-.146)/.812)-.048*sin(PI*t)+z*lower+(knee-.5*z)*bend)
+    if(sit){
+     const shin=clamp(t*2,0,1),thigh=Math.max(0,2*t-1)
+     const depth=rest[j+2]-s*.17*(1-t)-.048*sin(PI*t)
+     const angle=-1.52*smoothstep(t,.38,.62)
+     const y=.146+.38*shin+.062*thigh-depth*sin(angle)
+     const forward=.45-.036*shin-.385*thigh+depth*cos(angle)
+     p.setXYZ(i,p.getX(i),T.MathUtils.lerp(p.getY(i),y,sit),T.MathUtils.lerp(p.getZ(i),forward,sit))
+    }
     if(fold){
      const shin=clamp(t*2,0,1),thigh=Math.max(0,2*t-1)
      const depth=rest[j+2]-s*.17*(1-t)-.048*sin(PI*t)
