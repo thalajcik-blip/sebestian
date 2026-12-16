@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
 
-import {crossDuration} from './devotion.js?wrist'
+import {crossDuration} from './devotion.js?blessing'
 const smooth=T.MathUtils.smoothstep
 const start=3.12,end=start+crossDuration,rise=end+3.6
 export function chapelPrayer(scene){

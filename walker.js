@@ -1,5 +1,5 @@
 import {openArm} from './open-arm.js?wrist'
-import {devotionalPose} from './devotion.js?wrist'
+import {devotionalPose} from './devotion.js?blessing'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -9,7 +9,7 @@ const {smoothstep,clamp}=T.MathUtils
 const advance=t=>t*t*(3-2*t)
 const V=T.Vector3
 export async function walker(scene,contact){
- const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?walk')
+ const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?blessing')
  const root=new T.Group()
  root.rotation.y=PI+.1
  scene.add(root)
@@ -40,7 +40,7 @@ export async function walker(scene,contact){
  root.add(plantedGrip)
  plantedGrip.add(staff)
  const right=openArm(root,1,sleeve,hatArm.getObjectByName('hand-1'))
- const devotion=devotionalPose(root,torso,hatArm,sleeve,grip,plantedGrip,right)
+ const devotion=devotionalPose(root,torso,hatArm,sleeve,grip,plantedGrip,right,head)
  const target=new V()
  const shaft=new V(.08,-.824,.258),length=shaft.length()
  const axis=shaft.clone().normalize(),tip=new V(),plant=new V(),direction=new V()
@@ -73,6 +73,9 @@ export async function walker(scene,contact){
   palm.setFromRotationMatrix(frame.makeBasis(lateral,wrist,across))
   grip.quaternion.slerp(palm,action.reach)
   wrist.set(0,.085,.009).applyQuaternion(palm).add(target)
+  sleeveFrames()
+ }
+ function sleeveFrames(){
   directionQuat.copy(torso.quaternion).invert()
   for(const point of [wrist,elbow,shoulder]){
    point.sub(torso.position).applyQuaternion(directionQuat)
@@ -80,6 +83,21 @@ export async function walker(scene,contact){
   }
   lowerQ.setFromUnitVectors(up,line.subVectors(elbow,wrist).normalize())
   upperQ.setFromUnitVectors(up,line.subVectors(shoulder,elbow).normalize())
+ }
+ // At rest the palm bears down on the crook. Keep the elbow just
+ // behind the shoulder and carry the forearm line through the wrist.
+ function restArm(){
+  shoulder.set(.207,.535,.113).applyQuaternion(torso.quaternion).add(torso.position)
+  wrist.copy(cuff)
+  line.subVectors(wrist,shoulder)
+  const d=Math.max(.001,line.length())
+  line.divideScalar(d)
+  const along=(d*d+.277**2-.255**2)/(2*d)
+  down.set(.13,0,-1)
+  down.addScaledVector(line,-down.dot(line)).normalize()
+  elbow.copy(shoulder).addScaledVector(line,along)
+   .addScaledVector(down,Math.sqrt(Math.max(0,.277**2-along**2)))
+  sleeveFrames()
  }
  function sleevePoint(i){
   const [t,x,y,z]=rings[i]
@@ -118,11 +136,14 @@ export async function walker(scene,contact){
   plantedGrip.quaternion.setFromUnitVectors(axis,direction.subVectors(tip,plantedGrip.position).normalize())
  }
  let planted=false
- function support(u,stride,load,run,pull){
+ const restingPalm=new T.Quaternion().setFromEuler(new T.Euler(-.595,0,.048))
+ const restSleeve=new Float32Array(neutral.length)
+ function support(u,stride,load,run,pull,rest){
   const recovery=clamp((u-.54)/.46,0,1)
   const lift=sin(PI*recovery)**2
   const reach=.35+pace*(.20+stride*(advance(recovery)-u))
   tip.set(.355+.022*lift,.016+.084*lift*pace+.15*run,reach)
+  tip.lerp(direction.set(.278,.016,.464),rest)
   // Hold the ferrule in world space. Release early on a sharp turn or stop.
   if(u<.54 && pace>.78 && run<.05){
    if(!planted)plant.copy(root.localToWorld(tip.clone()))
@@ -132,15 +153,22 @@ export async function walker(scene,contact){
   }else planted=false
   // Solve the palm height on the fixed-length shaft, then bend the sleeve
   // between the moving shoulder and the cuff attached to the hand.
-  const x=.282+.015*load,z=.314+.42*(tip.z-.28)-.028*load
+  const x=T.MathUtils.lerp(.282+.015*load,.275,rest)
+  const z=T.MathUtils.lerp(.314+.42*(tip.z-.28)-.028*load,.43,rest)
   const height=Math.sqrt(length*length-(tip.x-x)**2-(tip.z-z)**2)
   grip.position.set(x,tip.y+height,z)
   grip.quaternion.setFromUnitVectors(axis,direction.subVectors(tip,grip.position).normalize())
   plantedGrip.position.copy(grip.position)
   plantedGrip.quaternion.copy(grip.quaternion)
+  grip.quaternion.slerp(restingPalm,rest)
   devotion(pull?.prayer?pull:null)
   if(pull?.prayer)return
   if(pull?.shake&&pull.reach>0)return brace(pull)
+  if(rest>0){
+   cuff.set(0,.085,.009).applyQuaternion(grip.quaternion).add(grip.position)
+   restArm()
+   for(let i=0;i<arm.count;i++)sleevePoint(i).toArray(restSleeve,i*3)
+  }
   const crank=pull?.crank?pull.reach:0
   if(pull){
    target.copy(pull.grip)
@@ -159,6 +187,7 @@ export async function walker(scene,contact){
    const w=1-smoothstep(t,0,1),bend=sin(PI*t)
    const ordinary=line.set(neutral[j]+offset.x*w+.32*flex*bend,
     neutral[j+1]+offset.y*w,neutral[j+2]+offset.z*w-flex*bend)
+   if(rest>0)ordinary.lerp(section.fromArray(restSleeve,j),rest*(1-(pull?.reach||0)))
    if(crank)ordinary.lerp(sleevePoint(i),crank)
    arm.setXYZ(i,ordinary.x,ordinary.y+.08*sin(PI*crank)*crank*w,ordinary.z)
   }
@@ -175,7 +204,7 @@ export async function walker(scene,contact){
   return {foot,s,p,rest,leg}
  })
  root.rotation.y=PI+.1
- let phase=PI*.5,clock=0,pace=0
+ let phase=PI*.5,clock=0,pace=0,settled=1
  function update(pos,delta,dt,visible,active,pull){
   root.visible=visible
   if(!active && clock>0)return
@@ -199,13 +228,16 @@ export async function walker(scene,contact){
    if(previous<PI&&phase>=PI)contact(pos,root.rotation.y,-1,run,pace)
    if(phase<previous)contact(pos,root.rotation.y,1,run,pace)
   }
+  settled+=((1-smoothstep(pace,.05,.79))-settled)*(1-Math.exp(-dt*12))
+  const rest=smoothstep(settled,.02,.98)
   if(!visible){planted=false;return}
   const cycle=phase/(2*PI),canePhase=(cycle+.5)%1
   const load=pace*(1-run)*smoothstep(canePhase,0,.16)*(1-smoothstep(canePhase,.29,.54))
   const swing=cos(phase-.24)*pace,shift=sin(phase-.16)*pace
   const drop=(.026+.036*run)*pace*cos(phase-.13)**2+.017*load
   const bendDown=pull?.bend||0
-  const lean=.94*bendDown+.115+.037*pace+.038*load+.024*run
+  const supportWeight=rest*(1-(pull?.reach||pull?.kneel||0))
+  const lean=.94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
   torso.rotation.set(lean,-.06*swing,-.033*shift-.082*load)
   head.rotation.set(.017*sin(clock*1.7)-lean*.63,.043*swing+.027*sin(clock*.9),-.5*torso.rotation.z)
@@ -232,7 +264,7 @@ export async function walker(scene,contact){
    head.rotation.y+=reach*.17
    hatArm.rotation.x-=reach*(.11+.06*push)
   }
-  support(canePhase,stride,load,run,pull)
+  support(canePhase,stride,load,run,pull,rest)
   for(const {foot,s,p,rest,leg} of legs){
    // Linear ground contact followed by a smooth return arc.
    const u=(cycle+(s<0?.5:0))%1

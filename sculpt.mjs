@@ -122,13 +122,14 @@ for(let s of [-1,1]){
  loft(0xd7c5a6,[[y-.01,x,z,.066,.081],[y+.033,x,z-.008,.065,.08]],.02)
  const saved=seed
  hand(s,x,y,z)
+ if(s<0){seed=saved;hand(s,x,y,z,true)}
  // Keep the original three small meshes' colour jitter independent of finger detail.
  seed=saved
  for(let j=0;j<6*21*15;j++)rnd()
 }
-function hand(s,x,y,z){
+function hand(s,x,y,z,blessing=false){
  const previous=section
- section='hand'+s
+ section=blessing?'blessing':'hand'+s
  const cane=s>0
  // Local coordinates run outwards from the wrist, down and towards the index.
  const at=(u,v,w)=>new V(x+s*u,y-v,z+w)
@@ -177,12 +178,20 @@ function hand(s,x,y,z){
   const v=k+l
   const bend=cane?.009:.023
   const path=[[.017,k-.006,w*.89],[.033,v,w*1.04],[bend,v+.022,w*1.03],[cane?-.009:.018,v+(cane?.012:.044),w*.99]]
-  digit(path,r)
+  // Same joint and nail topology as the relaxed hand. Gather the first
+  // two fingers against the thumb and fold the others into the palm.
+  const curled=[
+   [[.019,.098,.033],[.004,.118,.030],[-.002,.132,.029]],
+   [[.021,.102,.01],[.004,.125,.013],[-.003,.1443,.0136]],
+   [[.019,.097,-.013],[-.011,.109,-.013],[-.033,.087,-.012]],
+   [[.017,.087,-.033],[-.009,.098,-.032],[-.028,.08,-.03]]
+  ]
+  digit(blessing?[path[0],...curled[i]]:path,r)
   oval(0xc38360,...at(.019,k-.003,w*.91),r*1.16,r*1.42,r*1.09)
 
  }
  oval(skin,...at(-.016,.051,.022),.025,.035,.023)
- digit([[-.022,.038,.023],[-.031,.074,.042],[-.015,.113,.034]],.0148,true)
+ digit(blessing?[[-.022,.038,.023],[-.031,.089,.026],[-.0138,.139,.021]]:[[-.022,.038,.023],[-.031,.074,.042],[-.015,.113,.034]],.0148,true)
  section=previous
 }
 section='staff'
@@ -364,8 +373,15 @@ for(let s of [-1,1]){
   strand([0xb3a99f,0x847970,0xded5c6][i%3],.0025,points)
  }
 }
+const blessing=mergeGeometries(parts.get('blessing'))
+parts.delete('blessing')
 for(const [name,geos] of parts){
  const mesh=new T.Mesh(mergeGeometries(geos),new T.MeshStandardMaterial({vertexColors:true,roughness:.87}))
+ if(name==='hand-1'){
+  for(const key of ['position','normal'])mesh.geometry.morphAttributes[key]=[blessing.attributes[key]]
+  mesh.updateMorphTargets()
+  mesh.morphTargetDictionary={blessing:0}
+ }
  mesh.name=name;root.add(mesh)
 }
 const glb=await new GLTFExporter().parseAsync(root,{binary:true})
