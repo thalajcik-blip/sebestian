@@ -1,0 +1,318 @@
+import {chapelPrayer} from './prayer.js?wrist'
+import {feeding} from './feeding.js?handful'
+import {appleTree} from './apples.js?elbow'
+import {woodpile,blockX,blockZ,blockDistance} from './woodpile.js'
+import {gardenBench} from './bench.js'
+import {paintHouse} from './folk.js?homes'
+import {windlass} from './windlass.js?crank3'
+import {wellStone} from './well-stone.js'
+import {belfry} from './belfry.js?bell'
+import {cx,cz} from './chapel.mjs'
+import {fence} from './fence.js'
+import {windows} from './windows.js?lime'
+import {fallingLeaves} from './falling-leaves.js'
+import {yardCat} from './cat.js'
+import {poultry} from './chickens.js?handful'
+import {songbirds} from './birds.js?fence'
+import {butterflies} from './butterflies.js?canopy'
+import {sway,advanceWind,windShadows} from './breeze.js?canopy'
+import {grassMargin} from './terrain.js?houses'
+import {soundscape} from './sound.js?apples'
+import {walker} from './walker.js?wrist'
+import {orchard} from './orchard.js?apples'
+import {tuft,flowers} from './garden.js?canopy'
+import {views} from './view.js?walk2'
+import * as T from 'three'
+import {Reflector} from 'three/addons/objects/Reflector.js'
+import {furnish} from './details.js?grain'
+import {post} from './post.js'
+const $=q=>document.querySelector(q),V=T.Vector3
+const render=new T.WebGLRenderer({antialias:false})
+document.body.prepend(render.domElement)
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,110)
+const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?bench').then(r=>r.json()),fetch('light.bin?bench').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
+const {boxes,trees,stops}=world
+// Keep the full foundation footprint for navigation under the recessed facade.
+const obstacles=boxes.filter(b=>b[9]).map(b=>{
+ const [x,y,z,w,h,d]=b
+ if(w===5.73)return [x-Math.sign(x)*.135,y,z,6,h,d]
+ if(d===4.73)return [x,y,z-Math.sign(z)*.135,w,h,5]
+ return b
+})
+const sun=new T.DirectionalLight(0xffda98,3.8)
+sun.position.set(-25.2,26,-16.4);sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:.5,far:74})
+sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.0002
+render.shadowMap.enabled=true;render.shadowMap.type=T.PCFShadowMap
+scene.add(sun,new T.HemisphereLight(0xfffaff,0xe5bd8c,.43))
+scene.background=new T.Color(0xc9dcef);scene.fog=new T.FogExp2(0xe6d7bd,.026)
+function add(g,m,x,y,z){
+ const o=new T.Mesh(g,m);o.position.set(x,y,z);windShadows(o);o.receiveShadow=o.castShadow=true;scene.add(o);return o
+}
+const maps=[]
+for(let i=0;i<4;i++){
+ let c=document.createElement('canvas');c.width=c.height=608
+ c.getContext('2d').drawImage(atlas.image,i%2*627+10,Math.floor(i/2)*627+10,607,607,0,0,608,608)
+ let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.anisotropy=8;maps.push(t)
+}
+function texture(t){t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
+const ground=texture(new T.DataTexture(new Uint8Array(raw,0,65536),128,128))
+const walls=texture(new T.DataTexture(new Uint8Array(raw,65536,9216),48,48))
+const probes=texture(new T.Data3DTexture(new Uint8Array(raw,74752),5,3,48))
+const materials=maps.map((map,i)=>{
+ let m=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:[.035,.04,.085,.07][i],roughness:.88})
+ m.customProgramCacheKey=()=>String(i)
+ m.onBeforeCompile=s=>{
+ Object.assign(s.uniforms,{ground:{value:ground},walls:{value:walls},probes:{value:probes}})
+ s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+ ${i===0?`if(abs(normal.y)<.1){
+  vMapUv=vec2(abs(normal.x)>.5?wp.z:wp.x,wp.y)/2.6;
+  vBumpMapUv=vMapUv;
+ }`:''}`)
+ s.fragmentShader=`varying vec3 wp;uniform sampler2D ground,walls;uniform highp sampler3D probes;
+ vec3 probe(float a){vec3 q=clamp((wp-vec3(-8.,1.,-16.))/vec3(4.,3.,4.),vec3(0.),vec3(4.,2.,7.));q.z+=8.*a;return texture(probes,(q+.5)/vec3(5.,3.,48.)).rgb;}
+ float stain(){return smoothstep(.3,.85,.53+.25*sin(wp.x*2.+sin(wp.z*3.))+.18*cos(wp.z*4.2+wp.x));}
+ `+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ ${i===0?'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.33);':''}
+ float wet=stain()*exp(-max(wp.y,0.)*4.);
+ roughnessFactor-=.57*wet;
+ diffuseColor.rgb*=1.-.38*wet-.14*exp(-abs(wp.y-.3)*2.);`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+ vec3 N=inverseTransformDirection(normal,viewMatrix);
+ vec3 gi=probe(N.x>0.?0.:1.)*N.x*N.x+probe(N.y>0.?2.:3.)*N.y*N.y+probe(N.z>0.?4.:5.)*N.z*N.z;
+ if(wp.y<.01)gi=texture2D(ground,(wp.xz+vec2(20.,26.))/vec2(40.,44.)).rgb;
+ ${world.surfaces.slice(1).map(([x,y,z,w,h],j)=>`if(abs(wp.x-(${x}))<.02 && wp.y<3.3 && abs(wp.z-(${z.toFixed(3)}))<${w/2}.)gi=texture2D(walls,vec2((wp.z-(${z.toFixed(3)}))/${w}.+.5,(clamp(wp.y/3.3,.042,.958)+${j}.)*.25)).rgb;`.replace('7.5.','7.5').replace('4.5.','4.5')).join('\n')}
+ reflectedLight.indirectDiffuse+=gi*diffuseColor.rgb*.76;`)
+ };return m
+})
+const batch=new Map(),tmp=new T.Object3D()
+function submit(kind,g,m,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
+ const key=[kind,Math.floor(x/8),Math.floor(z/8)].join('/')
+ if(!batch.has(key))batch.set(key,{g,m,list:[]})
+ tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix()
+ const matrix=tmp.matrix.clone()
+ batch.get(key).list.push([matrix,new T.Color(c)])
+ return matrix
+}
+function flush(){
+ for(let {g,m,list} of batch.values()){
+ let o=new T.InstancedMesh(g,m,list.length)
+ list.forEach(([a,c],i)=>{o.setMatrixAt(i,a);o.setColorAt(i,c)})
+ windShadows(o);o.castShadow=o.receiveShadow=true;scene.add(o)
+ }batch.clear()
+}
+const cube=new T.BoxGeometry()
+for(let [x,y,z,w,h,d,m,c,a,,tag] of boxes){
+ if(tag==='bench')continue
+ if(c==='ad926e'||c==='886645')continue
+ if(c==='243238'||c==='557779'||c==='f4e3c2')continue
+ // Per-face world-scale UVs follow the local plank and tile axes.
+ let key=[m,w,h,d].join(':'),g=cube.clone(),uv=g.attributes.uv
+ for(let j=0;j<24;j++){
+ const face=j>>3,u=face===0?d:w,v=face===1?d:h
+ const scale=[2.6,1.35,3.8,1.9][m]
+ uv.setXY(j,uv.getX(j)*u/scale,uv.getY(j)*v/scale)
+ }
+ submit(key,g,materials[m],x,y,z,w,h,d,'#'+c,w===4.05?0:a,0,w===4.05?-a:0)
+}
+const fenceSeats=fence(boxes,submit,maps[1])
+flush()
+tree.colorSpace=T.SRGBColorSpace
+const audio=soundscape(trees)
+const player=await walker(scene,audio.contact)
+const view=views(scene,cam,boxes,trees)
+const apples=appleTree(add,audio)
+const {seats:branches,crowns,map:leafTexture}=orchard(trees,tree,add,view.overview,submit,apples)
+flush()
+const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'))
+furnish(add,maps)
+const feed=feeding(scene,add,maps)
+gardenBench(add,world)
+woodpile(add,maps)
+const prayer=chapelPrayer(scene)
+const bell=belfry(add,maps,audio)
+wellStone(add)
+paintHouse(add)
+const well=windlass(add,maps,audio)
+const mirror=new Reflector(new T.CircleGeometry(.82,48),{textureWidth:512,textureHeight:512,color:0x657478})
+mirror.rotation.x=-Math.PI/2;mirror.position.set(2,.64,-8);scene.add(mirror)
+const updateWindows=windows(scene,boxes,submit,cam,mirror)
+flush()
+let flutter
+const worker=new Worker('scatter.js?houses',{type:'module'})
+worker.onmessage=({data})=>{
+ const meadow=sway(new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}),'grass')
+ if(location.search.includes('stats'))console.info('Grass blades',data.filter(v=>v[2]).length*7)
+ let blade=tuft(),rock=new T.IcosahedronGeometry(.5,0),m=new T.MeshStandardMaterial({side:T.DoubleSide})
+ for(let [x,z,b,r,s,t] of data){
+  if(feed.cleared(x,z)||blockDistance(x,z)<.69+.11*r)continue
+ if(x<-1.85+ .08*Math.sin(z*9)&&Math.abs(z-world.bench.z)<1.02&&x>-3)continue
+ if(x<cx+2.15&&Math.abs(z-cz)<2.13)continue
+ let h=b?.12+.25*r:.015+s*.045
+ if(b&&Math.hypot(x-3,z-5)<1.86)h*=.22
+ submit(b?'grass':'stone',b?blade:rock,b?meadow:m,x,b?0:h*.4,z,b?.32:h*2,h,b?.32:h,b?[0x82923b,0x989d48,0xb5ab60,0x697d37][Math.floor(t*4)]:0x968267,b?0:s*.7,t*6,b?0:r*.6)
+ }
+ flutter=butterflies(scene,flowers(submit,free,grassMargin),free)
+ flush();worker.terminate()
+}
+const draw=post(render,scene,cam,sun,probes),keys=new Set(),pos=new V(.7,0,9),vel=new V()
+let yaw=.10,pitch=-.07,active=false,drag=false,step=0,near,reading=false
+const start=$('button'),canvas=render.domElement
+const atFeed=new URLSearchParams(location.search).has('zrni')
+const atDish=new URLSearchParams(location.search).has('miska')
+if(atFeed||atDish){
+ pos.set(...(atFeed?[-1.11,0,8.29]:[-.72,0,2.17]))
+ yaw=atFeed?1.26:1.603
+ pitch=atFeed?-.81:-.788
+ view.toggle()
+}
+const atApple=new URLSearchParams(location.search).has('jablon')
+if(atApple){
+ pos.set(1.83,0,5.25)
+ yaw=Math.atan2(pos.x-3,pos.z-5)-1.12
+ pitch=-.07
+}
+const atBlock=new URLSearchParams(location.search).has('spalek')
+if(atBlock){
+ pos.set(.65,0,10.81)
+ yaw=Math.atan2(pos.x-blockX,pos.z-blockZ)
+ pitch=-.437
+ view.toggle()
+}
+const atBench=new URLSearchParams(location.search).has('lavicka')
+if(atBench){
+ pos.set(.47,0,7.77)
+ yaw=Math.atan2(pos.x-world.bench.x,pos.z-world.bench.z)
+ pitch=-.304
+ view.toggle()
+}
+const atHome=new URLSearchParams(location.search).has('dum')
+const atFolk=new URLSearchParams(location.search).has('naves')
+if(atHome||atFolk){
+ pos.set(...(atHome?[3.8,0,6.65]:[2.26,0,-10.55]))
+ yaw=atHome?1.485:-1.65
+ pitch=atHome?.069:.082
+ view.toggle()
+}
+const atRope=new URLSearchParams(location.search).has('zvon')
+const atCrank=new URLSearchParams(location.search).has('rumpal')
+if(atCrank){
+ pos.set(3.958,0,-8.58)
+ yaw=1.74
+ pitch=.03
+ player.root.rotation.y=-.645
+}
+const atWell=new URLSearchParams(location.search).has('studna')
+const atChapel=new URLSearchParams(location.search).has('kaplicka')
+if(atChapel&&!atWell){
+ pos.set(1.6,0,cz-3.55)
+ yaw=Math.atan2(pos.x-cx,pos.z-cz)
+ pitch=.312
+ view.toggle()
+}
+if(atWell){
+ pos.set(4.08,0,-7.16)
+ yaw=.86
+ pitch=-.32
+ view.toggle()
+}
+if(atRope){
+ pos.set(cx+1.85,0,cz)
+ yaw=Math.PI/2
+ pitch=-.34
+ if(!view.firstPerson)view.toggle()
+}
+const atPrayer=new URLSearchParams(location.search).has('modlitba')
+if(atPrayer){
+ pos.set(cx+.24,0,cz-.15)
+ yaw=Math.PI/2
+ pitch=.12
+ view.toggle()
+}
+start.disabled=false;start.textContent=atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
+function play(v){
+ audio.play(v)
+ $('#view').hidden=!v;active=v;vel.set(0,0,0);$('main').inert=v;keys.clear();$('main').style.opacity=v?0:1;start.disabled=v;$('b').hidden=!v||!view.firstPerson
+ if(!v){$('article').textContent='';$('aside').textContent='';start.textContent='Pokračovat　 →'}
+}
+start.onclick=()=>{play(true);canvas.requestPointerLock?.()?.catch(()=>{})}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement)play(false)}
+canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
+canvas.onpointerup=()=>drag=false
+document.onmousemove=e=>{
+ if(active&&!prayer.active&&(drag||document.pointerLockElement)){yaw-=e.movementX*.0023;pitch=T.MathUtils.clamp(pitch-e.movementY*.0023,-1.45,1.45)}
+}
+window.onkeydown=e=>{
+ if(e.code==='KeyC'&&active&&!prayer.active&&!e.repeat){view.toggle();$('b').hidden=!view.firstPerson}
+ if(e.code==='KeyM'&&!e.repeat){
+  const enabled=audio.toggle()
+  $('#muted').hidden=enabled
+  $('#sound').textContent=enabled?'M　 Zvuk':'M　 Zapnout zvuk'
+ }
+ keys.add(e.code)
+ if(e.code==='Escape')play(false)
+ if(e.code==='KeyE'&&active&&!e.repeat){
+  if(prayer.active||prayer.prompt(pos)){prayer.interact(pos);vel.set(0,0,0);reading=false}
+  else if(feed.prompt(pos)){feed.interact(pos,yaw);vel.set(0,0,0)}
+  else if(apples.prompt(pos)){apples.interact(pos);if(apples.gathering)vel.set(0,0,0)}
+  else if(bell.prompt(pos))bell.pull(pos)
+  else if(near&&!well.near(pos))reading=!reading
+ }
+}
+window.onkeyup=e=>keys.delete(e.code);window.onblur=()=>keys.clear()
+function free(x,z){
+ return (Math.abs(x)<8.7||(x>cx-1.6&&x<cx+2&&Math.abs(z-cz)<1.64))&&z>-16&&z<12.15&&!feed.blocked(x,z)&&blockDistance(x,z)>.63&&Math.hypot(x-2,z+8)>1.49&&!trees.some(([a,b])=>Math.hypot(x-a,z-b)<.94)&&!obstacles.some(([a,,b,w,,d])=>Math.abs(x-a)<w/2+.29&&Math.abs(z-b)<d/2+.29)
+}
+const windView=new V()
+const drift=fallingLeaves(crowns,leafTexture,add,free,location.search.includes('stats'))
+const cat=yardCat(scene,free,audio.meow,location.search.includes('stats'))
+const hens=poultry(scene,(x,z)=>free(x,z)&&Math.hypot(x-cat.position.x,z-cat.position.z)>.51,location.search.includes('stats'),audio.poultry)
+let prev=performance.now(),frames=[]
+function tick(now){
+ const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
+ const lastPos=pos.clone()
+ const input=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize().applyAxisAngle(new V(0,1,0),yaw)
+ const crankKey=active&&keys.has('KeyE')&&!input.lengthSq()
+ if(well.approach(pos,dt,crankKey))vel.set(0,0,0)
+ vel.lerp(input.multiplyScalar(active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')?3.7:1.22):0),1-Math.exp(-dt*10))
+ for(let a of ['x','z']){
+ let t=pos.clone();t[a]+=vel[a]*dt
+ if(free(t.x,t.z))pos.copy(t);else vel[a]=0
+ }
+ const praying=prayer.update(dt,pos)
+ const picking=apples.update(dt,pos,free)
+ const delta=pos.clone().sub(lastPos)
+ const speed=Math.min(1,delta.length()/Math.max(.001,dt)*.5)
+ step+=delta.length()*4.4
+ audio.update(pos,yaw)
+ const turning=well.update(dt,pos,crankKey)
+ const feedingArm=feed.update(dt,pos)
+ const ringing=bell.update(pos)
+ player.update(pos,delta,dt,!!praying||!view.firstPerson,active,praying||ringing||turning||feedingArm||picking)
+ view.update(pos,yaw,pitch,step,speed,dt)
+ prayer.frame(cam)
+ if(active){
+ $('#view').hidden=!!praying
+ $('b').hidden=!!praying||!view.firstPerson
+ near=stops.find(([x,z])=>Math.hypot(x-pos.x,z-pos.z)<(x===-2?1.9:2.45))
+ if(!near||well.near(pos))reading=false
+ const chapelHint=prayer.prompt(pos)
+ $('article').textContent=praying||chapelHint?chapelHint:feed.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')
+ $('aside').textContent=praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
+ }
+
+ advanceWind(dt)
+ drift(dt,pos,cam.getWorldDirection(windView))
+ flutter?.(dt)
+ birds(dt,pos)
+ cat.update(dt,pos)
+ hens(dt,pos,feed.food,feed.peck)
+ updateWindows()
+ draw()
+ if(frames.length===90){
+ if(location.search.includes('stats'))audio.stats()
+ frames.sort((a,b)=>a-b);if(location.search.includes('stats'))console.info('90 frames median/p95 ms, x,z',frames[45],frames[85],pos.x,pos.z,cam.position.y,view.mode,player.legs.map(l=>l.foot.position.toArray().map(n=>n.toFixed(3)).join(",")).join(" / "));frames=[]
+ }
+ requestAnimationFrame(tick)
+}
+tick(prev)

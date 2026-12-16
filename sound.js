@@ -1,0 +1,236 @@
+import {cx,cz} from './chapel.mjs'
+import {meowSamples} from './meow.js'
+import {yardVoices} from './poultry-audio.js'
+import {grassMargin} from './terrain.js?houses'
+
+const random=(a,b)=>a+Math.random()*(b-a)
+const clamp=x=>Math.min(1,Math.max(0,x))
+
+export function soundscape(trees){
+ let yard,catCall,chime,channel,decoded
+ const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
+ let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
+ let ctx,master,noise,nextSong=0,enabled=true,playing=false,heading=0
+ const grove=trees.filter(([x,z])=>Math.abs(x)<9&&Math.abs(z)<17)
+ function voice(source,time,duration,volume,pan,attack=.006,loop=false){
+  const gain=ctx.createGain(),stereo=ctx.createStereoPanner()
+  stereo.pan.value=pan
+  source.connect(gain).connect(stereo).connect(master)
+  gain.gain.value=volume
+  if(!loop){
+   gain.gain.setValueAtTime(0,time)
+   gain.gain.linearRampToValueAtTime(volume,time+attack)
+   gain.gain.exponentialRampToValueAtTime(.00001,time+duration)
+  }
+  return gain
+ }
+ function air(t,hz,q,volume,pan,duration,attack=.006){
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
+  src.buffer=noise
+  src.loop=true
+  filter.type='bandpass'
+  filter.frequency.value=hz
+  filter.Q.value=q
+  src.connect(filter)
+  const gain=voice(filter,t,duration,volume,pan,attack,!duration)
+  src.start(t,random(0,noise.duration))
+  if(duration)src.stop(t+duration)
+  return gain
+ }
+ function note(t,start,peak,end,duration,volume,pan,attack=.004){
+  const osc=ctx.createOscillator()
+  osc.frequency.setValueAtTime(start,t)
+  osc.frequency.exponentialRampToValueAtTime(peak,t+duration*.36)
+  osc.frequency.exponentialRampToValueAtTime(end,t+duration)
+  voice(osc,t,duration,volume,pan,attack)
+  osc.start(t);osc.stop(t+duration)
+ }
+ function init(){
+  ctx=new AudioContext()
+  decoded=recording.then(data=>ctx.decodeAudioData(data)).then(buffer=>{chime=buffer})
+    .catch(err=>console.error('Bell recording unavailable',err))
+  master=ctx.createGain()
+  master.gain.value=0
+  master.connect(ctx.destination)
+  if(location.search.includes('stats')){
+   meter=ctx.createAnalyser()
+   meter.fftSize=2048
+   samples=new Float32Array(meter.fftSize)
+   master.connect(meter)
+  }
+  noise=ctx.createBuffer(1,ctx.sampleRate*8,ctx.sampleRate)
+  const data=noise.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=random(-1,1)
+  // Independent, slow gusts in the canopy on each side.
+  for(const [hz,level,pan] of [[225,.18,0],[850,.043,-.66],[1490,.026,.64],[3700,.009,-.32]]){
+   const wind=air(ctx.currentTime,hz,.75,level,pan,0)
+   const lfo=ctx.createOscillator(),depth=ctx.createGain()
+   lfo.frequency.value=random(.055,.19)
+   depth.gain.value=level*.48
+   lfo.connect(depth).connect(wind.gain)
+   lfo.start()
+  }
+  yard=yardVoices(ctx,master,!!meter)
+  nextSong=ctx.currentTime+.65
+ }
+ function play(active){
+  playing=active
+  if(active&&enabled&&!ctx&&window.AudioContext)init()
+  if(!ctx)return
+  const audible=playing&&enabled&&!document.hidden
+  if(audible)ctx.resume().catch(()=>{})
+  master.gain.setTargetAtTime(audible?.76:0,ctx.currentTime,audible?.12:.018)
+ }
+ document.addEventListener('visibilitychange',()=>play(playing))
+ function ring(lead){
+  if(!ctx){
+   const start=performance.now()/1000+lead
+   return ()=>performance.now()/1000-start
+  }
+  const start=ctx.currentTime+lead
+  const src=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+  gain.gain.value=0
+  src.connect(gain).connect(pan).connect(master)
+  channel={gain,pan}
+  if(meter){
+   channel.analyser=ctx.createAnalyser()
+   channel.data=new Float32Array(channel.analyser.fftSize)
+   pan.connect(channel.analyser)
+  }
+  src.onended=()=>{if(channel?.gain===gain)channel=null;pan.disconnect()}
+  function begin(){
+   const offset=Math.max(0,ctx.currentTime-start)
+   if(!chime||offset>=chime.duration)return
+   src.buffer=chime
+   src.start(Math.max(start,ctx.currentTime),offset)
+  }
+  if(chime)begin()
+  else decoded.then(begin)
+  return ()=>ctx.currentTime-start
+ }
+ function update(pos,yaw){
+  if(channel){
+   const dx=cx-pos.x,dz=cz-pos.z,d=Math.hypot(dx,dz,7)
+   if(channel.analyser&&pos.z>1){
+    channel.analyser.getFloatTimeDomainData(channel.data)
+    const peak=Math.max(...channel.data)
+    if(peak>.06){
+     console.info('Bell in yard: peak, distance, x, z',peak,d,pos.x,pos.z)
+     channel.analyser=null
+    }
+   }
+   channel.gain.gain.setTargetAtTime(.87/(1+.055*(d-7)),ctx.currentTime,.045)
+   channel.pan.pan.setTargetAtTime(.75*(dx*Math.cos(yaw)-dz*Math.sin(yaw))/d,ctx.currentTime,.045)
+  }
+  if(meter){
+   meter.getFloatTimeDomainData(samples)
+   for(const v of samples)peak=Math.max(peak,Math.abs(v))
+  }
+  heading=yaw
+  if(!ctx||!playing||!enabled||document.hidden||ctx.currentTime<nextSong||!grove.length)return
+  const [x,z]=grove[Math.floor(random(0,grove.length))]
+  const dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz)
+  const pan=.86*(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,d)
+  const high=Math.random()<.54,base=high?random(2600,3400):random(1450,2000)
+  const level=.038/(1+d*.14)
+  let t=ctx.currentTime
+  for(let i=0,n=Math.floor(random(2,6));i<n;i++){
+   const f=base*random(.89,1.14),len=high?random(.07,.14):random(.16,.27)
+   note(t,f,high?f*1.23:f*.86,f*random(.7,1.16),len,level*random(.6,1),pan,len*.24)
+   note(t,f*2,f*2.15,f*1.8,len,level*.08,pan,len*.19)
+   t+=len+random(.025,.16)
+  }
+  nextSong=t+random(1.6,5.6)
+ }
+ function contact(pos,angle,side,run,pace){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const lateral=side<0?.355:.094,forward=side<0?.55:.32
+  const x=pos.x+side*lateral*Math.cos(angle)+forward*Math.sin(angle)
+  const z=pos.z-side*lateral*Math.sin(angle)+forward*Math.cos(angle)
+  const grass=Math.hypot(x-2,z+8)>1.65?clamp((grassMargin(x,z)+.25)/.53):0
+  const t=ctx.currentTime,pan=.21*side*Math.cos(angle-heading)
+  const strength=random(.84,1.1)*pace*(1+.35*run)
+  steps++
+  if(grass>.5)grassSteps++
+  // Soft sole impact followed by the surface brushing against the toes.
+  note(t,random(134,165),82,51,.118,.115*strength,pan)
+  air(t,random(270,420),.86,.64*strength,pan,.154)
+  air(t+.013,random(950,1520),1.2,.23*strength*(1-grass),pan,.174,.012)
+  air(t+.008,random(2400,3700),.9,.125*strength*grass,pan,.29,.036)
+  for(let i=0;i<9;i++){
+   air(t+random(.006,.106),random(1450,4900),2,random(.028,.095)*strength,pan,random(.012,.047),.002)
+  }
+  if(side<0&&run<.05){
+   taps++
+   const tap=.064*strength*(1-.64*grass)
+   const p=.36*Math.cos(angle-heading)
+   air(t,1750,1.4,4*tap,p,.058,.001)
+   for(const f of [493,1172,2310])note(t,f,f,f*.98,.083,tap*493/f,p,.001)
+  }
+ }
+ function meow(p,listener){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  if(!catCall){
+   const data=meowSamples(ctx.sampleRate)
+   catCall=ctx.createBuffer(1,data.length,ctx.sampleRate)
+   catCall.copyToChannel(data,0)
+  }
+  const dx=p.x-listener.x,dz=p.z-listener.z,d=Math.hypot(dx,dz)
+  const pan=.83*(dx*Math.cos(heading)-dz*Math.sin(heading))/Math.max(.7,d)
+  const src=ctx.createBufferSource()
+  src.buffer=catCall
+  src.playbackRate.value=random(.92,1.05)
+  voice(src,ctx.currentTime,catCall.duration,.16/(1+.24*d),pan,0,true)
+  src.start()
+  if(meter)console.info('Cat meow',d,pan)
+ }
+ function poultry(id,p,running,listener,dt){
+  if(yard&&playing&&enabled&&!document.hidden)yard(id,p,running,listener,heading,dt)
+ }
+ function wellPan(p,x){
+  return .72*((x-p.x)*Math.cos(heading)-(-8-p.z)*Math.sin(heading))/Math.max(.7,Math.hypot(x-p.x,-8-p.z))
+ }
+ function creak(loaded,p){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime,pan=wellPan(p,3.38),f=random(174,227)*(loaded?.78:1)
+  const duration=random(.24,.36)
+  // Correlated harmonics follow the same uneven stick-slip motion.
+  for(const k of [1,2,3,5]){
+   const osc=ctx.createOscillator()
+   osc.frequency.setValueCurveAtTime(Float32Array.from([1,.96,1.14,1.12,1.25,1.21,.93,.87],v=>v*f*k),t,duration)
+   voice(osc,t,duration,.094/(k**.8),pan,.042)
+   osc.start(t);osc.stop(t+duration)
+  }
+  air(t,610,2.4,.39,pan,duration,.045)
+  air(t+.07,1450,4,.21,pan,.24,.032)
+  note(t+.19,104,75,60,.13,.062,pan)
+ }
+ function splash(p){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime,pan=wellPan(p,2)
+  note(t,178,78,58,.38,.26,pan)
+  air(t,540,.75,1.45,pan,.63,.025)
+  air(t+.035,2940,.55,.56,pan,.52,.06)
+  for(let i=0;i<32;i++){
+   const u=random(0,1),f=random(285,1140)
+   note(t+.04+u*.72,f,f*1.72,f*2.15,random(.055,.175),.053*(1-.72*u),pan+random(-.12,.12))
+  }
+ }
+ function rustle(){
+  if(!ctx||!playing||!enabled)return
+  for(let i=0;i<5;i++){
+   const t=ctx.currentTime+.12+i*.168
+   air(t,random(1500,2900),.7,.32-i*.042,random(-.32,.32),.43,.07)
+  }
+ }
+ function thud(){
+  if(!ctx||!playing||!enabled)return
+  note(ctx.currentTime,168,85,57,.16,.17,0)
+  air(ctx.currentTime,780,1,.45,0,.16)
+ }
+ function stats(){
+  console.info('Game mix peak, total steps, grass steps, staff taps',peak,steps,grassSteps,taps)
+  peak=0
+ }
+ return {play,ring,rustle,thud,creak,splash,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+}

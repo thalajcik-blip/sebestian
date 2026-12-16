@@ -1,0 +1,69 @@
+import * as T from 'three'
+const V=T.Vector3,Q=T.Quaternion
+const {smoothstep,clamp}=T.MathUtils
+
+// A two-link sleeve terminating at the wrist. Reuse the open hand mesh on
+// both sides, so the fingers can meet instead of gripping an invisible cane.
+export function openArm(root,side,source,openHand){
+ const sleeve=new T.Mesh(source.geometry.clone(),source.material)
+ const hand=new T.Mesh(openHand.geometry,openHand.material)
+ const palm=new T.Group()
+ hand.position.set(.274,-.804,-.16)
+ palm.add(hand)
+ palm.scale.x=-side
+ root.add(palm,sleeve)
+ sleeve.castShadow=hand.castShadow=sleeve.receiveShadow=hand.receiveShadow=true
+ const p=sleeve.geometry.attributes.position
+ p.setUsage(T.DynamicDrawUsage)
+ const right=side===1,base=right?.925:.804,len=1.455-base
+ const rings=Array.from({length:p.count},(_,i)=>{
+  const t=clamp((p.getY(i)-base)/len,0,1)
+  return [t,p.getX(i)-side*(.274-.067*t),p.getY(i)-base-len*t,
+   p.getZ(i)-(.113+(right?.181:.047)*(1-t)**2-.059*Math.sin(t*Math.PI))]
+ })
+ const shoulder=new V(),elbow=new V(),axis=new V(),pole=new V(),v=new V()
+ const lower=new Q(),upper=new Q(),q=new Q(),up=new V(0,1,0)
+ function solve(torso,brace=0,carrying=0,hold=0){
+  shoulder.set(side*.207,.535,.113).applyQuaternion(torso.quaternion).add(torso.position)
+  const wrist=palm.position
+  axis.subVectors(wrist,shoulder)
+  const d=Math.max(.001,axis.length())
+  axis.divideScalar(d)
+  // Match the resting sleeve lengths while the hands carry the props.
+  const upperLength=.302+carrying*(right?.018:.041)
+  // When carrying the cane, solve to the grip and locate the wrist
+  // on the forearm instead of inheriting the cane's rotation.
+  const lowerLength=.288+carrying*(right?.018:.041)+.085*hold
+  const along=(d*d+upperLength**2-lowerLength**2)/(2*d)
+  pole.set(side*.67,-1,-.38)
+  // With the hands low, bend behind the wrist in the sagittal plane.
+  // This keeps the bend direction stable as the wrist passes the hip.
+  if(carrying){
+   v.set(side*.24,-axis.z,axis.y)
+   pole.lerp(v,carrying)
+  }
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+  elbow.copy(shoulder).addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(.0001,upperLength**2-along**2)))
+  lower.setFromUnitVectors(up,v.subVectors(elbow,wrist).normalize())
+  if(hold){
+   wrist.addScaledVector(v,.085*hold)
+   palm.quaternion.slerp(lower,hold)
+  }
+  upper.setFromUnitVectors(up,v.subVectors(shoulder,elbow).normalize())
+  for(let i=0;i<p.count;i++){
+   const [t,x,y,z]=rings[i]
+   q.copy(lower).slerp(upper,smoothstep(t,.34,.66))
+   // Gather the linen into the cuff and leave the wrist joint exposed.
+   const cuff=brace*(1-smoothstep(t,.055,.18))
+   const width=1-.33*cuff
+   v.set(x*width,y+.012*cuff,z*width).applyQuaternion(q)
+   if(t<.5)v.addScaledVector(wrist,1-2*t).addScaledVector(elbow,2*t)
+   else v.addScaledVector(elbow,2-2*t).addScaledVector(shoulder,2*t-1)
+   p.setXYZ(i,v.x,v.y,v.z)
+  }
+  p.needsUpdate=true
+  sleeve.geometry.computeVertexNormals()
+ }
+ return {palm,solve,show(on){palm.visible=sleeve.visible=on}}
+}
+
