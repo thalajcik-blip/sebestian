@@ -1,8 +1,8 @@
 import * as T from 'three'
 
 const V=T.Vector3,{smoothstep}=T.MathUtils
-export function appleTree(add,audio){
- const x=3,z=5,fruit=[],ground=[]
+export function appleTree(add,audio,onShake){
+ const x=3,z=5,ground=[]
  const skin=new T.MeshStandardMaterial({roughness:.43,vertexColors:true})
  const shape=new T.SphereGeometry(.062,18,14)
  const {position:p}=shape.attributes,colors=[]
@@ -26,7 +26,7 @@ export function appleTree(add,audio){
   trunk=tree;canopy=leaves
   for(const pt of points){
    const o=apple(pt.x,pt.y-.08,pt.z)
-   trunk.add(o);fruit.push(o)
+   trunk.add(o)
   }
   for(let i=0;i<8;i++){
    const a=i*2.4,r=1.59+.20*Math.sin(i*4.3)
@@ -35,36 +35,34 @@ export function appleTree(add,audio){
  }
  const stats=location.search.includes('stats')
  const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
- const base=new V(x,0,z),grip=new V(),landing=new V(),start=new V()
+ const base=new V(x,0,z),grip=new V(),start=new V()
  const contact=new V(),normal=new V(),ray=new T.Raycaster(),stepTo=new V()
  const shake={shake:true,grip,normal:new V(),reach:0,heading:0}
  let lifting=null,pickTime=0
- let time=3,flight=0,duration=0,falling=null,fresh=null,notice=0,count=0,tilt=0
- const close=p=>flat(p,base)<1.36
+ let time=3,notice=0,count=0,won=false
+ const close=p=>flat(p,base)<1.55
  function nearest(pos){
-  if(fresh&&flat(pos,fresh.position)<1.25)return fresh
-  if(close(pos)&&fruit.length)return null
+  if(close(pos))return null
   return ground.find(o=>flat(pos,o.position)<.86)
  }
  function prompt(pos){
   if(lifting)return 'Sbírám jablko…'
-  if(notice>0)return 'Jablko na cestu　·　Celkem '+count
-  if(falling)return close(pos)?'Jablko padá…':''
+  if(notice>0)return 'Jablka na cestu　·　Celkem '+count
+  if(time<2.1)return 'Třesu jabloní…'
   if(nearest(pos))return 'E　·　Sebrat jablko'
-  if(close(pos)&&fruit.length)return 'E　·　Zatřást jabloní'
+  if(close(pos))return 'E　·　Zatřást jabloní a chytat jablka'
   return ''
  }
  function interact(pos){
-  if(falling||lifting||notice>0)return
+  if(time<2.1||lifting||notice>0)return
   const o=nearest(pos)
   if(o){
    ground.splice(ground.indexOf(o),1)
-   if(o===fresh)fresh=null
    lifting=o;pickTime=0
    start.copy(o.position)
    return
   }
-  if(!close(pos)||!fruit.length)return
+  if(!close(pos))return
   const dir=pos.clone().sub(base).normalize()
   // Sample the actual bark once, then carry the contact with the rocking trunk.
   trunk.updateWorldMatrix(true,false)
@@ -75,18 +73,8 @@ export function appleTree(add,audio){
   normal.copy(hit.normal||hit.face.normal).normalize()
   shake.heading=Math.atan2(-dir.x,-dir.z)-.28
   stepTo.copy(base).addScaledVector(dir,Math.min(.96,flat(pos,base)))
-  landing.copy(base).addScaledVector(dir,1.08)
-  landing.x-=dir.z*.47;landing.z+=dir.x*.47;landing.y=.056
-  for(let i=0;i<6&&ground.some(o=>flat(o.position,landing)<.18);i++){
-   landing.x-=dir.x*.053
-   landing.z-=dir.z*.053
-  }
-  // Prefer low fruit on the player's side so the fall clears the trunk.
-  const target=landing.clone().sub(base)
-  const score=o=>flat(o.position,target)+o.position.y*.23
-  fruit.sort((a,b)=>score(b)-score(a))
-  audio.say("shake","apple");falling=fruit.pop();time=0;flight=0
-
+  audio.say("shake","apple")
+  time=0
  }
  function update(dt,pos,free){
   notice=Math.max(0,notice-dt)
@@ -104,7 +92,7 @@ export function appleTree(add,audio){
    }
    return action
   }
-  if(time>=2.2&&!falling)return null
+  if(time>=2.1)return null
   const prior=time
   time+=dt
   if(prior<.39){
@@ -116,31 +104,14 @@ export function appleTree(add,audio){
   const swing=.045*Math.sin(t*17)*smoothstep(t,.1,.25)*(1-smoothstep(t,.58,1.68))
   trunk.rotation.z=canopy.rotation.z=swing
   trunk.rotation.x=canopy.rotation.x=swing*.38
-  if(Math.abs(swing)>tilt)tilt=Math.abs(swing)
-  if(falling&&t>=.57){
-   if(falling.parent===trunk){
-    trunk.parent.attach(falling)
-    start.copy(falling.position)
-    duration=Math.sqrt(2*(start.y-landing.y)/9.81)
-   }
-   const before=flight
-   flight+=dt
-   const bounce=flight-duration
-   falling.position.lerpVectors(start,landing,Math.min(1,flight/duration))
-   falling.position.y=bounce<0?start.y-4.905*flight*flight:landing.y+Math.max(0,bounce*(1.35-4.905*bounce))
-   falling.rotation.z=flight*4
-   if(before<duration&&bounce>=0){audio.thud();audio.say("fall","apple")}
-   if(bounce>.28){
-    fresh=falling;ground.push(falling);falling=null
-    if(stats)console.info('Apple landed: flight, peak tilt, distance',duration,tilt,flat(pos,landing))
-    tilt=0
-   }
-  }
+  if(time>=2.1)onShake()
   if(time>=1.78)return null
   shake.reach=smoothstep(time,.16,.51)*(1-smoothstep(time,1.33,1.78))
   grip.copy(contact).applyQuaternion(trunk.quaternion).add(trunk.position)
   shake.normal.copy(normal).applyQuaternion(trunk.quaternion)
   return shake
  }
- return {attach,update,prompt,interact,get collected(){return count>0},get gathering(){return !!lifting||time<1.78}}
+ return {attach,update,prompt,interact,makeFruit:()=>apple(0,0,0),
+  caught(){won=true;count+=3;notice=1.35},
+  get collected(){return won},get gathering(){return !!lifting||time<2.1}}
 }

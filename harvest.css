@@ -1,0 +1,12 @@
+body:has(#harvest[open]) :is(#journey,#places,#houseKeys,#view,#controls,aside,article,b,#dialogue){display:none}
+#harvest{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#fff4db;touch-action:none;user-select:none;overflow:hidden}
+#harvest::backdrop{background:linear-gradient(#22170855,transparent 22% 76%,#22170866)}
+#harvest :is(.goal,.catchHint,.take){position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;border-radius:22px}
+#harvest :is(.goal,.catchHint,.quit){background:#211b14e8;border:1px solid #e8c99480;color:inherit}
+#harvest .goal{top:max(2%,env(safe-area-inset-top));display:flex;align-items:center;gap:14px;padding:6px 7px 6px 17px;font-size:clamp(16px,2.4vh,24px)}
+#harvest output{background:#ffdf9f;color:#3c2918;font:bold 16px system-ui;border-radius:18px;padding:4px 12px}
+#harvest button{margin:0;letter-spacing:.08em}
+#harvest .quit{position:absolute;right:max(2%,env(safe-area-inset-right));top:max(2%,env(safe-area-inset-top));font:26px Georgia;width:44px;height:44px;border-radius:50%;padding:0}
+#harvest .catchHint{bottom:max(3%,env(safe-area-inset-bottom));padding:10px 18px;font:500 clamp(13px,2vh,18px)/1.3 system-ui}
+#harvest .take{bottom:calc(max(3%,env(safe-area-inset-bottom)) + 54px);padding:15px 20px}
+#harvest .halo{position:absolute;transform:translate(-50%,-50%);width:7dvh;aspect-ratio:1;border:2px solid #ffe6a9;border-radius:50%;box-shadow:0 0 12px #ffae32,inset 0 0 8px #fff3a7aa;pointer-events:none}

@@ -1,5 +1,5 @@
 import {openArm} from './open-arm.js?reach'
-import {devotionalPose} from './devotion.js?hat'
+import {devotionalPose} from './devotion.js?catch'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -174,8 +174,8 @@ export async function walker(scene,contact){
   plantedGrip.position.copy(grip.position)
   plantedGrip.quaternion.copy(grip.quaternion)
   grip.quaternion.slerp(restingPalm,rest)
-  devotion(pull?.prayer||pull?.music?pull:null)
-  if(pull?.prayer||pull?.music)return
+  devotion(pull?.prayer||pull?.music||pull?.basket?pull:null)
+  if(pull?.prayer||pull?.music||pull?.basket)return
   if(pull?.shake&&pull.reach>0)return brace(pull)
   if(!pull){
    caneArm(rest)
@@ -269,7 +269,9 @@ export async function walker(scene,contact){
   const lean=.94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
   torso.rotation.set(lean,-.06*swing,-.033*shift-.082*load)
+  if(pull?.basket)torso.rotation.z-=.06*pull.side
   head.rotation.set(.017*sin(clock*1.7)-lean*.63,.043*swing+.027*sin(clock*.9),-.5*torso.rotation.z)
+  if(pull?.basket){head.rotation.x-=.33;head.rotation.y+=.4*pull.look}
   hatArm.rotation.x=-lean-(.24+.11*run)*swing
   if(pull?.prayer){
    torso.position.y-=.405*kneel+.087*pull.lean
@@ -320,10 +322,11 @@ export async function walker(scene,contact){
    const u=(cycle+(s<0?.5:0))%1
    const stance=.565-.12*run
    const swingTime=clamp((u-stance)/(1-stance),0,1)
-   const z=(stance*.5-u+advance(swingTime))*stride*pace
+   const lateral=pull?.basket ? .085*pull.side*cos(PI*2*u):0
+   const z=pull?.basket?0:(stance*.5-u+advance(swingTime))*stride*pace
    const rise=sin(PI*swingTime)**2*(.073+.09*run)*pace
-   foot.position.set(s*(.12-.026*pace),.085+rise,z+.45*sit)
-   foot.rotation.x=rise*(3.25*cos(PI*swingTime)+.62)
+   foot.position.set(s*(.12-.026*pace)+lateral,.085+rise,z+.45*sit)
+   foot.rotation.x=pull?.basket?0:rise*(3.25*cos(PI*swingTime)+.62)
    // Fold the shin back along the floor and roll the toes under the ankle.
    const fold=clamp(kneel+(s*.13)*sin(PI*kneel),0,1)
    if(fold){

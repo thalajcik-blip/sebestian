@@ -1,7 +1,7 @@
 import {melody} from './melody.js'
 import {packing} from './packing.js'
 import {chapter,road} from './chapter.js'
-import {journey} from './journey.js?chapter'
+import {journey} from './journey.js?catch'
 import {roadman} from './tomas.js?portrait'
 import {meeting} from './meeting.js?portrait'
 import {houseKeys} from './house-keys.js?reach'
@@ -10,7 +10,8 @@ import {benchMusic} from './performance.js?bench'
 import {accordion} from './accordion.js?music'
 import {chapelPrayer} from './prayer.js?hat'
 import {feeding} from './feeding.js?bench'
-import {appleTree} from './apples.js?journey'
+import {harvest} from './harvest.js'
+import {appleTree} from './apples.js?catch'
 import {woodpile,blockX,blockZ,blockDistance} from './woodpile.js'
 import {gardenBench} from './bench.js'
 import {grapevine} from './grapevine.js'
@@ -30,7 +31,7 @@ import {butterflies} from './butterflies.js?canopy'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
 import {soundscape} from './sound.js?melody'
-import {walker} from './walker.js?hat'
+import {walker} from './walker.js?catch'
 import {orchard} from './orchard.js?apples'
 import {tuft,flowers} from './garden.js?canopy'
 import {views} from './view.js?chapter'
@@ -145,6 +146,7 @@ function finishGame(success){
  controls.show(active)
  if(success){
   if(game===openAlmara)books.start()
+  else if(game===catching.open)apples.caught()
   else music.interact(pos,true)
  }
  if(active&&!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
@@ -164,8 +166,9 @@ function startGame(open){
 const doorKeys=houseKeys(scene,player,audio)
 const conversation=meeting(scene,tom,player,doorKeys,audio,books)
 const view=views(scene,cam,boxes,trees)
-const apples=appleTree(add,audio)
+const apples=appleTree(add,audio,()=>startGame(catching.open))
 const {seats:branches,crowns,map:leafTexture}=orchard(trees,tree,add,view.overview,submit,apples)
+const catching=harvest(scene,player,apples,audio,finishGame)
 flush()
 const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'),()=>remark('birds'))
 furnish(add,maps)
@@ -475,7 +478,22 @@ let prev=performance.now(),frames=[]
 function tick(now){
  const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
  if(minigame){
+  if(frames.length===90){
+   if(minigame===catching.open&&location.search.includes('stats')){
+    frames.sort((a,b)=>a-b)
+    console.info('Harvest 90 frames median/p95 ms',frames[45],frames[85])
+   }
+   frames=[]
+  }
   audio.update(pos,yaw,minigame===openMelody)
+  if(minigame===catching.open){
+   const elapsed=document.hidden?0:dt
+   catching.update(elapsed,cam)
+   advanceWind(elapsed)
+   hens(elapsed,player.root.position,catching.food,()=>{})
+   updateWindows()
+   draw(true)
+  }
   requestAnimationFrame(tick)
   return
  }

@@ -15,7 +15,7 @@ export function journey({books,music,doorKeys,conversation,feed,waterRun,apples,
   ['Předat klíče Tomášovi','Na návsi',0,0,()=>conversation.done],
   ['Rozloučit se se sousedy','Za studnou',0,0,()=>visits.done],
   ['Nasypat slepicím','Pytel u vrat',feed.sack.x,feed.sack.z,()=>feed.scattered],
-  ['Sebrat jablko','Jabloň',3,5,()=>apples.collected],
+  ['Chytit tři jablka','Jabloň',3,5,()=>apples.collected],
   ['Dát vodu kocourovi','U studny',2,-8,()=>waterRun.served],
   ['Pomodlit se','Kaplička',cx+.16,cz-.15,()=>prayer.completed],
   ['Zazvonit','Provaz',cx+1.24,cz-.29,()=>bell.rang]

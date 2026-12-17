@@ -115,9 +115,21 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   if(!action?.prayer&&brim.parent!==head)wear()
   hatArm.visible=sleeve.visible=grip.visible=!on
   const equipped=root.userData.booksPacked!==false
-  carrier.visible=equipped&&!!action?.music
+  carrier.visible=equipped&&!!(action?.music||action?.basket)
   pack.visible=equipped&&!carrier.visible
   if(!on)return
+  if(action.basket){
+   carrier.position.copy(root.worldToLocal(local.set(2.46,.39,4.52)))
+   carrier.quaternion.identity()
+   staff.position.copy(root.worldToLocal(local.set(2.55,.85,4.75)))
+   staff.quaternion.copy(caneRest)
+   fingers.morphTargetInfluences[0]=0
+   for(const [arm,s] of [[left,1],[right,-1]]){
+    arm.palm.position.set(s*.315,action.height+.01,.515)
+    arm.solve(torso,0,0,1,1)
+   }
+   return
+  }
   if(action.music)return musician(action)
   const {place,release,sign,join}=action
   const touch=smoothstep(sign,.39,.73)*(1-smoothstep(sign,1.08,1.42))
