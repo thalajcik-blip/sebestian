@@ -1,4 +1,4 @@
-import {narrator} from './narrator.js?journey'
+import {narrator} from './narrator.js?games'
 import {pastoral} from './pastoral.js?voice'
 import {playAccordion} from './accordion-track.js'
 import {cx,cz} from './chapel.mjs'
@@ -282,6 +282,28 @@ export function soundscape(trees){
   src.start(t,.493)
   src.stop(t+.35)
  }
+ function gateSound(shut){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  if(shut){
+   note(t,122,84,53,.28,.105,0)
+   air(t,630,1,.21,0,.14)
+  }else{
+   air(t,710,1.2,.073,0,.68,.09)
+   for(const n of [1,2,4])note(t,146*n,218*n,175*n,.64,.023/n,0,.12)
+  }
+ }
+ function chop(stage){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  if(stage==='swing')return air(t,870,.65,.19,.15,.22,.16)
+  note(t,179,116,68,.21,.23,0)
+  air(t,560,1,.48,0,.115)
+  if(stage==='split'){
+   for(const delay of [0,.025,.062])air(t+delay,2400+delay*23000,1,.36,0,.064)
+   for(const side of [-1,1])note(t+.49+side*.012,235+side*35,180,95,.15,.11,side*.4)
+  }
+ }
  function packSound(type){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
@@ -367,5 +389,9 @@ export function soundscape(trees){
   if(!heard.has(name)&&say(name,group,ambient)){heard.add(name);return true}
   return false
  }
- return {reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+ return {
+  cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
+  stopCues:()=>speech?.stopCues(),
+  get inCue(){return !!speech?.inCue},
+  gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

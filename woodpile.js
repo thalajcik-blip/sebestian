@@ -1,3 +1,4 @@
+import {axe} from './axe.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -55,22 +56,8 @@ export function woodpile(add,maps){
  top.setIndex(Array.from({length:96},(_,i)=>[0,i+1,i+2]).flat())
  top.computeVertexNormals()
  place(top,cut,.563)
- const iron=new T.MeshStandardMaterial({color:0x585352,metalness:.36,roughness:.58,bumpMap:maps[0],bumpScale:.012})
+ const tool=axe(place,maps)
  const wood=new T.MeshStandardMaterial({map:end,color:0xefbc83,roughness:.74})
- const profile=new T.Shape()
- profile.moveTo(-.15,-.035);profile.quadraticCurveTo(-.114,.044,-.066,.15)
- profile.lineTo(.106,.13);profile.lineTo(.1,.05)
- profile.quadraticCurveTo(.032,.065,.016,-.026);profile.closePath()
- const head=new T.ExtrudeGeometry(profile,{depth:.057,bevelSize:.005,bevelThickness:.004,bevelSegments:3})
- const turn=1.2
- place(head.translate(0,0,-.0285).rotateY(turn),iron,.563)
- const haft=new T.Shape()
- haft.moveTo(.012,.115);haft.bezierCurveTo(.22,.31,.4,.401,.56,.58)
- haft.lineTo(.605,.544);haft.bezierCurveTo(.437,.36,.225,.257,.056,.084);haft.closePath()
- const handle=new T.ExtrudeGeometry(haft,{depth:.026,bevelSize:.009,bevelThickness:.008,bevelSegments:5,curveSegments:26})
- const uv=handle.attributes.uv
- for(let i=0;i<uv.count;i++)uv.setXY(i,.14+uv.getX(i)*.56,.04+uv.getY(i)*.09)
- place(handle.translate(0,0,-.013).rotateY(turn),wood,.563)
  const chips=[]
  for(let i=0;i<45;i++){
   const a=rand()*tau,r=.35+rand()*.41,l=.03+rand()*.105
@@ -79,4 +66,5 @@ export function woodpile(add,maps){
   chips.push(g)
  }
  place(mergeGeometries(chips),wood)
+ return {tool,cut,wood}
 }

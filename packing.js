@@ -67,22 +67,33 @@ export function packing(audio,finish){
   el('.beam').style.transform='rotate('+diff*1.35+'deg)'
   el('.weigh').classList.toggle('even',!diff&&board.some(Boolean))
  }
+ function blocked(i){
+  const [,w,h]=items[i]
+  audio.cue(w!==h&&!turns[i]?'turn':'full')
+ }
  function feedback(){
   if(!board.some(Boolean))return say('Přetáhni věc do přihrádky, nebo na věc a pak na místo klepni.')
   const d=balance(board)
   if(!d&&board.every(Boolean)){
    won=true
+   audio.cue('packed','replace')
    dialog.classList.add('packed')
    say('Výborně! Almárka je vyvážená. Můžeme vyrazit.')
    setTimeout(()=>audio.packSound('close'),950)
    setTimeout(()=>{dialog.close();finish(true)},1650)
   }else if(d){
+   if(board.every(Boolean))audio.cue('balance')
+   else if(board.filter(Boolean).length>=3)audio.cue(d<0?'left':'right')
    say((d<0?'Levá':'Pravá')+' strana je těžší. '+(board.every(Boolean)?'Přesuň něco na druhou stranu.':''))
-  }else say('Obě strany váží stejně. Ještě něco zbývá na stole.')
+  }else{
+   audio.cue('even')
+   say('Obě strany váží stejně. Ještě něco zbývá na stole.')
+  }
  }
  function place(i,p){
   if(won)return
   if(p&&!fits(board,i,p)){
+   blocked(i)
    say('Sem se to nevejde. Zkus jiné místo nebo knihu otoč.')
    return
   }
@@ -175,6 +186,7 @@ export function packing(audio,finish){
   if(!cancel&&target&&fits(board,i,target))return place(i,target)
   turns[i]=turn
   refresh()
+  if(!cancel&&target)blocked(i)
   if(!cancel)say('Zkus volné místo na jedné straně příčky.')
  }
  dialog.onpointerup=e=>{if(e.pointerId===drag?.id)drop(false)}
@@ -183,6 +195,7 @@ export function packing(audio,finish){
  el('.turn').onclick=rotate
  el('.reset').onclick=()=>{
   if(won||drag)return
+  audio.stopCues()
   board.fill(null);turns.fill(false);selected=-1
   refresh();feedback()
  }
@@ -207,6 +220,7 @@ export function packing(audio,finish){
  }
  return ()=>{
   selected=-1
+  audio.cue('fit','replace')
   refresh();feedback()
   dialog.showModal()
   audio.packSound('open')

@@ -1,4 +1,5 @@
-import {villager} from './villagers.js?portrait'
+import {familyDialogue} from './marianna.js?familyvoice'
+import {villager} from './villagers.js?homecoming'
 import {MathUtils} from 'three'
 const {smoothstep}=MathUtils
 // Each timestamp follows the actual recording, including the pauses for breath.
@@ -27,15 +28,19 @@ const scripts=[
  ]}
 ]
 const silent={open:0,round:0}
-export function neighbors(scene,tom,player,audio,books,sebJaw){
+export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
  const caption=document.querySelector('#dialogue')
  const homes=scripts.map((s,i)=>({...s,...villager(scene,tom.root,s.x,i===0),done:false}))
- const near=p=>homes.find(h=>Math.hypot(p.x-h.x,p.z-h.root.position.z)<2.55)
+ const sister={x:-2.32,...villager(scene,tom.root,-2.32,true,true),done:false}
+ const people=[...homes,sister]
+ const near=p=>!sister.done&&Math.abs(p.z-sister.root.position.z)<.72&&Math.hypot(p.x-sister.x,p.z-sister.root.position.z)<1.72?sister:homes.find(h=>Math.hypot(p.x-h.x,p.z-h.root.position.z)<2.55)
+ let departure=0
  let current=null,paused=false,t=0,fallback=false,seb=false,bow=0,heading=0
  function prompt(p){
   if(current)return 'E　·　Přeskočit rozhovor'
   const h=near(p)
   if(!h)return ''
+  if(h===sister)return 'E　·　Rozloučit se s Mariannou'
   if(h.done)return h===homes[0]?'Se sousedkou jsem se rozloučil.':'Se sousedem jsme se pomodlili.'
   if(h===homes[0]&&!books.packed)return 'Nejdřív si u stolu zabalím knihy do almárky.'
   return h===homes[0]?'E　·　Rozloučit se se sousedkou':'E　·　Pomodlit se se sousedem'
@@ -50,6 +55,12 @@ export function neighbors(scene,tom,player,audio,books,sebJaw){
   current=h
   heading=player.root.rotation.y
   paused=fallback=false;t=0
+  if(h===sister)Object.assign(h,familyDialogue(handedOver()))
+  if(!h.file){
+   fallback=true
+   audio.dialogue(null)
+   return true
+  }
   h.track=new Audio(h.file)
   h.track.onerror=()=>{if(current===h)fallback=true}
   audio.dialogue(h.track)
@@ -58,8 +69,8 @@ export function neighbors(scene,tom,player,audio,books,sebJaw){
  }
  function finish(){
   if(!current)return
-  current.track.pause()
-  current.track.onerror=null
+  current.track?.pause()
+  if(current.track)current.track.onerror=null
   current.done=true
   current=null
   player.root.rotation.y=heading
@@ -71,7 +82,7 @@ export function neighbors(scene,tom,player,audio,books,sebJaw){
   if(!current)return
   paused=value
   caption.hidden=value
-  if(value)current.track.pause()
+  if(value)current.track?.pause()
   else if(!fallback)resume()
  }
  function update(dt,p){
@@ -80,7 +91,7 @@ export function neighbors(scene,tom,player,audio,books,sebJaw){
   if(current){
    const h=current
    t=fallback?t+dt:h.track.currentTime
-   if(h.track.ended||t>=h.duration)finish()
+   if(h.track?.ended||t>=h.duration)finish()
    else{
     const [,reply,text]=h.lines.findLast(([at])=>at<=t)
     seb=reply
@@ -90,11 +101,22 @@ export function neighbors(scene,tom,player,audio,books,sebJaw){
      caption.textContent=text
      caption.dataset.speaker=seb?'Šebestián':h.root.name
     }
-    voice=audio.articulation()
+    voice=fallback?{open:.16+.12*Math.sin(t*18),round:.06}:audio.articulation()
     sebJaw(seb?voice.open:0,seb?voice.round:0)
    }
   }
-  for(const h of homes){
+  for(const h of people){
+   if(h===sister&&h.done){
+    if(departure>=5.45)continue
+    const prev=departure
+    departure+=dt
+    const open=smoothstep(departure,1.54,2.44)-smoothstep(departure,4.41,5.45)
+    gate.rotation.y=-1.48*open
+    if(prev<1.54&&departure>=1.54)audio.gateSound(false)
+    if(prev<5.45&&departure>=5.45)audio.gateSound(true)
+    h.goInside(departure)
+    continue
+   }
    const talking=current===h&&!seb
    h.pose(dt,p,current===h?t:-1,talking,current===h?bow:0,talking?voice:silent)
   }
@@ -102,6 +124,20 @@ export function neighbors(scene,tom,player,audio,books,sebJaw){
  function frame(cam){
   if(!current)return
   const {x}=current,scale=Math.max(1,.95/cam.aspect)
+  if(current===sister){
+   const z=sister.root.position.z
+   player.root.position.set(x+1.39,0,z-.1)
+   player.root.rotation.y=-Math.PI/2+.07
+   if(!paused)player.head.rotation.x+=-.12+.023*Math.sin(t*2.7)
+   if(t<4.1||t>current.duration-3){
+    cam.position.set(x+.8,1.54,z-1.55*scale)
+    cam.lookAt(x+.71,1.23,z)
+   }else{
+    cam.position.set(x+(seb?1.14-.54*scale:.16+.55*scale),1.54,z-.57*scale)
+    cam.lookAt(x+(seb?1.14:.16),1.39,z)
+   }
+   return
+  }
   // Stage the shot clear of the steps, preserving the player's walking position.
   player.root.position.set(x+.19,0,-14.7)
   player.root.rotation.y=Math.PI+.125
@@ -120,5 +156,5 @@ export function neighbors(scene,tom,player,audio,books,sebJaw){
   return homes[0].done?'Za studnou vpravo čeká soused.':'Za studnou vlevo čeká sousedka.'
  }
  const count=()=>Number(homes[0].done)+Number(homes[1].done)
- return {homes,hint,prompt,start,finish,pause,update,frame,get active(){return !!current},get count(){return count()},get done(){return count()===2}}
+ return {homes,sister,hint,prompt,start,finish,pause,update,frame,get active(){return !!current},get count(){return count()},get done(){return count()===2}}
 }

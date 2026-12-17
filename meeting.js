@@ -1,4 +1,4 @@
-import {neighbors} from './neighbors.js?portrait'
+import {neighbors} from './neighbors.js?familyvoice'
 import {articulation} from './articulation.js?lip2'
 import * as T from 'three'
 const V=T.Vector3,{smoothstep}=T.MathUtils
@@ -27,12 +27,12 @@ const lines=[
  [73.1,'S almárkou na zádech a s takovým velikým srdcem'],
  [76.3,'ti ten svět určitě bude naslouchat.']
 ]
-export function meeting(scene,tom,player,keys,audio,books){
+export function meeting(scene,tom,player,keys,audio,books,gate){
  const sebJaw=articulation(player.root,true)
  const tomJaw=articulation(tom.root,false)
  let mouth=0,round=0
  sebJaw(0);tomJaw(0)
- const visits=neighbors(scene,tom,player,audio,books,sebJaw)
+ const visits=neighbors(scene,tom,player,audio,books,sebJaw,()=>done,gate)
  const track=new Audio('meeting.mp3')
  track.preload='metadata'
  const caption=document.querySelector('#dialogue')
@@ -44,7 +44,7 @@ export function meeting(scene,tom,player,keys,audio,books){
   if(active)return 'E　·　Přeskočit rozhovor'
   if(p.distanceTo(tom.position)>2.24)return visits.prompt(p)
   if(done)return 'Tomáš má klíče od gruntu.'
-  return keys.carried?'E　·　Předat klíče Tomášovi':'Tomáš čeká na klíče. Nejdřív zamknu dům.'
+  return keys.carried?'E　·　Předat klíče Tomášovi':'Tomáš čeká na klíče. Nejdřív je vezmu ze dveří.'
  }
  function resume(){
   if(!fallback)track.play().catch(e=>{if(e.name!=='AbortError')fallback=true})

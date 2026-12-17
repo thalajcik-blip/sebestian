@@ -73,7 +73,7 @@ export function appleTree(add,audio,onShake){
   normal.copy(hit.normal||hit.face.normal).normalize()
   shake.heading=Math.atan2(-dir.x,-dir.z)-.28
   stepTo.copy(base).addScaledVector(dir,Math.min(.96,flat(pos,base)))
-  audio.say("shake","apple")
+  audio.say('shake','minigame')
   time=0
  }
  function update(dt,pos,free){
@@ -112,6 +112,6 @@ export function appleTree(add,audio,onShake){
   return shake
  }
  return {attach,update,prompt,interact,makeFruit:()=>apple(0,0,0),
-  caught(){won=true;count+=3;notice=1.35},
+  caught(amount){won=true;count+=amount;notice=1.35},
   get collected(){return won},get gathering(){return !!lifting||time<2.1}}
 }

@@ -103,10 +103,43 @@ function soften(face,lining){
 }
 
 
+// A few tapering locks tucked under the scarf, just forward of each ear.
+function templeLocks(head,mesh){
+ const points=[],colors=[],indices=[]
+ const tones=[0x766251,0x998473,0xb3a291,0x806956,0x998978].map(c=>new T.Color(c))
+ for(const s of [-1,1])for(let i=0;i<15;i++){
+  const u=i/14,phase=2.3*i+s
+  const base=points.length/3
+  const length=.074+.012*sin(PI*u)+.005*cos(phase)
+  for(let j=0;j<=16;j++){
+   const t=j/16
+   const x=s*(.086-.014*t+.005*sin(PI*t)+.002*cos(phase))
+   const y=.178-length*t
+   const z=.037+.032*u-.022*t-.01*sin(PI*t)+.003*sin(8*t+phase)
+   const r=(.0023+.0007*cos(phase))*(1-smoothstep(t,.38,1))
+   for(let k=0;k<5;k++){
+    const a=2*PI*k/5
+    points.push(x+r*cos(a),y,z+r*sin(a))
+    colors.push(...tones[i%tones.length].toArray())
+    if(j){
+     const n=base+j*5+k,m=base+j*5+(k+1)%5
+     indices.push(n-5,m-5,n,n,m-5,m)
+    }
+   }
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setIndex(indices)
+ g.computeVertexNormals()
+ mesh(head,g,0xffffff).material.vertexColors=true
+}
+
 // Wrap cloth from the hairline over the crown. The lower edge runs
 // behind the ears and the folds converge on a knot at the nape.
-function kerchief(head,mesh,oval,cord){
- const fabric=print('#a13134')
+function kerchief(head,mesh,oval,cord,sister){
+ const fabric=print(sister?'#425d75':'#a13134')
  fabric.repeat.set(7,3)
  function wrap(hair){
   const g=new T.PlaneGeometry(1,1,192,42),p=g.attributes.position
@@ -136,6 +169,7 @@ function kerchief(head,mesh,oval,cord){
   return piece
  }
  wrap(true);wrap(false)
+ if(sister)templeLocks(head,mesh)
  for(const s of [-1,1]){
   const tail=new T.PlaneGeometry(1,1,12,24),p=tail.attributes.position
   for(let j=0;j<=24;j++)for(let i=0;i<=12;i++){
@@ -151,17 +185,18 @@ function kerchief(head,mesh,oval,cord){
   loop.rotation.z=s*.51
   loop.material.map=pattern
  }
- const knot=oval(head,0x921d26,0,.043,-.152,.02,.031,.023)
+ const knot=oval(head,sister?0x374865:0x921d26,0,.043,-.152,.02,.031,.023)
  knot.rotation.z=-.29
- for(const y of [.034,.05])cord(head,0x7d2229,.002,[[-.017,y+.009,-.162],[0,y,-.176],[.017,y-.006,-.165]])
+ for(const y of [.034,.05])cord(head,sister?0x253951:0x7d2229,.002,[[-.017,y+.009,-.162],[0,y,-.176],[.017,y-.006,-.165]])
 }
 
-export function villager(scene,template,x,woman){
+export function villager(scene,template,x,woman,sister=false){
  // Share the articulated base and mouth morphs, but keep independent poses.
  const root=template.clone()
- root.name=woman?'Sousedka':'Soused'
- root.position.set(x,.256,-16.24)
- root.rotation.y=0
+ root.name=sister?'Marianna':woman?'Sousedka':'Soused'
+ const yaw=sister?PI/2:0
+ root.position.set(x,sister?0:.256,sister?8.91:-16.24)
+ root.rotation.y=yaw
  root.scale.set(woman?.86:1.04,woman?.9:.96,woman?.96:1.05)
  const part=name=>root.getObjectByName(name)
  const body=part('shirt').parent,face=part('head'),head=face.parent
@@ -196,7 +231,7 @@ export function villager(scene,template,x,woman){
   g.computeVertexNormals()
   return mesh(parent,g,color,map)
  }
- const vest=woman?0x253961:0x363b30
+ const vest=sister?0x793c35:woman?0x253961:0x363b30
  const cut=woman?.048:.28
  cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
@@ -234,7 +269,7 @@ export function villager(scene,template,x,woman){
   part('cap').visible=false
   hair.visible=false
   soften(face,lining)
-  kerchief(head,mesh,oval,cord)
+  kerchief(head,mesh,oval,cord,sister)
   for(const s of [-1,1]){
    cord(body,0xb55b42,.003,[[s*.027,.06,.16],[s*.027,.26,.171],[s*.04,.35,.174],[s*.101,.423,.141],[s*.118,.487,.096]])
    for(let j=0;j<6;j++){
@@ -243,11 +278,11 @@ export function villager(scene,template,x,woman){
    }
   }
   cloth(root,[[.18,.37,.31],[.32,.366,.30],[.66,.301,.255],[.86,.267,.218],[.993,.221,.173],[1.04,.214,.164]],0x26232a,0,.045)
-  const apron=print('#35516e')
+  const apron=print(sister?'#586450':'#35516e')
   apron.repeat.set(7,10)
   const bib=cloth(root,[[.272,.39,.33],[.4,.375,.327],[.69,.325,.28],[.92,.259,.212],[1.046,.23,.181]],0xffffff,2.1,.033,apron)
   bib.rotation.y=PI
-  cloth(root,[[1.015,.232,.182],[1.057,.23,.18]],0x2d4664)
+  cloth(root,[[1.015,.232,.182],[1.057,.23,.18]],sister?0x394638:0x2d4664)
  }else{
   for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
   for(const s of [-1,1]){
@@ -262,9 +297,10 @@ export function villager(scene,template,x,woman){
  let clock=0
  function pose(dt,player,t,talking,bow,voice){
   clock+=dt
-  const turn=clamp(Math.atan2(player.x-x,player.z-root.position.z),-.65,.65)
+  const bearing=Math.atan2(player.x-x,player.z-root.position.z)-yaw
+  const turn=clamp(Math.atan2(sin(bearing),cos(bearing)),-.65,.65)
   const look=t>=0?.12:turn
-  root.rotation.y=T.MathUtils.damp(root.rotation.y,look*.6,5,dt)
+  root.rotation.y=T.MathUtils.damp(root.rotation.y,yaw+look*.6,5,dt)
   body.rotation.x=.015+.009*sin(clock*2.7)+bow*.078
   head.rotation.set(.13+bow*.32+.024*sin(clock*2.1)+(talking?.04*sin(t*4):0),look*.4,.018*sin(clock))
   for(const {s,shoulder,elbow} of arms){
@@ -279,5 +315,34 @@ export function villager(scene,template,x,woman){
   }
   lining.visible=voice.open>.025
  }
- return {root,pose}
+ // The skirt follows the hips. Move the boots under its hem and plant
+ // them on alternate beats while crossing the raised threshold.
+ const feet=sister?[-1,1].map(s=>part('boot'+s).parent):[]
+ function goInside(t){
+  if(t>5.4){root.visible=false;return}
+  const turn=smoothstep(t,.38,1.27)
+  const push=smoothstep(t,1.03,1.51)-smoothstep(t,1.72,2.42)
+  const approach=smoothstep(t,1,1.63)
+  const walk=smoothstep(t,2.06,4.95)
+  const dist=.34*approach+2.05*walk
+  const phase=dist*2*PI/.81
+  const stride=sin(PI*walk)+.75*sin(PI*approach)
+  const step=sin(phase)*stride
+  const sill=smoothstep(dist,.49,.79)-smoothstep(dist,.91,1.22)
+  root.position.set(x-dist,.044*sill+.014*stride*sin(phase)**2,8.91+.15*approach+.024*step)
+  root.rotation.y=PI/2-PI*turn+.054*step
+  body.rotation.x=.02+.1*push+.072*sin(PI*clamp(t/.62,0,1))
+  body.rotation.y=-.095*step
+  head.rotation.set(.13+.12*sin(PI*clamp(t/.64,0,1))+.08*push,-.22*sin(PI*turn),.02*step)
+  for(const [i,{s,shoulder,elbow}] of arms.entries()){
+   const reach=s===1?push:0
+   shoulder.rotation.set(.23*s*step-.87*reach,0,s*.075)
+   elbow.rotation.x=-.19-.53*reach
+   feet[i].position.z=.13*s*step
+   feet[i].position.y=-.74+.047*stride*Math.max(0,s*cos(phase))
+  }
+  face.morphTargetInfluences[0]=0
+  lining.visible=false
+ }
+ return {root,pose,goInside}
 }

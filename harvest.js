@@ -32,10 +32,14 @@ function basket(){
 }
 
 export function harvest(scene,player,apples,audio,finish){
+ // Six apples around the bottom, one in the centre and three on top.
+ const slots=Array.from({length:6},(_,i)=>[.167*cos(i*PI/3),-.057,.094*sin(i*PI/3)])
+ slots.push([0,-.057,0],[-.126,.049,0],[.126,.049,0],[0,.067,.042])
+ const goal=slots.length
  const ui=document.createElement('dialog')
  ui.id='harvest'
  ui.setAttribute('aria-label','Chytání jablek')
- ui.innerHTML=`<div class="goal"><strong>Chyť tři jablka</strong><output></output></div>
+ ui.innerHTML=`<div class="goal"><strong>Chyť ${goal} jablek</strong><output></output></div>
  <div class="halo" aria-hidden="true"></div>
  <button class="quit" aria-label="Zpět na dvůr">×</button>
  <div class="catchHint" role="status"></div>
@@ -47,7 +51,7 @@ export function harvest(scene,player,apples,audio,finish){
  scene.add(layer)
  player.root.add(bin)
  layer.visible=bin.visible=false
- const fruit=Array.from({length:3},()=>{
+ const fruit=Array.from({length:goal},()=>{
   const apple=apples.makeFruit()
   layer.add(apple)
   apple.scale.setScalar(1.48)
@@ -67,10 +71,10 @@ export function harvest(scene,player,apples,audio,finish){
  })
  const pos=new V(),delta=new V(),pose={basket:true,heading:-PI/2,height:1.04,side:0,look:0}
  const held=new Set()
- let scale,duration,x,target,velocity,age,round,misses,caught,lane,span,pointer,food,originalYaw
- const lanes=[-.81,.72,-.35,.91,-.7,.24]
+ let scale,wait,duration,x,target,velocity,age,round,misses,caught,lane,span=1.82,pointer,food,originalYaw
+ const speed=()=>Math.min(2.15,span*1.9)
  function updateScore(){
-  score.textContent=caught+' / 3'
+  score.textContent=caught+' / '+goal
  }
  function release(){
   pointer=null
@@ -82,24 +86,33 @@ export function harvest(scene,player,apples,audio,finish){
   layer.visible=bin.visible=false
   player.root.rotation.y=originalYaw
   ui.close()
-  finish(caught===3)
+  finish(caught===goal?caught:0)
  }
  function next(){
-  duration=1.51+.16*Math.min(misses,4)
+  const pace=caught/(goal-1)
+  wait=round===0?1.15:.57-.35*pace
+  duration=1.35-.39*pace+.12*Math.min(misses,3)
+  // Allow time to react and reach the next apple even with the keyboard.
+  const side=x===0?(Math.random()<.5?-1:1):-Math.sign(x)
+  const reach=Math.min(span+Math.abs(x),speed()*(wait+duration-.32))
+  const minimum=Math.min(span*.95,Math.max(.7,span*.48))
+  lane=(x+side*T.MathUtils.lerp(minimum,reach,.18+.82*Math.random()))/span
+  round++
   halo.hidden=true
   age=0
-  lane=lanes[round++%lanes.length]
   if(round>1)audio.rustle()
   for(const item of debris)item.visible=true
  }
+ let missIndex=0,visits=0
  function open(){
+  audio.cue(visits++%2?'faster':'basket','then')
   originalYaw=player.root.rotation.y
   player.root.rotation.y=-PI/2
   x=target=velocity=caught=round=misses=0
   food=null
   pos.set(1.6,0,5)
   layer.visible=bin.visible=true
-  for(const o of fruit){layer.add(o);o.visible=false}
+  for(const o of fruit){layer.add(o);o.scale.setScalar(1.48);o.visible=false}
   take.hidden=true
   hint.textContent='Pohybuj košíkem prstem, myší nebo šipkami.'
   updateScore()
@@ -112,7 +125,7 @@ export function harvest(scene,player,apples,audio,finish){
   target=clamp((e.clientX-r.left-r.width/2)/scale,-span,span)
  }
  ui.onpointerdown=e=>{
-  if(e.target.closest('button')||pointer!=null||caught===3)return
+  if(e.target.closest('button')||pointer!=null||caught===goal)return
   pointer=e.pointerId
   ui.setPointerCapture(pointer)
   move(e)
@@ -134,9 +147,9 @@ export function harvest(scene,player,apples,audio,finish){
   const halfWidth=2.67*Math.tan(cam.fov*PI/360)
   scale=ui.clientHeight/(2*halfWidth)
   span=clamp(halfWidth*cam.aspect-.36,.36,1.82)
-  const offset=Math.sign(lane)*Math.max(Math.abs(lane)*span,Math.min(.46,span*.96))
+  const offset=lane*span
   const dir=Number(held.has('ArrowRight')||held.has('KeyD'))-Number(held.has('ArrowLeft')||held.has('KeyA'))
-  if(dir&&caught<3)target=x+dir*dt*Math.min(2.15,span*1.9)
+  if(dir&&caught<goal)target=x+dir*dt*speed()
   target=clamp(target,-span,span)
   const old=x
   x+=clamp(target-x,-dt*2.35,dt*2.35)
@@ -144,16 +157,15 @@ export function harvest(scene,player,apples,audio,finish){
   delta.set(0,0,x-old)
   pos.z=5+x
   pose.side=clamp(velocity*.51,-1,1)
-  pose.look=caught===3?0:clamp(offset-x,-1,1)
+  pose.look=caught===goal?0:clamp(offset-x,-1,1)
   pose.height=1.025+.015*cos(age*4)
   age+=dt
   bin.position.set(0,pose.height,.52)
   player.update(pos,delta,dt,true,true,pose)
   cam.position.set(-1.59,1.56,5)
   cam.lookAt(1.6,1.56,5)
-  if(caught===3)return
-  // Slow the descent for small hands. Test the crossing, not a single frame.
-  const wait=round===1?2.5:1.1
+  if(caught===goal)return
+  // Test the crossing even when the frame lands below the rim.
   const t=age-wait
   const z=5+offset
   const o=fruit[caught]
@@ -167,7 +179,7 @@ export function harvest(scene,player,apples,audio,finish){
   halo.style.top=ui.clientHeight/2+(1.56-y)*scale+'px'
   o.rotation.x=.21*sin(age*8)+Math.max(t,0)*2.1
   debris.forEach((v,i)=>{
-   const u=age*.36-i*.063
+   const u=age/(wait+duration)-i*.063
    v.visible=u>=0&&u<1
    v.position.set(1.23+.6*sin(i*25),3.2-u*3.13,z+.55*sin(i*3.85)+.32*sin(u*9+i))
    v.rotation.set(u*7+i,.31+i,u*11)
@@ -175,25 +187,32 @@ export function harvest(scene,player,apples,audio,finish){
   if(t>=duration&&t-dt<duration){
    if(Math.abs(pos.z-z)<Math.min(span*.82,.34+.025*Math.min(3,misses))){
     bin.add(o)
-    o.position.set([-.163,.158,0][caught],-.032,caught===2?.059:-.028)
-    o.rotation.x=.25-caught*.25
+    o.position.set(...slots[caught])
+    o.scale.setScalar(1.05)
+    o.rotation.x=.23*cos(caught*2)
     caught++
     misses=0
     updateScore()
     audio.packSound('place')
-    if(caught===3){
-     hint.textContent='Výborně! Tři jablka na cestu.'
+    if(caught===goal){
+     hint.textContent='Výborně! Košík je plný.'
      take.hidden=false
      release()
      for(const v of debris)v.visible=false
-     audio.say('apple','apple')
+     audio.cue('apple10','replace')
+     audio.cue('tree','then')
     }else{
-     hint.textContent=caught===1?'První je v košíku!':'Ještě jedno!'
+     if([1,3,5,8,9].includes(caught))audio.cue('apple'+caught)
+     else if(caught===6)audio.cue('faster')
+     hint.textContent=caught===goal-1?'Ještě jedno!':caught<5?'Skvěle! Sleduj další jablko.':'Teď to bude rychlejší!'
      next()
     }
     return
    }
    misses++
+   const leaf=debris.some(v=>v.visible&&Math.abs(v.position.z-pos.z)<.32&&Math.abs(v.position.y-pose.height)<.3)
+   if(leaf)audio.cue('leaves')
+   else if(audio.cue(['missed','hens','more'][missIndex%3]))missIndex++
    hint.textContent='Nevadí, zkus další. Postav košík pod jablko.'
   }
   const bounce=t-duration*Math.sqrt((top-.085)/h)
@@ -201,7 +220,7 @@ export function harvest(scene,player,apples,audio,finish){
    if(bounce<dt){audio.thud();food=o.position}
    o.position.y=.085+Math.max(0,bounce*(1.9-4.905*bounce))
    o.position.z+=lane*bounce*.42
-   if(bounce>.94){
+   if(bounce>.52){
     food=null
     next()
    }

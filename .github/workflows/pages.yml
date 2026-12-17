@@ -31,6 +31,7 @@ jobs:
         run: |
           mkdir -p site/node_modules/three/examples
           cp *.html *.css *.js chapel.mjs houses.mjs *.png *.glb *.bin *.mp3 world.json site/
+          cp -R minivoice site/
           cp -R node_modules/three/{LICENSE,build} site/node_modules/three/
           cp -R node_modules/three/examples/jsm site/node_modules/three/examples/
       - uses: actions/upload-pages-artifact@v3

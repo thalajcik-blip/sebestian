@@ -46,6 +46,20 @@ export function melody(audio,finish,toggleAudio){
   panel.close()
   finish(win)
  }
+ // Keep demonstration notes clear of speech, even on a slow connection.
+ function afterVoice(next,delay){
+  const deadline=performance.now()+6500
+  function check(){
+   if(audio.inCue&&audio.enabled&&performance.now()<deadline){
+    timer=setTimeout(check,60)
+    return
+   }
+   audio.stopCues()
+   next()
+  }
+  timer=setTimeout(check,delay)
+ }
+ let visits=0
  function listen(){
   clearTimeout(timer)
   rest()
@@ -66,6 +80,7 @@ export function melody(audio,finish,toggleAudio){
     replay.disabled=help.disabled=false
     keys.forEach(k=>k.disabled=false)
     status.textContent='Teď ty! Klepni na knoflíky nebo použij klávesy 1 až 5.'
+    audio.cue('repeat')
     if(guide)hint()
     return
    }
@@ -73,7 +88,7 @@ export function melody(audio,finish,toggleAudio){
    sound(line[beat++])
    timer=setTimeout(next,tempo())
   }
-  timer=setTimeout(next,550)
+  afterVoice(next,550)
  }
  function hint(){
   guide=true
@@ -84,6 +99,7 @@ export function melody(audio,finish,toggleAudio){
   sound(n)
   if(n!==phrases[round][index]){
    status.textContent='Zkus ten tón ještě jednou. Podívej se, který knoflík svítí.'
+   audio.cue('wrong')
    lastBeat=0
    hint()
    return
@@ -102,7 +118,9 @@ export function melody(audio,finish,toggleAudio){
   keys.forEach(k=>k.disabled=true)
   const won=round===phrases.length-1
   status.textContent=won?'Krásně zahráno! Teď ti zahraje Šebestián.':'Výborně! Poslechni si další melodii.'
-  timer=setTimeout(()=>{
+  const comments=visits%2?['ear','familiar','reward']:['harder','musicians','bravo']
+  audio.cue(comments[round],'replace')
+  afterVoice(()=>{
    if(won)return leave(true)
    round++;guide=false;listen()
   },1450)
@@ -114,7 +132,7 @@ export function melody(audio,finish,toggleAudio){
   const key=e.code.match(/^(?:Digit|Numpad)([1-5])$/)
   if(key){e.preventDefault();press(Number(key[1]))}
  })
- replay.onclick=listen
+ replay.onclick=()=>{audio.stopCues();listen()}
  help.onclick=hint
  get('.leave').onclick=()=>leave(false)
  panel.oncancel=e=>{e.preventDefault();leave(false)}
@@ -131,6 +149,7 @@ export function melody(audio,finish,toggleAudio){
  })
  return ()=>{
   round=0;guide=false
+  audio.cue(visits++%2?'duet':'listen','replace')
   labelSound()
   listen()
   panel.showModal()

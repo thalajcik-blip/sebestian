@@ -4,7 +4,7 @@ export function narrator(ctx,master,debug){
  const cache=new Map(),queue=[],last=new Map()
  let active=null,enabled=true,serial=0,after=0,quiet=0
  function load(name){
-  if(!cache.has(name))cache.set(name,fetch('voice-'+name+'.mp3')
+  if(!cache.has(name))cache.set(name,fetch((name.startsWith('minivoice/')?'':'voice-')+name+'.mp3')
    .then(r=>{if(!r.ok)throw Error(r.statusText);return r.arrayBuffer()})
    .then(bytes=>ctx.decodeAudioData(bytes))
    .catch(err=>{cache.delete(name);console.warn('Missing voice',name,err)}))
@@ -65,5 +65,16 @@ export function narrator(ctx,master,debug){
   if(!on){halt();if(active)active.loading=false}
   else update()
  }
- return {say,play,update,clear(){halt();active=null;queue.length=0},get speaking(){return !!active?.source}}
+ function clear(){halt();active=null;queue.length=0}
+ // Skip transient feedback while talking. Only script a queue for a single event.
+ function cue(name,mode='idle'){
+  if(!enabled)return false
+  if(mode==='replace')clear()
+  else if(mode==='idle'&&active)return false
+  return say('minivoice/'+name,'minigame')
+ }
+ function stopCues(){
+  if(active?.group==='minigame')clear()
+ }
+ return {say,play,update,clear,cue,stopCues,get inCue(){return active?.group==='minigame'},get speaking(){return !!active?.source}}
 }
