@@ -69,7 +69,7 @@ function tabby(scene){
  for(let i=0;i<tail.count;i++)tail.setColorAt(i,new T.Color(i>19?cream:i%5<2?stripe:fur))
  tail.frustumCulled=false
  const segment=new T.Object3D()
- return {root,head,pose(t,stand,walk,step,look,mouth){
+ return {root,head,body,pose(t,stand,walk,step,look,mouth){
   body.position.y=lerp(.102,.226,stand)+.003*sin(3*t)+.006*walk*sin(step*2)
   body.scale.y=.94+.06*stand+.014*sin(3*t)
   head.position.y=.045+.054*stand+.04*look
@@ -103,7 +103,8 @@ function tabby(scene){
 }
 
 export function yardCat(scene,free,meow,debug=false){
- const {root,head,pose}=tabby(scene)
+ const {root,head,body,pose}=tabby(scene)
+ let petting=false
  const p=root.position.set(.92,0,6.94),sunAngle=-1.05
  root.rotation.y=sunAngle
  // A short circuit between the sunny patch and the gate, clear of the bench.
@@ -138,7 +139,7 @@ export function yardCat(scene,free,meow,debug=false){
   const diff=angle-root.rotation.y
   root.rotation.y+=Math.atan2(sin(diff),cos(diff))*(1-Math.exp(-dt*5))*stand
   const ahead=dx*sin(angle)+dz*cos(angle)
-  const go=moving&&!drink&&stand===1&&(thirsty||detour||d>.66||ahead<0)&&cos(diff)>.65
+  const go=!petting&&moving&&!drink&&stand===1&&(thirsty||detour||d>.66||ahead<0)&&cos(diff)>.65
   walk=lerp(walk,go?1:0,1-Math.exp(-dt*10))
   if(go){
    const stride=.61*walk*dt
@@ -160,6 +161,7 @@ export function yardCat(scene,free,meow,debug=false){
   const turn=Math.atan2(dx,dz)-root.rotation.y
   head.rotation.y=look*clamp(Math.atan2(sin(turn),cos(turn)),-1.12,1.12)+.09*sin(time*1.4)
   pose(time,smoothstep(stand,0,1),walk,step,look,sin(PI*clamp((time-last)/.73,0,1)))
+  if(petting){head.rotation.x-=.21;head.rotation.z=.12*sin(time*6)}else head.rotation.z=0
   if(drink){
    const bend=smoothstep(Math.min(drink,5-drink),0,.55)
    head.rotation.y*=1-bend
@@ -167,5 +169,5 @@ export function yardCat(scene,free,meow,debug=false){
    head.position.y=lerp(head.position.y,-.086+.007*sin(time*13),bend)
   }
  }
- return {update,position:p,invite(){thirsty=true},get drinking(){return drink>0}}
+ return {update,position:p,pet(on){petting=on},back:()=>body.getWorldPosition(new T.Vector3()),invite(){thirsty=true},get drinking(){return drink>0}}
 }

@@ -27,7 +27,9 @@ export function views(scene,cam,boxes,trees){
  const ray=new T.Ray(),hit=new T.Vector3()
  const names=['Za postavou','Vlastní pohled','Nadhled']
  let mode=0,distance=3.45
- function label(){hint.textContent=names[mode]+'　·　C  Změnit kameru'}
+ const cameraKey=document.createElement('kbd')
+ cameraKey.textContent='C'
+ function label(){hint.replaceChildren(names[mode]+'　·　',cameraKey,' Změnit kameru')}
  label()
  function toggle(){
   mode=(mode+1)%3

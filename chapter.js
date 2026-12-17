@@ -101,5 +101,11 @@ export function chapter(audio){
  }
  return {begin,finish,update,frame,get active(){return !!state},get ended(){return state==='end'},
   pause(on){paused=on;if(track)sync()},
+  get historyTopic(){
+   if(state!=='intro'||t<7.6)return null
+   if(t<14.3)return 'books_and_spolky'
+   if(t<20)return 'blazovice_road'
+   return t<29.9?'books_and_spolky':'green_almarka'
+  },
   get prompt(){return state==='intro'?'E　·　Přeskočit úvod':'E　·　Přeskočit závěr'}}
 }

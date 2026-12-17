@@ -1,12 +1,18 @@
+import {actionPrompt} from './action-prompt.js'
+import {historyCard} from './history-card.js'
+import {pawTexture} from './nature.js'
+import {journal} from './journal.js?watercolor'
+import {discoveries,clearFind} from './discoveries.js?nature'
+import {countryside} from './countryside.js'
 import {passage} from './passage.js'
 import {melody} from './melody.js?gamevoices'
 import {packing} from './packing.js?gamevoices'
-import {chapter,road} from './chapter.js'
+import {chapter,road} from './chapter.js?history'
 import {journey} from './journey.js?farewell'
 import {roadman} from './tomas.js?portrait'
-import {meeting} from './meeting.js?seat'
+import {meeting} from './meeting.js?history'
 import {houseKeys} from './house-keys.js?family'
-import {touchControls,touchDevice} from './touch.js?bench'
+import {touchControls,touchDevice} from './touch.js?keycaps'
 import {benchMusic} from './performance.js?bench'
 import {accordion} from './accordion.js?music'
 import {chapelPrayer} from './prayer.js?hat'
@@ -25,28 +31,28 @@ import {cx,cz} from './chapel.mjs'
 import {fence} from './fence.js'
 import {windows} from './windows.js?lime'
 import {fallingLeaves} from './falling-leaves.js'
-import {yardCat} from './cat.js?water'
+import {yardCat} from './cat.js?pet'
 import {catWater} from './cat-water.js?lines'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
-import {butterflies} from './butterflies.js?canopy'
+import {butterflies} from './butterflies.js?species'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
-import {soundscape} from './sound.js?gamevoices'
+import {soundscape} from './sound.js?finds'
 import {walker} from './walker.js?catch'
-import {orchard} from './orchard.js?apples'
+import {orchard} from './orchard.js?nestView'
 import {tuft,flowers} from './garden.js?canopy'
-import {views} from './view.js?chapter'
+import {views} from './view.js?keycaps'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {furnish} from './details.js?books'
 import {bookPacking} from './books.js?gamevoices'
-import {post} from './post.js?reach'
+import {post} from './post.js?hills'
 const $=q=>document.querySelector(q),V=T.Vector3
 const render=new T.WebGLRenderer({antialias:false})
 document.body.prepend(render.domElement)
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,110)
-const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?chapter').then(r=>r.json()),fetch('light.bin?chapter').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
+const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?timber').then(r=>r.json()),fetch('light.bin?timber').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
 const {boxes,trees,stops}=world
 // Keep the full foundation footprint for navigation under the recessed facade.
 const obstacles=boxes.filter(b=>b[9]).map(b=>{
@@ -71,14 +77,17 @@ for(let i=0;i<4;i++){
  c.getContext('2d').drawImage(atlas.image,i%2*627+10,Math.floor(i/2)*627+10,607,607,0,0,608,608)
  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.anisotropy=8;maps.push(t)
 }
+countryside(scene,maps[2],touchDevice)
 function texture(t){t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
 const ground=texture(new T.DataTexture(new Uint8Array(raw,0,65536),128,128))
 const walls=texture(new T.DataTexture(new Uint8Array(raw,65536,9216),48,48))
 const probes=texture(new T.Data3DTexture(new Uint8Array(raw,74752),5,3,48))
+const pawMap=pawTexture()
 const materials=maps.map((map,i)=>{
  let m=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:[.035,.04,.085,.07][i],roughness:.88})
  m.customProgramCacheKey=()=>String(i)
  m.onBeforeCompile=s=>{
+ if(i===2)s.uniforms.pawMap={value:pawMap}
  Object.assign(s.uniforms,{ground:{value:ground},walls:{value:walls},probes:{value:probes}})
  s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
@@ -86,7 +95,8 @@ const materials=maps.map((map,i)=>{
   vMapUv=vec2(abs(normal.x)>.5?wp.z:wp.x,wp.y)/2.6;
   vBumpMapUv=vMapUv;
  }`:''}`)
- s.fragmentShader=`varying vec3 wp;uniform sampler2D ground,walls;uniform highp sampler3D probes;
+ s.fragmentShader=`varying vec3 wp;uniform sampler2D ground,walls;
+ ${i===2?'uniform sampler2D pawMap;':''}uniform highp sampler3D probes;
  vec3 probe(float a){vec3 q=clamp((wp-vec3(-8.,1.,-16.))/vec3(4.,3.,4.),vec3(0.),vec3(4.,2.,7.));q.z+=8.*a;return texture(probes,(q+.5)/vec3(5.,3.,48.)).rgb;}
  float stain(){return smoothstep(.3,.85,.53+.25*sin(wp.x*2.+sin(wp.z*3.))+.18*cos(wp.z*4.2+wp.x));}
  `+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -99,6 +109,12 @@ const materials=maps.map((map,i)=>{
  if(wp.y<.01)gi=texture2D(ground,(wp.xz+vec2(20.,26.))/vec2(40.,44.)).rgb;
  ${world.surfaces.slice(1).map(([x,y,z,w,h],j)=>`if(abs(wp.x-(${x}))<.02 && wp.y<3.3 && abs(wp.z-(${z.toFixed(3)}))<${w/2}.)gi=texture2D(walls,vec2((wp.z-(${z.toFixed(3)}))/${w}.+.5,(clamp(wp.y/3.3,.042,.958)+${j}.)*.25)).rgb;`.replace('7.5.','7.5').replace('4.5.','4.5')).join('\n')}
  reflectedLight.indirectDiffuse+=gi*diffuseColor.rgb*.76;`)
+ if(i===2)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ vec3 paw=texture2D(pawMap,vec2(wp.x/3.+.5,(-wp.z-1.)/6.)).rgb;
+ vec2 slope=paw.gb-vec2(128./255.);
+ normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y)*1.45);
+ diffuseColor.rgb*=1.-.81*paw.r+.5*length(slope);
+ roughnessFactor=max(.28,roughnessFactor-.17*paw.r);`)
  };return m
 })
 const batch=new Map(),tmp=new T.Object3D()
@@ -145,7 +161,7 @@ let minigame=null
 function finishGame(success){
  const game=minigame
  minigame=null
- if(!success||game===openMelody)audio.stopCues()
+ if(game!==diary.open&&(!success||game===openMelody))audio.stopCues()
  keys.clear()
  controls.show(active)
  if(success){
@@ -159,6 +175,7 @@ const openAlmara=packing(audio,finishGame)
 const openMelody=melody(audio,finishGame,toggleAudio)
 function startGame(open){
  if(minigame)return
+ historyHints.update(null)
  minigame=open
  reading=false
  vel.set(0,0,0)
@@ -171,7 +188,7 @@ const doorKeys=houseKeys(scene,player,audio)
 const conversation=meeting(scene,tom,player,doorKeys,audio,books,gate.leaf)
 const view=views(scene,cam,boxes,trees)
 const apples=appleTree(add,audio,()=>startGame(catching.open))
-const {seats:branches,crowns,map:leafTexture}=orchard(trees,tree,add,view.overview,submit,apples)
+const {seats:branches,crowns,nest,nestDepth,map:leafTexture}=orchard(trees,tree,add,view.overview,submit,apples)
 const catching=harvest(scene,player,apples,audio,finishGame)
 flush()
 const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'),()=>remark('birds'))
@@ -200,14 +217,14 @@ worker.onmessage=({data})=>{
  let blade=tuft(),rock=new T.IcosahedronGeometry(.5,0),m=new T.MeshStandardMaterial({side:T.DoubleSide})
  for(let [x,z,b,r,s,t] of data){
   if(Math.abs(x-doorstepSeat.x)<1.02+.1*r&&Math.abs(z-doorstepSeat.z-.22)<.7+.1*r)continue
-  if(gate.clear(x,z)||feed.cleared(x,z)||blockDistance(x,z)<.98+.11*r)continue
+  if(clearFind(x,z)||gate.clear(x,z)||feed.cleared(x,z)||blockDistance(x,z)<.98+.11*r)continue
  if(x<-1.85+ .08*Math.sin(z*9)&&Math.abs(z-world.bench.z)<1.02&&x>-3)continue
  if(x<cx+2.15&&Math.abs(z-cz)<2.13)continue
  let h=b?.12+.25*r:.015+s*.045
  if(b&&Math.hypot(x-3,z-5)<1.86)h*=.22
  submit(b?'grass':'stone',b?blade:rock,b?meadow:m,x,b?0:h*.4,z,b?.32:h*2,h,b?.32:h,b?[0x82923b,0x989d48,0xb5ab60,0x697d37][Math.floor(t*4)]:0x968267,b?0:s*.7,t*6,b?0:r*.6)
  }
- flutter=butterflies(scene,flowers(submit,free,grassMargin),free)
+ flutter=butterflies(scene,flowers(submit,free,grassMargin),free,secrets.butterfly)
  flush();worker.terminate()
 }
 const draw=post(render,scene,cam,sun,probes,touchDevice),keys=new Set(),pos=new V(.7,0,9),vel=new V()
@@ -284,7 +301,29 @@ if(atCrank){
  pitch=.03
  player.root.rotation.y=-.645
 }
-const atWell=new URLSearchParams(location.search).has('studna')
+const atTracks=new URLSearchParams(location.search).has('stopy')
+const atCap=new URLSearchParams(location.search).has('hrib')
+if(atTracks||atCap){
+ if(atCap)pos.set(3.55,0,-10.65)
+ else pos.set(.45,0,-1.03)
+ yaw=atCap?-.61:0;pitch=atCap?-.92:-.91
+ if(!view.firstPerson)view.toggle()
+}
+const atNest=new URLSearchParams(location.search).has('hnizdo')
+if(atNest){
+ pos.set(nest.x+.48,0,nest.z+1.52)
+ yaw=Math.atan2(pos.x-nest.x,pos.z-nest.z)
+ pitch=.86
+ if(!view.firstPerson)view.toggle()
+}
+const atClover=new URLSearchParams(location.search).has('ctyrlistek')
+if(atClover){
+ pos.set(1.86,0,10.22)
+ yaw=0;pitch=-.82
+ if(!view.firstPerson)view.toggle()
+}
+const atRoof=new URLSearchParams(location.search).has('krov')
+const atWell=atRoof||new URLSearchParams(location.search).has('studna')
 const atChapel=new URLSearchParams(location.search).has('kaplicka')
 if(atChapel&&!atWell){
  pos.set(1.6,0,cz-3.55)
@@ -292,7 +331,11 @@ if(atChapel&&!atWell){
  pitch=.312
  view.toggle()
 }
-if(atWell){
+if(atRoof){
+ pos.set(5.1,0,-6.25)
+ yaw=1.057;pitch=.435
+ if(!view.firstPerson)view.toggle()
+}else if(atWell){
  pos.set(4.08,0,-7.16)
  yaw=.86
  pitch=-.32
@@ -335,8 +378,14 @@ if(atBooks){
  yaw=Math.PI/2;pitch=-.38
  if(!view.firstPerson)view.toggle()
 }
-start.disabled=false;start.textContent=atSister?'Za Mariannou　 →':atNeighbor?'K sousedům　 →':atBooks?'Ke knihám　 →':atTom?'Za Tomášem　 →':atKeys?'Ke dveřím　 →':atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
-const normalStart=![atSister,atNeighbor,atBooks,atTom,atKeys,atVine,atAccordion,atPrayer,atFeed,atDish,atCrank,atApple,atBlock,atBench,atHome,atFolk,atRope,atWell,atChapel].some(Boolean)
+const atFields=new URLSearchParams(location.search).has('krajina')
+if(atFields){
+ pos.set(-7.3,0,road.z)
+ yaw=Math.PI/2;pitch=.025
+ if(!view.firstPerson)view.toggle()
+}
+start.disabled=false;start.textContent=atTracks?'Ke stopám　 →':atCap?'K hřibu　 →':atNest?'Ke hnízdu　 →':atClover?'Ke čtyřlístku　 →':atFields?'K polím　 →':atSister?'Za Mariannou　 →':atNeighbor?'K sousedům　 →':atBooks?'Ke knihám　 →':atTom?'Za Tomášem　 →':atKeys?'Ke dveřím　 →':atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
+const normalStart=![atTracks,atCap,atNest,atClover,atFields,atSister,atNeighbor,atBooks,atTom,atKeys,atVine,atAccordion,atPrayer,atFeed,atDish,atCrank,atApple,atBlock,atBench,atHome,atFolk,atRope,atWell,atChapel].some(Boolean)
 if(normalStart)start.textContent='Začít příběh　 →'
 let entered=false,walked=0,running=0,trip=0
 function remark(name){
@@ -389,7 +438,7 @@ function play(v){
  if(story.ended)return
  story.pause(!v)
  conversation.pause(!v)
- if(!v)music.stop()
+ if(!v){music.stop();historyHints.update(null)}
  controls.show(v)
  audio.play(v)
  if(v&&!entered){
@@ -397,14 +446,16 @@ function play(v){
   if(normalStart)story.begin(false,pos)
  }
  $('#view').hidden=!v;active=v;vel.set(0,0,0);$('main').inert=v;keys.clear();$('main').style.opacity=v?0:1;start.disabled=v;$('b').hidden=!v||!view.firstPerson
- if(!v){$('article').textContent='';$('aside').textContent='';start.textContent='Pokračovat　 →'}
+ if(!v){showAction('');$('aside').textContent='';start.textContent='Pokračovat　 →'}
 }
 function look(dx,dy){
+ if(secrets.busy||historyHints.visible)return
  if(story.active)return
  if(!active||conversation.active||books.busy||waterRun.busy||doorKeys.busy||music.active||prayer.active)return
  yaw-=dx;pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
 }
 function camera(){
+ if(secrets.busy||historyHints.visible)return
  if(story.active)return
  if(active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!music.active&&!prayer.active){view.toggle();$('b').hidden=!view.firstPerson}
 }
@@ -418,14 +469,15 @@ function atBenchActions(){
  return active&&!story.active&&!music.active&&!conversation.active&&!prayer.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!feed.busy&&music.near(pos)
 }
 function playSong(){
- if(!atBenchActions())return
+ if(!atBenchActions()||secrets.busy||minigame)return
  startGame(openMelody)
 }
 function canLeave(){
  return checklist.ready()&&pos.distanceTo(road)<1.55&&!feed.busy&&!apples.gathering&&!prayer.active&&!music.active&&!conversation.active&&!waterRun.busy&&!doorKeys.busy
 }
 function interact(){
- if(!active)return
+ if(active&&secrets.inspecting){secrets.interact(pos);return}
+ if(!active||minigame||secrets.busy)return
  if(story.active){story.finish();return}
  if(canLeave()){
   vel.set(0,0,0);keys.clear();reading=false
@@ -447,17 +499,21 @@ function interact(){
   else if(firewood.prompt(pos))startGame(firewood.open)
   else if(apples.prompt(pos)){apples.interact(pos);if(apples.gathering)vel.set(0,0,0)}
   else if(bell.prompt(pos))bell.pull(pos)
+  else if(secrets.prompt&&!well.prompt(pos)){
+   vel.set(0,0,0);reading=false;secrets.interact(pos)
+  }
   else if(near&&!well.near(pos)){
    reading=!reading
    if(reading)audio.say('square')
   }
 }
+const showAction=actionPrompt($('article'),touchDevice)
 const controls=touchControls(canvas,{look,camera,interact,playSong,audio:toggleAudio,pause:()=>play(false)})
 start.onclick=()=>{
  play(true)
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
-document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice&&!minigame)play(false)}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice&&!minigame&&!historyHints.visible)play(false)}
 if(!touchDevice){
  canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
  canvas.onlostpointercapture=()=>drag=false
@@ -466,9 +522,14 @@ if(!touchDevice){
  }
 }
 window.onkeydown=e=>{
- if(minigame)return
+ if(minigame||historyHints.visible)return
+ if(active&&e.code==='KeyI'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  historyHints.open()
+  return
+ }
  keys.add(e.code)
  if(e.repeat)return
+ if(e.code==='KeyJ')diary.launch.click()
  if(e.code==='KeyQ')checklist.switchList()
  if(e.code==='KeyC')camera()
  if(e.code==='KeyM')toggleAudio()
@@ -483,11 +544,50 @@ function free(x,z){
 const windView=new V()
 const drift=fallingLeaves(crowns,leafTexture,add,free,location.search.includes('stats'))
 const cat=yardCat(scene,free,(p,q)=>{audio.meow(p,q);remark("cat")},location.search.includes('stats'))
+const diary=journal(finishGame,audio)
+const secrets=discoveries(scene,diary,cat,player,audio,nest)
+diary.launch.onclick=()=>{
+ if(!active||minigame||story.active||conversation.active||prayer.active||music.active||books.busy||waterRun.busy||doorKeys.busy||apples.gathering||feed.busy||secrets.busy)return
+ startGame(diary.open)
+}
 const waterRun=catWater(scene,player,feed,well,audio,cat)
 const hens=poultry(scene,(x,z)=>free(x,z)&&Math.hypot(x-cat.position.x,z-cat.position.z)>.51,location.search.includes('stats'),audio.poultry,()=>remark("hens"))
 const checklist=journey({firewood,books,music,doorKeys,conversation,feed,waterRun,apples,prayer,bell,tom,bench:world.bench,touch:touchDevice})
+// Looking at a card suspends the current scene without entering the pause
+// menu, advancing dialogue, or changing story and journal progress.
+let restoreLock=false
+const historyHints=historyCard(()=>{
+ restoreLock=document.pointerLockElement===canvas
+ drag=false
+ keys.clear()
+ vel.set(0,0,0)
+ controls.show(false)
+ story.pause(true)
+ conversation.pause(true)
+ if(restoreLock)document.exitPointerLock()
+},()=>{
+ keys.clear()
+ if(!active)return
+ story.pause(false)
+ conversation.pause(false)
+ controls.show(true)
+ if(restoreLock)canvas.requestPointerLock?.()?.catch(()=>{})
+})
+function currentHistoryTopic(){
+ if(!active)return null
+ if(story.active)return story.historyTopic
+ if(secrets.busy||music.active||prayer.active||waterRun.busy||doorKeys.busy||feed.busy||apples.gathering)return null
+ if(books.busy)return 'green_almarka'
+ const topic=conversation.historyTopic(pos)
+ if(topic||conversation.active)return topic
+ if(books.prompt(pos))return books.packed?'green_almarka':'books_and_spolky'
+ if(music.near(pos))return 'green_almarka'
+ if(pos.distanceTo(road)<2.6)return 'blazovice_road'
+ return null
+}
 let prev=performance.now(),frames=[]
 function tick(now){
+ if(historyHints.visible){prev=now;requestAnimationFrame(tick);return}
  const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
  if(minigame){
   if(frames.length===90){
@@ -519,15 +619,16 @@ function tick(now){
  input.applyAxisAngle(new V(0,1,0),yaw)
  const crankKey=active&&!story.active&&!conversation.active&&(keys.has('KeyE')||pad.held)&&!input.lengthSq()
  if(well.approach(pos,dt,crankKey))vel.set(0,0,0)
- vel.lerp(input.multiplyScalar(active&&!story.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!music.active&&!prayer.active&&!apples.gathering&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
+ vel.lerp(input.multiplyScalar(active&&!story.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!music.active&&!prayer.active&&!apples.gathering&&!secrets.busy&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
  for(let a of ['x','z']){
  let t=pos.clone();t[a]+=vel[a]*dt
  if(free(t.x,t.z)&&t.distanceTo(tom.position)>.84&&t.distanceTo(conversation.visits.sister.root.position)>.69)pos.copy(t);else vel[a]=0
  }
  story.update(dt,pos)
  if(story.ended){
+  historyHints.update(null)
   controls.show(false)
-  $('article').textContent=$('aside').textContent=''
+  showAction('');$('aside').textContent=''
   $('#view').hidden=$('b').hidden=true
   checklist.update(false,true,false,cam,0)
   audio.play(false)
@@ -539,7 +640,7 @@ function tick(now){
  books.update(dt)
  waterRun.update(dt)
  conversation.update(dt,pos)
- const cinematic=!!(story.active||praying||music.active||conversation.active||books.busy||waterRun.busy||doorKeys.busy)
+ const cinematic=!!(secrets.busy||story.active||praying||music.active||conversation.active||books.busy||waterRun.busy||doorKeys.busy)
  const picking=apples.update(dt,pos,free)
  const delta=pos.clone().sub(lastPos)
  const speed=Math.min(1,delta.length()/Math.max(.001,dt)*.5)
@@ -550,8 +651,11 @@ function tick(now){
  const turning=well.update(dt,pos,crankKey)
  const feedingArm=feed.update(dt,pos)
  const ringing=bell.update(pos)
+ secrets.stroke(dt,pos,free)
  player.update(pos,delta,dt,cinematic||!view.firstPerson,active,performing||praying||ringing||turning||feedingArm||picking)
  view.update(pos,yaw,pitch,step,speed,dt,story.active)
+ secrets.frame(cam,pos)
+ nestDepth.value=secrets.inspecting?cam.position.distanceTo(nest)+.02:0
  prayer.frame(cam)
  music.frame(cam)
  doorKeys.frame(cam)
@@ -559,6 +663,8 @@ function tick(now){
  waterRun.frame(cam)
  conversation.frame(cam,pos)
  story.frame(cam,pos)
+ secrets.update(dt,pos,active&&!cinematic&&!feed.busy&&!apples.gathering&&!turning&&!ringing)
+ historyHints.update(currentHistoryTopic())
  checklist.update(active,cinematic,view.overview.value,cam,dt,canLeave())
  $('#houseKeys').hidden=!active||!doorKeys.carried
  if(active){
@@ -568,14 +674,14 @@ function tick(now){
  if(!near||well.near(pos)||books.busy)reading=false
  const chapelHint=prayer.prompt(pos)
  const benchActions=atBenchActions()
- const hint=story.active?story.prompt:canLeave()?'E　·　Vyrazit na cestu a ukončit kapitolu':benchActions?music.prompt(pos):books.busy?books.prompt(pos):conversation.prompt(pos)|| (music.active?music.prompt(pos):praying||chapelHint?chapelHint:(!feed.busy&&waterRun.prompt(pos))||feed.prompt(pos)||books.prompt(pos)||doorKeys.prompt(pos)||firewood.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')||waterRun.hint(pos)||(doorKeys.carried&&!books.packed?'Zabal knihy u stolu před domem.':books.packed&&!music.carrying?'Zabal harmoniku u lavičky.':doorKeys.carried?'Najdi Tomáše na návsi mezi studnou a kapličkou.':conversation.done&&!conversation.visits.sister.done?'Marianna čeká na dvoře u vrat.':conversation.done&&!conversation.visits.done?conversation.visits.hint():''))
- $('article').textContent=controls.display(hint,reading&&!story.active,cinematic,benchActions)
+ const hint=secrets.inspecting?'E　·　Zpět na náves':secrets.busy?'Kocour spokojeně přede…':story.active?story.prompt:canLeave()?'E　·　Vyrazit na cestu a ukončit kapitolu':benchActions?music.prompt(pos):books.busy?books.prompt(pos):conversation.prompt(pos)|| (music.active?music.prompt(pos):praying||chapelHint?chapelHint:(!feed.busy&&waterRun.prompt(pos))||feed.prompt(pos)||books.prompt(pos)||doorKeys.prompt(pos)||firewood.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||secrets.prompt||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')||waterRun.hint(pos)||(doorKeys.carried&&!books.packed?'Zabal knihy u stolu před domem.':books.packed&&!music.carrying?'Zabal harmoniku u lavičky.':doorKeys.carried?'Najdi Tomáše na návsi mezi studnou a kapličkou.':conversation.done&&!conversation.visits.sister.done?'Marianna čeká na dvoře u vrat.':conversation.done&&!conversation.visits.done?conversation.visits.hint():''))
+ showAction(controls.display(hint,reading&&!story.active,cinematic,benchActions),benchActions)
  $('aside').textContent=story.active||conversation.active?'':performing?(music.playing?'Hra na harmoniku':''):praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  }
 
  advanceWind(dt)
  drift(dt,pos,cam.getWorldDirection(windView))
- flutter?.(dt)
+ flutter?.(dt,secrets.watching)
  birds(dt,pos)
  cat.update(dt,pos)
  hens(dt,pos,feed.food,feed.peck)

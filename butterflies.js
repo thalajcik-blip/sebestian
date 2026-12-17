@@ -37,7 +37,7 @@ function wing(color){
  return g
 }
 
-export function butterflies(scene,blooms,free){
+export function butterflies(scene,blooms,free,register){
  let seed=762
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const wings=[0xff9928,0xfff7ce,0x64bfff].map(wing)
@@ -59,6 +59,7 @@ export function butterflies(scene,blooms,free){
   insect.add(left,right,new T.Mesh(body,dark))
   insect.scale.setScalar(.91+.25*rand())
   scene.add(insect)
+  register?.(insect,id)
   let from=local[0],to=from,elapsed=0,duration=0,phase=rand()*6.28,rest=false
   let height,turn,beats
   function path(p,a,b,u){
@@ -100,8 +101,9 @@ export function butterflies(scene,blooms,free){
   depart()
   elapsed=duration*rand()*.85
   const start=new V(),end=new V(),previous=new V()
-  swarm.push(dt=>{
-   elapsed+=dt
+  swarm.push((dt,watching)=>{
+   // Let the wings keep beating at their natural rate while the flight slows.
+   elapsed+=dt*(watching===insect.position ? .36 : 1)
    if(elapsed>=duration){
     elapsed=0
     if(rest)depart()
@@ -127,5 +129,5 @@ export function butterflies(scene,blooms,free){
    right.rotation.z=flap
   })
  }
- return dt=>{for(const move of swarm)move(dt)}
+ return (dt,watching)=>{for(const move of swarm)move(dt,watching)}
 }

@@ -35,9 +35,16 @@ export function chapel(box,surfaces){
  for(const s of [-1,1])block(0,8.635,s*1.04,1.58,.15,.15,'533b27',false,1)
  block(0,8.75,0,.22,.21,2.1,'533b27',false,1)
  // Leave the lane between the orchard walls open for the departure.
- for(const [lo,hi] of [[-7.5,2.1],[5.2,7.5]]){
-  block((lo+hi)/2,.74,-3,hi-lo,1.48,.36,'e5cc99',true)
-  block((lo+hi)/2,1.51,-3,hi-lo,.13,.48,'d89869',false,3)
+ for(const [y,h,depth,tint,solid,material] of [
+  [.74,1.48,.36,'e5cc99',true,0],
+  [1.51,.13,.48,'d89869',false,3]
+ ]){
+  // Turn the wall at the north end and meet the house at its outer corner.
+  const corner=8.68, end=corner+depth/2, inner=-3+depth/2
+  for(const [lo,hi] of [[-7.5,2.1],[5.2,end]]){
+   block((lo+hi)/2,y,-3,hi-lo,h,depth,tint,solid,material)
+  }
+  block(corner,y,(inner-1.7)/2,depth,h,-1.7-inner,tint,solid,material)
  }
  for(const x of [2.1,5.2]){
   block(x,.92,-3,.55,1.84,.55,trim,true)

@@ -68,11 +68,12 @@ function fineHands(part,s,mesh,oval,gripping){
   [-.019,-.362,.114,.01,.01],[-.025,-.376,.115,.0088,.009],[-.027,-.382,.115,.002,.002]])
 }
 const browTones=[0x39251c,0x573724].map(hex=>new T.Color(hex))
-function soften(face,lining){
+const brownIris=new T.Color(0x56372a)
+function soften(face,lining,sister){
  const g=face.geometry
  g.setIndex(new T.BufferAttribute(g.index.array.slice(0,face.userData.bareFaceIndices),1))
  lining.geometry=lining.geometry.clone()
- const skin=new T.Color(0xf0c3ab)
+ const skin=new T.Color(sister?0xf0c5ae:0xeebea2)
  for(const shape of [g,lining.geometry]){
   const {position:p,color:c}=shape.attributes
   for(let i=0;i<p.count;i++){
@@ -80,23 +81,40 @@ function soften(face,lining){
    const blend=smoothstep(z,-.02,.06)
    if(!blend)continue
    const smile=Math.min(1,u/.028)**2*gaussian((y-1.6)/.022)*gaussian((u-.021)/.029)
-   p.setY(i,y+.0075*smile+.012*(1-smoothstep(y,1.534,1.59))*blend)
+   // Shape the lips and their inner surface together so speech stays sealed.
+   const mouth=gaussian((y-1.602)/.018)*gaussian(u/.035)
+   const chin=1-smoothstep(y,1.534,1.59)
+   const lower=gaussian((y-1.605)/.052)*smoothstep(u,.025,.066)
+   const bridge=gaussian(u/.015)*gaussian((y-1.655)/.035)
+   const tip=gaussian(u/.022)*gaussian((y-1.638)/.014)
+   const eye=gaussian((u-.035)/.022)*gaussian((y-1.675)/.011)
+   p.setY(i,y+(sister?.005:.009)*smile+blend*((sister?.002:.015)*chin+
+    (sister?-.003:.001)*mouth+(sister?-.0035:.0015)*tip+
+    (sister?.15:-.04)*eye*(y-1.675)))
+   p.setX(i,x*(1+blend*((sister?-.084:.045)*lower+(sister?-.047:.087)*mouth)))
    if(shape!==g)continue
    // Round the jaw and lift the cheek pads, softening the brow ridge.
    const cheek=gaussian((u-.047)/.026)*gaussian((y-1.644)/.023)
    const nose=gaussian(u/.021)*gaussian((y-1.648)/.028)
    const brow=gaussian((y-1.697)/.012)*gaussian((u-.036)/.032)
    const jaw=gaussian((y-1.578)/.026)
-   p.setX(i,p.getX(i)*(1+blend*(.045*jaw-.085*nose)))
-   p.setZ(i,z+blend*(.0038*cheek-.005*nose-.0025*brow-.009*jaw))
+   p.setX(i,p.getX(i)*(1+blend*((sister?.016:.055)*jaw-(sister?.12:.04)*nose)))
+   p.setZ(i,z+blend*((sister?.002:.006)*cheek-.005*nose-.0025*brow-
+    (sister?.004:.01)*jaw+(sister?.006:-.002)*bridge+(sister?.002:-.002)*tip))
+   if(sister&&eye>.35&&i>=face.userData.skinVertices&&
+    Math.abs(c.getY(i)/c.getX(i)-brownIris.g/brownIris.r)<.0001){
+    c.setXYZ(i,.053,.094,.084)
+   }
    if(y>1.67&&y<1.72&&browTones.some(tone=>Math.abs(c.getY(i)/c.getX(i)-tone.g/tone.r)<.0001)){
-    p.setY(i,1.696+(y-1.696)*.54+.003*sin(u*58)+.002*smoothstep(u,.049,.063))
-    c.setXYZ(i,.14,.088,.062)
+    const arch=sister?.006*gaussian((u-.043)/.019):.0025*sin(u*58)
+    p.setY(i,(sister?1.697:1.695)+(y-1.696)*(sister?.46:.62)+arch)
+    if(sister)c.setXYZ(i,.18,.132,.099)
+    else c.setXYZ(i,.12,.072,.044)
    }
    // The underlying skin still has baked-in beard shadow. Restore only
    // the skin pigment, leaving the modeled lips and nostrils intact.
    if(i<face.userData.skinVertices){
-    const flush=.15*cheek+.08*nose
+    const flush=(sister?.095:.18)*cheek+.08*nose
     const k=.99+.008*sin(i*153+y*1243)+.008*sin(240*x+sin(y*433))
     const tint=smoothstep(z,-.02,.035)
     c.setXYZ(i,T.MathUtils.lerp(c.getX(i),skin.r*k,tint),T.MathUtils.lerp(c.getY(i),skin.g*k*(1-flush),tint),T.MathUtils.lerp(c.getZ(i),skin.b*k*(1-.64*flush),tint))
@@ -272,7 +290,7 @@ export function villager(scene,template,x,woman,sister=false){
  if(woman){
   part('cap').visible=false
   hair.visible=false
-  soften(face,lining)
+  soften(face,lining,sister)
   kerchief(head,mesh,oval,cord,sister)
   for(const s of [-1,1]){
    cord(body,0xb55b42,.003,[[s*.027,.06,.16],[s*.027,.26,.171],[s*.04,.35,.174],[s*.101,.423,.141],[s*.118,.487,.096]])

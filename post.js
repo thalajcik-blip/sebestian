@@ -14,7 +14,7 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  function pass(fragmentShader){
  return new T.Mesh(plane,new T.ShaderMaterial({vertexShader,uniforms:U,depthTest:false,depthWrite:false,fragmentShader:`varying vec2 v;uniform sampler2D img,depth,history;uniform vec2 pixel;uniform vec3 shaft;uniform float blend,clock;
  uniform highp sampler3D volume;uniform vec3 eye;uniform mat4 basis,inverseP;
- float Z(vec2 p){return .045/(1.-texture2D(depth,p).x*.99959091);}
+ float Z(vec2 p){return ${camera.near}/(1.-texture2D(depth,p).x*${1-camera.near/camera.far});}
  `+fragmentShader}))
  }
  const effects=pass(`void main(){
@@ -44,7 +44,7 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  for(int i=0;i<18;i++){
  float t=(float(i)+seed)/18.;
  vec2 q=mix(p,shaft.xy,t*.88);
- light+=step(60.,Z(q))*(1.-t);
+ light+=step(320.,Z(q))*(1.-t);
  }
  c+=vec3(1.,.76,.39)*light*.022*shaft.z;
  vec3 glow=textureLod(img,p,4.).rgb+textureLod(img,p,6.).rgb;

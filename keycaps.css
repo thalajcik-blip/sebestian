@@ -1,0 +1,49 @@
+/* A light face, bevel and bottom lip keep the letter legible against the scene. */
+body article kbd,body :is(#view,#muted,#journey,#historyBadge) kbd {
+  display:inline-grid;
+  place-items:center;
+  vertical-align:middle;
+  flex:none;
+  width:21px;
+  height:20px;
+  padding:0 0 2px;
+  border:1px solid #fff9e9;
+  border-bottom:3px solid #bca889;
+  border-radius:5px;
+  background:linear-gradient(#fffef8,#f4e7cd);
+  color:#302318;
+  box-shadow:inset 1px 0 #e1d3bb,inset -1px 0 #e1d3bb,0 1px 3px #140b0780;
+  font:750 12px/1 system-ui,sans-serif;
+  letter-spacing:0;
+  text-shadow:none;
+}
+body #journey button[aria-controls] kbd {margin-right:5px}
+body :is(#view,#muted) kbd {margin-right:4px}
+body article .keyAction kbd {
+  width:32px;
+  height:31px;
+  padding:0;
+  font-size:17px;
+  border-bottom-width:5px;
+  border-radius:7px;
+}
+html:not(.touch) article:not(:empty) {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px 24px;
+  max-width:min(460px,94vw);
+  border:1px solid #ebcc923d;
+  border-radius:7px;
+  padding:12px 20px;
+  font-size:16px;
+  line-height:1.35;
+}
+article .keyAction {display:inline-flex;align-items:center;gap:9px;max-width:100%}
+article .actionNote {flex-basis:100%;text-wrap:balance}
+article .actionNote:has(+.keyAction) {color:#f1ddba}
+@media(max-width:940px){
+  html:not(.touch) #view {bottom:1%;font-size:9px;padding:4px 8px}
+  html:not(.touch) article:not(:empty) {bottom:calc(1% + 36px)}
+}

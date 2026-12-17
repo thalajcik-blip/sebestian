@@ -170,9 +170,11 @@ export function orchard(trees,tree,add,overview,submit,appleTree){
  const foliage=new T.MeshLambertMaterial({map:leafMap(),alphaTest:.39,vertexColors:true,side:T.DoubleSide})
  const fruit=new T.SphereGeometry(1,10,8)
  const skin=new T.MeshStandardMaterial({roughness:.48})
+ const nestDepth={value:0}
  for(const mat of [bark,foliage]){
   mat.onBeforeCompile=shader=>{
    shader.uniforms.overview=overview
+   shader.uniforms.nestDepth=nestDepth
    if(mat===foliage)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
     #include <lights_fragment_end>
     // Warm transmitted light on the shaded side of the leaf.
@@ -180,8 +182,10 @@ export function orchard(trees,tree,add,overview,submit,appleTree){
     reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.65,.56,.25)*max(0.,-dot(normal,sunDirection));
    `)
    shader.vertexShader='varying vec3 eyeSpace;\n'+shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n eyeSpace=mvPosition.xyz;')
-   shader.fragmentShader='varying vec3 eyeSpace;uniform bool overview;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+   shader.fragmentShader='varying vec3 eyeSpace;uniform bool overview;uniform float nestDepth;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
     #include <alphatest_fragment>
+    // Clear only the camera side of the fork while inspecting the eggs.
+    if(nestDepth>0. && -eyeSpace.z<nestDepth && length(eyeSpace.xy)<.225)discard;
     if(overview && eyeSpace.z > -5.8){
      float fade=smoothstep(.32,.54,length(eyeSpace.xy)/max(.1,-eyeSpace.z));
      if(fade<=fract(dot(gl_FragCoord.xy,vec2(.75488,.56984))))discard;
@@ -190,6 +194,7 @@ export function orchard(trees,tree,add,overview,submit,appleTree){
  }
  sway(foliage,'leaves')
  const seats=[],crowns=[]
+ let nest
  for(const [i,[x,z,h]] of trees.entries()){
   const near=Math.hypot(x,z+3)<16&&Math.abs(x)<9
   const treeData=grow(h,near,1597+i*317)
@@ -202,9 +207,13 @@ export function orchard(trees,tree,add,overview,submit,appleTree){
     const r=.045+.01*sin(j*4)
     submit('apple',fruit,skin,x+p.x,p.y-r,z+p.z,r,r*.94,r,j%3?0xad3320:0xc96023)
    })
+   // Reserve the lowest fork of the square tree before birds choose their perches.
+   if(x===-4&&z===-5){
+    nest=treeData.perch.shift().add(new V(x,.106,z+.06))
+   }
    const seat=treeData.perch.sort((a,b)=>Math.abs(a.x+x)-Math.abs(b.x+x))[0]
    seats.push(seat.add(new V(x,0,z)))
   }
  }
- return {seats,crowns,map:foliage.map}
+ return {seats,crowns,nest,nestDepth,map:foliage.map}
 }

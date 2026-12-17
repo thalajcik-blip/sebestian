@@ -1,4 +1,4 @@
-import {neighbors} from './neighbors.js?seat'
+import {neighbors} from './neighbors.js?history'
 import {articulation} from './articulation.js?lip2'
 import * as T from 'three'
 const V=T.Vector3,{smoothstep}=T.MathUtils
@@ -146,5 +146,16 @@ export function meeting(scene,tom,player,keys,audio,books,gate){
   }
   cam.lookAt(target)
  }
- return {start,prompt,pause,finish,update,frame,visits,get active(){return active||visits.active},get done(){return done}}
+ // Topic boundaries follow the same playback clock as the subtitles.
+ function historyTopic(p){
+  if(active){
+   if(t>=10.4&&t<25.1)return 'marianna_home'
+   if(t>=73.1)return 'green_almarka'
+   if(t>=58.6)return 'books_and_spolky'
+   return 'tomas_money'
+  }
+  if(!visits.active&&p.distanceTo(tom.position)<=2.24)return done?'tomas_money':'blazovice_road'
+  return visits.historyTopic(p)
+ }
+ return {historyTopic,start,prompt,pause,finish,update,frame,visits,get active(){return active||visits.active},get done(){return done}}
 }

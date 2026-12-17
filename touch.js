@@ -72,7 +72,7 @@ export function touchControls(canvas,{look,interact,playSong,camera,audio,pause}
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()})
  }
  function display(text,reading,praying,benchActions){
-  if(!touchDevice)return benchActions?text+'　│　F　·　Zahrát si':text
+  if(!touchDevice)return text
   get('playSong').hidden=!benchActions
   stick.hidden=get('camera').hidden=praying
   if(praying&&walking!==null)stop()

@@ -48,13 +48,30 @@ for(let i=0;i<43;i++){
  trees.push([Math.cos(a)*(14+r()*9),Math.sin(a)*22-3,7+r()*8])
 }
 trees.push([3,5,7],[-4,-5,9],[5,-12,10],[-5,-14,8],[4,11,8])
-// Well and book table
-for(let s of [-1,1]){
- box(2+s*1.15,1.55,-8,.17,3.1,.19,1,'94765a')
- box(2,3.34,-8+s*.76,3.28,.13,1.92,3,'ffffff',s*.55)
+// Well roof. Measure the timber layers perpendicular to the tile plane.
+const slope=.55, cos=Math.cos(slope), sin=Math.sin(slope)
+const ridge=3.34+.76*Math.tan(slope)
+const tile=.13, batten=.04, rafter=.125
+const beamTop=ridge-(tile/2+batten)/cos
+const postHeight=beamTop-.19
+box(2,beamTop-.10,-8,3.18,.20,.20,1,'936e4e')
+box(2,2.6,-8,2.6,.18,.18,1)
+for(const s of [-1,1]){
+ const post=2+s*1.15
+ box(post,postHeight/2,-8,.17,postHeight,.19,1,'94765a')
+ box(2,3.34,-8+s*.76,3.28,tile,1.92,3,'ffffff',s*slope)
+ function layer(x,run,width,height,length,offset,tint){
+  const y=ridge-run*sin-offset*cos
+  box(x,y,-8+s*(run*cos-offset*sin),width,height,length,1,tint,s*slope)
+ }
+ for(let i=0;i<7;i++)layer(2,.22+i*.262,3.20,batten,.068,(tile+batten)/2,'c69d70')
+ for(const x of [.85,1.62,2.38,3.15]){
+  layer(x,1,.115,rafter,1.66,tile/2+batten+rafter/2,'a9825d')
+ }
+ // Knee braces connect each post to both slopes.
+ for(const x of [.85,3.15])box(x,2.94,-8+s*.28,.098,.105,.76,1,'987452',-s*.89)
  box(-2.16,.38,4.64+s*.494,.66,.76,.13,1)
 }
-box(2,2.6,-8,2.6,.18,.18,1)
 box(-2.16,.81,4.64,.9,.13,1.34,1,'cda175',0,true)
 // The bench uses the same timbers for light baking, collisions and rendering.
 const bench={x:-2.51,z:6.53}

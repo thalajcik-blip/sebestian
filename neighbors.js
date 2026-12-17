@@ -1,5 +1,5 @@
 import {familyDialogue} from './marianna.js?familyvoice'
-import {villager} from './villagers.js?seat'
+import {villager} from './villagers.js?faces'
 import {doorstepSeat} from './bench.js?seat'
 import {MathUtils} from 'three'
 const {smoothstep}=MathUtils
@@ -174,5 +174,11 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
   return homes[0].done?'Za studnou vpravo sedí soused na lavičce.':'Za studnou vlevo čeká sousedka.'
  }
  const count=()=>Number(homes[0].done)+Number(homes[1].done)
- return {homes,sister,hint,prompt,start,finish,pause,update,frame,get active(){return !!current},get count(){return count()},get done(){return count()===2}}
+ function historyTopic(p){
+  const person=current||near(p)
+  if(person===sister)return 'marianna_home'
+  if(person===homes[0])return current&&t<7.47?'green_almarka':'books_and_spolky'
+  return null
+ }
+ return {homes,sister,hint,historyTopic,prompt,start,finish,pause,update,frame,get active(){return !!current},get count(){return count()},get done(){return count()===2}}
 }

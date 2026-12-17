@@ -1,0 +1,202 @@
+import * as T from 'three'
+
+const {sin,cos,hypot,PI}=Math
+const {smoothstep}=T.MathUtils
+// Gentle first rise, then two overlapping belts of higher, wooded ridges.
+function elevation(x,z){
+ const r=hypot(x,z)
+ const hills=sin(.043*x+.023*z)*cos(.049*z-.011*x)
+ const fold=sin(.088*z+.035*x)+.46*cos(.126*x-.063*z)
+ return -.025+.06*smoothstep(r,17,22)+smoothstep(r,23,71)*(4.1+2.45*hills+1.05*fold)
+  +smoothstep(r,52,119)*(10+5.4*sin(.048*x-.03*z)+3.6*cos(.066*z+.013*x))
+  +smoothstep(r,124,212)*(18+7*sin(.027*z+.057*x)+4*fold)
+}
+const lane=x=>-11.65+smoothstep(-x,17,52)*(6*sin((-x-19)*.089)+.13*(x+20))
+
+// Noise is mipmapped so plough lines and distant foliage soften with distance.
+const atmosphere=`
+ uniform sampler2D grain;
+ float n(vec2 p){return texture2D(grain,p/256.).r;}
+ vec3 mist(vec3 c,vec3 p){
+  float d=distance(p,cameraPosition);
+  float veil=1.-exp(-.0046*max(0.,d-14.));
+  vec3 air=mix(vec3(.56,.46,.32),vec3(.38,.47,.56),smoothstep(20.,155.,d));
+  return mix(c,air,veil);
+ }
+`
+const land=`
+ varying vec3 world,normalW;
+ uniform sampler2D earth,shade;
+ float band(float u,float width){
+  float aa=fwidth(u);
+  return 1.-smoothstep(width,width+aa+.014,abs(u));
+ }
+ void main(){
+  vec2 p=world.xz;
+  float r=length(p);
+  float fine=n(p*5.7),mottle=n(p*.64),large=n(p*.13);
+  vec2 q=mat2(.91,.415,-.415,.91)*p;
+  q+=vec2(2.4*sin(q.y*.069),1.6*cos(.068*q.x))+.23*mottle;
+  float strip=floor(q.y/13.);
+  float cell=q.x/44.+strip*.39;
+  float seed=n(vec2(floor(cell),strip)+.5);
+  float u=q.y+mod(strip,3.)*.11*q.x;
+  vec3 crop=mix(vec3(.127,.151,.039),vec3(.33,.216,.063),seed);
+  if(seed<.28)crop=vec3(.135,.076,.035);
+  if(seed>.72)crop=vec3(.39,.284,.094);
+  float rows=sin(u*12.)*(1.-smoothstep(.05,.4,fwidth(u)));
+  float verge=max(band(mod(q.y+6.5,13.)-6.5,.28),band((fract(cell+.5)-.5)*44.,.37));
+  crop=mix(crop*(.93+.14*rows),vec3(.092,.115,.029),verge);
+  vec3 grass=vec3(.142,.147,.036)*(.54+mottle*.65+large*.32);
+  vec3 c=mix(grass,crop,smoothstep(27.,38.,r));
+  c=mix(c,vec3(.055,.085,.044),smoothstep(95.,155.,r)*(.6+.4*large));
+  float bend=smoothstep(17.,52.,-p.x)*(6.*sin((-p.x-19.)*.089)+.13*(p.x+20.));
+  float lane=abs(p.y+11.65-bend+.09*(fine-.5)+.12*(mottle-.5));
+  vec3 dirt=texture2D(earth,p/3.8).rgb*vec3(.82,.66,.47);
+  float path=band(lane,1.04)*smoothstep(13.,18.,-p.x)*(1.-smoothstep(82.,106.,-p.x));
+  float rut=band(lane-.65,.107);
+  c=mix(c,dirt*(1.-rut*.33),path*(1.-.44*band(lane,.32)*smoothstep(20.,31.,r)));
+  c=mix(dirt,c,smoothstep(18.,23.,r));
+  float light=dot(normalize(normalW),normalize(vec3(-25.,26.,-16.)));
+  c*= (.48+.87*light)*(.58+.43*fine+.29*mottle+.15*large);
+  c*=1.-.52*texture2D(shade,.5+p/192.).a;
+  gl_FragColor=vec4(mist(c,world),1.);
+ }`
+const sky=`
+ varying vec3 world;
+ void main(){
+  vec3 d=normalize(world-cameraPosition);
+  float h=max(0.,d.y);
+  vec3 c=mix(vec3(.84,.72,.52),vec3(.245,.466,.72),smoothstep(.025,.55,h));
+  vec2 p=d.xz/(h+.09)*1.75;
+  float f=.48*n(p)+.28*n(p*2.35)+.16*n(p*5.1)+.08*n(p*13.);
+  c=mix(c,vec3(1.12,1.03,.89),smoothstep(.52,.77,f)*smoothstep(.06,.29,h)*.82);
+  float sun=max(0.,dot(d,normalize(vec3(-25.,26.,-16.))));
+  gl_FragColor=vec4(c+vec3(1.,.79,.44)*(.61*pow(sun,9.)+5.*pow(sun,450.)),1.);
+ }`
+export function countryside(scene,earth,mobile){
+ let state=1847
+ const rand=()=> (state=state*16807%2147483647)/2147483647
+ const grain=new T.DataTexture(Uint8Array.from({length:65536},()=>rand()*256),256,256,T.RedFormat)
+ grain.wrapS=grain.wrapT=T.RepeatWrapping
+ grain.generateMipmaps=true
+ grain.magFilter=T.LinearFilter
+ grain.minFilter=T.LinearMipmapLinearFilter
+ grain.needsUpdate=true
+ // Bake soft contact shadows into a small ground mask, outside the village shadow map.
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=mobile?512:1024
+ const ctx=canvas.getContext('2d')
+ ctx.translate(canvas.width/2,canvas.height/2)
+ ctx.scale(canvas.width/192,-canvas.height/192)
+ const shade=new T.CanvasTexture(canvas)
+ function shadow(x,z,w,d){
+  if(Math.abs(x)>89||Math.abs(z)>89)return
+  ctx.save()
+  ctx.translate(x,z)
+  ctx.rotate(.58)
+  ctx.scale(w,d)
+  const gradient=ctx.createRadialGradient(0,0,0,0,0,1)
+  gradient.addColorStop(0,'#000')
+  gradient.addColorStop(.63,'#000b')
+  gradient.addColorStop(1,'#0000')
+  ctx.fillStyle=gradient
+  ctx.fillRect(-1,-1,2,2)
+  ctx.restore()
+ }
+ const uniforms={grain:{value:grain},earth:{value:earth},shade:{value:shade}}
+ const vertexShader=`
+ varying vec3 world,normalW;
+ void main(){
+  world=position;
+  normalW=normal;
+  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+ }`
+ const dome=new T.Mesh(new T.SphereGeometry(290,48,24),new T.ShaderMaterial({
+  uniforms,vertexShader,fragmentShader:atmosphere+sky,side:T.BackSide,depthWrite:false
+ }))
+ dome.renderOrder=10
+ scene.add(dome)
+ // Concentric rings concentrate vertices near the village and share the seam.
+ const segments=mobile?144:240,rings=mobile?80:120
+ const vertices=[],indices=[]
+ for(let j=0;j<=rings;j++){
+  const r=15+244*(j/rings)**1.62
+  for(let i=0;i<segments;i++){
+   const a=2*PI*i/segments,x=r*cos(a),z=r*sin(a)
+   vertices.push(x,elevation(x,z),z)
+   const k=j*segments+i,l=j*segments+(i+1)%segments
+   if(j)indices.push(k-segments,l-segments,k,k,l-segments,l)
+  }
+ }
+ const terrain=new T.BufferGeometry()
+ terrain.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ terrain.setIndex(indices)
+ terrain.computeVertexNormals()
+ scene.add(new T.Mesh(terrain,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:atmosphere+land})))
+
+ const crowns=[],nearby=[],wood=[]
+ function tree(x,z,h){
+  if(x<0&&Math.abs(z-lane(x))<2.8)return
+  const y=elevation(x,z)
+  const tint=[0xa86a23,0x676829,0x95602a,0x77752e,0x585f23,0xb4842f][Math.floor(rand()*6)]
+  const tall=rand()<.13
+  const w=h*(tall?.17:.35)
+  shadow(x+.34*h,z+.24*h,w+.42*h,w)
+  const foliage=hypot(x,z)<59?nearby:crowns
+  wood.push([x,y+h*.24,z,h*.022,h*.65,h*.024,0x54402a])
+  foliage.push([x,y+h*.66,z,w,h*.36,w*.93,tint])
+  for(let j=0;j<5;j++){
+   const a=2.4*j
+   foliage.push([x+.62*w*cos(a),y+h*(.48+.34*rand()),z+.6*w*sin(a),.58*w,h*(.15+.09*rand()),.6*w,tint])
+  }
+ }
+ // Orchard rows, a sparse avenue along the road and irregular hedgerows.
+ for(let i=0;i<4;i++)for(let j=0;j<7;j++)tree(-26-j*5.1+rand(),-23-i*5.4+rand(),3.4+rand()*1.7)
+ for(let x=-28;x>-82;x-=9+rand()*8)tree(x,lane(x)+(rand()<.5?-1:1)*3.9,4+rand()*3)
+ for(let i=0;i<65;i++){
+  const a=rand()*2*PI,r=36+rand()*122
+  for(let j=0;j<7;j++)tree(r*cos(a)+j*2.7,r*sin(a)+rand()*5,3+rand()*5)
+ }
+ for(let row=0;row<8;row++){
+  for(let i=0;i<30;i++){
+   const x=-25-i*1.03,z=1+row*2.36+.19*i,y=elevation(x,z)
+   if(i%4===0)wood.push([x,y+.61,z,.04,1.46,.04,0x825c35])
+   shadow(x+.25,z+.22,1,.65)
+   nearby.push([x,y+.78,z,.78,.42+rand()*.23,.47,rand()<.32?0xb08731:0x88802c])
+  }
+ }
+ function grove(list,g){
+  const material=new T.ShaderMaterial({uniforms,vertexShader:`
+   varying vec3 world,paint;
+   void main(){
+    vec3 local=position;
+    #ifdef LEAVES
+     local*=1.+.115*sin(13.*position.y+instanceMatrix[3].x)*cos(10.*position.z+instanceMatrix[3].z);
+    #endif
+    world=(instanceMatrix*vec4(local,1.)).xyz;
+    float sun=dot(normal,normalize(vec3(-25.,26.,-16.)));
+    paint=instanceColor*(.41+.62*max(0.,sun)+.18*normal.y);
+    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+   }`,fragmentShader:atmosphere+`
+   varying vec3 world,paint;
+   void main(){
+    vec2 uv=world.xy+world.z*vec2(.53,.71);
+    float fleck=n(uv*8.6);
+    #ifdef LEAVES
+     if(fleck<.19)discard;
+    #endif
+    gl_FragColor=vec4(mist(paint*(.32+.78*fleck+.49*n(uv*2.7)),world),1.);
+   }`})
+  if(list===nearby)material.defines.LEAVES=1
+  const obj=new T.InstancedMesh(g,material,list.length),m=new T.Matrix4(),color=new T.Color()
+  list.forEach(([x,y,z,w,h,d,c],i)=>{
+   obj.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z))
+   obj.setColorAt(i,color.setHex(c).multiplyScalar(.77+.35*rand()))
+  })
+  scene.add(obj)
+ }
+ grove(nearby,new T.IcosahedronGeometry(1,1))
+ grove(crowns,new T.IcosahedronGeometry(1,0))
+ grove(wood,new T.CylinderGeometry(.76,1,1,5))
+}

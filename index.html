@@ -13,8 +13,11 @@
 .touch #dialogue{bottom:6%;max-width:min(68vw,660px)}
 </style>
 <link rel="stylesheet" href="journey.css?tasks">
+<link rel="stylesheet" href="journal.css?watercolor">
+<link rel="stylesheet" href="history-card.css">
+<link rel="stylesheet" href="keycaps.css">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
-<body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>S almárkou na cestách</em><button disabled>Připravuji dvůr…</button><a href="postava.html">Postava　↗</a><p id="touchHelp">Páčkou vlevo se pohybujete, tažením po scéně se rozhlížíte. Pro běh táhněte páčku až k okraji.</p><footer>W A S D　 Chůze　　 Myš　 Rozhlížení　　 Shift　 Běh　　 C　 Kamera　　 Q　 Úkoly　　 E　 Prozkoumat　　 <span id="sound">M　 Zvuk</span>　　 Esc　 Pauza</footer></main><small id="view" hidden>C　 Nadhled</small><small id="muted" hidden>M　 Zvuk vypnutý</small><aside></aside><b hidden></b><div id="film" hidden><div></div><header><small>Kapitola II　◆　Podzim 1847</small><h2>Loučení s Blažovicemi</h2></header></div>
+<body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>S almárkou na cestách</em><button disabled>Připravuji dvůr…</button><a href="postava.html">Postava　↗</a><p id="touchHelp">Páčkou vlevo se pohybujete, tažením po scéně se rozhlížíte. Pro běh táhněte páčku až k okraji.</p><footer>W A S D　 Chůze　　 Myš　 Rozhlížení　　 Shift　 Běh　　 C　 Kamera　　 Q　 Úkoly　　 J　 Deník　　 E　 Prozkoumat　　 <span id="sound">M　 Zvuk</span>　　 Esc　 Pauza</footer></main><small id="view" hidden>C　 Nadhled</small><small id="muted" hidden><kbd>M</kbd> Zvuk vypnutý</small><aside></aside><b hidden></b><div id="film" hidden><div></div><header><small>Kapitola II　◆　Podzim 1847</small><h2>Loučení s Blažovicemi</h2></header></div>
 <article></article>
 <section id="ending" hidden><small>Konec kapitoly II　◆　Blažovice, 1847</small><h2>S almárkou na cestách</h2>
 <p>Šebestián se rozloučil s rodnou dědinou a vydal se za lidmi, kterým chtěl přinést radost ze čtení.</p>
@@ -22,7 +25,7 @@
 <span id="houseKeys" hidden role="img" aria-label="Klíče od domu"><svg style="display:block" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="8" r="5"/><path d="M12.5 11.5 3 21m2-2 3 3m0-6 2 2"/></svg></span>
 <div id="places" hidden aria-hidden="true"></div>
 <div id="journey" hidden>
-<button aria-expanded="false" aria-controls="tasks"><span><kbd>Q · </kbd>Na cestu<strong></strong></span><output></output></button>
+<button aria-expanded="false" aria-controls="tasks"><span><kbd>Q</kbd>Na cestu<strong></strong></span><output></output></button>
 <section id="tasks" hidden><ul aria-label="Na cestu"></ul><small>Pro radost <span id="extraCount"></span></small><ul class="extras" aria-label="Nepovinné úkoly"></ul></section>
 </div>
 <div id="dialogue" hidden></div>
@@ -38,4 +41,4 @@
 <button id="action" hidden>Použít</button>
 </div>
 </div>
-<script type="module" src="main.js?seat"></script></body></html>
+<script type="module" src="main.js?watercolor"></script></body></html>

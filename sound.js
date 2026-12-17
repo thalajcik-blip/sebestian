@@ -304,6 +304,23 @@ export function soundscape(trees){
    for(const side of [-1,1])note(t+.49+side*.012,235+side*35,180,95,.15,.11,side*.4)
   }
  }
+ function purr(){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const start=ctx.currentTime+.41
+  for(let i=0;i<35;i++){
+   const t=start+i*.041
+   const level=.021+.015*Math.sin(i*.22)**2
+   note(t,124,111,85,.088,level,0,.012)
+   note(t,241,221,180,.052,level*.35,0,.006)
+  }
+ }
+ function discovery(complete){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  for(const [i,f] of (complete?[659,988,1318]:[659,880]).entries()){
+   note(t+i*.105,f,f,f,.52,.064,0,.009)
+  }
+ }
  function packSound(type){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
@@ -393,5 +410,5 @@ export function soundscape(trees){
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }
