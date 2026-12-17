@@ -87,6 +87,6 @@ for(const s of [-1,1]){
  timber(-.024,.173,s*.79,.37,.075,.061)
  timber(.015,.282,s*.626,.056,.059,.402,s*.72)
 }
-stops.push([2,-8,'Na návsi','Na chvíli si odložím almárku do stínu. Od studny už vidím cestu mezi sady.'])
+stops.push([2,-8,'Na návsi','Od studny už vidím cestu mezi sady.'])
 writeFileSync('world.json',JSON.stringify({boxes,surfaces,trees,stops,bench}))
 writeFileSync('bake.in',[boxes.length,...boxes.map(b=>b.slice(0,7).concat(b[8]).join(' ')),surfaces.length,...surfaces.map(s=>s.join(' '))].join('\n'))

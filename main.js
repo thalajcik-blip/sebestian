@@ -1,8 +1,8 @@
 import {actionPrompt} from './action-prompt.js'
 import {historyCard} from './history-card.js?hud'
 import {pawTexture} from './nature.js'
-import {journal} from './journal.js?hud'
-import {discoveries,clearFind} from './discoveries.js?hud'
+import {journal} from './journal.js?new-game'
+import {discoveries,clearFind} from './discoveries.js?new-game'
 import {countryside} from './countryside.js'
 import {passage} from './passage.js'
 import {melody} from './melody.js?gamevoices'
@@ -52,7 +52,7 @@ const $=q=>document.querySelector(q),V=T.Vector3
 const render=new T.WebGLRenderer({antialias:false})
 document.body.prepend(render.domElement)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
-const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?timber').then(r=>r.json()),fetch('light.bin?timber').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
+const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?orchard-road').then(r=>r.json()),fetch('light.bin?timber').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
 const {boxes,trees,stops}=world
 // Keep the full foundation footprint for navigation under the recessed facade.
 const obstacles=boxes.filter(b=>b[9]).map(b=>{
@@ -388,9 +388,15 @@ start.disabled=false;start.textContent=atTracks?'Ke stopám　 →':atCap?'K hř
 const normalStart=![atTracks,atCap,atNest,atClover,atFields,atSister,atNeighbor,atBooks,atTom,atKeys,atVine,atAccordion,atPrayer,atFeed,atDish,atCrank,atApple,atBlock,atBench,atHome,atFolk,atRope,atWell,atChapel].some(Boolean)
 if(normalStart)start.textContent='Začít příběh　 →'
 let entered=false,walked=0,running=0,trip=0
+let flockQuiet=0
 function remark(name){
- if(story.active||minigame)return
- if(!music.active&&!prayer.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!feed.busy)audio.say(name,name,true)
+ if(story.active||minigame||music.active||prayer.active||conversation.active||books.busy||waterRun.busy||doorKeys.busy||feed.busy)return
+ if(name==='birds'||name==='hens'){
+  // Share a minute of gameplay between alarms, even from different flocks.
+  if(flockQuiet<=0&&audio.once(name))flockQuiet=60
+  return
+ }
+ audio.say(name,name,true)
 }
 function journeyVoice(lastPos){
  const ready=checklist.ready()
@@ -504,7 +510,7 @@ function interact(){
   }
   else if(near&&!well.near(pos)){
    reading=!reading
-   if(reading)audio.say('square')
+   if(reading)audio.say('orchard-road')
   }
 }
 const showAction=actionPrompt($('article'),touchDevice)
@@ -682,6 +688,7 @@ function tick(now){
  advanceWind(dt)
  drift(dt,pos,cam.getWorldDirection(windView))
  flutter?.(dt,secrets.watching)
+ if(flockQuiet>0)flockQuiet-=dt
  birds(dt,pos)
  cat.update(dt,pos)
  hens(dt,pos,feed.food,feed.peck)

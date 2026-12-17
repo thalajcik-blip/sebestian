@@ -10,12 +10,9 @@ const entries=[
 ]
 export const species=['Babočka','Bělásek','Modrásek']
 export function journal(finish,audio){
- const key='kubinek.blažovice.deník.v1'
- let saved
- try{saved=JSON.parse(localStorage.getItem(key))}catch{}
- const found=new Set(entries.map((_,i)=>i).filter(i=>saved?.found?.includes?.(i)))
- const seen=new Set(species.map((_,i)=>i).filter(i=>saved?.seen?.includes?.(i)))
- let tracks=[1,2].includes(saved?.tracks)?saved.tracks:0,selected=[...found].pop()??0,timeout
+ // A playthrough lasts until reload. Pausing reuses this journal.
+ const found=new Set(),seen=new Set()
+ let tracks=0,selected=0,timeout
  const launch=document.createElement('button')
  launch.id='journalButton'
  launch.innerHTML='<kbd>J</kbd>Deník <output></output>'
@@ -58,7 +55,6 @@ export function journal(finish,audio){
   if(id===7)tracks++
   const partial=id===2&&seen.size<3||id===7&&tracks<3
   if(!partial)found.add(id)
-  try{localStorage.setItem(key,JSON.stringify({found:[...found],seen:[...seen],tracks}))}catch{}
   count()
   audio.discovery(!partial)
   notice.textContent=partial?(id===2?species[kind]+' · '+seen.size+'/3 motýlů':'Stopy · '+tracks+'/3　–　Pokračuj ke studni'):'✦　'+entries[id][0]+'　·　'+(found.size===8?'Deník je úplný!':'Nová ilustrace v deníku')
