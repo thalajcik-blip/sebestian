@@ -5,19 +5,57 @@
 <link rel="stylesheet" href="chopping.css">
 <link rel="stylesheet" href="melody.css"><link rel="stylesheet" href="harvest.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#191e19;color:#fff4db;font:15px Georgia;overflow:hidden}canvas,main{position:absolute;inset:0;touch-action:none}main{pointer-events:none;background:linear-gradient(90deg,#120e09ab,transparent 72%),linear-gradient(0deg,#18140f88,transparent 30%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8vw;transition:opacity .6s}h1{font-size:clamp(54px,8vw,124px);font-weight:400;letter-spacing:-.06em;margin:28px 0 0}em{font-size:clamp(22px,3vw,48px);color:#f3d9ac}small,footer,button,aside{font:600 11px system-ui;letter-spacing:.18em;text-transform:uppercase}button{pointer-events:auto;background:#ffeac4;color:#38281a;padding:19px 25px;border:0;margin-top:45px;cursor:pointer}footer{position:absolute;bottom:6vh;line-height:2;letter-spacing:.09em}aside,article{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 6px black}aside{top:6%;width:100%}article{bottom:7%;background:#201c16da;padding:15px 24px;line-height:1.55;max-width:460px;width:max-content}article:empty,[hidden]{display:none}b{position:absolute;top:50%;left:50%;width:4px;height:4px;background:white;border-radius:50%;pointer-events:none}
+*{box-sizing:border-box}body{margin:0;background:#191e19;color:#fff4db;font:15px Georgia;overflow:hidden}canvas,main{position:absolute;inset:0;touch-action:none}main{pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8vw;transition:opacity .6s}h1{font-size:clamp(54px,8vw,124px);font-weight:400;letter-spacing:-.025em;margin:28px 0 0}em{font-size:clamp(22px,3vw,48px);color:#f3d9ac}small,button,aside{font:600 11px system-ui;letter-spacing:.18em;text-transform:uppercase}button{pointer-events:auto;background:#ffeac4;color:#38281a;padding:19px 25px;border:0;margin-top:45px;cursor:pointer}aside,article{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 6px black}aside{top:6%;width:100%}article{bottom:7%;background:#201c16da;padding:15px 24px;line-height:1.55;max-width:460px;width:max-content}article:empty,[hidden]{display:none}b{position:absolute;top:50%;left:50%;width:4px;height:4px;background:white;border-radius:50%;pointer-events:none}
 #muted{position:absolute;top:3%;right:3%;background:#211d17ac;padding:10px 14px}#view{position:absolute;bottom:4%;right:3%;color:#fff3d4;background:#211d17ac;padding:10px 14px;letter-spacing:.09em;pointer-events:none}main a{color:inherit;pointer-events:auto;font:600 12px system-ui;letter-spacing:.15em;text-transform:uppercase;text-underline-offset:5px;margin-top:22px}main[inert] a{pointer-events:none}#houseKeys{position:absolute;top:3%;left:3%;color:#ffe7b0;background:#211d17b8;border:1px solid #ffedc54a;border-radius:50%;padding:8px;pointer-events:none}
 .touch #houseKeys{left:max(19px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 56px)}
 #dialogue{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(90vw,660px);padding:11px 22px;background:#1a140fe0;text-align:center;color:#fff4df;font:clamp(16px,2.4vw,23px)/1.32 Georgia;pointer-events:none}
 #dialogue::before{content:attr(data-speaker);display:block;text-transform:uppercase;letter-spacing:.18em;color:#efd09c;font:600 11px system-ui;margin-bottom:5px}
 .touch #dialogue{bottom:6%;max-width:min(68vw,660px)}
 </style>
+<link rel="stylesheet" href="menu.css?guide">
 <link rel="stylesheet" href="journey.css?hud">
-<link rel="stylesheet" href="journal.css?hud">
+<link rel="stylesheet" href="journal.css?stable-pages">
 <link rel="stylesheet" href="history-card.css?hud">
 <link rel="stylesheet" href="keycaps.css?hud">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
-<body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>S almárkou na cestách</em><button disabled>Připravuji dvůr…</button><a href="postava.html">Postava　↗</a><p id="touchHelp">Páčkou vlevo se pohybujete, tažením po scéně se rozhlížíte. Pro běh táhněte páčku až k okraji.</p><footer>W A S D　 Chůze　　 Myš　 Rozhlížení　　 Shift　 Běh　　 C　 Kamera　　 Q　 Úkoly　　 J　 Deník　　 E　 Prozkoumat　　 <span id="sound">M　 Zvuk</span>　　 Esc　 Pauza</footer></main><small id="view" hidden><span></span><kbd>C</kbd>Změnit kameru</small><small id="muted" hidden><kbd>M</kbd> Zvuk vypnutý</small><aside></aside><b hidden></b><div id="film" hidden><div></div><header><small>Kapitola II　◆　Podzim 1847</small><h2>Loučení s Blažovicemi</h2></header></div>
+<body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>S almárkou na cestách</em><button disabled>Připravuji dvůr…</button>
+<nav class="menu-links">
+  <button id="openGuide" aria-haspopup="dialog" aria-controls="guide">Ovládání</button>
+</nav>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog"><h2 id="guideTitle">Ovládání</h2><button aria-label="Zavřít" autofocus>×</button></form>
+  <dl>
+    <div><dt>Chůze</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+    <div><dt>Běh</dt><dd>Drž <kbd>Shift</kbd></dd></div>
+    <div><dt>Rozhlížení</dt><dd>Myš</dd></div>
+    <div><dt>Změnit kameru</dt><dd><kbd>C</kbd></dd></div>
+    <div><dt>Prozkoumat nebo použít</dt><dd><kbd>E</kbd></dd></div>
+    <div><dt>Zahrát na harmoniku</dt><dd><kbd>F</kbd></dd></div>
+    <div><dt>Úkoly</dt><dd><kbd>Q</kbd></dd></div>
+    <div><dt>Deník</dt><dd><kbd>J</kbd></dd></div>
+    <div><dt>Zajímavost</dt><dd><kbd>I</kbd></dd></div>
+    <div><dt id="sound">Zvuk</dt><dd><kbd>M</kbd></dd></div>
+    <div><dt>Pauza</dt><dd><kbd>Esc</kbd></dd></div>
+  </dl>
+  <div class="touch-guide">
+    <p>Páčkou vlevo Šebestiána rozchodíš. Když ji posuneš až ke kraji, rozběhne se.</p>
+    <p>Tažením prstu po scéně se rozhlédneš. Pohled změníš klepnutím na kameru.</p>
+    <p>Přijď k člověku nebo předmětu a klepni na nabídnutou akci.</p>
+    <p>Hru zastavíš tlačítkem pauzy vlevo nahoře.</p>
+  </div>
+</dialog>
+<script>
+  const guide = document.querySelector('#guide')
+  document.querySelector('#openGuide').onclick = () => guide.showModal()
+  guide.onkeydown = event => event.stopPropagation()
+  guide.onclick = event => {
+    if (event.target !== guide) return
+    const {left, right, top, bottom} = guide.getBoundingClientRect()
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) guide.close()
+  }
+</script>
+<small id="view" hidden><span></span><kbd>C</kbd>Změnit kameru</small><small id="muted" hidden><kbd>M</kbd> Zvuk vypnutý</small><aside></aside><b hidden></b><div id="film" hidden><div></div><header><small>Kapitola II　◆　Podzim 1847</small><h2>Loučení s Blažovicemi</h2></header></div>
 <article></article>
 <section id="ending" hidden><small>Konec kapitoly II　◆　Blažovice, 1847</small><h2>S almárkou na cestách</h2>
 <p>Šebestián se rozloučil s rodnou dědinou a vydal se za lidmi, kterým chtěl přinést radost ze čtení.</p>
@@ -41,4 +79,4 @@
 <button id="action" hidden>Použít</button>
 </div>
 </div>
-<script type="module" src="main.js?orchard-road"></script></body></html>
+<script type="module" src="main.js?guide"></script></body></html>

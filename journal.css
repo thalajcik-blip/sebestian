@@ -7,7 +7,8 @@
 #journal small{color:#85572e;font-size:10px}
 #journal h2{font:italic clamp(24px,4vw,36px) Georgia;margin:7px 0}
 #journal h3{margin:8px 0;font:24px Georgia;color:#664221}
-#journal p{margin:0 auto;max-width:30ch;font:italic 17px/1.45 Georgia}
+/* Reserve the same space for every entry, including the butterfly checklist. */
+#journal p{block-size:5lh;overflow-y:auto;margin:0 auto;max-width:30ch;font:italic 17px/1.45 Georgia}
 #journal .plates{display:grid;place-items:center;height:clamp(100px,27vh,208px);margin:14px auto}
 #journal .plates img{height:100%;width:100%;min-height:0;min-width:0;object-fit:contain;filter:drop-shadow(1px 3px 1px #75491c24)}
 #journal .plates span{font:italic 54px Georgia;color:#a7854e;border:2px dotted #bca273;border-radius:50%;padding:8px 24px}

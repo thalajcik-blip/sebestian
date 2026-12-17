@@ -1,3 +1,4 @@
+import {thatch} from './thatch.js?seated'
 import {actionPrompt} from './action-prompt.js'
 import {historyCard} from './history-card.js?hud'
 import {pawTexture} from './nature.js'
@@ -52,7 +53,7 @@ const $=q=>document.querySelector(q),V=T.Vector3
 const render=new T.WebGLRenderer({antialias:false})
 document.body.prepend(render.domElement)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
-const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?orchard-road').then(r=>r.json()),fetch('light.bin?timber').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
+const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?seated').then(r=>r.json()),fetch('light.bin?seated').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
 const {boxes,trees,stops}=world
 // Keep the full foundation footprint for navigation under the recessed facade.
 const obstacles=boxes.filter(b=>b[9]).map(b=>{
@@ -134,9 +135,10 @@ function flush(){
  }batch.clear()
 }
 const cube=new T.BoxGeometry()
+thatch(add,boxes)
 const gate=passage(scene,boxes,maps[1])
 for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){
- if(tag==='bench')continue
+ if(tag==='bench'||tag==='thatch-x'||tag==='thatch-z')continue
  // Replace only the placeholder latch at Kubínek’s entrance.
  if(x<0&&(c==='32271b'||c==='342618')&&Math.abs(z-3.21)<.12)continue
  if(c==='ad926e'||c==='886645')continue
@@ -148,7 +150,7 @@ for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){
  const scale=[2.6,1.35,3.8,1.9][m]
  uv.setXY(j,uv.getX(j)*u/scale,uv.getY(j)*v/scale)
  }
- submit(key,g,materials[m],x,y,z,w,h,d,'#'+c,w===4.05?0:a,0,w===4.05?-a:0)
+ submit(key,g,materials[m],x,y,z,w,h,d,'#'+c,a)
 }
 const fenceSeats=fence(boxes,submit,maps[1])
 flush()
@@ -468,7 +470,7 @@ function camera(){
 function toggleAudio(){
  const enabled=audio.toggle()
  $('#muted').hidden=enabled
- $('#sound').textContent=enabled?'M　 Zvuk':'M　 Zapnout zvuk'
+ $('#sound').textContent=enabled?'Vypnout zvuk':'Zapnout zvuk'
  $('#volume').setAttribute('aria-pressed',String(!enabled))
 }
 function atBenchActions(){
