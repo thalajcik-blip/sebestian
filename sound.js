@@ -261,6 +261,27 @@ export function soundscape(trees){
   note(ctx.currentTime,168,85,57,.16,.17,0)
   air(ctx.currentTime,780,1,.45,0,.16)
  }
+ // Retune the isolated opening G of the bench performance. Fade out
+ // before the second attack, even when playing a lower, slower note.
+ function reed(n){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime,frequency=[261.63,293.66,329.63,349.23,392][n-1]
+  if(!accordionBuffer){
+   note(t,frequency,frequency,frequency,.42,.14,0,.03)
+   note(t,frequency*2,frequency*2,frequency*2,.4,.055,0,.03)
+   return
+  }
+  const src=ctx.createBufferSource(),gain=ctx.createGain()
+  src.buffer=accordionBuffer
+  src.playbackRate.value=frequency/393.75
+  src.connect(gain).connect(score.effects)
+  gain.gain.setValueAtTime(0,t)
+  gain.gain.linearRampToValueAtTime(.9,t+.014)
+  gain.gain.setValueAtTime(.9,t+.235)
+  gain.gain.linearRampToValueAtTime(0,t+.34)
+  src.start(t,.493)
+  src.stop(t+.35)
+ }
  function packSound(type){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
@@ -346,5 +367,5 @@ export function soundscape(trees){
   if(!heard.has(name)&&say(name,group,ambient)){heard.add(name);return true}
   return false
  }
- return {packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+ return {reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

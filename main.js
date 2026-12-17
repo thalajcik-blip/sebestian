@@ -1,3 +1,4 @@
+import {melody} from './melody.js'
 import {packing} from './packing.js'
 import {chapter,road} from './chapter.js'
 import {journey} from './journey.js?chapter'
@@ -28,7 +29,7 @@ import {songbirds} from './birds.js?voice'
 import {butterflies} from './butterflies.js?canopy'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
-import {soundscape} from './sound.js?lines'
+import {soundscape} from './sound.js?melody'
 import {walker} from './walker.js?hat'
 import {orchard} from './orchard.js?apples'
 import {tuft,flowers} from './garden.js?canopy'
@@ -136,23 +137,29 @@ const audio=soundscape(trees)
 const story=chapter(audio)
 const [player,tom]=await Promise.all([walker(scene,audio.contact),roadman(scene)])
 const books=bookPacking(scene,player,maps[1],audio)
-let arranging=false
-const openAlmara=packing(audio,success=>{
- arranging=false
+let minigame=null
+function finishGame(success){
+ const game=minigame
+ minigame=null
  keys.clear()
  controls.show(active)
- if(success)books.start()
+ if(success){
+  if(game===openAlmara)books.start()
+  else music.interact(pos,true)
+ }
  if(active&&!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
-})
-function arrangeBooks(){
- if(books.packed||books.busy||arranging)return
- arranging=true
+}
+const openAlmara=packing(audio,finishGame)
+const openMelody=melody(audio,finishGame,toggleAudio)
+function startGame(open){
+ if(minigame)return
+ minigame=open
  reading=false
  vel.set(0,0,0)
  keys.clear()
  controls.show(false)
  document.exitPointerLock?.()
- openAlmara()
+ open()
 }
 const doorKeys=houseKeys(scene,player,audio)
 const conversation=meeting(scene,tom,player,doorKeys,audio,books)
@@ -310,7 +317,7 @@ const normalStart=![atNeighbor,atBooks,atTom,atKeys,atVine,atAccordion,atPrayer,
 if(normalStart)start.textContent='Začít příběh　 →'
 let entered=false,idle=0,walked=0,running=0,trip=0,planned=false
 function remark(name){
- if(story.active||arranging)return
+ if(story.active||minigame)return
  if(!music.active&&!prayer.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!feed.busy)audio.say(name,name,true)
 }
 function journeyVoice(lastPos){
@@ -395,8 +402,7 @@ function atBenchActions(){
 }
 function playSong(){
  if(!atBenchActions())return
- music.interact(pos,true)
- vel.set(0,0,0);reading=false
+ startGame(openMelody)
 }
 function canLeave(){
  return checklist.ready()&&pos.distanceTo(road)<1.55&&!feed.busy&&!apples.gathering&&!prayer.active&&!music.active&&!conversation.active&&!waterRun.busy&&!doorKeys.busy
@@ -422,7 +428,7 @@ function interact(){
   else if(prayer.active||prayer.prompt(pos)){prayer.interact(pos);vel.set(0,0,0);reading=false}
   else if(!feed.busy&&waterRun.prompt(pos)){waterRun.interact(pos);vel.set(0,0,0);reading=false}
   else if(feed.prompt(pos)){feed.interact(pos,yaw);vel.set(0,0,0)}
-  else if(books.prompt(pos))arrangeBooks()
+  else if(!books.packed&&books.prompt(pos))startGame(openAlmara)
   else if(doorKeys.prompt(pos)){doorKeys.interact(pos);vel.set(0,0,0);reading=false}
   else if(apples.prompt(pos)){apples.interact(pos);if(apples.gathering)vel.set(0,0,0)}
   else if(bell.prompt(pos))bell.pull(pos)
@@ -436,7 +442,7 @@ start.onclick=()=>{
  play(true)
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
-document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice&&!arranging)play(false)}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice&&!minigame)play(false)}
 if(!touchDevice){
  canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
  canvas.onlostpointercapture=()=>drag=false
@@ -445,7 +451,7 @@ if(!touchDevice){
  }
 }
 window.onkeydown=e=>{
- if(arranging)return
+ if(minigame)return
  keys.add(e.code)
  if(e.repeat)return
  if(e.code==='KeyQ')checklist.switchList()
@@ -468,8 +474,8 @@ const checklist=journey({books,music,doorKeys,conversation,feed,waterRun,apples,
 let prev=performance.now(),frames=[]
 function tick(now){
  const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
- if(arranging){
-  audio.update(pos,yaw,false)
+ if(minigame){
+  audio.update(pos,yaw,minigame===openMelody)
   requestAnimationFrame(tick)
   return
  }
