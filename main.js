@@ -1,6 +1,6 @@
 import {thatch} from './thatch.js?seated'
 import {actionPrompt} from './action-prompt.js'
-import {historyCard} from './history-card.js?hud'
+import {historyCard} from './history-card.js?jancik'
 import {pawTexture} from './nature.js'
 import {journal} from './journal.js?new-game'
 import {discoveries,clearFind} from './discoveries.js?new-game'
@@ -10,8 +10,8 @@ import {melody} from './melody.js?gamevoices'
 import {packing} from './packing.js?gamevoices'
 import {chapter,road} from './chapter.js?history'
 import {journey} from './journey.js?farewell'
-import {roadman} from './tomas.js?portrait'
-import {meeting} from './meeting.js?history'
+import {roadman} from './tomas.js?loading'
+import {meeting} from './meeting.js?jancik'
 import {houseKeys} from './house-keys.js?family'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {benchMusic} from './performance.js?bench'
@@ -40,7 +40,7 @@ import {butterflies} from './butterflies.js?species'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
 import {soundscape} from './sound.js?finds'
-import {walker} from './walker.js?catch'
+import {walker} from './walker.js?loading'
 import {orchard} from './orchard.js?nestView'
 import {tuft,flowers} from './garden.js?canopy'
 import {views} from './view.js?hud'
@@ -50,10 +50,35 @@ import {furnish} from './details.js?books'
 import {bookPacking} from './books.js?gamevoices'
 import {post} from './post.js?hills'
 const $=q=>document.querySelector(q),V=T.Vector3
+const start=$('#startGame')
+const meter=start.querySelector('progress')
+const loadingLabel=start.querySelector('span')
+function loading(percent){
+ const value=Math.floor(percent)
+ if(value===meter.value)return
+ meter.value=value
+ loadingLabel.textContent='Načítám hru　'+value+' %'
+}
+loading(5)
 const render=new T.WebGLRenderer({antialias:false})
 document.body.prepend(render.domElement)
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
-const [world,raw,atlas,tree]=await Promise.all([fetch('world.json?seated').then(r=>r.json()),fetch('light.bin?seated').then(r=>r.arrayBuffer()),...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))])
+// Progress measures startup work, including parsing and the first render.
+async function loadData(url,format){
+ const response=await fetch(url)
+ if(!response.ok)throw new Error(url+' HTTP '+response.status)
+ return response[format]()
+}
+let assetsReady=0
+const [world,raw,atlas,tree]=await Promise.all([
+ loadData('world.json?seated','json'),
+ loadData('light.bin?seated','arrayBuffer'),
+ ...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))
+].map(async task=>{
+ const result=await task
+ loading(5+5*++assetsReady)
+ return result
+}))
 const {boxes,trees,stops}=world
 // Keep the full foundation footprint for navigation under the recessed facade.
 const obstacles=boxes.filter(b=>b[9]).map(b=>{
@@ -157,7 +182,25 @@ flush()
 tree.colorSpace=T.SRGBColorSpace
 const audio=soundscape(trees)
 const story=chapter(audio)
-const [player,tom]=await Promise.all([walker(scene,audio.contact),roadman(scene)])
+loading(35)
+// Weight the two parallel downloads by model size. Without Content-Length
+// the completion of each parsed model still advances the meter.
+const modelProgress=[0,0]
+async function loadModel(index,load){
+ function report(fraction){
+  modelProgress[index]=fraction
+  loading(35+32*modelProgress[0]+18*modelProgress[1])
+ }
+ const model=await load(event=>{
+  if(event.total>0)report(.95*Math.min(1,event.loaded/event.total))
+ })
+ report(1)
+ return model
+}
+const [player,tom]=await Promise.all([
+ loadModel(0,progress=>walker(scene,audio.contact,progress)),
+ loadModel(1,progress=>roadman(scene,progress))
+])
 const books=bookPacking(scene,player,maps[1],audio)
 let minigame=null
 function finishGame(success){
@@ -231,7 +274,7 @@ worker.onmessage=({data})=>{
 }
 const draw=post(render,scene,cam,sun,probes,touchDevice),keys=new Set(),pos=new V(.7,0,9),vel=new V()
 let yaw=.10,pitch=-.07,active=false,drag=false,step=0,near,reading=false
-const start=$('main button'),canvas=render.domElement
+const canvas=render.domElement
 const atSister=new URLSearchParams(location.search).has('marianna')
 if(atSister){
  pos.copy(conversation.visits.sister.root.position)
@@ -386,9 +429,9 @@ if(atFields){
  yaw=Math.PI/2;pitch=.025
  if(!view.firstPerson)view.toggle()
 }
-start.disabled=false;start.textContent=atTracks?'Ke stopám　 →':atCap?'K hřibu　 →':atNest?'Ke hnízdu　 →':atClover?'Ke čtyřlístku　 →':atFields?'K polím　 →':atSister?'Za Mariannou　 →':atNeighbor?'K sousedům　 →':atBooks?'Ke knihám　 →':atTom?'Za Tomášem　 →':atKeys?'Ke dveřím　 →':atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
+const destination=atTracks?'Ke stopám　 →':atCap?'K hřibu　 →':atNest?'Ke hnízdu　 →':atClover?'Ke čtyřlístku　 →':atFields?'K polím　 →':atSister?'Za Mariannou　 →':atNeighbor?'K sousedům　 →':atBooks?'Ke knihám　 →':atTom?'Za Tomášem　 →':atKeys?'Ke dveřím　 →':atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
 const normalStart=![atTracks,atCap,atNest,atClover,atFields,atSister,atNeighbor,atBooks,atTom,atKeys,atVine,atAccordion,atPrayer,atFeed,atDish,atCrank,atApple,atBlock,atBench,atHome,atFolk,atRope,atWell,atChapel].some(Boolean)
-if(normalStart)start.textContent='Začít příběh　 →'
+
 let entered=false,walked=0,running=0,trip=0
 let flockQuiet=0
 function remark(name){
@@ -521,7 +564,7 @@ start.onclick=()=>{
  play(true)
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
-document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!touchDevice&&!minigame&&!historyHints.visible)play(false)}
+document.onpointerlockchange=()=>{if(active&&!document.pointerLockElement&&!touchDevice&&!minigame&&!historyHints.visible)play(false)}
 if(!touchDevice){
  canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
  canvas.onlostpointercapture=()=>drag=false
@@ -530,7 +573,7 @@ if(!touchDevice){
  }
 }
 window.onkeydown=e=>{
- if(minigame||historyHints.visible)return
+ if(!active||minigame||historyHints.visible)return
  if(active&&e.code==='KeyI'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   historyHints.open()
   return
@@ -589,8 +632,8 @@ function currentHistoryTopic(){
  const topic=conversation.historyTopic(pos)
  if(topic||conversation.active)return topic
  if(books.prompt(pos))return books.packed?'green_almarka':'books_and_spolky'
- if(music.near(pos))return 'green_almarka'
- if(pos.distanceTo(road)<2.6)return 'blazovice_road'
+ if(music.near(pos))return 'harmonica'
+ if(pos.distanceTo(road)<2.6)return 'departure'
  return null
 }
 let prev=performance.now(),frames=[]
@@ -702,4 +745,8 @@ function tick(now){
  }
  requestAnimationFrame(tick)
 }
+loading(95)
 tick(prev)
+start.textContent=normalStart?'Začít příběh　 →':destination
+start.removeAttribute('aria-busy')
+start.disabled=false

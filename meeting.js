@@ -1,4 +1,4 @@
-import {neighbors} from './neighbors.js?history'
+import {neighbors} from './neighbors.js?jancik'
 import {articulation} from './articulation.js?lip2'
 import * as T from 'three'
 const V=T.Vector3,{smoothstep}=T.MathUtils

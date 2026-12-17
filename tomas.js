@@ -4,8 +4,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 const {sin,cos,PI,atan2}=Math
 const {smoothstep,clamp,damp}=T.MathUtils
 const V=T.Vector3
-export async function roadman(scene){
- const {scene:model}=await new GLTFLoader().loadAsync('tomas.glb?portrait')
+export async function roadman(scene,onProgress){
+ const {scene:model}=await new GLTFLoader().loadAsync('tomas.glb?portrait',onProgress)
  const root=new T.Group()
  root.name='Tomáš'
  scene.add(root)

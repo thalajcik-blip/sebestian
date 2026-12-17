@@ -32,3 +32,4 @@
   #historyCard .back {padding:0 10px}
   #historyCard section {padding-bottom:4px}
 }
+#historyCard details .source {font:13px/1.45 system-ui;color:#75532c}

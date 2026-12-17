@@ -1,6 +1,9 @@
-import {CHAPTER_2_HINTS as cards} from './chapter-2-hints.js'
+import {CHAPTER_2_HINTS as cards} from './chapter-2-hints.js?jancik'
 
 const icons = {
+  farewell: '<path d="M4 18 20 5l16 13M8 16v19h24V16M15 35V19h10v16M21 27h1"/>',
+  harmonica: '<path d="M4 10h7v20H4zM29 10h7v20h-7zM11 12h18v16H11zM15 10v20M20 10v20M25 10v20M7 15h1m-1 5h1m-1 5h1"/>',
+  departure: '<path d="M5 9h30v25H5zM5 16h30M12 5v8M28 5v8M12 25h16m-5-5 5 5-5 5"/>',
   tomas_money: '<circle cx="20" cy="20" r="15"/><circle cx="20" cy="20" r="12" stroke-dasharray="1 3"/><path d="m16 17 5-4v14m-5 0h10"/>',
   books_and_spolky: '<path d="M20 12Q12 7 4 9v22q8-2 16 3 8-5 16-3V9q-8-2-16 3v22M9 15l6 1m-6 4 6 1m10-5 6-1m-6 6 6-1"/>',
   green_almarka: '<path d="M8 6h24v27H8zM6 4h28M11 33v3m18-3v3M12 10h16v19H12zM12 20h16m-12-7v7m4-7v7m3-6 2 6m-9 5h8"/>',
@@ -22,13 +25,15 @@ export function historyCard(onOpen,onClose){
     <div class="paper">
       <header>
         <svg viewBox="0 0 40 40" aria-hidden="true"></svg>
-        <small>Blažovice · Podzim 1847</small>
+        <small>Blažovice · 1847–1848</small>
         <button type="button" aria-label="Zavřít zajímavost" autofocus>×</button>
       </header>
       <section tabindex="0" aria-label="Zajímavost">
         <h2 id="historyTitle"></h2>
         <p></p>
-        <details><summary>Dobový kontext</summary><p></p></details>
+        <details><summary>Dobový kontext</summary><p></p>
+          <p class="source">Zdroj: Josef Jančík, <cite>Na toulkách Božích. Život a dílo Šebestiána Kubínka</cite> (Brno, 1941).</p>
+        </details>
       </section>
       <nav aria-label="Listovat zajímavostmi">
         <button aria-label="Předchozí zajímavost">←</button>

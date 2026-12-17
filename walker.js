@@ -8,8 +8,8 @@ const {smoothstep,clamp}=T.MathUtils
 // Zero endpoint velocity for the forward advance in world space.
 const advance=t=>t*t*(3-2*t)
 const V=T.Vector3
-export async function walker(scene,contact){
- const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?portrait')
+export async function walker(scene,contact,onProgress){
+ const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?portrait',onProgress)
  const root=new T.Group()
  root.rotation.y=PI+.1
  scene.add(root)

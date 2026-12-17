@@ -177,6 +177,7 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
  function historyTopic(p){
   const person=current||near(p)
   if(person===sister)return 'marianna_home'
+  if(person===homes[1])return 'farewell'
   if(person===homes[0])return current&&t<7.47?'green_almarka':'books_and_spolky'
   return null
  }

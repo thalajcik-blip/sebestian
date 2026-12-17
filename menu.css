@@ -95,3 +95,28 @@ main button:enabled:hover { background: #63381c; }
 }
 .touch-guide, .touch #guide dl { display: none; }
 .touch .touch-guide { display: block; font: 17px/1.5 Georgia; }
+#startGame {
+  position: relative;
+  min-width: min(216px, 85vw);
+  font-variant-numeric: tabular-nums;
+}
+#startGame[aria-busy] {
+  cursor: progress;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+}
+#startGame progress {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  width: calc(100% - 24px);
+  height: 4px;
+  border: none;
+  border-radius: 2px;
+  overflow: hidden;
+  accent-color: #ffda8b;
+}
+#startGame progress:determinate { appearance: none; background: #765032; }
+#startGame progress:determinate::-webkit-progress-bar { background: #765032; }
+#startGame progress:determinate::-webkit-progress-value { background: #ffda8b; }
+#startGame progress:determinate::-moz-progress-bar { background: #ffda8b; }
