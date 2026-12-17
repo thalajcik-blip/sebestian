@@ -1,33 +1,90 @@
-#journey{position:fixed;left:max(3vw,env(safe-area-inset-left));top:3%;width:262px;max-width:92vw;color:#fff4db;background:#211b13ed;border:1px solid #e5c9924d;border-radius:6px;box-shadow:0 4px 16px #21140638;z-index:2;pointer-events:none}
-#journey button{background:none;color:inherit;display:flex;align-items:center;text-align:left;width:100%;margin:0;padding:12px;gap:10px;letter-spacing:.11em}
-#journey button::after{content:'⌄';font:17px Georgia;color:#e3c18d}
-#journey button[aria-expanded=true]::after{transform:rotate(180deg)}
-#journey button span{flex:1;font-size:10px;color:#edcc96}
-#journey strong{display:block;color:#fff4db;text-transform:none;font:16px/1.2 Georgia;letter-spacing:0;margin-top:4px}
-#journey output{font:15px Georgia;letter-spacing:0}
-#journey section{border-top:1px solid #f1d4a533;margin:0 12px;padding:5px 0 10px;pointer-events:auto;max-height:calc(100dvh - 150px);overflow:auto;touch-action:pan-y}
-#journey ul{margin:0;padding:0;list-style:none}
-#journey li{display:flex;align-items:center;gap:9px;padding:4px 0;font:15px Georgia}
-#journey small{display:block;color:#edcc96;font-size:10px;letter-spacing:.14em;padding:12px 0 6px}
-#extraCount{float:right}
-#journey i,#places span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:600 11px system-ui;background:#f5d399;color:#38271a}
-#journey .extras i,#places .extra{color:#fff3d4;background:#434b35;border:1px solid #ffe6af99}
-#journey .checked{color:#b9b59f}
-#journey .checked i{background:none;border:1px solid #babf93;color:#ccda99}
 #places{position:fixed;inset:0;pointer-events:none}
 #places span{position:absolute;transform:translate(-50%,-50%);width:25px;height:25px;border:2px solid #3c301e;box-shadow:0 2px 6px #0006;font-size:13px}
 #places span[hidden]{display:none}
-body #houseKeys{left:auto;right:3%;top:calc(3% + 45px)}
-.touch #journey{top:max(12px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + 54px);max-width:calc(100vw - 198px)}
-.touch #journey button{min-height:46px;padding:6px 9px;gap:5px}
-.touch #journey strong{font-size:14px}
-.touch #journey kbd,.touch aside{display:none}
-.touch #journey section{position:absolute;top:calc(100% + 6px);left:0;width:min(254px,calc(100vw - 94px));background:#211b13f7;border:1px solid #e5c9924d;border-radius:6px;margin:0;padding:7px 12px;max-height:calc(100dvh - 210px)}
-.touch #journey button span{min-width:0}
-.touch #journey strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.touch #journey output{white-space:nowrap}
-@media(max-width:355px){.touch #journey strong{display:none}}
-@media(max-height:460px){.touch #journey section{max-height:calc(100dvh - 96px);left:-54px;width:min(230px,40vw)}}
 
-.touch body #houseKeys{left:auto;right:max(15px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 55px)}
-@media(max-width:700px){body aside{display:none}#journey{left:12px;width:232px}#journey strong{font-size:14px}}
+/* Common wood and brass frame for the in-game controls. */
+:root{--hud-edge:clamp(12px,2.1vw,32px);--hud-top:clamp(12px,3.6vh,32px)}
+:is(#journey,#journalButton,#historyBadge,#view,#muted){
+  color:#ffecca;
+  background:linear-gradient(110deg,#3b2619ed,#201910ed),repeating-linear-gradient(2deg,#51371e 0 1px,#be8656 2px 3px);
+  border:3px solid #2a1c13;
+  border-radius:9px;
+  box-shadow:inset 0 0 0 1px #ae8053,0 3px 10px #190c0445;
+  font:700 12px/1.3 system-ui,sans-serif;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  text-shadow:0 1px 2px #190b06;
+  white-space:nowrap;
+  margin:0;
+  padding:7px 12px;
+}
+:is(#journalButton,#historyBadge,#view,#muted):not([hidden]),#journey button[aria-controls]{
+  display:flex;align-items:center;gap:8px;
+}
+:is(#historyBadge,#journalButton):hover,#journey button[aria-controls]:hover{background-color:#ac7343;filter:brightness(1.14)}
+#journey button:focus-visible{outline:2px solid #ffe4a3;outline-offset:-3px}
+#journey{position:fixed;left:var(--hud-edge);top:var(--hud-top);width:268px;max-width:92vw;z-index:2;padding:0;pointer-events:none}
+#journey button[aria-controls]{
+  width:100%;margin:0;padding:10px 13px;flex-wrap:wrap;row-gap:4px;
+  background:none;color:inherit;font:inherit;font-size:14px;letter-spacing:inherit;text-shadow:inherit;
+}
+#journey button[aria-controls]::after{
+  content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:translateY(-2px) rotate(45deg);margin:0 3px;
+}
+#journey button[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#journey strong{order:1;flex:0 0 100%;text-align:left;text-transform:none;font:600 15px/1.3 system-ui;letter-spacing:0;white-space:normal}
+#journey output{margin-left:auto;font-variant-numeric:tabular-nums;letter-spacing:0}
+#journalButton{position:absolute;left:calc(100% + 16px);top:-3px}
+#journalButton output::before{content:'·';margin-right:7px}
+#historyBadge,#muted{position:fixed;right:var(--hud-edge);top:var(--hud-top);z-index:2}
+#historyBadge span[aria-hidden]{display:none}
+#muted:not([hidden])~#historyBadge{top:calc(var(--hud-top) + 49px)}
+body #houseKeys{left:auto;right:var(--hud-edge);top:calc(var(--hud-top) + 49px)}
+#muted:not([hidden])~#houseKeys{top:calc(var(--hud-top) + 98px)}
+#view{right:var(--hud-edge);bottom:var(--hud-top)}
+#view span::after{content:'·';margin:0 4px 0 12px;color:#dab685}
+aside{font-size:13px;letter-spacing:.07em;color:#ffefcf}
+
+#journey section{
+  border-top:1px solid #996839;margin:0 1px 1px;padding:8px 12px 10px;
+  background:#1e1913a6;border-radius:0 0 6px 6px;pointer-events:auto;
+  max-height:calc(100dvh - 130px);overflow:auto;touch-action:pan-y;
+}
+#journey ul{margin:0;padding:0;list-style:none}
+#journey li{display:flex;align-items:center;gap:8px;padding:5px 0;font:500 14px/1.3 system-ui;letter-spacing:0;text-transform:none;white-space:normal}
+#journey li span:last-child:not(:only-of-type){white-space:nowrap;color:#e5c494}
+#journey small{display:flex;align-items:center;gap:10px;color:#d7b78a;letter-spacing:.05em;padding:11px 0 6px}
+#journey small::before{content:'';flex:1;height:1px;background:#a9825266;order:1}
+#extraCount{order:2}
+#journey i,#places span{display:grid;place-items:center;flex:none;width:19px;height:19px;border-radius:5px;font:600 12px system-ui;background:#ffe0a51c;color:#e4bf87}
+#places span{width:25px;height:25px;border-radius:50%;background:#f5d399;color:#38271a}
+#places .extra{color:#fff3d4;background:#434b35;border-color:#ffe6af99}
+#journey .checked{color:#b9b59f}
+#journey .checked i{background:#46502d;color:#dcf4ae}
+
+@media(max-width:1080px){aside{display:none}}
+@media(max-width:620px){
+  #journey{width:218px}
+  #journalButton{top:calc(100% + 10px);left:-3px}
+  #journey:has([aria-expanded=true]) #journalButton{display:none}
+  #historyBadge span:last-child{display:none}
+  #historyBadge span[aria-hidden]{display:inline}
+  #muted{font-size:0;gap:0}
+}
+.touch #journey{top:max(12px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + 54px);max-width:calc(100vw - 198px)}
+.touch #journey button[aria-controls]{min-height:44px;padding:5px 9px;gap:3px 6px;font-size:12px}
+.touch #journey strong{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.touch #journey kbd,.touch #historyBadge kbd,.touch aside,.touch #view:not([hidden]),.touch #muted:not([hidden]){display:none}
+.touch #journey section{position:absolute;top:calc(100% + 6px);left:-3px;width:min(268px,calc(100vw - 94px));background:#271e15f7;border:1px solid #ae8053;border-radius:7px;margin:0;max-height:calc(100dvh - 210px)}
+.touch #journalButton,.touch #historyBadge{min-height:44px}
+.touch #historyBadge,.touch body #houseKeys{right:max(15px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 59px)}
+.touch #houseKeys:not([hidden])~#historyBadge{margin-right:51px}
+@media(max-width:700px){
+  .touch #journalButton{top:calc(100% + 10px);left:-3px}
+  .touch #journey:has([aria-expanded=true]) #journalButton{display:none}
+  .touch #historyBadge{width:44px;justify-content:center;padding:0;font:700 18px Georgia}
+  .touch #historyBadge span[aria-hidden]{display:inline}
+  .touch #historyBadge span:last-child{display:none}
+}
+@media(max-height:460px){.touch #journey section{max-height:calc(100dvh - 96px);left:-54px;width:min(250px,42vw)}}

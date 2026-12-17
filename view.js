@@ -12,7 +12,7 @@ export function views(scene,cam,boxes,trees){
  disk.position.y=-.008
  marker.add(ring,pointer,disk)
  scene.add(marker)
- const hint=document.querySelector('#view')
+ const hint=document.querySelector('#view span')
  for(const o of marker.children){
   o.material.depthTest=true
   o.material.depthWrite=false
@@ -27,9 +27,7 @@ export function views(scene,cam,boxes,trees){
  const ray=new T.Ray(),hit=new T.Vector3()
  const names=['Za postavou','Vlastní pohled','Nadhled']
  let mode=0,distance=3.45
- const cameraKey=document.createElement('kbd')
- cameraKey.textContent='C'
- function label(){hint.replaceChildren(names[mode]+'　·　',cameraKey,' Změnit kameru')}
+ function label(){hint.textContent=names[mode]}
  label()
  function toggle(){
   mode=(mode+1)%3

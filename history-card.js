@@ -14,7 +14,7 @@ export function historyCard(onOpen,onClose){
   badge.hidden=true
   badge.setAttribute('aria-haspopup','dialog')
   badge.setAttribute('aria-keyshortcuts','I')
-  badge.innerHTML='<span aria-hidden="true">?</span><span>Zajímavost</span><kbd>I</kbd>'
+  badge.innerHTML='<kbd>I</kbd><span aria-hidden="true">?</span><span>Zajímavost</span>'
   const dialog=document.createElement('dialog')
   dialog.id='historyCard'
   dialog.setAttribute('aria-labelledby','historyTitle')

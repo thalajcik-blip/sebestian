@@ -1,6 +1,3 @@
-#journey #journalButton{position:absolute;top:calc(100% + 7px);width:auto;min-height:40px;padding:8px 13px;background:#282719e8;color:#ffe1a6;border:1px solid #e5c99255;border-radius:6px;gap:7px}
-#journey #journalButton:after,#journey:has([aria-expanded=true]) #journalButton{display:none}
-#journey #journalButton:hover{background:#49472b}
 #discovery{position:fixed;left:50%;transform:translateX(-50%);bottom:22%;text-align:center;pointer-events:none;background:#2b311eee;color:#ffe4a3;border:1px solid #d6bd7f;border-radius:6px;padding:12px 18px;font:17px Georgia;width:max-content;max-width:84vw;z-index:3}
 #journal{border:6px solid #56371e;border-radius:13px;background:#785336;padding:3px;box-shadow:0 12px 50px #110c07a8;color:#462e1c;width:min(790px,94vw);max-width:96vw;max-height:94dvh;touch-action:pan-y}
 #journal::backdrop{background:#18160ec4;backdrop-filter:blur(4px)}

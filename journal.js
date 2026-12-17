@@ -18,7 +18,7 @@ export function journal(finish,audio){
  let tracks=[1,2].includes(saved?.tracks)?saved.tracks:0,selected=[...found].pop()??0,timeout
  const launch=document.createElement('button')
  launch.id='journalButton'
- launch.innerHTML='<svg width="22" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5Q8 1 1 3V17Q8 15 12 19Q16 15 23 17V3Q16 1 12 5V19"/></svg><kbd>J</kbd>Deník <output></output>'
+ launch.innerHTML='<kbd>J</kbd>Deník <output></output>'
  document.querySelector('#journey').append(launch)
  const notice=document.createElement('div')
  notice.id='discovery';notice.setAttribute('role','status');notice.hidden=true

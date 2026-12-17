@@ -17,8 +17,6 @@ body article kbd,body :is(#view,#muted,#journey,#historyBadge) kbd {
   letter-spacing:0;
   text-shadow:none;
 }
-body #journey button[aria-controls] kbd {margin-right:5px}
-body :is(#view,#muted) kbd {margin-right:4px}
 body article .keyAction kbd {
   width:32px;
   height:31px;
@@ -44,6 +42,6 @@ article .keyAction {display:inline-flex;align-items:center;gap:9px;max-width:100
 article .actionNote {flex-basis:100%;text-wrap:balance}
 article .actionNote:has(+.keyAction) {color:#f1ddba}
 @media(max-width:940px){
-  html:not(.touch) #view {bottom:1%;font-size:9px;padding:4px 8px}
-  html:not(.touch) article:not(:empty) {bottom:calc(1% + 36px)}
+  html:not(.touch) #view {bottom:1%;font-size:10px;padding:4px 8px}
+  html:not(.touch) article:not(:empty) {bottom:calc(1% + 48px)}
 }
