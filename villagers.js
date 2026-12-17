@@ -1,3 +1,5 @@
+import {doorstepSeat} from './bench.js?seat'
+import {sweeping} from './sweeping.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math
 const {smoothstep,clamp}=T.MathUtils
@@ -27,7 +29,7 @@ const gaussian=x=>Math.exp(-x*x)
 
 // The neighbor's relaxed hand hangs from the elbow. Use a single continuous
 // surface from the cuff over the wrist, with tapering curved finger paths.
-function fineHands(part,s,mesh,oval){
+function fineHands(part,s,mesh,oval,gripping){
  const arm=part('forearm'+s),elbow=arm.parent
  arm.visible=part('hand'+s).visible=false
  const skin=0xecc0a8
@@ -49,9 +51,11 @@ function fineHands(part,s,mesh,oval){
   g.computeVertexNormals()
   mesh(elbow,g,skin)
  }
- limb([[0,.032,0,.056,.055],[.001,-.04,.002,.058,.056],[.006,-.12,.017,.051,.05],
+ const profile=[[0,.032,0,.056,.055],[.001,-.04,.002,.058,.056],[.006,-.12,.017,.051,.05],
   [.009,-.205,.038,.036,.038],[.01,-.274,.053,.025,.031],[.009,-.295,.058,.024,.032],
-  [.007,-.324,.065,.025,.04],[.003,-.355,.067,.022,.04],[.001,-.371,.066,.016,.035],[0,-.377,.065,.006,.029]])
+  [.007,-.324,.065,.025,.04],[.003,-.355,.067,.022,.04],[.001,-.371,.066,.016,.035],[0,-.377,.065,.006,.029]]
+ limb(gripping?profile.slice(0,7):profile)
+ if(gripping)return
  for(let j=0;j<4;j++){
   const z=.094-j*.0187,h=[.074,.08,.075,.062][j],r=.0091-.00034*j
   const path=[[.004,-.354,z,r,r],[.002,-.37,z,r*1.03,r],[-.001,-.37-.39*h,z,r*.9,r*.91],
@@ -236,7 +240,7 @@ export function villager(scene,template,x,woman,sister=false){
  cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
   const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
-  if(woman)fineHands(part,s,mesh,oval)
+  if(woman)fineHands(part,s,mesh,oval,!sister)
   else{
    part('forearm'+s).visible=false
    const sleeve=mesh(elbow,new T.CylinderGeometry(.079,.045,.32,24),0xebe0c6)
@@ -294,26 +298,114 @@ export function villager(scene,template,x,woman,sister=false){
   }
   oval(head,0xb8ae9a,0,.029,.095,.051,.030,.037)
  }
- let clock=0
- function pose(dt,player,t,talking,bow,voice){
-  clock+=dt
-  const bearing=Math.atan2(player.x-x,player.z-root.position.z)-yaw
-  const turn=clamp(Math.atan2(sin(bearing),cos(bearing)),-.65,.65)
-  const look=t>=0?.12:turn
-  root.rotation.y=T.MathUtils.damp(root.rotation.y,yaw+look*.6,5,dt)
-  body.rotation.x=.015+.009*sin(clock*2.7)+bow*.078
-  head.rotation.set(.13+bow*.32+.024*sin(clock*2.1)+(talking?.04*sin(t*4):0),look*.4,.018*sin(clock))
-  for(const {s,shoulder,elbow} of arms){
-   const lift=talking&&s===1?.4+.2*sin(t*2.2):0
-   shoulder.rotation.z=s*(woman?.055:.10)
-   elbow.rotation.x=T.MathUtils.damp(elbow.rotation.x,-.17-lift-.64*bow,5,dt)
-   shoulder.rotation.y=-s*.49*bow
+ if(!woman){
+  const floor=.76-doorstepSeat.height/root.scale.y
+  root.position.set(x,-floor*root.scale.y,doorstepSeat.z)
+  // Follow the folded trouser leg from the seat over the knee to the boot.
+  for(const s of [-1,1]){
+   part('leg'+s).visible=false
+   const boot=part('boot'+s).parent
+   boot.position.y+=floor
+   boot.position.x+=s*.047
+   boot.position.z+=.38
+   const rows=[
+    [.096,.884,-.12,.025,.034,0],[.103,.88,-.062,.108,.12,0],
+    [.109,.88,.04,.113,.124,0],[.126,.878,.16,.11,.118,0],
+    [.147,.87,.265,.103,.105,.05],[.158,.851,.34,.101,.1,.36],
+    [.165,.815,.386,.097,.097,.92],[.171,.755,.398,.09,.092,1.48],
+    [.174,.68,.397,.085,.087,1.57],[.177,.595,.39,.082,.086,1.57],
+    [.18,.546,.38,.091,.092,1.57],[.18,.508,.38,.078,.079,1.57]]
+   const g=new T.PlaneGeometry(1,1,32,rows.length-1),p=g.attributes.position
+   rows.forEach(([u,y,z,w,r,bend],j)=>{
+    for(let i=0;i<=32;i++){
+     const a=PI*i/16,fold=1+.025*sin(7*a+j*.9)
+     p.setXYZ(j*33+i,s*u+w*cos(a)*fold,y+r*sin(a)*cos(bend)*fold,
+      z+.035*s*smoothstep(j,1,8)+r*sin(a)*sin(bend)*fold)
+    }
+   })
+   g.computeVertexNormals()
+   mesh(root,g,0x443b34)
   }
+ }
+ const sweep=woman&&!sister?sweeping(root,body,head,arms,mesh,oval,cord):null
+ let clock=0,noticed=false,greeting=10,departing=false
+ const {damp,lerp}=T.MathUtils
+ function gesture(time,start,rise,hold,fall){
+  return smoothstep(time,start,start+rise)-smoothstep(time,start+rise+hold,start+rise+hold+fall)
+ }
+ function pose(dt,player,t,talking,bow,voice,done){
+  clock+=dt
+  const dx=player.x-x,dz=player.z-root.position.z
+  const bearing=Math.atan2(dx,dz)-yaw
+  const turn=clamp(Math.atan2(sin(bearing),cos(bearing)),-.65,.65)
+  const idle=!sister&&t<0
+  const distance=Math.hypot(dx,dz)
+  // Separate approach and departure thresholds so a small step cannot retrigger a greeting.
+  if(idle){
+   if(!noticed&&distance<4.6&&dz>0){
+    noticed=true
+    if(!done)greeting=0
+   }else if(distance>6.2)noticed=false
+   if(done&&!departing){departing=true;greeting=0}
+  }else greeting=10
+  greeting+=dt
+  const hello=idle?gesture(greeting,.1,.64,1,.75):0
+  const nod=idle?gesture(greeting,.38,.32,.08,.54):0
+  if(sweep)sweep(dt,clock,distance,t>=0,turn,nod,talking)
+  else if(sister){
+   const look=t>=0?.12:turn
+   root.rotation.y=damp(root.rotation.y,yaw+look*.6,5,dt)
+   body.rotation.x=.015+.009*sin(clock*2.7)
+   head.rotation.set(.13+.024*sin(clock*2.1)+(talking?.04*sin(t*4):0),look*.4,.018*sin(clock))
+   for(const {s,shoulder,elbow} of arms){
+    shoulder.rotation.z=s*.055
+    elbow.rotation.x=damp(elbow.rotation.x,-.17-(talking&&s===1?.4+.2*sin(t*2.2):0),5,dt)
+   }
+  }else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
   for(const m of [face,lining]){
    m.morphTargetInfluences[0]=voice.open
    if(m.morphTargetInfluences.length>1)m.morphTargetInfluences[1]=voice.round
   }
   lining.visible=voice.open>.025
+ }
+ function poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance){
+  const cycle=(clock+4.7)%19.3
+  const free=idle?smoothstep(greeting,2.6,3.8):0
+  const tidy=free*gesture(cycle,.4,.85,1.6,.9)
+  const touch=free*gesture(cycle,6.1,.98,.85,1.05)
+  const stretch=free*gesture(cycle,11,.95,1.65,1.18)
+  const glance=-.18-.43*sin(clock*.69)-.15*sin(clock*1.72)
+  const attention=idle?1-smoothstep(distance,3.6,8):1
+  const look=t>=0?.13:lerp(glance,turn,attention)
+  const focus=look*(1-.83*touch-.45*tidy)
+  // Keep the pelvis and both soles planted when he turns to the visitor.
+  body.rotation.x=damp(body.rotation.x,.14+.012*sin(clock*2.7)+bow*.14-.1*stretch+.055*nod,7,dt)
+  body.rotation.y=damp(body.rotation.y,.19*focus,6,dt)
+  body.rotation.z=damp(body.rotation.z,.023*sin(clock*.84)+.035*touch,6,dt)
+  head.rotation.x=damp(head.rotation.x,.055-.26*attention+bow*.53+.024*sin(clock*2.1)+
+   (talking?.04*sin(t*4):0)+.21*nod+.25*tidy,9,dt)
+  head.rotation.y=damp(head.rotation.y,focus*.81,7,dt)
+  head.rotation.z=damp(head.rotation.z,.018*sin(clock)-.045*touch,7,dt)
+  for(const {s,shoulder,elbow} of arms){
+   const lift=talking&&s===1?.48+.18*sin(t*2.2):0
+   let pitch=.084-(body.rotation.x-.14),turnArm=-.454-s*body.rotation.y
+   let spread=.13,bend=-1.197-lift-.38*bow
+   if(s===1){
+    pitch-=.18*tidy
+    turnArm-=.33*tidy
+    bend-=(.49+.18*sin(5*cycle))*tidy
+   }
+   const raise=s<0?touch:hello
+   const wave=s>0&&departing
+   pitch=lerp(pitch,wave?-1.26:-1.32+.025*sin(8*cycle),raise)
+   turnArm=lerp(turnArm,wave?.32+.27*sin(greeting*10):-.46,raise)
+   spread=lerp(spread,wave?.28:.18,raise)
+   bend=lerp(bend,wave?-1.53:-1.89,raise)
+   shoulder.rotation.x=damp(shoulder.rotation.x,pitch,8,dt)
+   shoulder.rotation.y=damp(shoulder.rotation.y,s*turnArm,8,dt)
+   shoulder.rotation.z=damp(shoulder.rotation.z,s*spread,8,dt)
+   elbow.rotation.x=damp(elbow.rotation.x,bend,7,dt)
+  }
  }
  // The skirt follows the hips. Move the boots under its hem and plant
  // them on alternate beats while crossing the raised threshold.

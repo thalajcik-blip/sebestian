@@ -1,5 +1,6 @@
 import {familyDialogue} from './marianna.js?familyvoice'
-import {villager} from './villagers.js?homecoming'
+import {villager} from './villagers.js?seat'
+import {doorstepSeat} from './bench.js?seat'
 import {MathUtils} from 'three'
 const {smoothstep}=MathUtils
 // Each timestamp follows the actual recording, including the pauses for breath.
@@ -15,7 +16,7 @@ const scripts=[
   [20.52,true,'Děkuju za dobré slovo.'],
   [22.34,true,'Kdybych se opozdil, nezapomeňte se v zimě scházet a číst si pospolu.']
  ]},
- {x:7,file:'soused.mp3',duration:23.562,lines:[
+ {x:doorstepSeat.x,file:'soused.mp3',duration:23.562,lines:[
   [0,false,'Šťastnou cestu, Šebestiáne.'],
   [2.55,false,'Pomodlíme se ještě spolu, než vykročíš za hranice dědiny?'],
   [6.32,true,'Rád, sousede.'],
@@ -118,7 +119,7 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
     continue
    }
    const talking=current===h&&!seb
-   h.pose(dt,p,current===h?t:-1,talking,current===h?bow:0,talking?voice:silent)
+   h.pose(dt,p,current===h?t:-1,talking,current===h?bow:0,talking?voice:silent,h.done)
   }
  }
  function frame(cam){
@@ -138,6 +139,23 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
    }
    return
   }
+  if(current===homes[1]){
+   const z=current.root.position.z
+   player.root.position.set(x+.22,0,z+1.68)
+   player.root.rotation.y=Math.PI+.13
+   if(!paused)player.head.rotation.x+=.22+.26*bow+.025*Math.sin(t*2.7)
+   if(t<2.55||bow>0||t>current.duration-3){
+    cam.position.set(x+2.06*scale,1.34,z+1.04)
+    cam.lookAt(x,1.02,z+.76)
+   }else if(seb){
+    cam.position.set(x+.81*scale,1.27,z+.42)
+    cam.lookAt(x+.17,1.39,z+1.54)
+   }else{
+    cam.position.set(x+.72*scale,1.36,z+1.13)
+    cam.lookAt(x,1.19,z+.08)
+   }
+   return
+  }
   // Stage the shot clear of the steps, preserving the player's walking position.
   player.root.position.set(x+.19,0,-14.7)
   player.root.rotation.y=Math.PI+.125
@@ -148,12 +166,12 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
    cam.lookAt(x,1.35,-15.59)
   }else{
    cam.position.set(x+.54*scale,1.68,seb?-15.99:-15.27)
-   cam.lookAt(x+.09,seb?1.4:current===homes[0]?1.59:1.69,seb?-15:-16.18)
+   cam.lookAt(x+.09,seb?1.4:1.59,seb?-15:-16.18)
   }
  }
  function hint(){
   if(!homes[0].done&&!homes[1].done)return 'Za studnou navštiv oba krajní domy naproti cestě.'
-  return homes[0].done?'Za studnou vpravo čeká soused.':'Za studnou vlevo čeká sousedka.'
+  return homes[0].done?'Za studnou vpravo sedí soused na lavičce.':'Za studnou vlevo čeká sousedka.'
  }
  const count=()=>Number(homes[0].done)+Number(homes[1].done)
  return {homes,sister,hint,prompt,start,finish,pause,update,frame,get active(){return !!current},get count(){return count()},get done(){return count()===2}}

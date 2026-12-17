@@ -4,7 +4,7 @@ import {packing} from './packing.js?gamevoices'
 import {chapter,road} from './chapter.js'
 import {journey} from './journey.js?farewell'
 import {roadman} from './tomas.js?portrait'
-import {meeting} from './meeting.js?familyvoice'
+import {meeting} from './meeting.js?seat'
 import {houseKeys} from './house-keys.js?family'
 import {touchControls,touchDevice} from './touch.js?bench'
 import {benchMusic} from './performance.js?bench'
@@ -15,7 +15,7 @@ import {harvest} from './harvest.js?gamevoices'
 import {appleTree} from './apples.js?gamevoices'
 import {chopping} from './chopping.js?gamevoices'
 import {woodpile,blockX,blockZ,blockDistance} from './woodpile.js?axe'
-import {gardenBench} from './bench.js'
+import {gardenBench,plainBench,doorstepSeat} from './bench.js?seat'
 import {grapevine} from './grapevine.js'
 import {paintHouse} from './folk.js?homes'
 import {windlass} from './windlass.js?water'
@@ -177,7 +177,9 @@ flush()
 const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'),()=>remark('birds'))
 furnish(add,maps)
 const feed=feeding(scene,add,maps,audio)
-gardenBench(add,world)
+plainBench(add,gardenBench(add,world))
+obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth],
+ [doorstepSeat.x,0,doorstepSeat.z+.38,.5,.5,.54])
 const music=benchMusic(world.bench,accordion(add,world.bench),audio,player,books)
 const firewood=chopping(scene,woodpile(add,maps),player,audio,finishGame)
 const prayer=chapelPrayer(scene,audio)
@@ -197,6 +199,7 @@ worker.onmessage=({data})=>{
  if(location.search.includes('stats'))console.info('Grass blades',data.filter(v=>v[2]).length*7)
  let blade=tuft(),rock=new T.IcosahedronGeometry(.5,0),m=new T.MeshStandardMaterial({side:T.DoubleSide})
  for(let [x,z,b,r,s,t] of data){
+  if(Math.abs(x-doorstepSeat.x)<1.02+.1*r&&Math.abs(z-doorstepSeat.z-.22)<.7+.1*r)continue
   if(gate.clear(x,z)||feed.cleared(x,z)||blockDistance(x,z)<.98+.11*r)continue
  if(x<-1.85+ .08*Math.sin(z*9)&&Math.abs(z-world.bench.z)<1.02&&x>-3)continue
  if(x<cx+2.15&&Math.abs(z-cz)<2.13)continue
@@ -316,8 +319,14 @@ if(atTom){
 }
 const atNeighbor=new URLSearchParams(location.search).get('soused')
 if(atNeighbor==='1'||atNeighbor==='2'){
- pos.set(conversation.visits.homes[Number(atNeighbor)-1].x,0,-14.3)
- yaw=0;pitch=-.05
+ const distant=new URLSearchParams(location.search).has('odstup')
+ pos.set(conversation.visits.homes[Number(atNeighbor)-1].x,0,distant?-11.45:-14.3)
+ yaw=0;pitch=atNeighbor==='2'?-.28:-.05
+ if(distant&&atNeighbor==='2'){
+  pos.set(3.42,0,-12.68)
+  yaw=Math.atan2(pos.x-doorstepSeat.x,pos.z-doorstepSeat.z)
+  pitch=-.22
+ }
  if(!view.firstPerson)view.toggle()
 }
 const atBooks=new URLSearchParams(location.search).has('knihy')

@@ -51,6 +51,35 @@ export function gardenBench(add,{boxes,bench}){
   for(const y of [.744,.837])pins.push(new T.CylinderGeometry(.007,.007,.008,12).rotateZ(Math.PI/2).translate(-.158-.14*(y-.812),y,s*.79))
   for(const y of [.17,.375])pins.push(new T.CylinderGeometry(.006,.006,.008,12).rotateZ(Math.PI/2).translate(.2,y,s*.79))
  }
- add(mergeGeometries(parts),ash(),bench.x,0,bench.z)
+ const timber=ash()
+ add(mergeGeometries(parts),timber,bench.x,0,bench.z)
  add(mergeGeometries(pins),new T.MeshStandardMaterial({color:0x684630,roughness:.72}),bench.x,0,bench.z)
+ return timber
+}
+
+// The neighbour sits beneath the window, clear of the two entrance steps.
+export const doorstepSeat={x:5.17,z:-15.91,height:.44,width:1.75,depth:.39}
+export function plainBench(add,material){
+ const {x,z,height,width,depth}=doorstepSeat
+ const parts=[]
+ function board(X,Y,Z,w,h,d,angle=0){
+  const g=new RoundedBoxGeometry(w,h,d,2,.006)
+  const {position:p,uv}=g.attributes,colors=[]
+  for(let i=0;i<p.count;i++){
+   const u=p.getX(i),v=p.getY(i),r=p.getZ(i)
+   uv.setXY(i,.51*(w>h?u:v)+.5,(w>h?v:u)+r+parts.length*.17)
+   const light=.71+.29*T.MathUtils.smoothstep(Y+v,0,.4)
+   colors.push(light,light,light)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  parts.push(g.rotateZ(angle).translate(X,Y,Z))
+ }
+ for(const s of [-1,1]){
+  board(0,height-.032,s*depth/4,width,.064,depth/2-.004)
+  board(s*.65,.323,0,.089,.106,.363)
+  for(const side of [-1,1])board(s*.65,.184,.128*side,.087,.368,.085,-s*.105)
+  board(s*.496,.261,0,.346,.066,.059,-s*.71)
+ }
+ board(0,.15,0,1.35,.087,.068)
+ add(mergeGeometries(parts),material,x,0,z)
 }
