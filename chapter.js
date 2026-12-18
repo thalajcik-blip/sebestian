@@ -17,7 +17,8 @@ const closing=[
 ]
 // Camera positions and look targets in the live village, timed to the narrator.
 const shots=[
- [0,[3.5,4.7,-3.3],[1.3,3.8,-3.9],[-6.3,2.1,-8]],
+ // The opening crane move is relative to Šebestián on the courtyard path.
+ [0,[-1.85,5.75,-3.35],[-.59,1.96,-1.46],[.07,1.38,-.1]],
  [7.6,[-.57,1.56,5.25],[-.89,1.32,4.98],[-2,.91,4.55]],
  [14.3,[.38,1.63,-5.43],[-.24,1.55,-5.67],[-2.78,1.23,-6.54]],
  [19.9,[-1.4,2.35,-8.7],[-2.2,1.95,-9.6],[-5,1.63,-16]],
@@ -93,6 +94,16 @@ export function chapter(audio){
    const i=shots.findLastIndex(([at])=>at<=t)
    const [start,a,b,look]=shots[i]
    const u=(t-start)/((shots[i+1]?.[0]??34.04)-start)
+   if(i===0){
+    // Ease into the portrait and keep the chapter title clear of his face.
+    const move=1-(1-u)**2
+    cam.position.fromArray(a).lerp(target.fromArray(b),move).add(origin)
+    target.fromArray(look).add(origin)
+    target.x+=.85*(1-move)*Math.min(1,cam.aspect)
+    target.y-=.53*(1-move)
+    cam.lookAt(target)
+    return
+   }
    cam.position.fromArray(a).lerp(target.fromArray(b),u)
    cam.lookAt(...look)
   }else{

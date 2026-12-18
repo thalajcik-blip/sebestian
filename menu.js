@@ -19,7 +19,7 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  await import('./main.js?on-demand')
+  await import('./main.js?courtyard')
  }catch(error){
   console.error('Game initialization failed',error)
   document.exitPointerLock?.()
