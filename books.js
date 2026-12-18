@@ -1,3 +1,4 @@
+import {doorDetails,caseDetails} from './cabinet-details.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const {smoothstep,lerp}=T.MathUtils
@@ -28,15 +29,16 @@ export function bookPacking(scene,player,wood,audio){
   box(cabinet,end?trim:oak,0,.014+.163*i,0,end?.35:.306,.028,end?.495:.45)
  }
  box(door,olive,0,.34,.238,.024,.62,.476)
- for(const z of [.022,.454])box(door,trim,.014,.34,z,.016,.614,.029)
- for(const y of [.077,.603]){
-  box(door,trim,.014,y,.238,.016,.034,.468)
-  box(door,brass,.023,y,.046,.006,.02,.088)
+ const finish=material(0xffffff,{vertexColors:true,roughness:.78})
+ function fit(parent,geometry,x,z){
+  const mesh=new T.Mesh(geometry,finish)
+  mesh.rotation.y=Math.PI/2
+  mesh.position.set(x,.34,z)
+  mesh.castShadow=mesh.receiveShadow=true
+  parent.add(mesh)
  }
- box(door,brass,.019,.34,.436,.017,.081,.036)
- box(door,brass,.035,.34,.436,.022,.028,.022,.007)
- for(const z of [-.072,.072])box(cabinet,brass,0,.7,z,.022,.046,.017)
- box(cabinet,trim,0,.727,0,.029,.026,.162,.009)
+ fit(door,doorDetails(),.012,.238)
+ fit(cabinet,caseDetails(),0,0)
  const volumes=[0x752f25,0x34493e,0x784929,0x34394b].map((c,i)=>{
   const book=new T.Group(),cover=material(c,{emissive:c,emissiveIntensity:.19})
   const length=.361-.012*i
@@ -58,7 +60,7 @@ export function bookPacking(scene,player,wood,audio){
   return {book,start,tilt}
  })
  const stance=new V(-1.28,0,4.78),target=new V(),from=new V(),to=new V()
- const grip=new V(),knob=new V(.046,.34,.436)
+ const grip=new V(),knob=new V(.095,.34,.448)
  player.root.userData.booksPacked=false
  let time=0,busy=false,packed=false
  const near=p=>p.x>-1.71&&p.x<-.27&&p.z>=3.94&&p.z<5.46
@@ -120,17 +122,21 @@ export function bookPacking(scene,player,wood,audio){
   }
   if(time>=7.63){
    const h=ease(8.22,9.12)
-   cabinet.position.set(.22*h,.22*h,.12*h)
+   cabinet.position.set(.155*h,.18*h,.075*h)
    cabinet.rotation.z=-.12*h
-   to.set(0,.727,0).applyQuaternion(cabinet.quaternion).add(cabinet.position)
-   transit(from.copy(grip),to,(time-7.63)/.59)
+   to.set(.105,.792,0).applyQuaternion(cabinet.quaternion).add(cabinet.position)
+   // Clear the door before reaching across the lid.
+   grip.x=lerp(grip.x,.34,ease(7.63,7.88))
+   grip.y=lerp(grip.y,.84,ease(7.71,8.07))
+   grip.z=lerp(grip.z,0,ease(7.73,8.12))
+   grip.lerp(to,ease(8.02,8.22))
   }
   target.copy(grip).add(table.position)
   // Follow the lower shelves with the knees, keeping both feet planted.
   // Shift toward the hinge while opening and closing the door.
   stance.z=4.78-.13*(1-ease(.98,1.36)+ease(6.58,6.96))
   stance.x=-1.28-.045*ease(7.63,8.22)
-  if(time<9.12)player.reach(stance,target,.32*(1-smoothstep(grip.y,.03,.49)),-.34)
+  if(time<9.12)player.reach(stance,target,.32*(1-smoothstep(grip.y,.03,.49)),-.34,-Math.PI/2,ease(7.78,8.16))
   cue(7.62,'close')
   if(time>=9.12){
    packed=true;busy=false

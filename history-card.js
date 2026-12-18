@@ -1,6 +1,7 @@
-import {CHAPTER_2_HINTS as cards} from './chapter-2-hints.js?jancik'
+import {CHAPTER_2_HINTS as cards} from './chapter-2-hints.js?bell1955'
 
 const icons = {
+  blazovice_bell: '<path d="M17 9V7a3 3 0 0 1 6 0v2M6 29c9-7 0-20 14-20s5 13 14 20v2H6zM16 31a4 4 0 0 0 8 0M5 13l-2 5m32-5 2 5"/>',
   farewell: '<path d="M4 18 20 5l16 13M8 16v19h24V16M15 35V19h10v16M21 27h1"/>',
   harmonica: '<path d="M4 10h7v20H4zM29 10h7v20h-7zM11 12h18v16H11zM15 10v20M20 10v20M25 10v20M7 15h1m-1 5h1m-1 5h1"/>',
   departure: '<path d="M5 9h30v25H5zM5 16h30M12 5v8M28 5v8M12 25h16m-5-5 5 5-5 5"/>',
@@ -32,7 +33,8 @@ export function historyCard(onOpen,onClose){
         <h2 id="historyTitle"></h2>
         <p></p>
         <details><summary>Dobový kontext</summary><p></p>
-          <p class="source">Zdroj: Josef Jančík, <cite>Na toulkách Božích. Život a dílo Šebestiána Kubínka</cite> (Brno, 1941).</p>
+          <p class="source" data-default>Zdroj: Josef Jančík, <cite>Na toulkách Božích. Život a dílo Šebestiána Kubínka</cite> (Brno, 1941).</p>
+          <p class="source" data-links hidden></p>
         </details>
       </section>
       <nav aria-label="Listovat zajímavostmi">
@@ -63,6 +65,19 @@ export function historyCard(onOpen,onClose){
     el('h2').textContent=card.title
     el('section>p').textContent=card.forKids
     el('details p').textContent=card.context
+    const links=el('[data-links]')
+    const sources=card.sources||[]
+    el('[data-default]').hidden=sources.length>0
+    links.hidden=!sources.length
+    links.replaceChildren()
+    for(const {title,url} of sources){
+      const link=document.createElement('a')
+      link.href=url
+      link.target='_blank'
+      link.rel='noopener noreferrer'
+      link.textContent=title
+      links.append(links.childElementCount?' · ':sources.length>1?'Zdroje: ':'Zdroj: ',link)
+    }
     el('output').textContent=(page+1)+' / '+cards.length
     section.scrollTop=0
   }

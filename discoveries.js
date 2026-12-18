@@ -5,9 +5,30 @@ import {species} from './journal.js?new-game'
 
 const V=T.Vector3,{sin,cos,PI}=Math
 const clover=new V(1.86,.24,9.12),mushroom=new V(4.16,.25,-11.52)
-const coin=new V(-1.18,.03,.24),letter=new V(4.91,.99,8.18)
+const coin=new V(-1.18,.011,.24),letter=new V(4.91,.99,8.18)
 export function clearFind(x,z){
- return Math.hypot(x-clover.x,z-clover.z)<.27||Math.hypot(x-mushroom.x,z-mushroom.z)<.34
+ return Math.hypot(x-coin.x,z-coin.z)<.24||Math.hypot(x-clover.x,z-clover.z)<.27||Math.hypot(x-mushroom.x,z-mushroom.z)<.34
+}
+function krejcar(){
+ // Map the photographed obverse onto the flat die, inside the rolled lip.
+ // The two radii compensate for the slightly oblique reference photo.
+ const face=new T.TextureLoader().load('krejcar.jpg')
+ face.colorSpace=T.SRGBColorSpace
+ face.repeat.set(596/676,606/684)
+ face.offset.set((349-298)/676,1-(345+303)/684)
+ const metal=new T.MeshStandardMaterial({color:0xb39465,metalness:.48,roughness:.48})
+ const profile=[[0,-.005],[.058,-.005],[.0605,-.004],[.061,-.003],
+  [.061,.0038],[.0605,.005],[.0595,.0057],[.0587,.0056],[.058,.0045]]
+ const rim=new T.Mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),96),metal)
+ const obverse=new T.Mesh(new T.CircleGeometry(.0581,96),new T.MeshStandardMaterial({
+  map:face,bumpMap:face,bumpScale:.00028,metalness:.26,roughness:.57
+ }))
+ obverse.rotation.x=-PI/2
+ obverse.position.y=.00455
+ rim.add(obverse)
+ rim.position.copy(coin)
+ rim.rotation.set(0,Math.atan2(.02,.045),.09,'YXZ')
+ return rim
 }
 function objects(scene,nest){
  const parts=[]
@@ -49,8 +70,8 @@ function objects(scene,nest){
  piece(new T.BoxGeometry(.152,.016,.259),0xffe0ab,...letter)
  piece(new T.CylinderGeometry(.026,.026,.014,14),0x982e17,letter.x,1.006,letter.z)
  for(const s of [-1,1])stick(0xb28b62,new V(4.84,1,letter.z+s*.126),new V(4.93,1,letter.z),.003)
- const money=new T.Mesh(new T.CylinderGeometry(.061,.061,.014,28),new T.MeshStandardMaterial({color:0xffbe48,roughness:.27,metalness:.28}))
- money.position.copy(coin);money.rotation.z=.14;scene.add(money)
+ const money=krejcar()
+ scene.add(money)
  const mesh=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
  mesh.castShadow=mesh.receiveShadow=true
  scene.add(mesh)
@@ -72,7 +93,15 @@ function glint(){
 }
 export function discoveries(scene,book,cat,player,audio,nest){
  const money=objects(scene,nest),gold=glint(),targets=[]
- let current=null,time=0,pet=null,inspecting=false
+ let current=null,time=0,pet=null,inspection=null
+ // Camera offsets relative to the find, in journal order. The aim follows
+ // moving subjects and the camera backs off on narrow screens.
+ const shots=[
+  new V(.03,.25,.085),new V(-.106,.432,.11),new V(.012,.122,.059),
+  new V(.37,.32,.61),new V(.02,.153,.045),new V(-.25,.24,0),
+  new V(-.24,.22,.35),new V(0,.82,.22)
+ ]
+ const aim=new V()
  function add(id,p,label,r=1.28,kind){
   const star=new T.Sprite(gold)
   star.visible=false
@@ -111,22 +140,31 @@ export function discoveries(scene,book,cat,player,audio,nest){
    if((d<t.r||lingering)&&score<best){best=score;current=t}
   }
  }
+ function inspect(target){
+  inspection={...target,remaining:2}
+ }
+ function closeInspection(){
+  const {id,kind}=inspection
+  inspection=null
+  if(!book.found.has(id))book.record(id,kind)
+  if(id===3)cat.pet(false)
+  if(id===5)book.launch.click()
+ }
+ function advance(dt){
+  if(!inspection)return
+  inspection.remaining-=dt
+  if(inspection.remaining<=0)closeInspection()
+ }
  function interact(pos){
-  if(inspecting){inspecting=false;return}
+  if(inspection){closeInspection();return}
   if(!current)return
-  const {id,kind}=current
+  const target=current
   current=null
-  if(id===1){
-   inspecting=true
-   if(!book.found.has(id))book.record(id)
-  }else if(id===3){
-   pet={t:0,heading:Math.atan2(cat.position.x-pos.x,cat.position.z-pos.z),from:pos.clone()}
+  if(target.id===3){
+   pet={target,t:0,heading:Math.atan2(cat.position.x-pos.x,cat.position.z-pos.z),from:pos.clone()}
    cat.pet(true)
    audio.purr()
-  }else{
-   book.record(id,kind)
-   if(id===5)book.launch.click()
-  }
+  }else inspect(target)
  }
  function stroke(dt,pos,free){
   if(!pet)return
@@ -142,16 +180,19 @@ export function discoveries(scene,book,cat,player,audio,nest){
   const back=cat.back().add(new V(0,.098,0)).addScaledVector(forward,.088*sin(10*t))
   player.reach(pos,hand.lerp(back,bend),bend,-.38,heading-.22)
   if(t>=2.45){
-   cat.pet(false)
+   inspect(pet.target)
    pet=null
-   book.record(3)
   }
  }
  function frame(cam,pos){
-  if(inspecting){
-   const distance=.46/Math.min(1,cam.aspect)
-   cam.position.copy(nest).addScaledVector(new V(-.23,.94,.24),distance)
-   cam.lookAt(nest)
+  if(inspection){
+   const {id,p}=inspection
+   player.root.visible=false
+   aim.copy(p)
+   if(id===3)aim.y+=.23
+   if(id===6)aim.y-=.065
+   cam.position.copy(aim).addScaledVector(shots[id],1/Math.min(1,cam.aspect))
+   cam.lookAt(aim)
    return
   }
   if(!pet)return
@@ -163,5 +204,14 @@ export function discoveries(scene,book,cat,player,audio,nest){
   cam.position.set((p.x+pos.x)*.5+x,1.14,Math.max(1.48,(p.z+pos.z)*.5+z))
   cam.lookAt((p.x+pos.x)*.5,.51,(p.z+pos.z)*.5)
  }
- return {update,interact,butterfly,stroke,frame,get watching(){return current?.id===2?current.p:null},get inspecting(){return inspecting},get busy(){return !!pet||inspecting},get prompt(){return current?'E　·　'+current.label:''}}
+ return {update,interact,advance,butterfly,stroke,frame,
+  get watching(){
+   const target=inspection||current
+   return target?.id===2?target.p:null
+  },
+  get inspecting(){return !!inspection},
+  get inspectingNest(){return inspection?.id===1},
+  get busy(){return !!pet||!!inspection},
+  get prompt(){return current?'E　·　'+current.label:''}
+ }
 }

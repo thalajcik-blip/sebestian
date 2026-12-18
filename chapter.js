@@ -78,7 +78,8 @@ export function chapter(audio){
    if(track.error||stall>3){fallback=true;track.pause()}
   }else t+=dt
   const exit=state==='exit',duration=exit?8.29:34.04
-  if(exit)p.lerpVectors(origin,destination,Math.min(1,t/duration))
+  // Walk a third farther in the same shot so the farewell stays in sync.
+  if(exit)p.lerpVectors(origin,destination,Math.min(1,t/duration)*4/3)
   if(track.ended||t>=duration){finish();return}
   const text=(exit?closing:opening).findLast(([at])=>at<=t)[1]
   if(caption.textContent!==text)caption.textContent=text

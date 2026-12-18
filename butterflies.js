@@ -2,48 +2,59 @@ import * as T from 'three'
 import {pollenPosition} from './breeze.js?canopy'
 
 const V=T.Vector3,{sin,cos,PI}=Math
-// Forewing and hindwing fans with dark veins and a pale outer fringe.
-function wing(color){
- const points=[],colors=[]
- function triangle(a,b,c,tint){
-  points.push(...a,...b,...c)
-  const rgb=new T.Color(tint)
-  colors.push(...rgb,...rgb,...rgb)
- }
- for(const outline of [
-  [[2,-4],[15,-24],[26,-26],[34,-21],[38,-14],[39,-6],[34,0],[22,3],[2,1]],
-  [[2,0],[34,-4],[43,2],[49,16],[50,29],[46,34],[36,33],[21,26],[2,7]]
- ]){
-  const origin=new V(.001,0,0)
-  const edge=outline.map(([x,z])=>new V(x*.001,x*x*.000002,z*.001))
-  for(let i=1;i<edge.length;i++){
-   const a=edge[i-1],b=edge[i],mid=a.clone().lerp(b,.5)
-   const dark=0x2a2022
-   const spot=(p,r)=>p.clone().multiplyScalar(r).add(new V(0,.00022,0))
-   const root=spot(mid,.13)
-   const innerA=spot(a,.78),innerB=spot(b,.78)
-   triangle(origin,innerA,root,dark)
-   triangle(origin,root,innerB,dark)
-   triangle(innerA,a,b,dark)
-   triangle(innerA,b,innerB,dark)
-   triangle(root,innerA,innerB,color)
-   triangle(spot(mid,.83),spot(a.clone().lerp(mid,.54),.93),spot(b.clone().lerp(mid,.54),.93),0xfff6d2)
-  }
+// Trace one wing pair per species in the 416 px journal illustration.
+// The thorax is the hinge and the head determines the flight direction.
+function wing([cx,cy],[hx,hy],outline){
+ const forward=new T.Vector2(hx-cx,hy-cy).normalize()
+ const side=new T.Vector2(-forward.y,forward.x)
+ const contour=outline.map(([x,y])=>new T.Vector2(x,y))
+ const positions=[],uv=[]
+ for(const point of contour){
+  const offset=point.clone().sub(new T.Vector2(cx,cy))
+  const span=Math.abs(offset.dot(side))*.0005
+  positions.push(span,span*span*2,offset.dot(forward)*.0005)
+  uv.push(point.x/416,1-point.y/416)
  }
  const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(points,3))
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- g.computeVertexNormals()
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(T.ShapeUtils.triangulateShape(contour,[]).flat())
  return g
 }
+
+const wingPairs=[
+ // Small tortoiseshell: scalloped hindwing and pointed forewing.
+ [[170,120],[180,105],[[174,114],[193,109],[223,109],[251,115],[270,129],
+  [262,139],[262,149],[252,149],[237,161],[224,167],[211,164],[209,178],
+  [201,189],[186,193],[178,201],[165,195],[154,194],[146,184],[150,167],[165,132]]],
+ // White: rounded hindwing and dark forewing tip.
+ [[288,225],[279,209],[[283,220],[264,214],[234,210],[210,215],[194,227],
+  [201,242],[222,263],[239,273],[254,269],[251,289],[262,302],[281,307],
+  [302,302],[312,291],[309,271],[291,235]]],
+ // Blue: broad rounded wings with a fine light fringe.
+ [[130,293],[141,279],[[136,286],[160,281],[193,282],[219,288],[230,297],
+  [225,314],[202,336],[180,346],[170,342],[165,362],[148,373],[126,376],
+  [107,370],[102,357],[110,333],[126,303]]]
+]
 
 export function butterflies(scene,blooms,free,register){
  let seed=762
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
- const wings=[0xff9928,0xfff7ce,0x64bfff].map(wing)
- const scales=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
+ const wings=wingPairs.map(args=>wing(...args))
+ const map=new T.TextureLoader().load('journal-art/butterflies.png')
+ map.colorSpace=T.SRGBColorSpace
+ // Compensate for the warm exposure of the village in the close-up.
+ const scales=[0xffada2,0xf6f6ef,0xaccaff].map(color=>
+  new T.MeshBasicMaterial({side:T.DoubleSide,map,color,alphaTest:.35}))
+ const feelers=new T.BufferGeometry().setFromPoints([-1,1].flatMap(s=>[
+  new V(s*.001,.001,.017),new V(s*.009,.006,.034)
+ ]))
+ const filament=new T.LineBasicMaterial({color:0x392919})
  const body=new T.SphereGeometry(1,8,6).scale(.0038,.004,.021)
- const dark=new T.MeshStandardMaterial({color:0x261815})
+ const thorax=new T.SphereGeometry(.0048,12,8).translate(0,.001,.010)
+ const head=new T.SphereGeometry(.0036,12,8).translate(0,.001,.017)
+ const dark=new T.MeshStandardMaterial({color:0x392b24})
+ const fuzz=new T.MeshStandardMaterial({color:0x67513a})
  const swarm=[],reserved=new Set()
  const scratch=new V()
  const clear=(x,z)=>free(x,z)&&free(x+.09,z)&&free(x-.09,z)&&free(x,z+.09)&&free(x,z-.09)
@@ -54,9 +65,9 @@ export function butterflies(scene,blooms,free,register){
   if(local.length<2)continue
   const insect=new T.Group()
   insect.name='Butterfly'
-  const left=new T.Mesh(wings[id],scales),right=left.clone()
+  const left=new T.Mesh(wings[id],scales[id]),right=left.clone()
   left.scale.x=-1
-  insect.add(left,right,new T.Mesh(body,dark))
+  insect.add(left,right,new T.Mesh(body,dark),new T.Mesh(thorax,fuzz),new T.Mesh(head,dark),new T.LineSegments(feelers,filament))
   insect.scale.setScalar(.91+.25*rand())
   scene.add(insect)
   register?.(insect,id)
@@ -101,7 +112,8 @@ export function butterflies(scene,blooms,free,register){
   depart()
   elapsed=duration*rand()*.85
   const start=new V(),end=new V(),previous=new V()
-  swarm.push((dt,watching)=>{
+  let spread=0
+  swarm.push((dt,watching,inspecting)=>{
    // Let the wings keep beating at their natural rate while the flight slows.
    elapsed+=dt*(watching===insect.position ? .36 : 1)
    if(elapsed>=duration){
@@ -125,9 +137,13 @@ export function butterflies(scene,blooms,free,register){
    insect.rotation.z=turn*.52*sin(4*PI*u)*flight
    phase+=dt*2*PI*(.48+flight*beats)
    const flap=T.MathUtils.lerp(1.04+.29*sin(phase),.42+.86*sin(phase),flight)
-   left.rotation.z=-flap
-   right.rotation.z=flap
+   // Let children see the markings even when the insect rests on a flower.
+   const showing=inspecting&&watching===insect.position
+   spread+=((showing?1:0)-spread)*(1-Math.exp(-dt*12))
+   const angle=T.MathUtils.lerp(flap,.26+.19*sin(phase),spread)
+   left.rotation.z=-angle
+   right.rotation.z=angle
   })
  }
- return (dt,watching)=>{for(const move of swarm)move(dt,watching)}
+ return (dt,watching,inspecting)=>{for(const move of swarm)move(dt,watching,inspecting)}
 }

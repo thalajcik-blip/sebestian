@@ -50,6 +50,20 @@ export const CHAPTER_2_HINTS = [
     context: 'Jančík nazývá harmoniku Šebestiánovou „nerozlučnou přítelkyní“. Doprovázel na ni nábožné písně a někdy lidem také předčítal. Životopis popisuje jeho zvyk na cestách, konkrétní melodie v minihře jsou naším výběrem.'
   },
   {
+    id: 'blazovice_bell',
+    triggerKey: 'blazovice_bell',
+    title: 'Proč se zvonice nezamykala?',
+    forKids: 'Představ si, že na dědině začne hořet. Kdo by v tu chvíli běžel hledat klíč? V Blažovicích stačilo otevřít dveře zvonice a pořádně škubat za provaz. Podle nepravidelného zvonění sousedé poznali, že je zle, a běželi na pomoc.',
+    context: 'Blažovickou zvonici postavili v letech 1831–1832. Když se Šebestián chystal na cestu, stála tedy na návsi teprve patnáct let. Zvon se ozýval ráno, v poledne a večer. Prudkému, přerývanému zvonění při požáru se říkalo šturmování. Při opravě v roce 1955 zhotovili kovářský mistr Jan Kašpařík a jeho synové báň s křížem pro vrchol zvonice.',
+    sources: [{
+      title: 'Obec Blažovice – Blažovická zvonice',
+      url: 'https://www.blazovice.eu/zivot-v-obci/vyznamne-pamatky-a-objekty/blazovicka-zvonice-648cs.html'
+    }, {
+      title: 'Blažovický zpravodaj (2016), s. 11',
+      url: 'https://www.blazovice.eu/modules/file_storage/download.php?file=85a25938%7C84&inline=1#page=11'
+    }]
+  },
+  {
     id: 'departure',
     triggerKey: 'departure',
     title: 'Kdy se vydal na cestu?',

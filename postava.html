@@ -8,9 +8,9 @@ body{margin:0;background:radial-gradient(ellipse at 48% 42%,#686552,#2b3129 67%,
 <footer><span>Tažením otáčejte pohled · Kolečkem přibližte</span><div><button>Postava</button> <button>Tvář</button> <button>Almárka</button> <button>Chodidla</button> <button>Klobouk</button> <button>Hůl</button></div></footer>
 <script type="module">
 import * as T from 'three'
-import {walker} from './walker.js?hat'
+import {walker} from './walker.js?felt-low'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {roadman} from './tomas.js?portrait'
+import {roadman} from './tomas.js?temple3'
 import {articulation} from './articulation.js?lip2'
 import {villager} from './villagers.js?portrait'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -43,7 +43,7 @@ if(neighbor){
  document.querySelector('#other').href='postava.html'
  document.querySelector('[download]').href='tomas.glb'
  document.querySelector('footer div').innerHTML=['Postava','Tvář','Šle','Záda','Boty','Profil'].map(t=>'<button>'+t+'</button>').join('')
- model=(await new GLTFLoader().loadAsync('tomas.glb?portrait')).scene
+ model=(await new GLTFLoader().loadAsync('tomas.glb?temple3')).scene
  scene.add(model)
 }else{
  const player=await walker(scene,()=>{})

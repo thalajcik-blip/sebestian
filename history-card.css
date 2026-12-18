@@ -11,6 +11,7 @@
   box-shadow:inset 0 0 8px #75491c44;
 }
 #historyCard header,#historyCard nav {display:flex;align-items:center;gap:8px;padding:8px 16px;flex-shrink:0}
+#historyCard nav {padding-bottom:16px}
 #historyCard svg {width:36px;height:36px;stroke:#855329;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 #historyCard small {font-size:10px;letter-spacing:.13em;color:#79502c}
 #historyCard section {overflow:auto;overscroll-behavior:contain;padding:0 clamp(18px,5vw,32px) 12px;scrollbar-color:#ad8956 transparent}
@@ -28,8 +29,10 @@
 #historyCard :focus-visible,#historyBadge:focus-visible {outline:2px solid #ab7839;outline-offset:-2px}
 @media(max-width:380px),(max-height:480px){
   #historyCard header,#historyCard nav {padding:2px 8px;gap:3px}
+  #historyCard nav {padding-bottom:10px}
   #historyCard h2 {font-size:21px}
   #historyCard .back {padding:0 10px}
   #historyCard section {padding-bottom:4px}
 }
+#historyCard details .source a {color:inherit}
 #historyCard details .source {font:13px/1.45 system-ui;color:#75532c}

@@ -1,3 +1,6 @@
+import {belowGrip,aboveGrip,tipRadius} from './staff.js'
+import {ear} from './ear.mjs'
+import {doorDetails,caseDetails} from './cabinet-details.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -195,20 +198,78 @@ function hand(s,x,y,z,blessing=false){
  section=previous
 }
 section='staff'
-tube(oak,.014,[[.354,.012,.543],[.295,.53,.409],[.272,.834,.315],[.274,.846,.284],[.276,.834,.238]],26,14)
-oval(0x382a22,.354,.016,.543,.015,.016,.016)
+// A straight grip with a slight natural bend towards the polished ends.
+tube(0xa97b49,.014,[
+ [.274,.84-belowGrip,.285],[.271,.34,.289],[.274,.75,.285],
+ [.274,.93,.285],[.279,1.14,.282],[.274,.84+aboveGrip,.285]
+],26,14)
+oval(0x382a22,.274,.84-belowGrip,.285,tipRadius,tipRadius,tipRadius)
+const staffSeed=seed
+oval(0xa97b49,.274,.84+aboveGrip,.285,.014,.014,.014)
+seed=staffSeed
 section='hat'
-oval(felt,-.28,.545,.153,.015,.177,.167,0,0,-.045)
-oval(0x211e20,-.276,.545,.153,.048,.118,.112)
-oval(felt,-.245,.545,.153,.081,.111,.106)
-put(new T.TorusGeometry(.164,.006,8,56).scale(1,1.05,1),felt,-.28,.545,.153,0,PI/2)
+const hatSeed=seed
+// In the authored pose X points up the crown and negative Y is the front.
+function hatSurface(profile,color,shape){
+ const positions=[],faces=[],n=80
+ for(const [i,[height,radius]] of profile.entries()){
+  for(let j=0;j<n;j++){
+   const a=j*2*PI/n
+   const [h,r]=shape(height,radius,cos(a),sin(a))
+   positions.push(-.28+h,.545+r*cos(a),.153+.945*r*sin(a))
+   const k=i*n+j,l=i*n+(j+1)%n
+   if(i)faces.push(k-n,l-n,k,l-n,l,k)
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ g.setIndex(faces)
+ g.computeVertexNormals()
+ put(g,color)
+}
+// Shallow brim with a rolled edge, slightly lower above the eyes.
+hatSurface([
+ [-.006,0],[-.006,.126],[-.006,.167],[-.005,.189],[-.003,.198],
+ [0,.20355],[.004,.20355],[.007,.201],[.007,.197],[.005,.191],
+ [.005,.174],[.005,.144],[.005,.112]
+],felt,(h,r,c,s)=>[h+(r/.20355)**4*(.013*s*s+.009*c),r])
+// Pinch the front and fold the felt into a lengthwise centre crease.
+hatSurface([
+ [0,.128],[.01,.13],[.045,.128],[.066,.125],[.088,.12],[.106,.116],
+ [.119,.112],[.128,.106],[.133,.096],[.134,.082],[.132,.063],
+ [.128,.044],[.123,.023],[.12,0]
+],0x342f30,(h,r,c,s)=>{
+ const fold=T.MathUtils.smoothstep(h,.053,.131)
+ const pinch=Math.exp(-((c+.78)**2)/.027)
+ const dip=Math.exp(-((s*r/.037)**2))
+ return [h-fold*(.029*dip+.007*c*r/.1),r*(1-.105*fold*pinch)]
+})
+hatSurface([
+ [.006,.129],[.007,.132],[.009,.133],[.011,.1325],[.043,.1305],
+ [.045,.131],[.047,.13],[.047,.126]
+],0x201c1f,(h,r)=>[h,r])
+block(0x282327,-.253,.55,.029,.043,.018,.006,.002)
+seed=hatSeed
+// Preserve the seeded details of the rest of the model.
+for(let i=0;i<3*21*15+9*57;i++)rnd()
 section='pack'
 block(0x414832,0,1.25,-.252,.482,.68,.336,.023,.155)
 for(let a of [-1,1]){
  block(0x303828,a*.231,1.275,-.414,.021,.675,.021,.007,.155)
  block(0x54583b,0,1.25+a*.319,-.252+a*.05,.495,.036,.351,.012,.155)
- const strap=[[a*.172,1.465,-.094],[a*.179,1.47,.065],[a*.185,1.414,.194],[a*.18,1.305,.185],[a*.21,1.19,.114],[a*.21,1.125,-.154]]
+ // Keep the strap inside the swinging sleeve and curve it over the shoulder seam.
+ const strap=[
+  [a*.15,1.465,-.094],[a*.132,1.49,.075],[a*.125,1.486,.163],[a*.119,1.443,.212],
+  [a*.116,1.36,.222],[a*.133,1.25,.204],[a*.194,1.165,.129],[a*.21,1.125,-.154]
+ ]
  for(let i=-5;i<=5;i++)tube(0xbda071,.006,strap.map(([x,y,z])=>[x+i*.005,y,z]),24)
+}
+// The carried cabinet faces backwards and leans with the travel frame.
+const fittings=[caseDetails(),doorDetails().translate(0,0,.168)]
+for(const g of fittings){
+ g.rotateY(PI).rotateX(.155).translate(0,1.25,-.252)
+ g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
+ parts.get('pack').push(g)
 }
 section='head'
 oval(skin,0,1.463,.143,.087,.113,.087)
@@ -266,9 +327,9 @@ function strand(c,width,points){
  put(g,c)
 }
 for(const s of [-1,1]){
- oval(skin,s*.106,1.568,.178,.018,.039,.025,.22)
- oval(shadow,s*.122,1.57,.18,.002,.021,.012)
- tube(0xe9b59d,.004,[[s*.121,1.552,.19],[s*.124,1.576,.196],[s*.119,1.597,.18],[s*.118,1.586,.164]])
+ const earVertices=ear(s,put,skin,shadow,.106,1.568,.178)
+ // Preserve the deterministic brow and hair patterns of the original model.
+ for(let i=earVertices;i<710;i++)rnd()
  oval(0x804632,s*.016,1.546,.348,.005,.0026,.004,0,s*.42)
  // A convex eye opening with lids blended back into the socket.
  const upper=[],lower=[],crease=[]
@@ -339,21 +400,25 @@ for(const [offset,c,r] of [[-.004,0xbb7458,.005],[0,0x793f31,.0022]]){
  }
  tube(c,r,smile,32)
 }
+function beardPath(s,x,y,z,length,phase,freq,puff,scale=1,steps=10){
+ const points=[]
+ for(let j=0;j<=steps;j++){
+  const t=j/steps,wave=phase+t*freq,amp=(.003+.004*t)*Math.min(1,t*5)
+  const shift=amp*sin(wave)+.002*sin(2*wave)*t
+  points.push([s*(x+scale*(shift-.29*x*t*t)),y-length*t+.003*scale*t*cos(wave),
+   z+puff*sin(t*2.35)+scale*(.01*t+amp*cos(wave))])
+ }
+ return points
+}
 section='hair'
-oval(hair,0,1.463,.25,.085,.053,.077,.19)
+oval(0xb7aa99,0,1.463,.25,.085,.053,.077,.19)
 for(let s of [-1,1]){
- oval(0xddd0bc,s*.063,1.494,.239,.027,.059,.054,.32)
+ oval(0xb7aa99,s*.063,1.494,.239,.027,.059,.054,.32)
  for(let i=0;i<390;i++){
   const a=rnd()*1.49,u=sin(a),v=cos(a),x=.102*u,z=.21+.107*v
   const y=1.502+.074*u**3+rnd()*.012,l=.083+.026*rnd()+.012*v
   const phase=1.2*sin(17*a)+rnd()*2.5,freq=8+6*rnd(),puff=.008+rnd()*.016
-  const points=[]
-  for(let j=0;j<=10;j++){
-   const t=j/10,wave=phase+t*freq,amp=(.003+.004*t)*Math.min(1,t*5)
-   const shift=amp*sin(wave)+.002*sin(2*wave)*t
-   points.push([s*(x*(1-.29*t*t)+shift),y-l*t+.003*t*cos(wave),
-     z+puff*sin(t*2.35)+.01*t+amp*cos(wave)])
-  }
+  const points=beardPath(s,x,y,z,l,phase,freq,puff)
   strand([hair,0xdacbb7,0xf5ebda,0xcac0b2][i%4],.0018+rnd()*.0018,points)
  }
  for(let i=0;i<178;i++){
@@ -377,7 +442,31 @@ for(let s of [-1,1]){
    const z=face[(k*N+N/4)*3+2]
    points.push([s*w*cos(b),y,z-w*1.1*sin(b)])
   }
+  // Taper the temple hair just above the rim instead of crossing the ear.
+  const clearance=([,y,z])=>((z-.175)/.028)**2+((y-1.568)/.041)**2-1
+  const hit=points.findIndex(p=>clearance(p)<0)
+  if(hit>0){
+   const before=clearance(points[hit-1]),after=clearance(points[hit])
+   const end=hit-1+before/(before-after)
+   const curve=new T.CatmullRomCurve3(points.map(p=>new V(...p)))
+   for(let j=0;j<=8;j++)points[j]=curve.getPoint(end*j/64).toArray()
+  }
   strand([0xb3a99f,0x847970,0xded5c6][i%3],.0025,points)
+ }
+}
+// Follow the same downward curl as the cheeks, with shorter locks at the neck.
+for(const s of [-1,1]){
+ for(let i=0;i<265;i++){
+  const side=i<125
+  const u=side?(i+rnd())/125:rnd()
+  const z=.182+(side?.091:.124)*u
+  const extent=Math.sqrt(Math.max(0,1-((z-.25)/.08)**2))
+  const x=side?.064+.03*Math.sqrt(Math.max(0,1-((z-.239)/.058)**2)):.087*extent*rnd()
+  const y=side?1.48+.034*u+.009*rnd():1.461-.042*extent*Math.sqrt(1-(x/.087)**2)
+  const tip=1.453-.047*extent-.012*u-.011*rnd()+.017*(x/.094)**2
+  const length=y-tip,scale=length/.1
+  const points=beardPath(s,x,y,z,length,1.2*sin(17*u)+rnd()*2.5,8+6*rnd(),(.008+.016*rnd())*scale,scale,5)
+  strand([0xc3b7a5,0xe2d6c3,0xd4c9b9,hair][i%4],.0019+.0013*rnd(),points)
  }
 }
 const blessing=mergeGeometries(parts.get('blessing'))

@@ -1,16 +1,16 @@
 import {thatch} from './thatch.js?seated'
 import {actionPrompt} from './action-prompt.js'
-import {historyCard} from './history-card.js?jancik'
+import {historyCard} from './history-card.js?bell1955'
 import {pawTexture} from './nature.js'
 import {journal} from './journal.js?new-game'
-import {discoveries,clearFind} from './discoveries.js?new-game'
+import {discoveries,clearFind} from './discoveries.js?wings2'
 import {countryside} from './countryside.js'
 import {passage} from './passage.js'
 import {melody} from './melody.js?gamevoices'
 import {packing} from './packing.js?gamevoices'
-import {chapter,road} from './chapter.js?history'
+import {chapter,road} from './chapter.js?departure'
 import {journey} from './journey.js?farewell'
-import {roadman} from './tomas.js?loading'
+import {roadman} from './tomas.js?temple3'
 import {meeting} from './meeting.js?jancik'
 import {houseKeys} from './house-keys.js?family'
 import {touchControls,touchDevice} from './touch.js?keycaps'
@@ -36,18 +36,18 @@ import {yardCat} from './cat.js?pet'
 import {catWater} from './cat-water.js?lines'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
-import {butterflies} from './butterflies.js?species'
+import {butterflies} from './butterflies.js?wings2'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
 import {soundscape} from './sound.js?finds'
-import {walker} from './walker.js?loading'
+import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?felt-low'
 import {orchard} from './orchard.js?nestView'
 import {tuft,flowers} from './garden.js?canopy'
 import {views} from './view.js?hud'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {furnish} from './details.js?books'
-import {bookPacking} from './books.js?gamevoices'
+import {bookPacking} from './books.js?cabinet'
 import {post} from './post.js?hills'
 const $=q=>document.querySelector(q),V=T.Vector3
 const start=$('#startGame')
@@ -558,7 +558,8 @@ function interact(){
    if(reading)audio.say('orchard-road')
   }
 }
-const showAction=actionPrompt($('article'),touchDevice)
+const promptPanel=$('article')
+const showAction=actionPrompt(promptPanel,touchDevice)
 const controls=touchControls(canvas,{look,camera,interact,playSong,audio:toggleAudio,pause:()=>play(false)})
 start.onclick=()=>{
  play(true)
@@ -566,6 +567,9 @@ start.onclick=()=>{
 }
 document.onpointerlockchange=()=>{if(active&&!document.pointerLockElement&&!touchDevice&&!minigame&&!historyHints.visible)play(false)}
 if(!touchDevice){
+ // Pointer lock routes mouse clicks to the canvas instead of the HUD.
+ promptPanel.onclick=()=>{if(promptPanel.dataset.discovery)interact()}
+ canvas.onclick=()=>{if(document.pointerLockElement===canvas&&promptPanel.dataset.discovery)interact()}
  canvas.onpointerdown=e=>{drag=true;canvas.setPointerCapture(e.pointerId)}
  canvas.onlostpointercapture=()=>drag=false
  document.onmousemove=e=>{
@@ -633,6 +637,7 @@ function currentHistoryTopic(){
  if(topic||conversation.active)return topic
  if(books.prompt(pos))return books.packed?'green_almarka':'books_and_spolky'
  if(music.near(pos))return 'harmonica'
+ if(Math.abs(pos.x-cx)<3.2&&Math.abs(pos.z-cz)<2.5)return 'blazovice_bell'
  if(pos.distanceTo(road)<2.6)return 'departure'
  return null
 }
@@ -640,6 +645,7 @@ let prev=performance.now(),frames=[]
 function tick(now){
  if(historyHints.visible){prev=now;requestAnimationFrame(tick);return}
  const dt=active?Math.min(.06,(now-prev)/1000):0;frames.push(now-prev);prev=now
+ secrets.advance(dt)
  if(minigame){
   if(frames.length===90){
    if((minigame===catching.open||minigame===firewood.open)&&location.search.includes('stats')){
@@ -665,12 +671,13 @@ function tick(now){
  }
  const lastPos=pos.clone()
  const pad=controls.input
+ const walkSpeed=books.packed?packedWalkSpeed:freeWalkSpeed
  const input=new V(+keys.has('KeyD')-keys.has('KeyA'),0,+keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
  input.applyAxisAngle(new V(0,1,0),yaw)
  const crankKey=active&&!story.active&&!conversation.active&&(keys.has('KeyE')||pad.held)&&!input.lengthSq()
  if(well.approach(pos,dt,crankKey))vel.set(0,0,0)
- vel.lerp(input.multiplyScalar(active&&!story.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!music.active&&!prayer.active&&!apples.gathering&&!secrets.busy&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:1.22):0),1-Math.exp(-dt*10))
+ vel.lerp(input.multiplyScalar(active&&!story.active&&!conversation.active&&!books.busy&&!waterRun.busy&&!doorKeys.busy&&!music.active&&!prayer.active&&!apples.gathering&&!secrets.busy&&!feed.busy?(keys.has('ShiftLeft')||pad.run?3.7:walkSpeed):0),1-Math.exp(-dt*10))
  for(let a of ['x','z']){
  let t=pos.clone();t[a]+=vel[a]*dt
  if(free(t.x,t.z)&&t.distanceTo(tom.position)>.84&&t.distanceTo(conversation.visits.sister.root.position)>.69)pos.copy(t);else vel[a]=0
@@ -705,8 +712,9 @@ function tick(now){
  secrets.stroke(dt,pos,free)
  player.update(pos,delta,dt,cinematic||!view.firstPerson,active,performing||praying||ringing||turning||feedingArm||picking)
  view.update(pos,yaw,pitch,step,speed,dt,story.active)
+ flutter?.(dt,secrets.watching,secrets.inspecting)
  secrets.frame(cam,pos)
- nestDepth.value=secrets.inspecting?cam.position.distanceTo(nest)+.02:0
+ nestDepth.value=secrets.inspectingNest?cam.position.distanceTo(nest)+.02:0
  prayer.frame(cam)
  music.frame(cam)
  doorKeys.frame(cam)
@@ -717,7 +725,7 @@ function tick(now){
  secrets.update(dt,pos,active&&!cinematic&&!feed.busy&&!apples.gathering&&!turning&&!ringing)
  historyHints.update(currentHistoryTopic())
  checklist.update(active,cinematic,view.overview.value,cam,dt,canLeave())
- $('#houseKeys').hidden=!active||!doorKeys.carried
+ $('#houseKeys').hidden=secrets.inspecting||!active||!doorKeys.carried
  if(active){
  $('#view').hidden=cinematic
  $('b').hidden=cinematic||!view.firstPerson
@@ -725,14 +733,22 @@ function tick(now){
  if(!near||well.near(pos)||books.busy)reading=false
  const chapelHint=prayer.prompt(pos)
  const benchActions=atBenchActions()
- const hint=secrets.inspecting?'E　·　Zpět na náves':secrets.busy?'Kocour spokojeně přede…':story.active?story.prompt:canLeave()?'E　·　Vyrazit na cestu a ukončit kapitolu':benchActions?music.prompt(pos):books.busy?books.prompt(pos):conversation.prompt(pos)|| (music.active?music.prompt(pos):praying||chapelHint?chapelHint:(!feed.busy&&waterRun.prompt(pos))||feed.prompt(pos)||books.prompt(pos)||doorKeys.prompt(pos)||firewood.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||secrets.prompt||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')||waterRun.hint(pos)||(doorKeys.carried&&!books.packed?'Zabal knihy u stolu před domem.':books.packed&&!music.carrying?'Zabal harmoniku u lavičky.':doorKeys.carried?'Najdi Tomáše na návsi mezi studnou a kapličkou.':conversation.done&&!conversation.visits.sister.done?'Marianna čeká na dvoře u vrat.':conversation.done&&!conversation.visits.done?conversation.visits.hint():''))
+ const hint=secrets.inspecting?'E　·　Zpět do hry':secrets.busy?'Kocour spokojeně přede…':story.active?story.prompt:canLeave()?'E　·　Vyrazit na cestu a ukončit kapitolu':benchActions?music.prompt(pos):books.busy?books.prompt(pos):conversation.prompt(pos)|| (music.active?music.prompt(pos):praying||chapelHint?chapelHint:(!feed.busy&&waterRun.prompt(pos))||feed.prompt(pos)||books.prompt(pos)||doorKeys.prompt(pos)||firewood.prompt(pos)||apples.prompt(pos)||bell.prompt(pos)||well.prompt(pos)||secrets.prompt||(near?(reading?near[3]:'E　·　'+near[2]+(near[0]===2?'　·　Klika je na východní straně':'')):'')||waterRun.hint(pos)||(doorKeys.carried&&!books.packed?'Zabal knihy u stolu před domem.':books.packed&&!music.carrying?'Zabal harmoniku u lavičky.':doorKeys.carried?'Najdi Tomáše na návsi mezi studnou a kapličkou.':conversation.done&&!conversation.visits.sister.done?'Marianna čeká na dvoře u vrat.':conversation.done&&!conversation.visits.done?conversation.visits.hint():''))
+ if(!touchDevice){
+  const clickable=secrets.inspecting||!!secrets.prompt&&hint===secrets.prompt
+  if(clickable!==!!promptPanel.dataset.discovery){
+   if(clickable)promptPanel.dataset.discovery='true'
+   else delete promptPanel.dataset.discovery
+   promptPanel.style.pointerEvents=clickable?'auto':''
+   promptPanel.style.cursor=clickable?'pointer':''
+  }
+ }
  showAction(controls.display(hint,reading&&!story.active,cinematic,benchActions),benchActions)
- $('aside').textContent=story.active||conversation.active?'':performing?(music.playing?'Hra na harmoniku':''):praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
+ $('aside').textContent=secrets.inspecting||story.active||conversation.active?'':performing?(music.playing?'Hra na harmoniku':''):praying?'':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  }
 
  advanceWind(dt)
  drift(dt,pos,cam.getWorldDirection(windView))
- flutter?.(dt,secrets.watching)
  if(flockQuiet>0)flockQuiet-=dt
  birds(dt,pos)
  cat.update(dt,pos)

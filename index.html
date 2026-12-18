@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="menu.css?loading">
 <link rel="stylesheet" href="journey.css?hud">
 <link rel="stylesheet" href="journal.css?stable-pages">
-<link rel="stylesheet" href="history-card.css?jancik">
+<link rel="stylesheet" href="history-card.css?bell">
 <link rel="stylesheet" href="keycaps.css?hud">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>S almárkou na cestách</em><button id="startGame" disabled aria-busy="true"><span>Načítám hru…</span><progress max="100" aria-label="Načítání hry"></progress></button>
@@ -80,7 +80,7 @@
 </div>
 </div>
 <script type="module">
-  import('./main.js?loading').catch(error => {
+  import('./main.js?wings2').catch(error => {
     console.error('Game initialization failed', error)
     const start = document.querySelector('#startGame')
     start.textContent = 'Zkusit načíst znovu ↻'

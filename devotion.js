@@ -1,3 +1,4 @@
+import {belowGrip,tipRadius} from './staff.js'
 import {openArm} from './open-arm.js?seam'
 import * as T from 'three'
 const V=T.Vector3,Q=T.Quaternion
@@ -35,7 +36,7 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
  // One physical hat. Outside prayer the head owns it, including during
  // camera cuts, dialogue gestures and seated accordion performance.
  const brim=new T.Group()
- const worn=new V(0,.248,.041)
+ const worn=new V(0,.224,.041)
  const hatOnHead=new Q().setFromEuler(new T.Euler(0,-PI/2,PI/2))
  hat.position.set(.28,-.545,-.153)
  brim.add(hat)
@@ -58,10 +59,10 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   const down=smoothstep(phase,1.13,2.18)
   brim.position.copy(worn).applyQuaternion(head.quaternion).add(head.position)
    .applyQuaternion(torso.quaternion).add(torso.position)
-  brim.position.y+=.126*lift
+  brim.position.y+=.15*lift
   brim.position.x-=.36*sweep
   brim.position.z+=.14*sweep
-  brim.position.lerp(local.set(-.34,.018,.54),down)
+  brim.position.lerp(local.set(-.34,.0117,.54),down)
   brim.quaternion.multiplyQuaternions(torso.quaternion,head.quaternion)
    .multiply(hatOnHead).slerp(hatOnHead,lift)
   brim.rotateZ(-.22*sin(PI*sweep))
@@ -69,24 +70,24 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   // Approach the edge from the side. The hand stays on this point until
   // the felt rests on the floor, then the path reverses on standing.
   const take=smoothstep(phase,.04,.62)
-  edge.set(.015,-.04,.151).applyQuaternion(brim.quaternion).add(brim.position)
+  edge.set(.018,-.046,.174).applyQuaternion(brim.quaternion).add(brim.position)
   edge.y+=.036*down
   edge.lerp(relaxedHand(),1-take)
   edge.x-=.104*sin(PI*take)
   edge.z+=.22*sin(PI*take)
  }
  const local=new V(),centre=new V(),rotation=new Q(),pose=new T.Euler()
- const floorRotation=new Q()
- const shaft=new V(.08,-.824,.258).normalize()
- // Lay the crook flat as well as the shaft.
- const normal=new V().crossVectors(new V(0,0,1),shaft).normalize()
- const floorBasis=new T.Matrix4().makeBasis(new V().crossVectors(normal,shaft).negate(),normal,shaft.clone().negate())
- floorRotation.setFromRotationMatrix(floorBasis).invert()
+ const floorRotation=new Q().setFromAxisAngle(new V(1,0,0),-PI/2)
  const pack=torso.getObjectByName('pack')
  const carrier=new T.Group(),bag=pack.clone()
  bag.position.set(0,-1.25,.252)
  carrier.add(bag);root.add(carrier)
- const caneRest=new Q().setFromUnitVectors(shaft,new V(0,-.976,.218).normalize())
+ const caneRest=new Q().setFromAxisAngle(new V(1,0,0),-.22)
+ const parkedHeight=tipRadius+belowGrip*Math.cos(.22)
+ function keepTipAboveGround(){
+  const clearance=tipRadius+local.set(0,belowGrip,0).applyQuaternion(staff.quaternion).y
+  staff.position.y=Math.max(clearance,staff.position.y)
+ }
  function musician({bench,instrument,store,sit,take,lift,extension,handKey,press}){
   // Anchor the pack and cane in the bench frame while the hips slide back.
   const seat=(x,y,z)=>root.worldToLocal(local.set(bench.x+x,y,bench.z+z))
@@ -94,8 +95,9 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
    .lerp(seat(.064,.84,-.58),store)
   carrier.position.y+=.105*sin(PI*store)
   carrier.quaternion.copy(torso.quaternion).slerp(rotation.identity(),store)
-  staff.position.lerp(seat(.25,.862,-.27),store)
+  staff.position.lerp(seat(.25,parkedHeight,-.27),store)
   staff.quaternion.slerp(caneRest,store)
+  keepTipAboveGround()
   fingers.morphTargetInfluences[0]=0
   const keys=root.worldToLocal(instrument.localToWorld(local.set(-.113,.052+.023*handKey,.105-.006*press)))
   const releaseCane=smoothstep(sit,.44,1)
@@ -121,7 +123,7 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   if(action.basket){
    carrier.position.copy(root.worldToLocal(local.set(2.46,.39,4.52)))
    carrier.quaternion.identity()
-   staff.position.copy(root.worldToLocal(local.set(2.55,.85,4.75)))
+   staff.position.copy(root.worldToLocal(local.set(2.55,parkedHeight,4.75)))
    staff.quaternion.copy(caneRest)
    fingers.morphTargetInfluences[0]=0
    for(const [arm,s] of [[left,1],[right,-1]]){
@@ -135,9 +137,11 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   const touch=smoothstep(sign,.39,.73)*(1-smoothstep(sign,1.08,1.42))
   fingers.morphTargetInfluences[0]=smoothstep(sign,-.22,.42)*(1-join)
   lowerHat(action.phase)
-  staff.position.lerp(local.set(.41,.026,.415),place)
-  staff.position.y+=.105*sin(PI*place)
+  // Leave room for the longer shaft between the kneeling mat and the altar.
+  staff.position.lerp(local.set(.41,tipRadius,.105),place)
   staff.quaternion.slerp(floorRotation,place)
+  staff.position.y+=.105*sin(PI*place)
+  keepTipAboveGround()
   for(const [side,arm] of [[-1,right],[1,left]]){
    const {palm}=arm
    if(side<0){

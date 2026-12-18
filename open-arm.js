@@ -27,7 +27,7 @@ export function openArm(root,side,source,openHand,curled=false){
  })
  const shoulder=new V(),elbow=new V(),axis=new V(),pole=new V(),v=new V()
  const lower=new Q(),upper=new Q(),q=new Q(),up=new V(0,1,0)
- function solve(torso,brace=0,carrying=0,hold=0,seat=null){
+ function solve(torso,brace=0,carrying=0,hold=0,seat=null,lift=0){
   if(seat!==null)shoulder.set(side*.179,.503,.106)
   else shoulder.set(side*.207,.535,.113)
   shoulder.applyQuaternion(torso.quaternion).add(torso.position)
@@ -54,6 +54,7 @@ export function openArm(root,side,source,openHand,curled=false){
    v.set(side*.24,-axis.z,axis.y)
    pole.lerp(v,carrying)
   }
+  if(lift)pole.lerp(v.set(side,-.18,-1),lift)
   pole.addScaledVector(axis,-pole.dot(axis)).normalize()
   elbow.copy(shoulder).addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(.0001,upperLength**2-along**2)))
   lower.setFromUnitVectors(up,v.subVectors(elbow,wrist).normalize())

@@ -1,3 +1,4 @@
+import {ear} from './ear.mjs'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
@@ -225,10 +226,9 @@ for(let i=0;i<skull.position.count;i++){
  skull.color.setXYZ(i,skull.color.getX(i)*tint,skull.color.getY(i)*tint,skull.color.getZ(i)*tint)
 }
 for(const s of [-1,1]){
- oval(skin,.069*s,1.641,-.006,.012,.028,.018,.28)
- oval(0xa85946,.079*s,1.644,-.007,.003,.018,.011,.3)
- line(0xecbaa2,.003,[[.076*s,1.624,.006],[.081*s,1.646,.007],[.079*s,1.664,-.008],[.076*s,1.654,-.02],[.074*s,1.636,-.017]])
- line(skin,.002,[[.08*s,1.636,.002],[.082*s,1.643,-.008],[.08*s,1.654,-.005]])
+ const earVertices=ear(s,put,skin,0xb87764,.068,1.641,-.006,.78)
+ // Preserve the seeded eyebrows and stubble when changing ear topology.
+ for(let i=earVertices;i<702;i++)rand()
  oval(0x75392a,s*.009,1.631,surface(.009,1.631),.0035,.0012,.0014,-.37,s*.25)
  const eye=(u,v)=>{
   const t=u*2-1,x=.03+.0155*t,y=1.665-.0003*t+v*(1-t*t)**.79*(v>0?.0052:.0043)
@@ -275,18 +275,47 @@ for(let i=0;i<1980;i++){
  put(new T.SphereGeometry(1,4,3).scale(.0003,.00077,.00033).rotateZ(Math.sign(x)*.44).translate(x,y,z),i%3?0x714431:0x925941)
 }
 section='hair'
-function crop(a,v){
- const k=Math.abs(a)
- const y=1.732-.024*T.MathUtils.smoothstep(k,.53,1.11)-.037*T.MathUtils.smoothstep(k,.97,1.46)
-  -.084*T.MathUtils.smoothstep(k,1.71,2.86)-.059*exp(-(((k-1.275)/.134)**6))+.002*sin(12*a)
- const t=T.MathUtils.lerp(slice(y),1,v)
- const [x,h,z]=point(t,a)
- return [x*1.066,h+.005*v,z*1.053]
+// Trace the temple, sideburn, upper ear rim and nape in profile.
+const hairline=[
+ [0,1.732],[.53,1.732],[1.08,1.704],[1.18,1.668],[1.23,1.635],
+ [1.25,1.629],[1.29,1.627],[1.34,1.629],[1.39,1.644],[1.43,1.655],[1.48,1.666],[1.57,1.672],
+ [1.68,1.673],[1.78,1.669],[1.86,1.657],[1.91,1.631],[2.05,1.612],
+ [2.4,1.597],[2.86,1.587],[PI,1.587]
+]
+function hairEdge(a){
+ const k=Math.min(PI,Math.abs(a))
+ const i=hairline.findIndex(([angle],i)=>i&&angle>=k)
+ const [start,lo]=hairline[i-1],[end,hi]=hairline[i]
+ return T.MathUtils.lerp(lo,hi,(k-start)/(end-start))+.0008*sin(41*a)+.0005*cos(75*a)
 }
-grid(hair,160,40,(u,v)=>crop((u*2-1)*PI,v*.998),true)
-for(let i=0;i<420;i++){
- const a=(rand()*2-1)*PI
- line([0x4a2d21,0x382119,0x573728][i%3],.00057,[0,.04,.12,.23].map(v=>crop(a+Math.sign(a)*v*.64,v+.025*rand())),6)
+function crop(a,v){
+ const [x,h,z]=point(T.MathUtils.lerp(slice(hairEdge(a)),1,v),a)
+ const volume=T.MathUtils.smoothstep(v,0,.1)
+ return [x*(.999+.067*volume),h+.005*v,z*(.999+.054*volume)]
+}
+grid(hair,256,40,(u,v)=>crop((u*2-1)*PI,v*.998),true)
+// Keep each lock on the scalp as it sweeps across the arch. The tips
+// soften the cut without leaving blunt tube ends beside the ears.
+for(const side of [-1,1])for(let i=0;i<320;i++){
+ const a=side*PI*(i+rand())/320
+ const end=hairEdge(a)-.003*rand(),length=.026+.039*rand()
+ const sweep=.045+.095*rand(),phase=rand()*2*PI
+ const path=[]
+ for(let j=0;j<=6;j++){
+  const t=j/6,b=a+side*(sweep*t+.013*sin(5*t+phase))
+  const y=Math.min(1.775,Math.max(end+length*t,hairEdge(b)-.002))
+  const [x,h,z]=point(slice(y),b)
+  const lift=T.MathUtils.smoothstep(y-hairEdge(b),-.003,.014)*(1-.42*T.MathUtils.smoothstep(t,.68,1))
+  path.push(new V(x*(1.008+.063*lift),h,z*(1.008+.049*lift)))
+ }
+ const curve=new T.CatmullRomCurve3(path),g=new T.TubeGeometry(curve,8,.00072,4)
+ const p=g.attributes.position
+ for(let j=0;j<=8;j++){
+  const center=curve.getPointAt(j/8)
+  for(let k=j*5;k<j*5+5;k++)
+   p.setXYZ(k,...new V().fromBufferAttribute(p,k).lerp(center,.98*(1-j/8)**3))
+ }
+ put(g,[0x4a2d21,0x382119,0x573728,0x41281b][i%4])
 }
 section='cap'
 shape(0x302a23,[[1.7,.098,.115,0,.005],[1.723,.101,.116,0,.005]])
