@@ -39,7 +39,8 @@ import {songbirds} from './birds.js?voice'
 import {butterflies} from './butterflies.js?wings2'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
-import {soundscape} from './sound.js?finds'
+import {soundscape} from './sound.js?gesture'
+import {canvas,audioContext} from './menu.js'
 import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?felt-low'
 import {orchard} from './orchard.js?nestView'
 import {tuft,flowers} from './garden.js?canopy'
@@ -60,8 +61,7 @@ function loading(percent){
  loadingLabel.textContent='Načítám hru　'+value+' %'
 }
 loading(5)
-const render=new T.WebGLRenderer({antialias:false})
-document.body.prepend(render.domElement)
+const render=new T.WebGLRenderer({canvas,antialias:false})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
 // Progress measures startup work, including parsing and the first render.
 async function loadData(url,format){
@@ -180,7 +180,7 @@ for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){
 const fenceSeats=fence(boxes,submit,maps[1])
 flush()
 tree.colorSpace=T.SRGBColorSpace
-const audio=soundscape(trees)
+const audio=soundscape(trees,audioContext)
 const story=chapter(audio)
 loading(35)
 // Weight the two parallel downloads by model size. Without Content-Length
@@ -274,7 +274,6 @@ worker.onmessage=({data})=>{
 }
 const draw=post(render,scene,cam,sun,probes,touchDevice),keys=new Set(),pos=new V(.7,0,9),vel=new V()
 let yaw=.10,pitch=-.07,active=false,drag=false,step=0,near,reading=false
-const canvas=render.domElement
 const atSister=new URLSearchParams(location.search).has('marianna')
 if(atSister){
  pos.copy(conversation.visits.sister.root.position)
@@ -429,7 +428,6 @@ if(atFields){
  yaw=Math.PI/2;pitch=.025
  if(!view.firstPerson)view.toggle()
 }
-const destination=atTracks?'Ke stopám　 →':atCap?'K hřibu　 →':atNest?'Ke hnízdu　 →':atClover?'Ke čtyřlístku　 →':atFields?'K polím　 →':atSister?'Za Mariannou　 →':atNeighbor?'K sousedům　 →':atBooks?'Ke knihám　 →':atTom?'Za Tomášem　 →':atKeys?'Ke dveřím　 →':atVine?'K vinné révě　 →':atAccordion?'K harmonice　 →':atPrayer?'K oltáři　 →':atFeed?'K pytli se zrním　 →':atDish?'K misce　 →':atCrank?'K rumpálu　 →':atApple?'K jabloni　 →':atBlock?'Ke špalku　 →':atBench?'K lavičce　 →':atHome?'Ke Kubínkovu domu　 →':atFolk?'Na náves　 →':atRope?'Ke zvonu　 →':atWell?'Ke studni　 →':atChapel?'Ke kapličce　 →':'Vstoupit na dvůr　 →'
 const normalStart=![atTracks,atCap,atNest,atClover,atFields,atSister,atNeighbor,atBooks,atTom,atKeys,atVine,atAccordion,atPrayer,atFeed,atDish,atCrank,atApple,atBlock,atBench,atHome,atFolk,atRope,atWell,atChapel].some(Boolean)
 
 let entered=false,walked=0,running=0,trip=0
@@ -763,6 +761,6 @@ function tick(now){
 }
 loading(95)
 tick(prev)
-start.textContent=normalStart?'Začít příběh　 →':destination
+loading(100)
 start.removeAttribute('aria-busy')
-start.disabled=false
+play(true)

@@ -9,7 +9,7 @@ import {grassMargin} from './terrain.js?houses'
 const random=(a,b)=>a+Math.random()*(b-a)
 const clamp=x=>Math.min(1,Math.max(0,x))
 
-export function soundscape(trees){
+export function soundscape(trees,audioContext){
  let accordionBuffer, yard,catCall,chime,channel,decoded
  // One-second slots: meow, six calm clucks, four startled calls.
  // Sources: meow, freesound_community-chicken-clucking-shortened-34245,
@@ -58,7 +58,7 @@ export function soundscape(trees){
   osc.start(t);osc.stop(t+duration)
  }
  function init(){
-  ctx=new AudioContext()
+  ctx=audioContext||new AudioContext()
   animalData.then(data=>data&&ctx.decodeAudioData(data)).then(buffer=>{
    animals.buffer=buffer
   }).catch(err=>console.warn('Animal audio decode failed',err))
