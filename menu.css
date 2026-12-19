@@ -4,7 +4,7 @@ main {
   color: #382015;
   background:
     radial-gradient(ellipse 61% 85% at 7% 37%, #fff8eaf5 10%, #fff4dfd9 48%, transparent 82%),
-    #f6e8d2 url('blazovice-menu.jpg') 47% 85% / cover no-repeat;
+    #f6e8d2 url('blazovice-menu.jpg?barefoot') 47% 85% / cover no-repeat;
   padding-bottom: 20vh;
 }
 main em { color: #683a21; }
@@ -22,7 +22,7 @@ main button:enabled:hover { background: #63381c; }
     padding-top: max(6vh, env(safe-area-inset-top));
     background:
       linear-gradient(#fff8eae6, #fff4e2eb 28%, transparent 52%),
-      #f6e8d2 url('blazovice-menu.jpg') 60% 85% / cover no-repeat;
+      #f6e8d2 url('blazovice-menu.jpg?barefoot') 60% 85% / cover no-repeat;
   }
   main button { margin-top: 3vh; }
 }
@@ -100,23 +100,88 @@ main button:enabled:hover { background: #63381c; }
   min-width: min(216px, 85vw);
   font-variant-numeric: tabular-nums;
 }
-#startGame[aria-busy] {
-  cursor: progress;
-  opacity: 1;
-  -webkit-text-fill-color: currentColor;
-}
-#startGame progress {
+
+#journeyLoader {
   position: absolute;
-  left: 12px;
-  bottom: 8px;
-  width: calc(100% - 24px);
-  height: 4px;
-  border: none;
-  border-radius: 2px;
+  inset: 0;
   overflow: hidden;
-  accent-color: #ffda8b;
+  text-align: center;
+  background:
+    radial-gradient(ellipse, #fff9ebf5 20%, #faedceee 72%, #e8c68ad9),
+    url('blazovice-menu.jpg?barefoot') left top / 230% auto;
 }
-#startGame progress:determinate { appearance: none; background: #765032; }
-#startGame progress:determinate::-webkit-progress-bar { background: #765032; }
-#startGame progress:determinate::-webkit-progress-value { background: #ffda8b; }
-#startGame progress:determinate::-moz-progress-bar { background: #ffda8b; }
+#journeyLoader:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidden; }
+#journeyLoader small { color: #88512b; font-size: clamp(10px,1vw,13px); }
+.loading-title {
+  margin: 2vh 0 4vh;
+  font: italic clamp(26px,min(6vw,8vh),64px)/1.1 Georgia,serif;
+  letter-spacing: -.035em;
+}
+.landscape {
+  width: min(94vw, 156vh, 930px);
+  aspect-ratio: 800/164;
+  position: relative;
+}
+.landscape svg { display: block; width: 100%; }
+.trail { position: absolute; inset: 0 17% 13%; }
+.traveller {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.traveller .sprite {
+  overflow: hidden;
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 132/188;
+  transform: translateX(-50%);
+  left: 0;
+}
+.sprite::before {
+  content: '';
+  display: block;
+  width: 600%;
+  height: 100%;
+  background: url('walk.webp') 0 0 / 100% 100% no-repeat;
+  animation: walking .84s steps(6) infinite;
+}
+@keyframes walking { to { transform: translateX(-100%); } }
+.footprints {
+  position: absolute;
+  inset: 91% 0 -6%;
+  background: url('loader-footprints.webp') center / 100% 100% no-repeat;
+  filter: brightness(.74) contrast(1.15);
+  clip-path: inset(0 100% 0 0);
+}
+.loading-note { margin: 3vh 0 1.5vh; font: italic clamp(18px,2.4vw,27px) Georgia; }
+.loading-value {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #80512a;
+  font: 600 14px system-ui;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+}
+.loading-value::before, .loading-value::after {
+  content: '';
+  width: 42px;
+  border-top: 1px solid #b68650;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sprite::before { animation: none; }
+}
+.loading-value span {
+  white-space: pre;
+  line-height: 1;
+  height: 1em;
+  width: 5em;
+}
+.loading-value { overflow: hidden; }

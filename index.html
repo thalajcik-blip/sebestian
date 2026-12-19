@@ -12,16 +12,37 @@
 #dialogue::before{content:attr(data-speaker);display:block;text-transform:uppercase;letter-spacing:.18em;color:#efd09c;font:600 11px system-ui;margin-bottom:5px}
 .touch #dialogue{bottom:6%;max-width:min(68vw,660px)}
 </style>
-<link rel="stylesheet" href="menu.css?loading">
+<link rel="stylesheet" href="menu.css?watercolour-webp">
 <link rel="stylesheet" href="journey.css?hud">
 <link rel="stylesheet" href="journal.css?stable-pages">
 <link rel="stylesheet" href="history-card.css?bell">
 <link rel="stylesheet" href="keycaps.css?hud">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
-<body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>S almárkou na cestách</em><button id="startGame"><span>Začít příběh　 →</span><progress hidden max="100" aria-label="Načítání hry"></progress></button>
+<body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>S almárkou na cestách</em><button id="startGame">Začít příběh　 →</button>
 <nav class="menu-links">
   <button id="openGuide" aria-haspopup="dialog" aria-controls="guide">Ovládání</button>
 </nav>
+<div id="journeyLoader" hidden>
+  <small>Kapitola II　◆　Podzim 1847</small>
+  <div class="loading-title">Loučení s Blažovicemi</div>
+  <div class="landscape" aria-hidden="true">
+    <svg viewBox="0 0 800 164" style="overflow:visible">
+      <image href="loader-landscape.webp" y="9" width="800" height="164"/>
+      <image href="loader-oak.webp" x="0" y="29" width="95" height="98"/>
+      <image href="loader-birch.webp" x="677" y="33" width="60" height="100"/>
+      <image href="loader-oak.webp" x="740" y="68" width="60" height="62"/>
+      <image href="loader-cottage.webp" x="9" y="61" width="116" height="82"/>
+      <image href="loader-tower.webp" x="708" y="9" width="80" height="132"/>
+      <image href="loader-birds.webp" x="547" y="9" width="103" height="60"/>
+    </svg>
+    <div class="trail">
+      <div class="footprints"></div>
+      <div class="traveller"><div class="sprite"></div></div>
+    </div>
+  </div>
+  <div class="loading-note" role="status"></div>
+  <div class="loading-value" role="progressbar" aria-label="Načítání hry"></div>
+</div>
 </main>
 <dialog id="guide" aria-labelledby="guideTitle">
   <form method="dialog"><h2 id="guideTitle">Ovládání</h2><button aria-label="Zavřít" autofocus>×</button></form>
@@ -79,4 +100,4 @@
 <button id="action" hidden>Použít</button>
 </div>
 </div>
-<script type="module" src="./menu.js?courtyard"></script></body></html>
+<script type="module" src="./menu.js?stroll"></script></body></html>

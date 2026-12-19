@@ -40,7 +40,7 @@ import {butterflies} from './butterflies.js?wings2'
 import {sway,advanceWind,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
 import {soundscape} from './sound.js?gesture'
-import {canvas,audioContext} from './menu.js?courtyard'
+import {canvas,audioContext,loading} from './menu.js?stroll'
 import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?felt-low'
 import {orchard} from './orchard.js?nestView'
 import {tuft,flowers} from './garden.js?canopy'
@@ -52,14 +52,6 @@ import {bookPacking} from './books.js?cabinet'
 import {post} from './post.js?hills'
 const $=q=>document.querySelector(q),V=T.Vector3
 const start=$('#startGame')
-const meter=start.querySelector('progress')
-const loadingLabel=start.querySelector('span')
-function loading(percent){
- const value=Math.floor(percent)
- if(value===meter.value)return
- meter.value=value
- loadingLabel.textContent='Načítám hru　'+value+' %'
-}
 loading(5)
 const render=new T.WebGLRenderer({canvas,antialias:false})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
@@ -757,10 +749,11 @@ function tick(now){
  if(location.search.includes('stats'))audio.stats()
  frames.sort((a,b)=>a-b);if(location.search.includes('stats'))console.info('90 frames median/p95 ms, x,z',frames[45],frames[85],pos.x,pos.z,cam.position.y,view.mode,player.legs.map(l=>l.foot.position.toArray().map(n=>n.toFixed(3)).join(",")).join(" / "));frames=[]
  }
- requestAnimationFrame(tick)
+ if(entered)requestAnimationFrame(tick)
 }
 loading(95)
 tick(prev)
-loading(100)
-start.removeAttribute('aria-busy')
+await loading(100)
+prev=performance.now()
 play(true)
+requestAnimationFrame(tick)

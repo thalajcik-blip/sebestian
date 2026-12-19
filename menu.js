@@ -8,8 +8,8 @@ start.onclick=async()=>{
  if(start.disabled)return
  start.disabled=guideButton.disabled=true
  start.setAttribute('aria-busy','true')
- start.querySelector('span').textContent='Načítám hru…'
- start.querySelector('progress').hidden=false
+ loader.hidden=false
+ journey=walkToVillage()
  try{
   // Both APIs need the original user gesture, before the first await.
   canvas=document.createElement('canvas')
@@ -19,8 +19,10 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  await import('./main.js?courtyard')
+  await import('./main.js?stroll')
  }catch(error){
+  journey.cancel()
+  loader.hidden=true
   console.error('Game initialization failed',error)
   document.exitPointerLock?.()
   audioContext?.close()
@@ -31,4 +33,108 @@ start.onclick=async()=>{
  }finally{
   guideButton.disabled=false
  }
+}
+
+const loader=document.querySelector('#journeyLoader')
+const note=loader.querySelector('.loading-note')
+const value=loader.querySelector('.loading-value')
+const stages=[
+ [0,'Chystáme almárku…'],
+ [35,'Rovnáme knížky…'],
+ [75,'Oprašujeme klobouk…'],
+ [95,'Už se vydáme na cestu…']
+]
+let journey
+
+function walkToVillage(){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const traveller=loader.querySelector('.traveller')
+ const prints=loader.querySelector('.footprints')
+ const duration=4500
+ let ready=0, frame, motion, reveal, counter, from=0, to=0
+ // A strip of percentages can advance even when the main thread is busy.
+ const digits=document.createElement('span')
+ if(!reduced){
+  digits.textContent=Array.from({length:101},(_,i)=>i+' %').join('\n')
+  digits.setAttribute('aria-hidden','true')
+  value.append(digits)
+ }
+
+ // Keep the movement on the compositor while Three.js parses the scene.
+ function move(a,b,ms,easing='linear'){
+  from=a
+  to=b
+  const options={duration:ms,fill:'forwards',easing}
+  motion?.cancel()
+  reveal?.cancel()
+  counter?.cancel()
+  const first=Math.floor(a)
+  counter=digits.animate(Array.from({length:b-first+1},(_,i)=>({
+   transform:'translateY(-'+(first+i)+'em)',
+   offset:i===0?0:(first+i-a)/(b-a),
+   easing:'steps(1,end)'
+  })),options)
+  motion=traveller.animate([a,b].map(x=>({transform:'translateX('+x+'%)'})),options)
+  reveal=prints.animate([a,b].map(x=>({clipPath:'inset(0 '+(100-x)+'% 0 0)'})),options)
+ }
+ function position(){
+  const fraction=motion?.effect.getComputedTiming().progress??0
+  return from+(to-from)*fraction
+ }
+ function display(distance){
+  const percent=Math.floor(distance)
+  if(value.getAttribute('aria-valuenow')===String(percent))return
+  value.setAttribute('aria-valuenow',percent)
+  if(reduced)value.textContent=percent+' %'
+  const message=stages.findLast(([at])=>at<=percent)[1]
+  if(note.textContent!==message)note.textContent=message
+ }
+ function update(){
+  display(position())
+  frame=requestAnimationFrame(update)
+ }
+ if(!reduced){
+  move(0,80,duration*.8)
+  motion.onfinish=()=>{if(ready<100)move(80,98,8500,'cubic-bezier(.08,.84,.32,1)')}
+  update()
+ }else display(0)
+
+ return {
+  report(percent){
+   ready=percent
+   if(reduced){
+    display(percent)
+    traveller.style.transform='translateX('+percent+'%)'
+    prints.style.clipPath='inset(0 '+(100-percent)+'% 0 0)'
+   }
+  },
+  async finish(){
+   if(reduced)return
+   if(to===80){
+    motion.onfinish=null
+    await motion.finished
+   }
+   const at=position()
+   move(at,100,duration*(100-at)/100)
+   await motion.finished
+   cancelAnimationFrame(frame)
+   display(100)
+  },
+  cancel(){
+   cancelAnimationFrame(frame)
+   motion?.cancel()
+   reveal?.cancel()
+   counter?.cancel()
+  }
+ }
+}
+
+export async function loading(percent){
+ journey.report(percent)
+ if(percent!==100)return
+ await journey.finish()
+ start.removeAttribute('aria-busy')
+ const menu=loader.parentElement
+ menu.style.opacity=0
+ Promise.allSettled(menu.getAnimations().map(a=>a.finished)).then(()=>loader.remove())
 }
