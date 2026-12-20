@@ -26,7 +26,7 @@ export const CHAPTER_2_HINTS = [
     triggerKey: 'marianna_home',
     title: 'Co bude s Mariankou?',
     forKids: 'Když Šebestián prodal grunt, myslel i na svou sestru. Ačkoli se hospodářem stal Tomáš, Marianka měla dál doma své místo a bylo o ni postaráno.',
-    context: 'Ve hře se sestra jmenuje Marianna. Josef Jančík ji uvádí jako Marii a píše, že měla na rodném domě zajištěnou výživu až do své smrti v roce 1854. Přesná slova dohody s Tomášem jsme pro hru domysleli.'
+    context: 'Josef Jančík nazývá Šebestiánovu sestru Marií. Na straně 8 ji popisuje jako nemocnou a shrbenou. Těžko se pohybovala, a tak musela zůstávat doma. Jaké postižení měla a co je způsobilo, nevíme. Způsob, jakým se ve hře pohybuje, jsme si proto domysleli. Na rodném gruntě měla zajištěnou výživu až do své smrti v roce 1854. Přesná slova dohody s Tomášem jsou součástí herního příběhu.'
   },
   {
     id: 'blazovice_road',

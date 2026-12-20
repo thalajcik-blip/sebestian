@@ -304,7 +304,7 @@ export function villager(scene,template,x,woman,sister=false){
   apron.repeat.set(7,10)
   const bib=cloth(root,[[.272,.39,.33],[.4,.375,.327],[.69,.325,.28],[.92,.259,.212],[1.046,.23,.181]],0xffffff,2.1,.033,apron)
   bib.rotation.y=PI
-  cloth(root,[[1.015,.232,.182],[1.057,.23,.18]],sister?0x394638:0x2d4664)
+  cloth(root,[[1.015,.232,.182],sister?[1.057,.219,.164]:[1.057,.23,.18]],sister?0x394638:0x2d4664)
  }else{
   for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
   for(const s of [-1,1]){
@@ -345,6 +345,56 @@ export function villager(scene,template,x,woman,sister=false){
    mesh(root,g,0x443b34)
   }
  }
+ // Bend the bodice, collar and trim along the same arc above the belt.
+ // Only Marianna owns the modified shirt. The other villagers share the original.
+ const lean=.095
+ if(sister){
+  const shirt=part('shirt')
+  shirt.geometry=shirt.geometry.clone()
+  function curve(v){
+   const h=v.y-.09
+   if(h<=0)return
+   const radius=.88,angle=h/radius,r=radius-v.z
+   v.y=.09+r*sin(angle)
+   v.z=radius-r*cos(angle)
+  }
+  const v=new T.Vector3()
+  for(const piece of body.children){
+   if(!piece.isMesh||!piece.visible)continue
+   const g=piece.geometry,p=g.attributes.position
+   for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).add(piece.position)
+    // Tuck the vest below the waistband even when reaching for the gate.
+    if(v.y<.09){
+     const tuck=1-.21*(1-smoothstep(v.y,.005,.09))
+     v.x*=tuck
+     v.z*=tuck
+    }
+    // Keep the neck inside the jaw when she raises her chin.
+    if(piece===shirt&&v.y>.56){
+     const taper=smoothstep(v.y,.56,.64)
+     v.y-=.036*taper
+     v.x*=1-.32*taper
+     v.z*=1-.34*taper
+    }
+    curve(v)
+    v.sub(piece.position)
+    p.setXYZ(i,v.x,v.y,v.z)
+   }
+   g.computeVertexNormals()
+   g.computeBoundingSphere()
+  }
+  body.position.z=-.012
+  body.position.y-=.024
+  curve(head.position)
+  for(const {s,shoulder} of arms){
+   curve(shoulder.position)
+   shoulder.position.y-=.01*s
+   shoulder.position.z+=.025
+  }
+  body.rotation.x=lean
+  head.rotation.x=.12
+ }
  const sweep=woman&&!sister?sweeping(root,body,head,arms,mesh,oval,cord):null
  let clock=0,noticed=false,greeting=10,departing=false
  const {damp,lerp}=T.MathUtils
@@ -373,10 +423,16 @@ export function villager(scene,template,x,woman,sister=false){
   else if(sister){
    const look=t>=0?.12:turn
    root.rotation.y=damp(root.rotation.y,yaw+look*.6,5,dt)
-   body.rotation.x=.015+.009*sin(clock*2.7)
-   head.rotation.set(.13+.024*sin(clock*2.1)+(talking?.04*sin(t*4):0),look*.4,.018*sin(clock))
+   const attention=t>=0?1:1-smoothstep(distance,1.3,3.8)
+   body.rotation.x=lean+.009*sin(clock*2.7)
+   body.rotation.z=.022+.006*sin(clock*1.3)
+   const nod=.018*sin(clock*2.1)+(talking?.032*sin(t*4):0)
+   head.rotation.x=damp(head.rotation.x,.12-.34*attention+nod,5,dt)
+   head.rotation.y=damp(head.rotation.y,look*.4,5,dt)
+   head.rotation.z=.018*sin(clock)
    for(const {s,shoulder,elbow} of arms){
-    shoulder.rotation.z=s*.055
+    shoulder.rotation.x=-lean-.045
+    shoulder.rotation.z=s*.065
     elbow.rotation.x=damp(elbow.rotation.x,-.17-(talking&&s===1?.4+.2*sin(t*2.2):0),5,dt)
    }
   }else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
@@ -427,28 +483,32 @@ export function villager(scene,template,x,woman,sister=false){
  }
  // The skirt follows the hips. Move the boots under its hem and plant
  // them on alternate beats while crossing the raised threshold.
+ let farewell=null
  const feet=sister?[-1,1].map(s=>part('boot'+s).parent):[]
  function goInside(t){
+  if(!farewell)farewell={yaw:root.rotation.y,pitch:head.rotation.x,look:head.rotation.y}
+  const release=smoothstep(t,0,.8)
   if(t>5.4){root.visible=false;return}
   const turn=smoothstep(t,.38,1.27)
   const push=smoothstep(t,1.03,1.51)-smoothstep(t,1.72,2.42)
   const approach=smoothstep(t,1,1.63)
   const walk=smoothstep(t,2.06,4.95)
   const dist=.34*approach+2.05*walk
-  const phase=dist*2*PI/.81
+  const phase=dist*2*PI/.65
   const stride=sin(PI*walk)+.75*sin(PI*approach)
   const step=sin(phase)*stride
   const sill=smoothstep(dist,.49,.79)-smoothstep(dist,.91,1.22)
   root.position.set(x-dist,.044*sill+.014*stride*sin(phase)**2,8.91+.15*approach+.024*step)
-  root.rotation.y=PI/2-PI*turn+.054*step
-  body.rotation.x=.02+.1*push+.072*sin(PI*clamp(t/.62,0,1))
+  root.rotation.y=lerp(farewell.yaw,-PI/2,turn)+.038*step
+  body.rotation.x=lean+.055*push+.065*sin(PI*clamp(t/.62,0,1))
   body.rotation.y=-.095*step
-  head.rotation.set(.13+.12*sin(PI*clamp(t/.64,0,1))+.08*push,-.22*sin(PI*turn),.02*step)
+  head.rotation.set(lerp(farewell.pitch,.105,release)+.05*push,
+   farewell.look*(1-release)-.22*sin(PI*turn),.02*step)
   for(const [i,{s,shoulder,elbow}] of arms.entries()){
    const reach=s===1?push:0
-   shoulder.rotation.set(.23*s*step-.87*reach,0,s*.075)
+   shoulder.rotation.set(-lean-.045+.16*s*step-.72*reach,0,s*.075)
    elbow.rotation.x=-.19-.53*reach
-   feet[i].position.z=.13*s*step
+   feet[i].position.z=.105*s*step
    feet[i].position.y=-.74+.047*stride*Math.max(0,s*cos(phase))
   }
   face.morphTargetInfluences[0]=0
