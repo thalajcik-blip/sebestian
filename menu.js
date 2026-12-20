@@ -19,7 +19,7 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  await import('./main.js?seated-leg')
+  await import('./main.js?tabby')
  }catch(error){
   journey.cancel()
   loader.hidden=true
