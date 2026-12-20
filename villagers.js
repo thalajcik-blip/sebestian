@@ -212,6 +212,55 @@ function kerchief(head,mesh,oval,cord,sister){
  for(const y of [.034,.05])cord(head,sister?0x253951:0x7d2229,.002,[[-.017,y+.009,-.162],[0,y,-.176],[.017,y-.006,-.165]])
 }
 
+// The right hand rests on the crook. Leave the left free for the gate.
+function walkingStick(root,body,{shoulder,elbow},mesh,oval,cord){
+ const cane=new T.Group(),V=T.Vector3
+ cane.name='Bakulka'
+ root.add(cane)
+ const wood=0x87512c,skin=0xecc0a8
+ const shaft=mesh(cane,new T.CylinderGeometry(.018,.014,.85,14),wood)
+ shaft.position.y=.445
+ for(const [y,r,h,color] of [[.023,.015,.046,0x453526],[.05,.015,.008,0xb28b52],
+  [.822,.019,.008,0x57321c],[.835,.019,.006,0xc09857]]){
+  mesh(cane,new T.CylinderGeometry(r,r,h,14),color).position.y=y
+ }
+ cord(cane,wood,.018,[[0,.867,0],[0,.91,-.007],[0,.937,-.034],
+  [0,.943,-.085],[0,.928,-.131],[0,.897,-.144],[0,.878,-.134]])
+ oval(cane,wood,0,.878,-.134,.018,.018,.018)
+ oval(cane,skin,0,.97,-.072,.038,.023,.052)
+ for(let i=0;i<4;i++){
+  const z=-.04-.019*i
+  cord(cane,skin,.0105,[[-.016,.981,z],[-.033,.965,z],[-.031,.941,z],[-.013,.928,z]])
+  oval(cane,skin,-.013,.928,z,.011,.01,.01)
+ }
+ cord(cane,skin,.013,[[.016,.973,-.098],[.034,.96,-.074],[.027,.937,-.052]])
+ // Solve the two arm segments in torso space from the planted stick.
+ const upper=elbow.position.clone(),lower=new V(-.009,-.315,.06)
+ const a=upper.length(),b=lower.length()
+ upper.normalize();lower.normalize()
+ const up=new V(0,1,0),axis=new V(),target=new V(),joint=new V(),inverse=new T.Quaternion()
+ return (turn=0,approach=0,walk=0)=>{
+  // Advance the tip in six short swings, holding it still between steps.
+  const cycle=walk*6,f=cycle%1,swing=smoothstep(f,.18,.82)
+  const advance=(swing-f)*2.05/6
+  const lift=.065*sin(PI*turn)+.05*sin(PI*approach)+.061*sin(PI*swing)
+  const tip=.46+advance-.12*approach*(1-smoothstep(walk,0,.12))
+  cane.position.set(-.39,(lift-root.position.y)/root.scale.y,tip)
+  axis.set(.064,.94,.46-tip+.035*sin(PI*swing)).normalize()
+  cane.quaternion.setFromUnitVectors(up,axis)
+  target.set(0,.977,-.109).applyQuaternion(cane.quaternion).add(cane.position)
+  target.sub(body.position).applyQuaternion(inverse.copy(body.quaternion).invert()).sub(shoulder.position)
+  const d=target.length(),along=(a*a-b*b+d*d)/(2*d)
+  axis.copy(target).normalize()
+  joint.set(-.46,-1,-.38)
+  joint.addScaledVector(axis,-joint.dot(axis)).normalize()
+   .multiplyScalar(Math.sqrt(Math.max(0,a*a-along*along))).addScaledVector(axis,along)
+  shoulder.quaternion.setFromUnitVectors(upper,axis.copy(joint).normalize())
+  target.sub(joint).applyQuaternion(inverse.copy(shoulder.quaternion).invert())
+  elbow.quaternion.setFromUnitVectors(lower,target.normalize())
+ }
+}
+
 export function villager(scene,template,x,woman,sister=false){
  // Share the articulated base and mouth morphs, but keep independent poses.
  const root=template.clone()
@@ -258,7 +307,7 @@ export function villager(scene,template,x,woman,sister=false){
  cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
   const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
-  if(woman)fineHands(part,s,mesh,oval,!sister)
+  if(woman)fineHands(part,s,mesh,oval,!sister||s===-1)
   else{
    part('forearm'+s).visible=false
    const sleeve=mesh(elbow,new T.CylinderGeometry(.079,.045,.32,24),0xebe0c6)
@@ -395,6 +444,7 @@ export function villager(scene,template,x,woman,sister=false){
   body.rotation.x=lean
   head.rotation.x=.12
  }
+ const support=sister?walkingStick(root,body,arms[0],mesh,oval,cord):null
  const sweep=woman&&!sister?sweeping(root,body,head,arms,mesh,oval,cord):null
  let clock=0,noticed=false,greeting=10,departing=false
  const {damp,lerp}=T.MathUtils
@@ -430,11 +480,11 @@ export function villager(scene,template,x,woman,sister=false){
    head.rotation.x=damp(head.rotation.x,.12-.34*attention+nod,5,dt)
    head.rotation.y=damp(head.rotation.y,look*.4,5,dt)
    head.rotation.z=.018*sin(clock)
-   for(const {s,shoulder,elbow} of arms){
-    shoulder.rotation.x=-lean-.045
-    shoulder.rotation.z=s*.065
-    elbow.rotation.x=damp(elbow.rotation.x,-.17-(talking&&s===1?.4+.2*sin(t*2.2):0),5,dt)
-   }
+   support()
+   const {shoulder,elbow}=arms[1]
+   shoulder.rotation.x=-lean-.045
+   shoulder.rotation.z=.065
+   elbow.rotation.x=damp(elbow.rotation.x,-.17-(talking?.4+.2*sin(t*2.2):0),5,dt)
   }else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
   for(const m of [face,lining]){
    m.morphTargetInfluences[0]=voice.open
@@ -504,13 +554,14 @@ export function villager(scene,template,x,woman,sister=false){
   body.rotation.y=-.095*step
   head.rotation.set(lerp(farewell.pitch,.105,release)+.05*push,
    farewell.look*(1-release)-.22*sin(PI*turn),.02*step)
-  for(const [i,{s,shoulder,elbow}] of arms.entries()){
-   const reach=s===1?push:0
-   shoulder.rotation.set(-lean-.045+.16*s*step-.72*reach,0,s*.075)
-   elbow.rotation.x=-.19-.53*reach
+  const {shoulder,elbow}=arms[1]
+  shoulder.rotation.set(-lean-.045+.16*step-.72*push,0,.075)
+  elbow.rotation.x=-.19-.53*push
+  for(const [i,{s}] of arms.entries()){
    feet[i].position.z=.105*s*step
    feet[i].position.y=-.74+.047*stride*Math.max(0,s*cos(phase))
   }
+  support(turn,approach,walk)
   face.morphTargetInfluences[0]=0
   lining.visible=false
  }
