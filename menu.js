@@ -19,7 +19,7 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  await import('./main.js?stroll')
+  await import('./main.js?shoulder')
  }catch(error){
   journey.cancel()
   loader.hidden=true

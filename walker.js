@@ -78,13 +78,17 @@ export async function walker(scene,contact,onProgress){
    .101+z*(1.32-.32*tuck))
   return [{i,seam,point}]
  })
- function finishSleeve(){
+ function finishSleeve(crank=0){
   for(const {i,seam,point} of cap){
-   section.fromBufferAttribute(arm,i).lerp(point,seam).toArray(arm.array,i*3)
+   section.fromBufferAttribute(arm,i).lerp(point,seam*(1-crank)).toArray(arm.array,i*3)
   }
   arm.needsUpdate=true
   sleeve.geometry.computeVertexNormals()
  }
+ // At the well the elbow rises above the shoulder. Turn the sleeve
+ // rings inward into the coat instead of pinning them vertically.
+ const inward=new V(-1,.16,-.18).normalize(),seamQ=new T.Quaternion()
+ const seamCentre=new V(.106,1.426,.095)
  function turnArm(action){
   shoulder.set(.207,.535,.113).applyQuaternion(torso.quaternion).add(torso.position)
   line.subVectors(target,shoulder)
@@ -103,6 +107,7 @@ export async function walker(scene,contact,onProgress){
   grip.quaternion.slerp(palm,action.reach)
   wrist.set(0,.085,.009).applyQuaternion(palm).add(target)
   sleeveFrames()
+  seamQ.setFromUnitVectors(line,inward).multiply(upperQ)
  }
  function sleeveFrames(){
   directionQuat.copy(torso.quaternion).invert()
@@ -131,13 +136,19 @@ export async function walker(scene,contact,onProgress){
    .addScaledVector(down,Math.sqrt(Math.max(0,.277**2-along**2)))
   sleeveFrames()
  }
- function sleevePoint(i){
+ function sleevePoint(i,turning=false){
   const [t,x,y,z]=rings[i]
   sectionQ.copy(lowerQ).slerp(upperQ,smoothstep(t,.34,.66))
-  radial.set(x,y,z).applyQuaternion(sectionQ)
+  radial.set(x,y,z)
   if(t<.5)section.lerpVectors(wrist,elbow,t*2)
   else section.lerpVectors(elbow,shoulder,t*2-1)
-  return section.add(radial)
+  if(turning&&t>.68){
+   const blend=smoothstep(t,.68,.98)
+   sectionQ.slerp(seamQ,blend)
+   section.lerp(seamCentre,blend*blend)
+   radial.multiplyScalar(1+.26*smoothstep(t,.68,.86))
+  }
+  return section.add(radial.applyQuaternion(sectionQ))
  }
  // Brace the palm against the bark. The wrist sits below the palm and
  // bends independently of the forearm as the tree sways.
@@ -228,10 +239,10 @@ export async function walker(scene,contact,onProgress){
    const ordinary=line.set(neutral[j]+offset.x*w+.32*flex*bend,
     neutral[j+1]+offset.y*w,neutral[j+2]+offset.z*w-flex*bend)
    if(rest>0)ordinary.lerp(section.fromArray(restSleeve,j),rest*(1-(pull?.reach||0)))
-   if(crank)ordinary.lerp(sleevePoint(i),crank)
+   if(crank)ordinary.lerp(sleevePoint(i,true),crank)
    arm.setXYZ(i,ordinary.x,ordinary.y+.08*sin(PI*crank)*crank*w,ordinary.z)
   }
-  finishSleeve()
+  finishSleeve(crank)
  }
  const directionQuat=new T.Quaternion()
  // The ankle's upper ring belongs inside the shin even when the toes
@@ -399,6 +410,12 @@ export async function walker(scene,contact,onProgress){
    handling.solve(torso,1,0,1,1,action.lift)
    palm.rotateY(action.roll)
   }
+  const crouch=smoothstep(bendDown,0,1)*(1-sit)*(1-kneel)
+  const hemLift=sit+.62*crouch
+  // Roll around the planted toes before solving the knee.
+  const roll=.24*smoothstep(bendDown,.38,1)*(1-sit)*(1-kneel)
+  const heelLift=.18*sin(roll)-.085*(1-cos(roll))
+  const ankleAdvance=.18*(1-cos(roll))+.085*sin(roll)
   for(const limb of legs){
    const {foot,ankle,s}=limb
    // Linear ground contact followed by a smooth return arc.
@@ -406,10 +423,11 @@ export async function walker(scene,contact,onProgress){
    const stance=.565-.12*run
    const swingTime=clamp((u-stance)/(1-stance),0,1)
    const lateral=pull?.basket ? .085*pull.side*cos(PI*2*u):0
-   const z=pull?.basket?0:(stance*.5-u+advance(swingTime))*stride*pace
-   const rise=sin(PI*swingTime)**2*(.073+.09*run)*pace
+   const z=pull?.basket?0:ankleAdvance+(stance*.5-u+advance(swingTime))*stride*pace
+   const swingRise=sin(PI*swingTime)**2*(.073+.09*run)*pace
+   const rise=swingRise+heelLift
    foot.position.set(s*(.12-.026*pace)+lateral,.085+rise,z+.45*sit)
-   foot.rotation.x=pull?.basket?0:rise*(3.25*cos(PI*swingTime)+.62)
+   foot.rotation.x=pull?.basket?0:roll+swingRise*(3.25*cos(PI*swingTime)+.62)
    // Fold the shin back along the floor and roll the toes under the ankle.
    const fold=clamp(kneel+(s*.13)*sin(PI*kneel),0,1)
    ankle.morphTargetInfluences[0]=fold
@@ -423,21 +441,22 @@ export async function walker(scene,contact,onProgress){
    const offset=Math.sqrt(Math.max(.001,.432**2-.25*span*span))/Math.max(.001,span)
    limb.kneeY=foot.position.y+.5*dy+dz*offset
    limb.kneeZ=torso.position.z+.5*dz+dy*offset
-   limb.slope=(1-smoothstep(bendDown,0,.3))*(1-sit)*(1-kneel)*(limb.kneeZ-torso.position.z)/Math.max(.22,torso.position.y-limb.kneeY)
+   limb.slope=(1-.42*crouch)*(1-sit)*(1-kneel)*(limb.kneeZ-torso.position.z)/Math.max(.22,torso.position.y-limb.kneeY)
    limb.fold=fold
    limb.rise=rise
    limb.z=z
   }
-  drape(sit)
+  drape(hemLift)
   for(const {foot,ankle,s,p,rest,leg,kneeY,kneeZ,fold,rise,z} of legs){
    const hipY=torso.position.y,hipZ=torso.position.z
    const thighSlope=(kneeZ-hipZ)/Math.max(.22,hipY-kneeY)
    const shinSlope=(kneeZ-z)/Math.max(.22,kneeY-foot.position.y)
    // Keep the ankle inside the cuff as the foot rolls independently of the shin.
    const tilt=Math.atan(shinSlope)-foot.rotation.x
-   const follow=(1-fold)*(1-sit)*pace
+   const follow=(1-fold)*(1-sit)*Math.max(pace,crouch)
    ankle.morphTargetInfluences[1]=follow*(cos(tilt)-1)
    ankle.morphTargetInfluences[2]=follow*sin(tilt)
+   const shinAngle=Math.atan(shinSlope),thighAngle=-Math.atan(thighSlope)
    for(let i=0;i<p.count;i++){
     const j=i*3,t=clamp((rest[j+1]-.146)/.78,0,1),lower=1-t
     const bind=(rest[j+1]-.146)/.812
@@ -451,6 +470,17 @@ export async function walker(scene,contact,onProgress){
     const width=1+pace*(Math.hypot(1,slope)-1)*smoothstep(t,0,.22)
     p.setXYZ(i,rest[j]+(foot.position.x-s*.148)*lower+torso.position.x*t,
      y,centre+radial*width)
+    if(crouch){
+     // Rotate each trouser ring across the bone so a deep bend keeps
+     // its full thickness. The cuff starts 61 mm above the ankle.
+     const along=clamp((rest[j+1]-.085)/.841,0,1)*2
+     const angle=T.MathUtils.lerp(shinAngle,thighAngle,smoothstep(along,.67,1.33))
+     const dy=along<1?foot.position.y-kneeY:hipY-kneeY
+     const dz=along<1?z-kneeZ:hipZ-kneeZ
+     const distance=Math.abs(along-1)
+     p.setY(i,T.MathUtils.lerp(y,kneeY+distance*dy-radial*sin(angle),crouch))
+     p.setZ(i,T.MathUtils.lerp(p.getZ(i),kneeZ+distance*dz+radial*cos(angle),crouch))
+    }
     if(sit){
      const shin=clamp(t*2,0,1),thigh=Math.max(0,2*t-1)
      const depth=rest[j+2]-s*.17*(1-t)-.048*sin(PI*t)
@@ -468,7 +498,7 @@ export async function walker(scene,contact,onProgress){
      p.setXYZ(i,T.MathUtils.lerp(p.getX(i),rest[j]-.013*s*lower,fold),
       T.MathUtils.lerp(p.getY(i),y,fold),T.MathUtils.lerp(p.getZ(i),forward,fold))
     }
-    tuck(p,i,sit)
+    tuck(p,i,sit+crouch)
    }
    p.needsUpdate=true
    leg.geometry.computeVertexNormals()
