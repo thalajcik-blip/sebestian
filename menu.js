@@ -19,7 +19,8 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  await import('./main.js?tabby')
+  if(spring)await import('./spring.js')
+  else await import('./main.js?may')
  }catch(error){
   journey.cancel()
   loader.hidden=true
@@ -38,7 +39,30 @@ start.onclick=async()=>{
 const loader=document.querySelector('#journeyLoader')
 const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
-const stages=[
+const spring=document.documentElement.dataset.chapter==='1'
+if(spring){
+ const sheet=document.createElement('link')
+ sheet.rel='stylesheet'
+ sheet.href='spring-home.css'
+ document.head.append(sheet)
+ document.title='Šebestián · Dům číslo 30'
+ document.querySelector('main > small').textContent='Blažovice　◆　Květen 1844'
+ document.querySelector('main > em').textContent='Dům číslo 30'
+ loader.querySelector('small').textContent='Kapitola I　◆　Jaro 1844'
+ loader.querySelector('.loading-title').textContent='Dům číslo 30'
+ for(const key of document.querySelectorAll('#guide kbd')){
+  if(key.textContent==='J'){
+   key.closest('div').querySelector('dt').textContent='Album vzpomínek'
+   key.textContent='V'
+  }else if(key.textContent==='F')key.closest('div').remove()
+ }
+}
+const stages=spring?[
+ [0,'Kvetou sady…'],
+ [35,'Marianka peče chleba…'],
+ [75,'Vlaštovky se vracejí…'],
+ [95,'Rovnáme lístky s tajemstvími…']
+]:[
  [0,'Chystáme almárku…'],
  [35,'Rovnáme knížky…'],
  [75,'Oprašujeme klobouk…'],

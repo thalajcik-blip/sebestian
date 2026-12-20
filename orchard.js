@@ -26,7 +26,7 @@ function batch(){
  return {vertex,indices,finish}
 }
 
-function grow(h,near,seed){
+function grow(h,near,seed,spring){
  const wood=batch(),leaves=batch()
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const rot=rand()*tau
@@ -64,7 +64,7 @@ function grow(h,near,seed){
   }
   return path
  }
- const colors=[0x566728,0x829330,0x879336,0xa0a33d,0xc0ad40,0xc7902d,0x617c32].map(c=>new T.Color(c))
+ const colors=(spring?[0x4e862e,0x86b737,0xb6d55e,0x68a449,0x538638,0x99c445,0x749e32]:[0x566728,0x829330,0x879336,0xa0a33d,0xc0ad40,0xc7902d,0x617c32]).map(c=>new T.Color(c))
  const tint=new T.Color()
  function leaf(p,a,size,light){
   const dir=radial(a,1,rand()*1.25-.77).normalize().multiplyScalar(size)
@@ -197,13 +197,13 @@ export function orchard(trees,tree,add,overview,submit,appleTree){
  let nest
  for(const [i,[x,z,h]] of trees.entries()){
   const near=Math.hypot(x,z+3)<16&&Math.abs(x)<9
-  const treeData=grow(h,near,1597+i*317)
+  const treeData=grow(h,near,1597+i*317,!appleTree)
   const trunk=add(treeData.wood,bark,x,0,z)
   const canopy=add(treeData.leaves,foliage,x,0,z)
   if(near){
    crowns.push({x,z,geometry:treeData.leaves})
-   if(x===3&&z===5)appleTree.attach(trunk,canopy,treeData.apples)
-   else treeData.apples.forEach((p,j)=>{
+   if(appleTree&&x===3&&z===5)appleTree.attach(trunk,canopy,treeData.apples)
+   else if(appleTree)treeData.apples.forEach((p,j)=>{
     const r=.045+.01*sin(j*4)
     submit('apple',fruit,skin,x+p.x,p.y-r,z+p.z,r,r*.94,r,j%3?0xad3320:0xc96023)
    })

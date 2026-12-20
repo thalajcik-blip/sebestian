@@ -11,7 +11,7 @@ const advance=t=>t*t*(3-2*t)
 const V=T.Vector3
 export const packedWalkSpeed=1.63
 export const freeWalkSpeed=packedWalkSpeed*1.3
-export async function walker(scene,contact,onProgress){
+export async function walker(scene,contact,onProgress,young=false){
  const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?felt',onProgress)
  const root=new T.Group()
  root.rotation.y=PI+.1
@@ -48,6 +48,55 @@ export async function walker(scene,contact,onProgress){
  // capsule through the scenery. Targets are world-space grip centres.
  const handling=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),grip.getObjectByName('hand1'),true)
  handling.show(false)
+ // The hat now belongs to the head. Mirror just the relaxed arm and
+ // open hand, keeping the original grip rig exclusive to the later walk.
+ let freeArm,swingArms
+ if(young){
+  root.userData.booksPacked=false
+  devotion(null)
+  sleeve.visible=grip.visible=plantedGrip.visible=false
+  freeArm=hatArm.clone()
+  freeArm.position.x=-hatArm.position.x
+  freeArm.scale.x=-1
+  torso.add(freeArm)
+  // Both sleeves share one local mesh. Bend the cuff and the palm
+  // together around the elbow and ease the shoulder seam into the coat.
+  const {geometry:cloth,position:origin}=hatArm.getObjectByName('sleeve-1')
+  const p=cloth.attributes.position,rest=p.array.slice()
+  const hands=[hatArm,freeArm].map(arm=>arm.getObjectByName('hand-1'))
+  const offset=hands[0].position.clone(),pivot=new V(-.037,-.30,-.045)
+  const point=new V(),axis=new V(1,0,0)
+  p.setUsage(T.DynamicDrawUsage)
+  swingArms=(lean,swing,pace,run)=>{
+   const bend=-.09-.12*pace-.84*run
+   const arc=(.30+.24*run)*swing
+   hatArm.rotation.x=-lean-arc-.46*bend
+   freeArm.rotation.x=-lean+arc-.46*bend
+   for(const hand of hands){
+    hand.position.copy(offset).sub(pivot).applyAxisAngle(axis,bend).add(pivot)
+    hand.rotation.x=bend
+   }
+   for(let i=0;i<p.count;i++){
+    point.fromArray(rest,3*i)
+    const cap=smoothstep(point.y,1.34,1.455)
+    point.x+=.028*cap
+    point.y+=.012*cap
+    const flex=bend*(1-smoothstep(point.y,1.07,1.25))
+    if(flex)point.add(origin).sub(pivot)
+     .applyAxisAngle(axis,flex).add(pivot).sub(origin)
+    p.setXYZ(i,point.x,point.y,point.z)
+   }
+   p.needsUpdate=true
+   cloth.computeVertexNormals()
+  }
+  // Preserve the silver highlights among darker individual locks.
+  const color=head.getObjectByName('hair').geometry.attributes.color
+  for(let i=0;i<color.count;i++){
+   const k=.29+.42*smoothstep(color.getX(i),.55,.93)
+   color.setXYZ(i,color.getX(i)*k,color.getY(i)*k,color.getZ(i)*k)
+  }
+  color.needsUpdate=true
+ }
  const staged={origin:new V(),target:new V()}
  let pending=false,originalYaw=null
  function reach(origin,target,bend=0,roll=0,heading=-PI/2,lift=0){
@@ -245,12 +294,6 @@ export async function walker(scene,contact,onProgress){
   finishSleeve(crank)
  }
  const directionQuat=new T.Quaternion()
- // The ankle's upper ring belongs inside the shin even when the toes
- // roll under. Express its kneeling offset in the rotated foot frame.
- const toeRoll=1.17
- const ankleOffset=new V(0,.21-.228,-.23-(-.34))
-  .applyAxisAngle(new V(1,0,0),-toeRoll)
- ankleOffset.y-=.202-.085
  // Keep the hem on the hips while the chest leans and turns. Deform the
  // placket and buttons with the same weights as the surrounding linen.
  const coat=torso.getObjectByName('coat').geometry
@@ -289,28 +332,33 @@ export async function walker(scene,contact,onProgress){
   p.setX(i,torso.position.x+x*scale)
   p.setZ(i,torso.position.z+shift+z*scale)
  }
+ const instepAngle=2.45
  const legs=[-1,1].map(s=>{
   const foot=joint(root,s*.148,.085,s*.17,'foot'+s)
   const ankle=foot.children[0]
   const geometry=ankle.geometry
-  const target=geometry.attributes.position.clone()
-  const lift=target.clone(),shift=target.clone()
-  for(let i=0;i<target.count;i++){
-   // Leave the heel, sole and toes fixed below the trouser cuff.
-   const weight=smoothstep(target.getY(i),.146,.202)
-   const height=weight*(target.getY(i)-foot.position.y)
-   lift.setY(i,target.getY(i)+height)
-   shift.setZ(i,target.getZ(i)+height)
-   target.setY(i,target.getY(i)+weight*ankleOffset.y)
-   target.setZ(i,target.getZ(i)+weight*ankleOffset.z)
+  const base=geometry.attributes.position
+  const lift=base.clone(),shift=base.clone()
+  // Rotate the upper ankle into the shin while keeping the foot rigid.
+  // Cache ground clearance for each roll angle from the actual foot mesh.
+  const clearance=new Float32Array(81)
+  for(let i=0;i<base.count;i++){
+   const y=base.getY(i)-foot.position.y,z=base.getZ(i)-foot.position.z
+   const weight=smoothstep(base.getY(i),.119,.19)
+   lift.setXYZ(i,base.getX(i),base.getY(i)+weight*y,base.getZ(i)+weight*z)
+   shift.setXYZ(i,base.getX(i),base.getY(i)-weight*z,base.getZ(i)+weight*y)
+   if(!weight)for(let k=0;k<=80;k++){
+    const angle=k*instepAngle/(clearance.length-1)
+    clearance[k]=Math.max(clearance[k],z*sin(angle)-y*cos(angle))
+   }
   }
-  geometry.morphAttributes.position=[target,lift,shift]
+  geometry.morphAttributes.position=[lift,shift]
   ankle.updateMorphTargets()
   const leg=model.getObjectByName('leg'+s)
   root.add(leg);leg.castShadow=leg.receiveShadow=true
   const p=leg.geometry.attributes.position,rest=p.array.slice()
   p.setUsage(T.DynamicDrawUsage)
-  return {foot,ankle,s,p,rest,leg}
+  return {foot,ankle,s,p,rest,leg,clearance}
  })
  root.rotation.y=PI+.1
  let phase=PI*.5,clock=0,pace=0,settled=1
@@ -329,7 +377,7 @@ export async function walker(scene,contact,onProgress){
    root.position.copy(pos)
   }
   const kneel=pull?.kneel||0
-  if(pull?.prayer)root.position.y=.05*smoothstep(pull.phase,0,.52)
+  if(pull?.prayer)root.position.y=pos.y+(pull.floorLift??0)*smoothstep(pull.phase,0,.52)
   clock+=dt
   const sit=pull?.sit||0
   const dist=pull?.music&&sit?0:delta.length(),speed=dist/Math.max(.001,dt)
@@ -352,13 +400,13 @@ export async function walker(scene,contact,onProgress){
   const rest=smoothstep(settled,.02,.98)
   if(!visible){planted=false;return}
   const cycle=phase/(2*PI),canePhase=(cycle+.5)%1
-  const load=pace*(1-run)*smoothstep(canePhase,0,.16)*(1-smoothstep(canePhase,.29,.54))
+  const load=young?0:pace*(1-run)*smoothstep(canePhase,0,.16)*(1-smoothstep(canePhase,.29,.54))
   const swing=cos(phase-.24)*pace,shift=sin(phase-.16)*pace
   const drop=(.026+.036*run)*pace*cos(phase-.13)**2+.017*load
   const bendDown=action?.bend??pull?.bend??0
   const supportWeight=rest*(1-(pull?.reach||pull?.kneel||0))
   const upright=!action&&!pull
-  const lean=upright ? .065+.038*pace+.016*load+.048*run:
+  const lean=young ? .017+.032*pace+.083*run:upright ? .065+.038*pace+.016*load+.048*run:
    .94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
   torso.rotation.set(lean,-.06*swing,-.033*shift-.082*load)
@@ -398,9 +446,17 @@ export async function walker(scene,contact,onProgress){
    head.rotation.y+=reach*.17
    hatArm.rotation.x-=reach*(.11+.06*push)
   }
-  // Carry the cane higher progressively as the step length increases.
-  caneRun+=(run-caneRun)*(1-Math.exp(-dt*10))
-  support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest)
+  if(young){
+   freeArm.visible=!pull?.prayer
+   devotion(pull?.prayer?pull:null)
+   sleeve.visible=grip.visible=plantedGrip.visible=false
+   if(!pull?.prayer)swingArms(lean,swing,pace,run)
+  }
+  else{
+   // Carry the cane higher progressively as the step length increases.
+   caneRun+=(run-caneRun)*(1-Math.exp(-dt*10))
+   support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest)
+  }
   if(action){
    hatArm.visible=false
    const palm=handling.palm
@@ -417,7 +473,7 @@ export async function walker(scene,contact,onProgress){
   const heelLift=.18*sin(roll)-.085*(1-cos(roll))
   const ankleAdvance=.18*(1-cos(roll))+.085*sin(roll)
   for(const limb of legs){
-   const {foot,ankle,s}=limb
+   const {foot,s,clearance}=limb
    // Linear ground contact followed by a smooth return arc.
    const u=(cycle+(s<0?.5:0))%1
    const stance=.565-.12*run
@@ -428,19 +484,26 @@ export async function walker(scene,contact,onProgress){
    const rise=swingRise+heelLift
    foot.position.set(s*(.12-.026*pace)+lateral,.085+rise,z+.45*sit)
    foot.rotation.x=pull?.basket?0:roll+swingRise*(3.25*cos(PI*swingTime)+.62)
-   // Fold the shin back along the floor and roll the toes under the ankle.
-   const fold=clamp(kneel+(s*.13)*sin(PI*kneel),0,1)
-   ankle.morphTargetInfluences[0]=fold
+   // Roll over the toes, then extend the instep behind the shin.
+   const fold=clamp(kneel+s*.07*sin(PI*kneel),0,1)
    if(fold){
-    foot.position.lerp(direction.set(s*.135,.228,-.34),fold)
-    foot.rotation.x+=toeRoll*fold
+    const angle=.9*smoothstep(fold,0,.42)+(instepAngle-.9)*smoothstep(fold,.35,1)
+    const index=angle*(clearance.length-1)/instepAngle,k=Math.min(clearance.length-2,Math.floor(index))
+    const height=T.MathUtils.lerp(clearance[k],clearance[k+1],index-k)
+    foot.position.set(s*.12,height,T.MathUtils.lerp(z,-.34,fold))
+    foot.rotation.x=angle
    }
    // Solve the knee on the perpendicular bisector of the hip–ankle line.
-   const dy=torso.position.y-foot.position.y,dz=z-torso.position.z
+   const dy=torso.position.y-foot.position.y,dz=(fold?foot.position.z:z)-torso.position.z
    const span=Math.hypot(dy,dz)
    const offset=Math.sqrt(Math.max(.001,.432**2-.25*span*span))/Math.max(.001,span)
    limb.kneeY=foot.position.y+.5*dy+dz*offset
    limb.kneeZ=torso.position.z+.5*dz+dy*offset
+   if(fold){
+    const plant=smoothstep(fold,.65,1)
+    limb.kneeY=T.MathUtils.lerp(limb.kneeY,.105,plant)
+    limb.kneeZ=T.MathUtils.lerp(limb.kneeZ,.096,plant)
+   }
    limb.slope=(1-.42*crouch)*(1-sit)*(1-kneel)*(limb.kneeZ-torso.position.z)/Math.max(.22,torso.position.y-limb.kneeY)
    limb.fold=fold
    limb.rise=rise
@@ -452,11 +515,13 @@ export async function walker(scene,contact,onProgress){
    const thighSlope=(kneeZ-hipZ)/Math.max(.22,hipY-kneeY)
    const shinSlope=(kneeZ-z)/Math.max(.22,kneeY-foot.position.y)
    // Keep the ankle inside the cuff as the foot rolls independently of the shin.
-   const tilt=Math.atan(shinSlope)-foot.rotation.x
-   const follow=(1-fold)*(1-sit)*Math.max(pace,crouch)
-   ankle.morphTargetInfluences[1]=follow*(cos(tilt)-1)
-   ankle.morphTargetInfluences[2]=follow*sin(tilt)
-   const shinAngle=Math.atan(shinSlope),thighAngle=-Math.atan(thighSlope)
+   const shinAngle=fold?Math.atan2(kneeZ-foot.position.z,kneeY-foot.position.y):Math.atan(shinSlope)
+   const thighAngle=fold?Math.atan2(hipZ-kneeZ,hipY-kneeY):-Math.atan(thighSlope)
+   const tilt=shinAngle-foot.rotation.x
+   const mix=smoothstep(fold,0,.12)
+   const follow=T.MathUtils.lerp((1-sit)*Math.max(pace,crouch),1,mix)
+   ankle.morphTargetInfluences[0]=follow*(cos(tilt)-1)
+   ankle.morphTargetInfluences[1]=follow*sin(tilt)
    for(let i=0;i<p.count;i++){
     const j=i*3,t=clamp((rest[j+1]-.146)/.78,0,1),lower=1-t
     const bind=(rest[j+1]-.146)/.812
@@ -494,16 +559,19 @@ export async function walker(scene,contact,onProgress){
      p.setXYZ(i,p.getX(i),T.MathUtils.lerp(p.getY(i),y,sit),T.MathUtils.lerp(p.getZ(i),forward,sit))
     }
     if(fold){
-     const shin=clamp(t*2,0,1),thigh=Math.max(0,2*t-1)
-     const depth=rest[j+2]-s*.17*(1-t)-.048*sin(PI*t)
-     const angle=1.38-1.62*smoothstep(t,.38,.62)
-     const y=.229-.137*shin+.423*thigh-depth*sin(angle)
-     const forward=-.284+.389*shin-.105*thigh+depth*cos(angle)
-     p.setXYZ(i,T.MathUtils.lerp(p.getX(i),rest[j]-.013*s*lower,fold),
-      T.MathUtils.lerp(p.getY(i),y,fold),T.MathUtils.lerp(p.getZ(i),forward,fold))
+     // Round the bend along the two bones without flattening the cuff.
+     const u=2*(rest[j+1]-.085)/.873-1,bend=.32
+     const blend=clamp((u+bend)/(2*bend),0,1)
+     const thigh=u>bend?u:bend*blend*blend,shin=1+u-thigh
+     const angle=T.MathUtils.lerp(shinAngle,thighAngle,blend)
+     const height=foot.position.y+(kneeY-foot.position.y)*shin+(hipY-kneeY)*thigh
+     const forward=foot.position.z+(kneeZ-foot.position.z)*shin+(hipZ-kneeZ)*thigh
+     // Compress the fabric where it rests on the floor.
+     p.setY(i,T.MathUtils.lerp(p.getY(i),Math.max(.0005,height-radial*sin(angle)),mix))
+     p.setZ(i,T.MathUtils.lerp(p.getZ(i),forward+radial*cos(angle),mix))
     }
     // Seated knees reach waist height but remain outside the shirt.
-    tuck(p,i,sit+crouch,1-sit*(1-smoothstep(t,.82,.98)))
+    tuck(p,i,sit+crouch+fold,1-sit*(1-smoothstep(t,.82,.98)))
    }
    p.needsUpdate=true
    leg.geometry.computeVertexNormals()

@@ -1,0 +1,54 @@
+#albumButton{position:fixed;right:var(--hud-edge);top:calc(var(--hud-top) + 52px);margin:0;padding:10px 14px;border:2px solid #402916;border-radius:8px;box-shadow:inset 0 0 0 1px #ae8053,0 3px 8px #27180455;color:#ffe8bc;background:#302115ed;letter-spacing:.07em}
+#albumButton output{margin-left:6px}
+.touch #albumButton kbd{display:none}
+#familyAlbum,#memoryPage{width:min(92vw,640px);padding:clamp(16px,3vw,34px);border:6px solid #68401e;outline:1px solid #d5ab69;border-radius:12px;background:radial-gradient(ellipse,#fff9e6,#efdbb2);color:#472e1c;box-shadow:0 12px 60px #24120870;font:clamp(16px,2.4vw,21px)/1.48 Georgia}
+#familyAlbum[open]{display:flex;flex-direction:column;height:min(74dvh,590px);max-height:92dvh}
+#familyAlbum::backdrop{background:#1f170ec4;backdrop-filter:blur(4px)}
+#familyAlbum section{overflow:auto;touch-action:pan-y;flex:1;padding:16px 3px}
+#familyAlbum :is(header,nav){display:flex;align-items:center;gap:12px}
+#familyAlbum header{justify-content:space-between;border-bottom:1px solid #bb945d;padding-bottom:10px}
+#familyAlbum nav{border-top:1px solid #bb945d;padding-top:14px}
+#familyAlbum button{margin:0;color:inherit;background:transparent;padding:7px;letter-spacing:.045em;font-size:15px}
+#familyAlbum section button,#familyAlbum nav button:last-child{background:#475337;color:#fff4d7;border-radius:6px;font-size:12px;padding:12px;margin-left:auto}
+#familyAlbum section div{float:right}
+#familyAlbum :is(small,footer),#memoryPage :is(small,footer){color:#865327;font:600 12px/1.5 system-ui;letter-spacing:.07em}
+#familyAlbum summary{cursor:pointer;font:bold 16px system-ui}
+#familyAlbum h2,#memoryPage h2{clear:both;font:italic clamp(24px,4vw,37px)/1.2 Georgia;margin:14px 0}
+#familyAlbum em{font:italic 14px Georgia;color:inherit}
+#familyAlbum figure,#memoryPage figure{margin:0 auto}
+/* Blend the finished dissolve once so overlapping pictures do not darken each other. */
+#memoryPage figure,#familyAlbum figure img{mix-blend-mode:multiply}
+#familyAlbum figure img,#memoryPage figure img:not([hidden]){display:block;width:100%;height:auto}
+#familyAlbum figcaption{text-align:center;font:italic 16px Georgia;padding:7px 0;color:#754625}
+#memoryPage{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;width:min(92vw,840px);padding:clamp(12px,2vh,24px);z-index:1;font-size:clamp(16px,2.4vh,21px)}
+#memoryPage h2{margin:6px 0 12px;font-size:clamp(22px,3.8vh,34px)}
+#memoryPage figure{position:relative;overflow:hidden;width:min(100%,calc((100dvh - 350px)*16/9));aspect-ratio:16/9}
+#memoryPage figure img{position:absolute;inset:0;transform-origin:center top}
+#memoryPage p{min-height:4.35em;line-height:1.45;max-width:62ch;margin:12px auto 0}
+.remembering canvas{filter:sepia(.85) brightness(.53)}
+@media(max-height:630px) and (orientation:landscape){
+ #memoryPage:not([hidden]){display:grid;grid-template-columns:52% 1fr;column-gap:16px;align-items:center;top:46%;font-size:clamp(14px,2vw,17px)}
+ #memoryPage figure{grid-area:1/1/5/2;width:min(100%,calc((100dvh - 155px)*16/9))}
+ #memoryPage h2,#memoryPage p{margin:4px 0;min-height:0}
+}
+@media(max-height:440px){
+ #memoryPage small{display:none}
+ #memoryPage h2{font-size:18px}
+ #memoryPage p{line-height:1.25}
+}
+@media(max-height:630px) and (orientation:portrait){
+ #memoryPage figure{width:min(100%,42vh)}
+ #memoryPage{font-size:14px;padding:8px}
+}
+html:not(.touch) body.remembering article:not(:empty){bottom:2dvh;padding-block:8px}
+@media(max-height:440px) and (orientation:landscape){
+ #memoryPage figure{grid-row:1/4;width:min(100%,calc((100dvh - 180px)*16/9))}
+ #memoryPage:not([hidden]){padding:7px;top:45%}
+}
+.touch .remembering #pause{top:auto;bottom:var(--b)}
+.touch .remembering #actions{bottom:var(--b)}
+.touch .remembering article{display:none}
+.touch #memoryPage{top:calc(50% - 40px)}
+@media(max-height:630px) and (orientation:landscape){
+ .touch #memoryPage figure{max-width:calc((100dvh - 156px)*16/9)}
+}

@@ -9,7 +9,7 @@ export function chapelPrayer(scene,audio){
  const light=new T.PointLight(0xffcd8d,1.9,2.95)
  light.position.set(cx-.79,1.71,cz+.51)
  scene.add(light)
- const pose={prayer:true,heading:-Math.PI/2}
+ const pose={prayer:true,floorLift:.05,heading:-Math.PI/2}
  const near=p=>p.x<cx+.83&&p.x>cx-.68&&Math.abs(p.z-cz)<.85
  let completed=false,visits=0,t=-1
  function interact(p){

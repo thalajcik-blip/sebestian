@@ -261,7 +261,7 @@ function walkingStick(root,body,{shoulder,elbow},mesh,oval,cord){
  }
 }
 
-export function villager(scene,template,x,woman,sister=false){
+export function villager(scene,template,x,woman,sister=false,seat=null){
  // Share the articulated base and mouth morphs, but keep independent poses.
  const root=template.clone()
  root.name=sister?'Marianna':woman?'Sousedka':'Soused'
@@ -348,11 +348,40 @@ export function villager(scene,template,x,woman,sister=false){
     cord(body,0xc49b64,.003,[[s*.022,h,d],[0,h-.014,d+.005],[-s*.022,h,d]])
    }
   }
-  cloth(root,[[.18,.37,.31],[.32,.366,.30],[.66,.301,.255],[.86,.267,.218],[.993,.221,.173],[1.04,.214,.164]],0x26232a,0,.045)
   const apron=print(sister?'#586450':'#35516e')
   apron.repeat.set(7,10)
-  const bib=cloth(root,[[.272,.39,.33],[.4,.375,.327],[.69,.325,.28],[.92,.259,.212],[1.046,.23,.181]],0xffffff,2.1,.033,apron)
-  bib.rotation.y=PI
+  if(seat){
+   const floor=.76-seat.height/root.scale.y
+   root.position.set(x,-floor*root.scale.y,seat.z)
+   for(const s of [-1,1]){
+    part('leg'+s).visible=false
+    const boot=part('boot'+s).parent
+    boot.position.y+=floor
+    boot.position.z+=.39
+    oval(root,0x443630,.133*s,.54,.39,.078,.21,.08)
+   }
+   // The hem hangs from the knees. Sweep the upper rings back across
+   // the lap to the belt, keeping the printed apron just above the skirt.
+   const rows=[[.365,.355,.195,.407],[.46,.344,.191,.399],[.66,.319,.181,.38],
+    [.76,.30,.183,.35],[.846,.286,.275,.232],[.929,.267,.314,.154],
+    [.965,.253,.254,.082],[1.006,.232,.191,.015],[1.04,.214,.164,0]]
+   for(const front of [false,true]){
+    const g=new T.PlaneGeometry(1,1,80,rows.length-1)
+    rows.forEach(([y,w,d,z],j)=>{
+     for(let i=0;i<=80;i++){
+      const a=front?(i/40-1)*1.24:i*PI/40
+      const k=1+.033*(1-j/8)*cos(18*a+.19*j)+(front?.026:0)
+      const hem=front?.086*(1-smoothstep(j,0,3))+.006:0
+      g.attributes.position.setXYZ(j*81+i,w*k*sin(a),y+hem,z+d*k*cos(a))
+     }
+    })
+    g.computeVertexNormals()
+    mesh(root,g,front?0xffffff:0x26232a,front?apron:null)
+   }
+  }else{
+   cloth(root,[[.18,.37,.31],[.32,.366,.30],[.66,.301,.255],[.86,.267,.218],[.993,.221,.173],[1.04,.214,.164]],0x26232a,0,.045)
+   cloth(root,[[.272,.39,.33],[.4,.375,.327],[.69,.325,.28],[.92,.259,.212],[1.046,.23,.181]],0xffffff,2.1,.033,apron).rotation.y=PI
+  }
   cloth(root,[[1.015,.232,.182],sister?[1.057,.219,.164]:[1.057,.23,.18]],sister?0x394638:0x2d4664)
  }else{
   for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
@@ -472,19 +501,20 @@ export function villager(scene,template,x,woman,sister=false){
   if(sweep)sweep(dt,clock,distance,t>=0,turn,nod,talking)
   else if(sister){
    const look=t>=0?.12:turn
-   root.rotation.y=damp(root.rotation.y,yaw+look*.6,5,dt)
+   root.rotation.y=damp(root.rotation.y,yaw+(seat?0:look*.6),5,dt)
    const attention=t>=0?1:1-smoothstep(distance,1.3,3.8)
    body.rotation.x=lean+.009*sin(clock*2.7)
    body.rotation.z=.022+.006*sin(clock*1.3)
    const nod=.018*sin(clock*2.1)+(talking?.032*sin(t*4):0)
-   head.rotation.x=damp(head.rotation.x,.12-.34*attention+nod,5,dt)
+   head.rotation.x=damp(head.rotation.x,.12-(seat?.56:.34)*attention+nod,5,dt)
    head.rotation.y=damp(head.rotation.y,look*.4,5,dt)
    head.rotation.z=.018*sin(clock)
    support()
    const {shoulder,elbow}=arms[1]
-   shoulder.rotation.x=-lean-.045
-   shoulder.rotation.z=.065
-   elbow.rotation.x=damp(elbow.rotation.x,-.17-(talking?.4+.2*sin(t*2.2):0),5,dt)
+   shoulder.rotation.x=seat?.02:-lean-.045
+   shoulder.rotation.y=seat?-.49:0
+   shoulder.rotation.z=seat?.14:.065
+   elbow.rotation.x=damp(elbow.rotation.x,(seat?-1.26:-.17)-(talking?.4+.2*sin(t*2.2):0),5,dt)
   }else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
   for(const m of [face,lining]){
    m.morphTargetInfluences[0]=voice.open

@@ -1,0 +1,85 @@
+// Both sources share the audio clock. Muting changes only the master gain,
+// while pausing saves the playhead for the next pair of buffer sources.
+export function springScore(ctx){
+ if(!ctx)return null
+ const output=ctx.createGain(),effects=ctx.createGain(),level=ctx.createGain()
+ effects.connect(output)
+ level.connect(output)
+ level.gain.value=.1
+ const meter=ctx.createAnalyser()
+ meter.connect(output)
+ let voice,music,offset=0,start=null,voiceAt=0,from=0,end=Infinity,active=true
+ async function load(file){
+  try{
+   const response=await fetch(file)
+   if(!response.ok)throw Error(response.statusText)
+   return await ctx.decodeAudioData(await response.arrayBuffer())
+  }catch(error){console.warn(file,error)}
+ }
+ const tracks={}
+ const ready=Promise.all(['intro','music','marianka','family','sebestian'].map(async name=>{
+  tracks[name]=await load('chapter-one-'+name+'.mp3')
+ })).then(()=>{
+  voice=tracks.intro
+  music=tracks.music
+  delete tracks.intro
+ })
+ const position=()=>offset+(start===null?0:ctx.currentTime-start)
+ function source(buffer,bus,loop,at,until=Infinity){
+  if(!buffer||(!loop&&at>=Math.min(until,buffer.duration)))return
+  const node=ctx.createBufferSource(),fade=ctx.createGain()
+  node.buffer=buffer
+  node.loop=loop
+  node.connect(fade).connect(bus)
+  if(loop)node.start(ctx.currentTime,at%buffer.duration)
+  else node.start(ctx.currentTime,at,Math.min(until,buffer.duration)-at)
+  return ()=>{
+   const now=ctx.currentTime
+   fade.gain.setTargetAtTime(0,now,.008)
+   node.stop(now+.05)
+  }
+ }
+ let stopMusic,stopVoice
+ function play(on){
+  if(on===(start!==null))return
+  if(on){
+   start=ctx.currentTime
+   stopMusic=source(music,level,true,offset)
+   if(active)resumeVoice()
+  }else{
+   offset=position()
+   start=null
+   stopMusic?.()
+   stopVoice?.()
+   stopVoice=null
+  }
+ }
+ const voiceTime=()=>position()-voiceAt
+ function resumeVoice(){
+  stopVoice=source(voice,meter,false,from+voiceTime(),end)
+ }
+ function speak(name,begin=0,until=Infinity){
+  finish()
+  voice=tracks[name]
+  voiceAt=position()
+  from=begin
+  end=until
+  active=true
+  if(start!==null)resumeVoice()
+  return voice?.duration
+ }
+ function finish(){
+  active=false
+  stopVoice?.()
+  stopVoice=null
+  voice=null
+ }
+ let target=.1
+ function update(solo,bell,speaking){
+  const next=solo?0:(active||speaking)?.1:bell?.13:.2
+  if(next===target)return
+  level.gain.setTargetAtTime(next,ctx.currentTime,next<target?.09:.7)
+  target=next
+ }
+ return {ready,output,effects,meter,play,finish,speak,update,voiceTime,get volume(){return level.gain.value}}
+}

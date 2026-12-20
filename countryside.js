@@ -74,7 +74,7 @@ const sky=`
   float sun=max(0.,dot(d,normalize(vec3(-25.,26.,-16.))));
   gl_FragColor=vec4(c+vec3(1.,.79,.44)*(.61*pow(sun,9.)+5.*pow(sun,450.)),1.);
  }`
-export function countryside(scene,earth,mobile){
+export function countryside(scene,earth,mobile,spring=false){
  let state=1847
  const rand=()=> (state=state*16807%2147483647)/2147483647
  const grain=new T.DataTexture(Uint8Array.from({length:65536},()=>rand()*256),256,256,T.RedFormat)
@@ -139,7 +139,7 @@ export function countryside(scene,earth,mobile){
  function tree(x,z,h){
   if(x<0&&Math.abs(z-lane(x))<2.8)return
   const y=elevation(x,z)
-  const tint=[0xa86a23,0x676829,0x95602a,0x77752e,0x585f23,0xb4842f][Math.floor(rand()*6)]
+  const tint=(spring?[0x658845,0x538432,0x809747,0x8aac48,0x52722b,0x72923e]:[0xa86a23,0x676829,0x95602a,0x77752e,0x585f23,0xb4842f])[Math.floor(rand()*6)]
   const tall=rand()<.13
   const w=h*(tall?.17:.35)
   shadow(x+.34*h,z+.24*h,w+.42*h,w)
@@ -163,7 +163,7 @@ export function countryside(scene,earth,mobile){
    const x=-25-i*1.03,z=1+row*2.36+.19*i,y=elevation(x,z)
    if(i%4===0)wood.push([x,y+.61,z,.04,1.46,.04,0x825c35])
    shadow(x+.25,z+.22,1,.65)
-   nearby.push([x,y+.78,z,.78,.42+rand()*.23,.47,rand()<.32?0xb08731:0x88802c])
+   nearby.push([x,y+.78,z,.78,.42+rand()*.23,.47,spring?(rand()<.32?0x759442:0x609032):rand()<.32?0xb08731:0x88802c])
   }
  }
  function grove(list,g){

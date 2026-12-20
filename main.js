@@ -1,11 +1,9 @@
-import {thatch} from './thatch.js?seated'
+import {village} from './village.js'
+import {advanceWind} from './breeze.js?canopy'
 import {actionPrompt} from './action-prompt.js'
 import {historyCard} from './history-card.js?bell1955'
-import {pawTexture} from './nature.js'
 import {journal} from './journal.js?new-game'
 import {discoveries,clearFind} from './discoveries.js?wings2'
-import {countryside} from './countryside.js'
-import {passage} from './passage.js'
 import {melody} from './melody.js?gamevoices'
 import {packing} from './packing.js?gamevoices'
 import {chapter,road} from './chapter.js?courtyard'
@@ -16,7 +14,7 @@ import {houseKeys} from './house-keys.js?family'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {benchMusic} from './performance.js?bench'
 import {accordion} from './accordion.js?music'
-import {chapelPrayer} from './prayer.js?hat'
+import {chapelPrayer} from './prayer.js?kneel'
 import {feeding} from './feeding.js?bench'
 import {harvest} from './harvest.js?gamevoices'
 import {appleTree} from './apples.js?gamevoices'
@@ -29,149 +27,23 @@ import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
 import {cx,cz} from './chapel.mjs'
-import {fence} from './fence.js'
-import {windows} from './windows.js?lime'
 import {fallingLeaves} from './falling-leaves.js'
 import {yardCat} from './cat.js?tabby'
 import {catWater} from './cat-water.js?lines'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
-import {butterflies} from './butterflies.js?wings2'
-import {sway,advanceWind,windShadows} from './breeze.js?canopy'
-import {grassMargin} from './terrain.js?chapter'
 import {soundscape} from './sound.js?gesture'
-import {canvas,audioContext,loading} from './menu.js?tabby'
-import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?seated-leg'
+import {canvas,audioContext,loading} from './menu.js?may'
+import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?kneel'
 import {orchard} from './orchard.js?nestView'
-import {tuft,flowers} from './garden.js?canopy'
 import {views} from './view.js?hud'
 import * as T from 'three'
-import {Reflector} from 'three/addons/objects/Reflector.js'
 import {furnish} from './details.js?books'
 import {bookPacking} from './books.js?cabinet'
 import {post} from './post.js?hills'
 const $=q=>document.querySelector(q),V=T.Vector3
 const start=$('#startGame')
-loading(5)
-const render=new T.WebGLRenderer({canvas,antialias:false})
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
-// Progress measures startup work, including parsing and the first render.
-async function loadData(url,format){
- const response=await fetch(url)
- if(!response.ok)throw new Error(url+' HTTP '+response.status)
- return response[format]()
-}
-let assetsReady=0
-const [world,raw,atlas,tree]=await Promise.all([
- loadData('world.json?seated','json'),
- loadData('light.bin?seated','arrayBuffer'),
- ...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))
-].map(async task=>{
- const result=await task
- loading(5+5*++assetsReady)
- return result
-}))
-const {boxes,trees,stops}=world
-// Keep the full foundation footprint for navigation under the recessed facade.
-const obstacles=boxes.filter(b=>b[9]).map(b=>{
- const [x,y,z,w,h,d]=b
- if(w===5.73)return [x-Math.sign(x)*.135,y,z,6,h,d]
- if(d===4.73)return [x,y,z-Math.sign(z)*.135,w,h,5]
- return b
-})
-const sun=new T.DirectionalLight(0xffda98,3.8)
-sun.position.set(-25.2,26,-16.4);sun.castShadow=true
-Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:.5,far:74})
-sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.0002
-render.shadowMap.enabled=true;render.shadowMap.type=T.PCFShadowMap
-scene.add(sun,new T.HemisphereLight(0xfffaff,0xe5bd8c,.43))
-scene.background=new T.Color(0xc9dcef);scene.fog=new T.FogExp2(0xe6d7bd,.026)
-function add(g,m,x,y,z){
- const o=new T.Mesh(g,m);o.position.set(x,y,z);windShadows(o);o.receiveShadow=o.castShadow=true;scene.add(o);return o
-}
-const maps=[]
-for(let i=0;i<4;i++){
- let c=document.createElement('canvas');c.width=c.height=608
- c.getContext('2d').drawImage(atlas.image,i%2*627+10,Math.floor(i/2)*627+10,607,607,0,0,608,608)
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.anisotropy=8;maps.push(t)
-}
-countryside(scene,maps[2],touchDevice)
-function texture(t){t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
-const ground=texture(new T.DataTexture(new Uint8Array(raw,0,65536),128,128))
-const walls=texture(new T.DataTexture(new Uint8Array(raw,65536,9216),48,48))
-const probes=texture(new T.Data3DTexture(new Uint8Array(raw,74752),5,3,48))
-const pawMap=pawTexture()
-const materials=maps.map((map,i)=>{
- let m=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:[.035,.04,.085,.07][i],roughness:.88})
- m.customProgramCacheKey=()=>String(i)
- m.onBeforeCompile=s=>{
- if(i===2)s.uniforms.pawMap={value:pawMap}
- Object.assign(s.uniforms,{ground:{value:ground},walls:{value:walls},probes:{value:probes}})
- s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
- ${i===0?`if(abs(normal.y)<.1){
-  vMapUv=vec2(abs(normal.x)>.5?wp.z:wp.x,wp.y)/2.6;
-  vBumpMapUv=vMapUv;
- }`:''}`)
- s.fragmentShader=`varying vec3 wp;uniform sampler2D ground,walls;
- ${i===2?'uniform sampler2D pawMap;':''}uniform highp sampler3D probes;
- vec3 probe(float a){vec3 q=clamp((wp-vec3(-8.,1.,-16.))/vec3(4.,3.,4.),vec3(0.),vec3(4.,2.,7.));q.z+=8.*a;return texture(probes,(q+.5)/vec3(5.,3.,48.)).rgb;}
- float stain(){return smoothstep(.3,.85,.53+.25*sin(wp.x*2.+sin(wp.z*3.))+.18*cos(wp.z*4.2+wp.x));}
- `+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
- ${i===0?'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb,.33);':''}
- float wet=stain()*exp(-max(wp.y,0.)*4.);
- roughnessFactor-=.57*wet;
- diffuseColor.rgb*=1.-.38*wet-.14*exp(-abs(wp.y-.3)*2.);`).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
- vec3 N=inverseTransformDirection(normal,viewMatrix);
- vec3 gi=probe(N.x>0.?0.:1.)*N.x*N.x+probe(N.y>0.?2.:3.)*N.y*N.y+probe(N.z>0.?4.:5.)*N.z*N.z;
- if(wp.y<.01)gi=texture2D(ground,(wp.xz+vec2(20.,26.))/vec2(40.,44.)).rgb;
- ${world.surfaces.slice(1).map(([x,y,z,w,h],j)=>`if(abs(wp.x-(${x}))<.02 && wp.y<3.3 && abs(wp.z-(${z.toFixed(3)}))<${w/2}.)gi=texture2D(walls,vec2((wp.z-(${z.toFixed(3)}))/${w}.+.5,(clamp(wp.y/3.3,.042,.958)+${j}.)*.25)).rgb;`.replace('7.5.','7.5').replace('4.5.','4.5')).join('\n')}
- reflectedLight.indirectDiffuse+=gi*diffuseColor.rgb*.76;`)
- if(i===2)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
- vec3 paw=texture2D(pawMap,vec2(wp.x/3.+.5,(-wp.z-1.)/6.)).rgb;
- vec2 slope=paw.gb-vec2(128./255.);
- normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y)*1.45);
- diffuseColor.rgb*=1.-.81*paw.r+.5*length(slope);
- roughnessFactor=max(.28,roughnessFactor-.17*paw.r);`)
- };return m
-})
-const batch=new Map(),tmp=new T.Object3D()
-function submit(kind,g,m,x,y,z,w,h,d,c,rx=0,ry=0,rz=0){
- const key=[kind,Math.floor(x/8),Math.floor(z/8)].join('/')
- if(!batch.has(key))batch.set(key,{g,m,list:[]})
- tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix()
- const matrix=tmp.matrix.clone()
- batch.get(key).list.push([matrix,new T.Color(c)])
- return matrix
-}
-function flush(){
- for(let {g,m,list} of batch.values()){
- let o=new T.InstancedMesh(g,m,list.length)
- list.forEach(([a,c],i)=>{o.setMatrixAt(i,a);o.setColorAt(i,c)})
- windShadows(o);o.castShadow=o.receiveShadow=true;scene.add(o)
- }batch.clear()
-}
-const cube=new T.BoxGeometry()
-thatch(add,boxes)
-const gate=passage(scene,boxes,maps[1])
-for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){
- if(tag==='bench'||tag==='thatch-x'||tag==='thatch-z')continue
- // Replace only the placeholder latch at Kubínek’s entrance.
- if(x<0&&(c==='32271b'||c==='342618')&&Math.abs(z-3.21)<.12)continue
- if(c==='ad926e'||c==='886645')continue
- if(c==='243238'||c==='557779'||c==='f4e3c2')continue
- // Per-face world-scale UVs follow the local plank and tile axes.
- let key=[m,w,h,d].join(':'),g=cube.clone(),uv=g.attributes.uv
- for(let j=0;j<24;j++){
- const face=j>>3,u=face===0?d:w,v=face===1?d:h
- const scale=[2.6,1.35,3.8,1.9][m]
- uv.setXY(j,uv.getX(j)*u/scale,uv.getY(j)*v/scale)
- }
- submit(key,g,materials[m],x,y,z,w,h,d,'#'+c,a)
-}
-const fenceSeats=fence(boxes,submit,maps[1])
-flush()
-tree.colorSpace=T.SRGBColorSpace
+const {render,scene,cam,world,tree,trees,boxes,stops,obstacles,sun,probes,add,maps,submit,flush,gate,fenceSeats,glazing,meadow,passable}=await village(canvas,loading,touchDevice)
 const audio=soundscape(trees,audioContext)
 const story=chapter(audio)
 loading(35)
@@ -242,28 +114,10 @@ wellStone(add)
 paintHouse(add)
 grapevine(add)
 const well=windlass(add,maps,audio)
-const mirror=new Reflector(new T.CircleGeometry(.82,48),{textureWidth:512,textureHeight:512,color:0x657478})
-mirror.rotation.x=-Math.PI/2;mirror.position.set(2,.64,-8);scene.add(mirror)
-const updateWindows=windows(scene,boxes,submit,cam,mirror)
-flush()
+const updateWindows=glazing()
 let flutter
-const worker=new Worker('scatter.js?chapter',{type:'module'})
-worker.onmessage=({data})=>{
- const meadow=sway(new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}),'grass')
- if(location.search.includes('stats'))console.info('Grass blades',data.filter(v=>v[2]).length*7)
- let blade=tuft(),rock=new T.IcosahedronGeometry(.5,0),m=new T.MeshStandardMaterial({side:T.DoubleSide})
- for(let [x,z,b,r,s,t] of data){
-  if(Math.abs(x-doorstepSeat.x)<1.02+.1*r&&Math.abs(z-doorstepSeat.z-.22)<.7+.1*r)continue
-  if(clearFind(x,z)||gate.clear(x,z)||feed.cleared(x,z)||blockDistance(x,z)<.98+.11*r)continue
- if(x<-1.85+ .08*Math.sin(z*9)&&Math.abs(z-world.bench.z)<1.02&&x>-3)continue
- if(x<cx+2.15&&Math.abs(z-cz)<2.13)continue
- let h=b?.12+.25*r:.015+s*.045
- if(b&&Math.hypot(x-3,z-5)<1.86)h*=.22
- submit(b?'grass':'stone',b?blade:rock,b?meadow:m,x,b?0:h*.4,z,b?.32:h*2,h,b?.32:h,b?[0x82923b,0x989d48,0xb5ab60,0x697d37][Math.floor(t*4)]:0x968267,b?0:s*.7,t*6,b?0:r*.6)
- }
- flutter=butterflies(scene,flowers(submit,free,grassMargin),free,secrets.butterfly)
- flush();worker.terminate()
-}
+meadow(free,(x,z,r)=>clearFind(x,z)||feed.cleared(x,z)||blockDistance(x,z)<.98+.11*r,
+ (...args)=>secrets.butterfly(...args)).then(update=>flutter=update)
 const draw=post(render,scene,cam,sun,probes,touchDevice),keys=new Set(),pos=new V(.7,0,9),vel=new V()
 let yaw=.10,pitch=-.07,active=false,drag=false,step=0,near,reading=false
 const atSister=new URLSearchParams(location.search).has('marianna')
@@ -584,7 +438,7 @@ window.onkeydown=e=>{
 }
 window.onkeyup=e=>keys.delete(e.code);window.onblur=()=>keys.clear()
 function free(x,z){
- return (Math.abs(x)<8.7||(x>cx-1.6&&x<cx+2&&Math.abs(z-cz)<1.64))&&z>-16&&z<12.15&&!feed.blocked(x,z)&&blockDistance(x,z)>.63&&Math.hypot(x-2,z+8)>1.49&&!trees.some(([a,b])=>Math.hypot(x-a,z-b)<.94)&&!obstacles.some(([a,,b,w,,d])=>Math.abs(x-a)<w/2+.29&&Math.abs(z-b)<d/2+.29)
+ return passable(x,z)&&!feed.blocked(x,z)&&blockDistance(x,z)>.63
 }
 const windView=new V()
 const drift=fallingLeaves(crowns,leafTexture,add,free,location.search.includes('stats'))

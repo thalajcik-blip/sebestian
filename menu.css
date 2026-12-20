@@ -1,10 +1,12 @@
 /* The title and pause screens share the same illustrated page. */
+main { --cover: url('blazovice-menu.jpg?barefoot'); }
+[data-chapter="1"] main { --cover: url('dum-30.jpg'); }
 main {
   z-index: 6;
   color: #382015;
   background:
     radial-gradient(ellipse 61% 85% at 7% 37%, #fff8eaf5 10%, #fff4dfd9 48%, transparent 82%),
-    #f6e8d2 url('blazovice-menu.jpg?barefoot') 47% 85% / cover no-repeat;
+    #f6e8d2 var(--cover) 47% 85% / cover no-repeat;
   padding-bottom: 20vh;
 }
 main em { color: #683a21; }
@@ -22,7 +24,7 @@ main button:enabled:hover { background: #63381c; }
     padding-top: max(6vh, env(safe-area-inset-top));
     background:
       linear-gradient(#fff8eae6, #fff4e2eb 28%, transparent 52%),
-      #f6e8d2 url('blazovice-menu.jpg?barefoot') 60% 85% / cover no-repeat;
+      #f6e8d2 var(--cover) 60% 85% / cover no-repeat;
   }
   main button { margin-top: 3vh; }
 }
@@ -108,7 +110,7 @@ main button:enabled:hover { background: #63381c; }
   text-align: center;
   background:
     radial-gradient(ellipse, #fff9ebf5 20%, #faedceee 72%, #e8c68ad9),
-    url('blazovice-menu.jpg?barefoot') left top / 230% auto;
+    var(--cover) left top / 230% auto;
 }
 #journeyLoader:not([hidden]) {
   display: flex;
@@ -185,3 +187,19 @@ main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidd
   width: 5em;
 }
 .loading-value { overflow: hidden; }
+
+/* In May the swallows lead the way home. */
+[data-chapter="1"] .landscape image:is([href*="oak"],[href*="birch"],[href*="landscape"]) {
+  filter: hue-rotate(43deg) saturate(.81);
+}
+[data-chapter="1"] .landscape image[href*="birds"] { display:none; }
+[data-chapter="1"] .sprite {
+  height: 45%;
+  bottom: 56%;
+  aspect-ratio: 1.75;
+  background: url('loader-birds.webp') center / contain no-repeat;
+}
+[data-chapter="1"] .sprite::before { content:none; }
+@media (max-aspect-ratio: 1/1) {
+  [data-chapter="1"] main { background-position: center, 65% 85%; }
+}

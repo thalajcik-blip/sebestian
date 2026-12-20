@@ -88,3 +88,9 @@ aside{font-size:13px;letter-spacing:.07em;color:#ffefcf}
   .touch #historyBadge span:last-child{display:none}
 }
 @media(max-height:460px){.touch #journey section{max-height:calc(100dvh - 96px);left:-54px;width:min(250px,42vw)}}
+
+[data-chapter="1"]:not(.touch) #journey{width:min(310px,92vw)}
+[data-chapter="1"]:not(.touch) #film[hidden]~#dialogue{bottom:max(23%,120px)}
+[data-chapter="1"].touch #journey{max-width:calc(100vw - 198px)}
+[data-chapter="1"].touch #journey button[aria-controls]{font-size:clamp(10px,2.7vw,12px)}
+[data-chapter="1"].touch #film[hidden]~#dialogue{bottom:max(163px,22%);font-size:15px}

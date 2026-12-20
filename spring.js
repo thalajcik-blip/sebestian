@@ -1,0 +1,171 @@
+import {springScore} from './spring-score.js'
+import {morning} from './spring-morning.js'
+// Chapter I. Do not initialize the farewell story or its saves.
+import * as T from 'three'
+import {canvas,audioContext,loading} from './menu.js?may'
+import {touchControls,touchDevice} from './touch.js?keycaps'
+import {village} from './village.js'
+import {walker,freeWalkSpeed} from './walker.js?may'
+import {soundscape} from './sound.js?may'
+import {views} from './view.js?hud'
+import {post} from './post.js?hills'
+import {advanceWind} from './breeze.js?canopy'
+import {orchard} from './orchard.js?may'
+import {springLife} from './spring-life.js'
+import {gardenBench,plainBench,doorstepSeat} from './bench.js?seat'
+import {paintHouse} from './folk.js?homes'
+import {windlass} from './windlass.js?water'
+import {wellStone} from './well-stone.js'
+import {belfry} from './belfry.js?journey'
+import {furnish} from './details.js?books'
+import {yardCat} from './cat.js?tabby'
+import {poultry} from './chickens.js?voice'
+import {songbirds} from './birds.js?voice'
+
+const score=springScore(audioContext)
+const {render,scene,cam,world,tree,trees,boxes,obstacles,sun,probes,add,maps,
+ submit,flush,fenceSeats,glazing,meadow,passable}=await village(canvas,loading,touchDevice,true)
+const audio=soundscape(trees,audioContext,true,score)
+loading(35)
+const player=await walker(scene,audio.contact,e=>{
+ if(e.total>0)loading(35+32*e.loaded/e.total)
+},true)
+loading(68)
+const view=views(scene,cam,boxes,trees)
+const {seats,crowns}=orchard(trees,tree,add,view.overview,submit,null)
+const season=springLife(scene,crowns,submit)
+flush()
+furnish(add,maps)
+plainBench(add,gardenBench(add,world))
+obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth])
+belfry(add,maps,audio)
+paintHouse(add)
+wellStone(add)
+const well=windlass(add,maps,audio)
+const windows=glazing()
+const birds=songbirds(scene,seats,fenceSeats)
+const cat=yardCat(scene,passable,audio.meow)
+const hens=poultry(scene,passable,false,audio.poultry)
+loading(83)
+const butterflies=await meadow(passable)
+const draw=post(render,scene,cam,sun,probes,touchDevice)
+const $=q=>document.querySelector(q),start=$('#startGame')
+const keys=new Set(),pos=new T.Vector3(world.bench.x+1.58,0,world.bench.z-.1),vel=new T.Vector3()
+const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
+const story=await morning(scene,cam,player,pos,maps[1],obstacles,touchDevice,score,audio.articulation,world.bench)
+const {house}=story
+player.root.rotation.y=-Math.PI/2+.07
+let yaw=2.28,pitch=-.04,active=false,step=0,previous=0
+function look(dx,dy){
+ if(!active||story.busy)return
+ yaw-=dx
+ pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
+}
+function camera(){
+ if(story.busy)return
+ view.toggle()
+ $('b').hidden=!view.firstPerson
+}
+function toggleAudio(){
+ const enabled=audio.toggle()
+ $('#muted').hidden=enabled
+ $('#sound').textContent=enabled?'Vypnout zvuk':'Zapnout zvuk'
+ $('#volume').setAttribute('aria-pressed',String(!enabled))
+}
+const controls=touchControls(canvas,{look,interact:story.interact,camera,audio:toggleAudio,pause:()=>play(false)})
+controls.display('',false,false,false)
+function play(on){
+ active=on
+ keys.clear()
+ vel.set(0,0,0)
+ previous=performance.now()
+ audio.play(on)
+ controls.show(on)
+ story.show(on)
+ $('b').hidden=!on||story.busy||!view.firstPerson
+ $('main').inert=on
+ $('main').style.opacity=on?0:1
+ start.disabled=on
+ if(!on){
+  $('aside').textContent=''
+  start.textContent='Pokračovat　 →'
+  document.exitPointerLock?.()
+ }
+}
+start.onclick=()=>{
+ play(true)
+ if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
+}
+if(!touchDevice){
+ document.onpointerlockchange=()=>{if(active&&!house.book.open&&!document.pointerLockElement)play(false)}
+ canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+ document.onmousemove=e=>{
+  if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)
+ }
+}
+window.onkeydown=e=>{
+ if(!active||e.repeat)return
+ if(e.code==='KeyV'||e.code==='KeyI'){story.openAlbum(e.code==='KeyI');return}
+ if(e.code==='KeyE')story.interact()
+ if(e.code==='KeyQ')story.toggle()
+ keys.add(e.code)
+ if(e.code==='Escape')play(false)
+ if(e.code==='KeyC')camera()
+ if(e.code==='KeyM')toggleAudio()
+}
+window.onkeyup=e=>keys.delete(e.code)
+window.onblur=()=>keys.clear()
+// Reduce incoming daylight only while the interior set is visible.
+const daylight=[sun,scene.children.find(o=>o.isHemisphereLight)].map(light=>[light,light.intensity])
+function frame(dt,elapsed=dt){
+ const angle=house.orientation
+ if(angle!==null){
+  yaw=angle;pitch=-.04
+  vel.setScalar(0)
+  keys.clear()
+ }
+ const pad=controls.input
+ input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
+ if(pad.x||pad.z)input.set(pad.x,0,pad.z)
+ input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run?3.7:freeWalkSpeed)
+ if(story.busy){vel.setScalar(0);input.setScalar(0)}
+ vel.lerp(input,1-Math.exp(-dt*10))
+ delta.copy(pos)
+ for(const a of ['x','z']){
+  pos[a]+=vel[a]*dt
+  if(!(house.inside?house.passable:passable)(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
+ }
+ delta.subVectors(pos,delta)
+ step+=delta.length()*4.4
+ const prayer=house.update(elapsed)
+ if(!story.arriving)player.update(pos,delta,dt,story.busy||!view.firstPerson,true,prayer)
+ view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
+ if(house.inside)house.camera(yaw,pitch,view)
+ story.update(dt,elapsed,controls)
+ for(const [light,level] of daylight)light.intensity=level*(story.indoors?.58:1)
+ $('b').hidden=story.busy||!view.firstPerson
+ $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
+ audio.update(pos,yaw,false)
+ if(house.inside){draw(true);return}
+ well.update(dt,pos,false)
+ birds(dt,pos)
+ cat.update(dt,pos)
+ hens(dt,pos)
+ butterflies(dt,false,false)
+ advanceWind(dt)
+ season(dt)
+ windows()
+ draw(false)
+}
+function tick(now){
+ const elapsed=Math.max(0,Math.min(.5,(now-previous)/1000))
+ if(active&&!house.book.open)frame(Math.min(.06,elapsed),elapsed)
+ previous=now
+ requestAnimationFrame(tick)
+}
+loading(95)
+await score?.ready
+frame(0)
+await loading(100)
+play(true)
+requestAnimationFrame(tick)

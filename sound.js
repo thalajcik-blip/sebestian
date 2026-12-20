@@ -9,7 +9,7 @@ import {grassMargin} from './terrain.js?houses'
 const random=(a,b)=>a+Math.random()*(b-a)
 const clamp=x=>Math.min(1,Math.max(0,x))
 
-export function soundscape(trees,audioContext){
+export function soundscape(trees,audioContext,spring=false,chapterScore=null){
  let accordionBuffer, yard,catCall,chime,channel,decoded
  // One-second slots: meow, six calm clucks, four startled calls.
  // Sources: meow, freesound_community-chicken-clucking-shortened-34245,
@@ -62,7 +62,7 @@ export function soundscape(trees,audioContext){
   animalData.then(data=>data&&ctx.decodeAudioData(data)).then(buffer=>{
    animals.buffer=buffer
   }).catch(err=>console.warn('Animal audio decode failed',err))
-  fetch('accordion.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
+  if(!spring)fetch('accordion.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
    .then(buffer=>{accordionBuffer=buffer})
    .catch(err=>console.error('Accordion recording unavailable',err))
   decoded=recording.then(data=>ctx.decodeAudioData(data)).then(buffer=>{chime=buffer})
@@ -71,7 +71,9 @@ export function soundscape(trees,audioContext){
   master.gain.value=0
   master.connect(ctx.destination)
   speech=narrator(ctx,master,location.search.includes("stats"))
-  score=pastoral(ctx,master)
+  score=chapterScore??pastoral(ctx,master)
+  chapterScore?.output.connect(master)
+  if(chapterScore)monitorVoice(chapterScore.meter)
   if(location.search.includes('stats')){
    meter=ctx.createAnalyser()
    meter.fftSize=2048
@@ -99,6 +101,7 @@ export function soundscape(trees,audioContext){
   if(active&&enabled&&!ctx&&window.AudioContext)init()
   if(!ctx)return
   const audible=playing&&enabled&&!document.hidden
+  chapterScore?.play(playing&&!document.hidden)
   speech.play(audible)
   if(audible)ctx.resume().catch(()=>{})
   master.gain.setTargetAtTime(audible?.76:0,ctx.currentTime,audible?.12:.018)
@@ -164,7 +167,7 @@ export function soundscape(trees,audioContext){
    note(t,f*2,f*2.15,f*1.8,len,level*.08,pan,len*.19)
    t+=len+random(.025,.16)
   }
-  nextSong=t+random(1.6,5.6)
+  nextSong=t+(spring?random(.7,2.7):random(1.6,5.6))
  }
  function contact(pos,angle,side,run,pace){
   if(!ctx||!playing||!enabled||document.hidden)return
@@ -184,7 +187,7 @@ export function soundscape(trees,audioContext){
   for(let i=0;i<9;i++){
    air(t+random(.006,.106),random(1450,4900),2,random(.028,.095)*strength,pan,random(.012,.047),.002)
   }
-  if(side<0&&run<.05){
+  if(!spring&&side<0&&run<.05){
    taps++
    const tap=.064*strength*(1-.64*grass)
    const p=.36*Math.cos(angle-heading)
@@ -357,17 +360,20 @@ export function soundscape(trees,audioContext){
   console.info('Game mix peak, total steps, grass steps, staff taps',peak,steps,grassSteps,taps)
   peak=0
  }
+ function monitorVoice(analyser){
+  voiceMeter=analyser
+  voiceMeter.fftSize=1024
+  voiceMeter.smoothingTimeConstant=.26
+  spectrum=new Float32Array(voiceMeter.frequencyBinCount)
+  voiceSamples=new Float32Array(voiceMeter.fftSize)
+ }
  function dialogue(track){
   dialogueTrack=track
   speech?.clear()
   if(track){
    track.volume=.92;track.muted=!enabled||!playing
    if(ctx){
-    voiceMeter=ctx.createAnalyser()
-    voiceMeter.fftSize=1024
-    voiceMeter.smoothingTimeConstant=.26
-    spectrum=new Float32Array(voiceMeter.frequencyBinCount)
-    voiceSamples=new Float32Array(voiceMeter.fftSize)
+    monitorVoice(ctx.createAnalyser())
     ctx.createMediaElementSource(track).connect(voiceMeter).connect(master)
    }
   }else{
