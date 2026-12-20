@@ -276,7 +276,7 @@ export async function walker(scene,contact,onProgress){
   coat.computeVertexNormals()
  }
  // Taper the trousers inside the hem, easing the constraint out below it.
- function tuck(p,i,sit){
+ function tuck(p,i,sit,weight){
   const y=p.getY(i)-torso.position.y
   if(y<-.26)return
   const x=p.getX(i)-torso.position.x,shift=hemShift(x,y)
@@ -285,7 +285,7 @@ export async function walker(scene,contact,onProgress){
   const radius=Math.sqrt((x/.193)**2+(z/.138)**2)/(1-.22*waist)
   if(radius<=1)return
   const lap=sit*(.18+.82*smoothstep(z/radius,-.11,.145))
-  const scale=1+(1/radius-1)*smoothstep(y-.19*lap,-.26,-.16)
+  const scale=1+(1/radius-1)*weight*smoothstep(y-.19*lap,-.26,-.16)
   p.setX(i,torso.position.x+x*scale)
   p.setZ(i,torso.position.z+shift+z*scale)
  }
@@ -482,11 +482,15 @@ export async function walker(scene,contact,onProgress){
      p.setZ(i,T.MathUtils.lerp(p.getZ(i),kneeZ+distance*dz+radial*cos(angle),crouch))
     }
     if(sit){
-     const shin=clamp(t*2,0,1),thigh=Math.max(0,2*t-1)
-     const depth=rest[j+2]-s*.17*(1-t)-.048*sin(PI*t)
-     const angle=-1.52*smoothstep(t,.38,.62)
-     const y=.146+.38*shin+.062*thigh-depth*sin(angle)
-     const forward=.45-.036*shin-.385*thigh+depth*cos(angle)
+     // Round the knee along a quadratic arc. Keep each cloth ring
+     // perpendicular to the seated leg, using the original bind radius.
+     const u=2*t-1,bend=.32
+     const blend=clamp((u+bend)/(2*bend),0,1)
+     const thigh=u>bend?u:bend*blend*blend
+     const shin=1+u-thigh
+     const angle=Math.atan2(-.036-.349*blend,.38-.318*blend)
+     const y=.146+.38*shin+.062*thigh-radial*sin(angle)
+     const forward=.45-.036*shin-.385*thigh+radial*cos(angle)
      p.setXYZ(i,p.getX(i),T.MathUtils.lerp(p.getY(i),y,sit),T.MathUtils.lerp(p.getZ(i),forward,sit))
     }
     if(fold){
@@ -498,7 +502,8 @@ export async function walker(scene,contact,onProgress){
      p.setXYZ(i,T.MathUtils.lerp(p.getX(i),rest[j]-.013*s*lower,fold),
       T.MathUtils.lerp(p.getY(i),y,fold),T.MathUtils.lerp(p.getZ(i),forward,fold))
     }
-    tuck(p,i,sit+crouch)
+    // Seated knees reach waist height but remain outside the shirt.
+    tuck(p,i,sit+crouch,1-sit*(1-smoothstep(t,.82,.98)))
    }
    p.needsUpdate=true
    leg.geometry.computeVertexNormals()
