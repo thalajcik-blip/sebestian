@@ -152,7 +152,11 @@ function hearthPlaster(base,width,side){
 
 // Coordinates are relative to the worn boards in the middle of the room.
 export function furnish(room,wood,contact){
- const batches=new Map()
+ const furnishings=new Map()
+ let batches=furnishings
+ function assemble(parent){
+  for(const [m,parts] of batches)parent.add(new T.Mesh(mergeGeometries(parts),m))
+ }
  const material=(color,map=null)=>new T.MeshStandardMaterial({color,map,roughness:.91})
  const oak=material(0xe3c49f,wood),walnut=material(0xb88b63,wood),trim=material(0x69402b,wood)
  const iron=material(0x362c26),black=material(0x170e0a),brass=material(0xd59c53),clay=material(0x995333)
@@ -300,13 +304,16 @@ export function furnish(room,wood,contact){
  }
  box(2.06,.18,-1.58,1.27,.065,.067,walnut)
  // Unlit hurricane lantern. The clear globe and wire guard share the same axis.
- wall(2.39,-1.96,0)
+ const lantern=new T.Group()
+ lantern.name='Hurricane lantern'
+ lantern.position.set(2.39,.847,-1.96)
+ batches=new Map()
+ wall(0,0,0)
  const steel=new T.MeshStandardMaterial({color:0x433b32,roughness:.48,metalness:.27})
  const globe=new T.MeshStandardMaterial({color:0xfff8df,transparent:true,opacity:.22,
   depthWrite:false,roughness:.16,side:T.DoubleSide})
- const table=.847
  function turned(profile,m){
-  add(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,table+y)),32),m,0,0,0)
+  add(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32),m,0,0,0)
  }
  turned([[0,0],[.083,0],[.088,.009],[.085,.019],[.073,.025],[.066,.066],
   [.071,.078],[.069,.086],[.041,.092],[.038,.106],[0,.106]],steel)
@@ -314,23 +321,25 @@ export function furnish(room,wood,contact){
   [.056,.243],[.052,.286]],globe)
  turned([[0,.275],[.074,.275],[.076,.282],[.061,.296],[.06,.332],[.051,.34],
   [.05,.355],[.064,.359],[.064,.366],[.022,.377],[0,.377]],steel)
- round(0,table+.114,0,.017,.027,.02,brass)
- round(0,table+.13,0,.006,.006,.018,black)
- add(new T.CylinderGeometry(.016,.017,.021,16).rotateX(Math.PI/2),brass,0,table+.054,.072)
+ round(0,.114,0,.017,.027,.02,brass)
+ round(0,.13,0,.006,.006,.018,black)
+ add(new T.CylinderGeometry(.016,.017,.021,16).rotateX(Math.PI/2),brass,0,.054,.072)
  function wire(points,r,m=steel){
-  const path=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,table+y,z)))
+  const path=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z)))
   add(new T.TubeGeometry(path,24,r,8),m,0,0,0)
  }
  for(const s of [-1,1]){
   wire([[s*.048,.078,0],[s*.093,.091,0],[s*.092,.192,0],[s*.085,.31,0],[s*.05,.324,0]],.013)
   wire([[-.09,.11,0],[-.045,.14,s*.067],[.043,.18,s*.067],[.09,.209,0]],.0026)
   wire([[-.09,.209,0],[-.043,.18,s*.067],[.045,.14,s*.067],[.09,.11,0]],.0026)
-  for(let i=-1;i<=1;i++)box(.033*i,table+.344,s*(.051-.011*Math.abs(i)),.022,.008,.005,black)
+  for(let i=-1;i<=1;i++)box(.033*i,.344,s*(.051-.011*Math.abs(i)),.022,.008,.005,black)
  }
  wire([[-.089,.306,0],[-.113,.454,0],[-.078,.523,0],[0,.551,0],
   [.078,.523,0],[.113,.454,0],[.089,.306,0]],.0036)
  wire([[-.014,.375,0],[-.018,.393,0],[.016,.393,0],[.013,.375,0]],.003)
- wall(0,0,0)
+ assemble(lantern)
+ room.add(lantern)
+ batches=furnishings
  pot(2.27,.847,-1.66)
  round(1.86,.884,-1.51,.138,.074,.074,clay)
  round(1.86,.922,-1.51,.125,.125,.004,walnut)
@@ -442,5 +451,5 @@ export function furnish(room,wood,contact){
  add(new T.CylinderGeometry(.013,.01,.46,12),spoon,-.433,shelf+.46,-.047,.36)
  add(new T.SphereGeometry(1,18,12).scale(.047,.079,.014).rotateY(-.33),spoon,-.532,shelf+.724,-.047,.36)
  // Keep static geometry batched by finish.
- for(const [m,parts] of batches)room.add(new T.Mesh(mergeGeometries(parts),m))
+ assemble(room)
 }

@@ -2,7 +2,7 @@ import {pupils} from './school-pupils.js'
 import {daylight} from './spring-room.js'
 import * as T from 'three'
 import {villager} from './villagers.js?may'
-import {lesson} from './spring-lesson.js'
+import {lesson,memoryStart} from './spring-lesson.js'
 
 const talk=[
  [0,'Á, pan Kubínek! Zase nové knížky z Dědictví?',true],
@@ -16,13 +16,25 @@ const talk=[
  [32.4,'Tak, to jsem kdysi dělal celé tři roky.']
 ]
 export const schoolTitle='Pomocník pana učitele'
+export const schoolPictures=[
+ [0,'school-start','Poprvé ve škole'],
+ [3,'adler','Pan učitel Adler při psaní listin'],
+ [6,'helper','Šebestián učí děti slabikovat'],
+ [8,'apolena','Teta Apolena půjčuje Šebestiánovi Písmo svaté'],
+ [9,'spinning','Večerní čtení při přástkách']
+]
 export const schoolMemory=[
- [0,'Do školy jsem začal chodit v šesti letech. Napřed jsem se jí bál jako strašidla. Brzy jsem ale nechtěl domů.'],
- [9.03,'Číst jsem se naučil rychle a zlobil jsem se, když mě pan učitel ještě nechal slabikovat.'],
- [16.4,'Pan učitel Adler měl moc práce. Panští písaři mu nosili listiny a on si tím přivydělával.'],
- [23.77,'Ráno se s námi pomodlil, a pak nás nechal pomocníkovi. A tím pomocníkem jsem byl já. Celé tři roky.'],
- [32.38,'Nejvíc mě chytily příběhy v druhém díle čítanky. A teta Apolena, tátova sestra, mi půjčila Písmo svaté.'],
- [40.17,'Večer při přástkách, když ženy předly, jsem jim z něj předčítal. Tak jsem poprvé poznal, jakou radost dělá lidem dobrá kniha.']
+ [0,'Do školy jsem začal chodit v šesti letech.'],
+ [3.05,'Napřed jsem se jí bál jako strašidla. Brzy jsem ale nechtěl domů.'],
+ [8.64,'Číst jsem se naučil rychle a zlobil jsem se, když mě pan učitel ještě nechal slabikovat.'],
+ [15.55,'Pan učitel Adler měl moc práce.'],
+ [18.38,'Panští písaři mu nosili listiny a on si tím přivydělával.'],
+ [23.36,'Ráno se s námi pomodlil a pak nás nechal pomocníkovi.'],
+ [27.89,'A tím pomocníkem jsem byl já. Celé tři roky.'],
+ [32.81,'Nejvíc mě chytily příběhy v druhém díle čítanky.'],
+ [36.77,'A teta Apolena, tátova sestra, mi půjčila Písmo svaté.'],
+ [42.02,'Večer při přástkách, když ženy předly, jsem jim z něj předčítal.'],
+ [47.39,'Tak jsem poprvé poznal, jakou radost dělá lidem dobrá kniha.']
 ]
 export const schoolCard=`<h2>Jak se učilo ve škole?</h2>
 <p>Do školy se chodilo šest let. Učilo se čtení, psaní, počítání a katechismus. Když učitel neměl čas, učili starší žáci ty mladší. Šebestián tak učil celé tři roky!</p>
@@ -45,7 +57,116 @@ function plaque(parent,text,x,y,z,w,h){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  return box(parent,x,y,z,w,h,.04,0xffffff,map)
 }
-function classroom(room,template,wood){
+function portrait(room,wood){
+ const x=-2.4,y=1.75
+ const map=new T.TextureLoader().load('./journal-art/ferdinand.jpg')
+ map.colorSpace=T.SRGBColorSpace
+ map.anisotropy=4
+ box(room,x,y,-2.404,.49,.68,.064,0x754229,wood)
+ box(room,x,y,-2.368,.435,.625,.019,0xc29a52)
+ const canvas=new T.Mesh(new T.PlaneGeometry(.406,.59),new T.MeshStandardMaterial({map,roughness:.82}))
+ canvas.position.set(x,y,-2.356)
+ room.add(canvas)
+}
+
+function firewood(room,wood){
+ const bark=new T.MeshStandardMaterial({map:wood,color:0x794729})
+ const cut=new T.MeshStandardMaterial({map:wood,color:0xe9ba80})
+ const log=new T.CylinderGeometry(.077,.082,.48,9)
+ for(let row=0;row<4;row++)for(let i=0;i<5-row;i++){
+  const piece=new T.Mesh(log,[bark,cut,cut])
+  piece.rotation.set(Math.PI/2,i*1.7,.04*Math.sin(i+row))
+  piece.position.set(2.46+(i-2+row*.5)*.165,.08+row*.14,-1.47+.042*Math.sin(5*i+row))
+  room.add(piece)
+ }
+}
+
+function writingSet(room){
+ const stand=new T.Group()
+ stand.position.set(-.49,.79,-1.05)
+ room.add(stand)
+ const brass=new T.MeshStandardMaterial({color:0xb78645,metalness:.48,roughness:.34})
+ const glass=new T.MeshStandardMaterial({color:0x14252a,roughness:.16})
+ const ink=new T.MeshStandardMaterial({color:0x080912,roughness:.1})
+ function place(geometry,material,y){
+  const part=new T.Mesh(geometry,material)
+  part.position.y=y;stand.add(part)
+  return part
+ }
+ place(new T.CylinderGeometry(.089,.093,.014,16),brass,.007)
+ const profile=[[0,.014],[.064,.014],[.069,.026],[.061,.083],[.036,.1],[.036,.122],[.026,.122],[.026,.097]]
+ place(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),12),glass,0)
+ place(new T.TorusGeometry(.036,.007,8,24),brass,.12).rotation.x=Math.PI/2
+ place(new T.CylinderGeometry(.026,.026,.004,20),ink,.108)
+ const quill=new T.Group()
+ quill.position.y=.095;quill.rotation.z=-.42
+ stand.add(quill)
+ const shaft=new T.Mesh(new T.CylinderGeometry(.001,.005,.39,8),new T.MeshStandardMaterial({color:0xb58a4d}))
+ shaft.position.y=.195;quill.add(shaft)
+ const feather=new T.Shape()
+ feather.moveTo(0,.084)
+ feather.bezierCurveTo(-.032,.128,-.048,.23,-.032,.27)
+ feather.lineTo(-.012,.253);feather.lineTo(-.031,.277)
+ feather.quadraticCurveTo(-.025,.34,0,.39)
+ feather.quadraticCurveTo(.043,.31,.033,.211)
+ feather.lineTo(.013,.196);feather.lineTo(.032,.204)
+ feather.quadraticCurveTo(.029,.132,0,.084)
+ const vane=new T.Mesh(new T.ShapeGeometry(feather),new T.MeshStandardMaterial({color:0xffefd2,side:T.DoubleSide}))
+ quill.add(vane)
+}
+
+function bookcase(room,wood){
+ const shelf=new T.Group()
+ shelf.name='Classroom library'
+ shelf.position.set(-3.71,0,-1.23)
+ shelf.rotation.y=Math.PI/2
+ room.add(shelf)
+ const oak=0xb98251
+ const board=(x,y,z,w,h,d,color=oak)=>box(shelf,x,y,z,w,h,d,color,wood)
+ board(0,1.14,-.193,1.81,2.1,.035,0x68432e)
+ for(const s of [-1,1]){
+  board(s*.89,1.14,0,.065,2.08,.4)
+  board(s*.89,1.14,.206,.078,2.08,.028)
+ }
+ board(0,.068,0,1.89,.136,.43)
+ board(0,2.18,0,1.9,.072,.44)
+ board(0,2.24,0,1.97,.055,.47)
+ for(let row=0;row<5;row++)board(0,.16+.4*row,0,1.72,.048,.4)
+
+ // Batch the bindings, gilt bands and page blocks in a single draw call.
+ const parts=[]
+ const colors=[0x71372a,0x485039,0x85462c,0x30404a,0x58372a,0x8e663b,0x374c40]
+ let seed=1844
+ const random=()=> (seed=seed*16807%2147483647)/2147483647
+ for(let row=0;row<5;row++){
+  const base=.184+row*.4
+  const stack=row===1||row===3
+  const start=row===3?-.46:-.83,end=row===1?.44:.83
+  for(let left=start;left<end-.08;){
+   const w=.04+random()*.037,h=.225+random()*.102,x=left+w/2
+   const z=.128+random()*.044
+   parts.push([x,base+h/2,z-.104,w,h,.208,colors[Math.floor(random()*colors.length)]])
+   if(random()>.24)for(const y of [.034,h-.05,h-.035])
+    parts.push([x,base+y,z,w*.94,.006,.003,0xc89952])
+   left+=w+.004
+   if(random()<.12)left+=.055
+  }
+  if(stack)for(let i=0;i<4;i++){
+   const x=(row===1?.645:-.645)+.035*(random()-.5),y=base+.031+i*.062
+   parts.push([x,y,.04,.304,.062,.222,colors[i+row-1]])
+   parts.push([x,y,.152,.277,.044,.004,0xd4b982])
+  }
+ }
+ const books=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),parts.length)
+ const matrix=new T.Matrix4()
+ parts.forEach(([x,y,z,w,h,d,c],i)=>{
+  books.setMatrixAt(i,matrix.makeScale(w,h,d).setPosition(x,y,z))
+  books.setColorAt(i,new T.Color(c))
+ })
+ shelf.add(books)
+}
+
+function classroom(room,template,wood,lantern){
  const oak=0xb58057,sky=daylight()
  const plank=(...args)=>box(room,...args,oak,wood)
  box(room,0,1.8,-2.5,8,3.8,.12,0xffe6be)
@@ -61,7 +182,8 @@ function classroom(room,template,wood){
  plaque(room,'Ma   me   mi   mo   mu',0,1.72,-2.27,2.4,1.18)
  plank(0,1.08,-2.22,2.48,.06,.25)
  box(room,.62,1.124,-2.15,.12,.02,.02,0xfff9dd)
- for(const x of [-2.4,2.4]){
+ {
+  const x=2.4
   plank(x,1.75,-2.38,1.23,1.69,.06)
   const pane=new T.Mesh(new T.PlaneGeometry(1.09,1.52),sky)
   pane.position.set(x,1.75,-2.33);room.add(pane)
@@ -70,6 +192,13 @@ function classroom(room,template,wood){
   plank(x,.89,-2.27,1.4,.07,.29)
  }
  plank(1.75,.66,-2.2,1.08,.06,.4)
+ // Hang a copy by its wire handle on the pier between board and window.
+ const lamp=lantern.clone()
+ lamp.position.set(1.52,1.59,-2.26)
+ room.add(lamp)
+ box(room,1.52,2.13,-2.435,.066,.12,.022,0x382f25)
+ box(room,1.52,2.128,-2.33,.018,.018,.22,0x382f25)
+ box(room,1.52,2.15,-2.225,.018,.055,.018,0x382f25)
  // Glazed stove, iron fire door and flue in the corner.
  for(let i=0;i<7;i++){
   box(room,3.35,.14+i*.255,-1.62,.76,.249,.78,0x597057)
@@ -86,8 +215,10 @@ function classroom(room,template,wood){
  desk(-.85,-1.69,.64,.45,.43)
  desk(-.86,-1.08,1.31,.76,.53)
  for(let i=0;i<3;i++)box(room,-1.28,.812+i*.047,-1.08,.32,.045,.23,[0x513028,0x736047,0x273b32][i])
- box(room,-.54,.821,-1.08,.08,.105,.08,0x25231f)
- box(room,-.54,.965,-1.08,.014,.24,.014,0xd4b68c).rotation.z=-.2
+ portrait(room,wood)
+ bookcase(room,wood)
+ firewood(room,wood)
+ writingSet(room)
  const teacher=villager(room,template,-.85,false)
  teacher.root.position.z=-1.69;teacher.root.rotation.y=.72
  teacher.root.getObjectByName('cap').visible=false
@@ -97,7 +228,7 @@ function classroom(room,template,wood){
  return teacher
 }
 
-export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh){
+export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern){
  const room=new T.Group(),stack=new T.Group()
  room.position.y=70;room.visible=false;scene.add(room)
  player.root.add(stack);stack.visible=false;stack.position.set(0,1.072,.42)
@@ -113,9 +244,10 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  const pupil=new T.Vector3(.65,70,-.47)
  const beginLesson=lesson(()=>{
   phase='memory';time=0
+  duration=(score?.speak('lesson',memoryStart)??94.93)-memoryStart
   room.add(stack);stack.position.set(1.75,.69,-2.2)
   refresh()
- })
+ },score)
  function prompt(inside){
   if(phase==='lesson')return ''
   if(phase==='talk')return 'Přejít ke slabikování'
@@ -126,32 +258,34 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  }
  function interact(inside,hint){
   if(phase==='talk'){
-   score?.finish();phase='lesson';beginLesson()
+   score?.finish();phase='lesson';refresh();beginLesson()
   }else if(phase==='memory'){
+   score?.finish()
    phase='done';room.visible=false
    document.body.classList.remove('classView')
   }else if(inside){
    phase='carry';stack.visible=true
-   hint('Šebestián','Ty knížky by se daly nosit nějak šikovněji…',4)
+   hint('carryBooks')
   }else if(phase==='carry'){
-   teacher??=classroom(room,template,wood)
+   teacher??=classroom(room,template,wood,lantern)
    room.visible=true;phase='talk';time=0
    duration=score?.speak('teacher')??36.68
-  }else if(phase==='done')hint('Učitel','Tak večer, pane Kubínku. Lavice připravíme.',4)
-  else hint('Šebestián','Knížky pro pana učitele mám doma v truhle pod oknem.',5)
+  }else if(phase==='done')hint('evening')
+  else hint('missingBooks')
   refresh()
  }
- function update(dt,say,jaw){
+ function update(dt,say,jaw,showSchool){
   if(phase==='lesson')return
   const speaking=phase==='talk'
-  time=speaking&&score?score.voiceTime():time+dt
-  if(time>=(speaking?duration:50)){interact(false);return}
-  const [,text,isTeacher]=(speaking?talk:schoolMemory).findLast(([at])=>time>=at)
-  const mouth=speaking?readMouth():{open:0,round:0}
+  time=score?score.voiceTime():time+dt
+  if(time>=duration){interact(false);return}
+  const [,text,isTeacher]=talk.findLast(([at])=>time>=at)
+  const mouth=readMouth()
   const silent={open:0,round:0}
   teacher.pose(dt,pupil,time,isTeacher,0,isTeacher?mouth:silent,false)
   if(!isTeacher)jaw(mouth.open,mouth.round)
-  say(isTeacher?'Učitel':'Šebestián',text)
+  if(speaking)say(isTeacher?'Učitel':'Šebestián',text)
+  else showSchool(time,duration)
   const wide=!speaking||time<3.96||time>26.22
   document.body.classList.toggle('classView',wide)
   const z=wide?4.36:Math.min(1.75,Math.max(1.3,1.8/cam.aspect))
@@ -161,5 +295,6 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  return {prompt,interact,update,pupil,
   get carrying(){return phase==='carry'||phase==='talk'||phase==='lesson'},
   get busy(){return room.visible},get playing(){return phase==='lesson'},
+  get showingPage(){return phase==='memory'},
   get done(){return phase==='done'}}
 }

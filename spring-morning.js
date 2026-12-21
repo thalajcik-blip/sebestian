@@ -38,6 +38,13 @@ const greetings=[
  [talkEnd,41.8,'Copak, už máš všechny růžičky?'],
  [41.8,45.71,'Vidíš, a ty ses bál, že nikdo nepřijde.']
 ]
+const hints={
+ locked:[0,3.05,'Nejdřív se pomodlím. Jako táta.','Šebestián'],
+ carryBooks:[3.12,6.17,'Ty knížky by se daly nosit nějak šikovněji…','Šebestián'],
+ missingBooks:[6.22,9.63,'Knížky pro pana učitele mám doma v truhle pod oknem.','Šebestián'],
+ lunch:[9.65,15.55,'Šebestiáne, zajdi prosím za Mariankou na dvůr. Má pro mě oběd.','Rozálie'],
+ evening:[15.59,18.99,'Tak večer, pane Kubínku. Lavice připravíme.','Učitel']
+}
 const remarks={
  morning:[0,3.37,'Tak, s Pánem Bohem do nového dne.'],
  entry:[3.98,8.65,'Tady klekával táta. Každé ráno a každý večer.'],
@@ -120,18 +127,12 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   return li
  })
  const meal=lunch(room,template.root,player,pos,cam,score,readMouth)
- function hint(who,text,seconds){
-  score?.finish()
-  lineTrack='hint'
-  time=0
-  lineDuration=seconds
-  say(who,text)
- }
+ function hint(name){playLine('hint',hints[name])}
  function remark(name){
-  if(name==='locked')hint('Šebestián','Nejdřív se pomodlím. Jako táta.',3)
+  if(name==='locked')hint('locked')
   else playLine('sebestian',remarks[name])
  }
- const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh)
+ const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'))
  const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit)
  const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)
  house.badge.onclick=()=>openAlbum()
@@ -140,7 +141,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   expand(false)
   house.book.show(house.done,info)
  }
- let lineTrack=null,lineDuration=0,sequence=intro,time=0,joined=false,running=false
+ let lineTrack=null,lineSpeaker=null,lineDuration=0,sequence=intro,time=0,joined=false,running=false
  function expand(open){
   list.hidden=!open
   button.setAttribute('aria-expanded',String(open))
@@ -186,16 +187,18 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   dialogue.hidden=false
  }
  function playLine(track,clip){
-  const [from,to,text]=clip
+  const [from,to,text,who=track==='marianka'?'Marianna':'Šebestián']=clip
+  lineSpeaker=who
   lineTrack=clip===remarks.morning?'morning':track
   lineDuration=to-from
   time=0
   score?.speak(track,from,to)
-  say(track==='marianka'?'Marianna':'Šebestián',text)
+  say(who,text)
  }
  function endLine(){
   score?.finish()
   lineTrack=null
+  lineSpeaker=null
   dialogue.hidden=true
  }
  function finish(){
@@ -252,6 +255,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   }
   expand(false)
   lineTrack=null
+  lineSpeaker=null
   sequence=talk;time=0
   score?.speak('marianka',0,talkEnd)
   pos.copy(meetingPoint)
@@ -266,7 +270,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   cam.lookAt(target.set(...c).lerp(new T.Vector3(...d),t))
  }
  function update(dt,elapsed,controls){
-  time=(sequence||lineTrack)&&lineTrack!=='hint'&&score?score.voiceTime():time+elapsed
+  time=(sequence||lineTrack)&&score?score.voiceTime():time+elapsed
   if(sequence&&time>=(sequence===intro?introEnd:talkEnd))finish()
   const opening=sequence===intro,chat=sequence===talk
   const cue=sequence?.findLast(([at])=>time>=at)
@@ -278,7 +282,8 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   const speaking=greeting||!!cue?.[2]
   const silent={open:0,round:0}
   const mouth=chat||lineTrack?readMouth():silent
-  jaw(speaking?0:mouth.open,speaking?0:mouth.round)
+  const playerMouth=(chat&&!speaking)||lineSpeaker==='Šebestián'?mouth:silent
+  jaw(playerMouth.open,playerMouth.round)
   sister.pose(dt,pos,chat?time:-1,speaking,0,speaking?mouth:silent,joined)
   const task=schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
    house.prompt()||
@@ -287,8 +292,8 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   prompt(controls.display(text?'E　·　'+text:'',false,!!sequence||house.busy||meal.busy||classVisit.busy,false))
   if(!sequence){
    if(!lineTrack)dialogue.hidden=true
-   if(classVisit.busy)return classVisit.update(elapsed,say,jaw)
-   meal.update(elapsed,house.inside,refresh,say,jaw,house.showGuest)
+   if(classVisit.busy)return classVisit.update(elapsed,say,jaw,house.showSchool)
+   meal.update(elapsed,house.inside,refresh,say,jaw,house.showGuest,lineSpeaker==='Rozálie'?mouth:silent)
    return
   }
   say(opening?'Vypravěč':speaking?'Marianna':'Šebestián',cue[1])

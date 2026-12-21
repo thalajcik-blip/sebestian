@@ -87,7 +87,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth){
  }
  function interact(hint){
   if(phase==='waiting'){
-   if(grandmother.root.visible&&close())hint('Rozálie','Šebestiáne, zajdi prosím za Mariankou na dvůr. Má pro mě oběd.',5)
+   if(grandmother.root.visible&&close())hint('lunch')
    return
   }
   if(busy()){finish();return}
@@ -99,7 +99,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth){
   tray.position.set(1.71,.848,-1.95)
  }
  const seated=new T.Vector3(2.997,50,-1.44)
- function update(dt,inside,refresh,say,jaw,showGuest){
+ function update(dt,inside,refresh,say,jaw,showGuest,hintMouth){
   if(!inside||!grandmother.root.visible)return
   if(busy()){
    time=score?score.voiceTime():time+dt
@@ -109,7 +109,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth){
   const speaking=cue?.[1]==='Rozálie'
   const silent={open:0,round:0}
   const mouth=cue?readMouth():silent
-  grandmother.pose(dt,cue?seated:pos,speaking?mouth:silent)
+  grandmother.pose(dt,cue?seated:pos,speaking?mouth:hintMouth)
   if(cue){
    say(cue[1],cue[2])
    if(!speaking)jaw(mouth.open,mouth.round)

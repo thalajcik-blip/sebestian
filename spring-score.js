@@ -17,7 +17,7 @@ export function springScore(ctx){
   }catch(error){console.warn(file,error)}
  }
  const tracks={}
- const ready=Promise.all(['intro','music','marianka','family','sebestian','rozalie','guest','teacher'].map(async name=>{
+ const ready=Promise.all(['intro','music','marianka','family','sebestian','rozalie','guest','teacher','lesson','hint'].map(async name=>{
   tracks[name]=await load('chapter-one-'+name+'.mp3')
  })).then(()=>{
   voice=tracks.intro

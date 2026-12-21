@@ -1,4 +1,4 @@
-import {schoolTitle,schoolMemory,schoolCard} from './spring-school.js'
+import {schoolTitle,schoolMemory,schoolPictures,schoolCard} from './spring-school.js'
 import {guest,recollection,context,guestPictures} from './spring-lunch.js'
 import * as T from 'three'
 import {crossDuration} from './devotion.js?felt-low'
@@ -56,7 +56,7 @@ function album(touch,lunch,classVisit){
   dialog.querySelector('nav span').textContent=(page+1)+' / '+pages.length
   section.innerHTML=(year?'<small>Blažovice · '+year+'</small>':'')+(found?
    '<div><button>'+(history?'Zpět ke vzpomínce':'Zajímavost')+'</button></div>'+
-   (page===2?history?schoolCard:'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,[]):
+   (page===2?history?schoolCard:'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,schoolPictures):
     page===3?history?context:'<h2>'+guest+'</h2>'+illustratedMemory(recollection,guestPictures):
     history?card:'<h2>'+family+'</h2>'+illustratedMemory()):
    '<h2>'+(year??family)+'</h2><p>'+hint+'</p>')
@@ -130,19 +130,26 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
   })
  }
  document.body.append(page)
+ function showMemory(time,lines,duration){
+  showPicture(time,lines,duration)
+  const i=lines.findLastIndex(([at])=>at<=time)
+  const caption=page.querySelector('p')
+  if(caption.textContent!==lines[i][1]){
+   caption.textContent=lines[i][1]
+   const first=art[0][0]
+   page.querySelector('footer').textContent=(i-first+1)+' / '+(lines.length-first)
+  }
+ }
  function showGuest(time,duration){
   select(guest,guestPictures)
   if(page.hidden){
    page.hidden=false
    document.body.classList.add('remembering')
   }
-  showPicture(time,recollection,duration)
-  const i=recollection.findLastIndex(([at])=>at<=time)
-  const caption=page.querySelector('p')
-  if(caption.textContent!==recollection[i][1]){
-   caption.textContent=recollection[i][1]
-   page.querySelector('footer').textContent=i+' / '+(recollection.length-1)
-  }
+  showMemory(time,recollection,duration)
+ }
+ function showSchool(time,duration){
+  showMemory(time,schoolMemory,duration)
  }
  let memoryEnd
  let inside=false,done=false,phase='idle',t=0,orientation=null
@@ -196,15 +203,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
   if(phase==='reading'){
    if(score)t=score.voiceTime()
    if(t>=memoryEnd)complete()
-   else{
-    showPicture(t,memory,memoryEnd)
-    const i=memory.findLastIndex(([at])=>at<=t)
-    const p=page.querySelector('p')
-    if(p.textContent!==memory[i][1]){
-     p.textContent=memory[i][1]
-     page.querySelector('footer').textContent=(i+1)+' / '+memory.length
-    }
-   }
+   else showMemory(t,memory,memoryEnd)
   }
   if(phase==='cross'&&t>=crossDuration+3.4){
    phase='idle'
@@ -247,10 +246,11 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
    cam.lookAt(pos.x-.72*Math.sin(yaw),51.04,pos.z-.72*Math.cos(yaw))
   }
  }
- return {prompt,interact,update,camera,book,badge,showGuest,
+ return {prompt,interact,update,camera,book,badge,showGuest,showSchool,
   begin(){if(!inside)changeRoom()},
   setVisible(on){
-   page.hidden=!on||phase!=='reading'&&!lunch.showingPage
+   if(classVisit.playing||classVisit.showingPage)select(schoolTitle,schoolPictures)
+   page.hidden=!on||phase!=='reading'&&!lunch.showingPage&&!classVisit.showingPage
    document.body.classList.toggle('remembering',!page.hidden)
   },
   get done(){return done},get inside(){return inside},get busy(){return phase!=='idle'},
