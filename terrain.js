@@ -8,7 +8,7 @@ export function grassMargin(x,z){
  for(const h of homes){
   const u=(h.z-z)*h.side,v=(x-h.x)*h.side
   if(v<-.3||v>3.1)continue
-  access=Math.min(access,Math.max(v-2.7,Math.min(Math.abs(u-h.door)-.77,Math.abs(u-h.gate)-1.21)))
+  access=Math.min(access,Math.max(v-2.7,Math.min(Math.abs(u-h.door)-.77,h.gate==null?Infinity:Math.abs(u-h.gate)-1.21)))
  }
  return Math.min(edge,road,chapelPath,access)+.24*Math.sin(z*3+x)+.13*Math.cos(x*7-z*2)
 }

@@ -5,7 +5,7 @@ const entries=[
  ['Kocour','Kdo se to vyhřívá uprostřed dvora? Přijdi k němu blíž.','Pohladil jsem našeho kocoura. Vrněl tak, že jsem na chvíli zapomněl na cestu.','cat'],
  ['Ztracený krejcar','U průchodu v plotě se v prachu něco třpytí.','Zvedl jsem z prachu krejcar. Zeptám se sousedů, komu vypadl z kapsy.','coin'],
  ['Ukrytý dopis','Na dvoře prohlédni okna naproti lavičce.','„Milý bratře, ať tě dobrá knížka vždycky dovede k dobrým lidem. Tvá Marianka.“','letter'],
- ['Hřib','Porozhlédni se pod stromem u malovaného domu na návsi.','Hnědý klobouček, silná nožka. Takový pěkný hřib a málem jsem na něj šlápl!','mushroom'],
+ ['Hřib','Porozhlédni se pod stromem u školy na návsi.','Hnědý klobouček, silná nožka. Takový pěkný hřib a málem jsem na něj šlápl!','mushroom'],
  ['Stopy v blátě','Za plotem na návsi hledej otisky tlapek. Jdi po nich až ke studni.','Čtyři prstíky a měkký polštářek. Že by se náš mourek v noci toulal po návsi?','tracks']
 ]
 export const species=['Babočka','Bělásek','Modrásek']

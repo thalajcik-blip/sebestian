@@ -28,6 +28,15 @@ function home(h){
  box(x-side*.135,1.65,z,5.73,3.3,L,0,color,0,true)
  surfaces.push([f+side*.005,1.65,z,L,3.3,side])
  facade(h,box)
+ if(style==='school'){
+  for(const s of [-1,1])box(x,.245,z+s*L/2,6,.49,.04,0,'cb9373')
+  for(const [y,w,height] of [[2.88,6.16,.08],[2.99,6.27,.14],[3.1,6.39,.08]])box(x,y,z,w,height,L+w-6,0,'f0d9b4')
+  // Simplified roof volume for indirect lighting. The visible thatch is curved.
+  for(let i=0;i<10;i++)box(x,3.43+i*.29,z,6.62-i*.66,.29,L+.8-i*.66,0,'b08a54',0,false,'school-roof')
+  box(x-.46,6,z-3,.53,1.55,.56,0,'d7a07a')
+  box(x-.46,6.76,z-3,.65,.16,.68,0,'a77155')
+  return
+ }
  for(const s of [-1,1])box(x,.24,z+s*L/2,6,.48,.04,0,style==='painted'?'396ba9':style==='kubinek'?'af6445':'788a8f')
  for(let j=0;j<20;j++)box(x,3.35+j*.094,z,6-j*.3,.1,L,0,'f0dec1')
  roof(x,z,L+.9,4.05,3,3.3,'x')
@@ -50,7 +59,7 @@ for(let s of [-1,1]){
 for(let z of [-19,15])for(let x of [-7,0,7]){
  const side=-Math.sign(z)
  box(x,1.6,z-side*.135,6.8,3.2,4.73,0,'fff7df',0,true)
- facade({x,z:z+side*2.5,side,length:6.8,end:true,door:0,windows:[-1.83,1.83]},box)
+ facade({x,z:z+side*2.5,side,length:6.8,end:true,door:0,windows:[-1.83,x===7&&z===-19?1.23:1.83]},box)
  if(x===0){
   // Continuous roof over the three adjoining houses, with closed gable ends.
   for(let j=0;j<16;j++)box(x,3.25+j*.095,z,20.8,.10,5-j*.30,0,'f0dec1')

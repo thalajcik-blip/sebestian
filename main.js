@@ -21,8 +21,6 @@ import {appleTree} from './apples.js?gamevoices'
 import {chopping} from './chopping.js?gamevoices'
 import {woodpile,blockX,blockZ,blockDistance} from './woodpile.js?axe'
 import {gardenBench,plainBench,doorstepSeat} from './bench.js?seat'
-import {grapevine} from './grapevine.js'
-import {paintHouse} from './folk.js?homes'
 import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
@@ -111,8 +109,6 @@ const firewood=chopping(scene,woodpile(add,maps),player,audio,finishGame)
 const prayer=chapelPrayer(scene,audio)
 const bell=belfry(add,maps,audio)
 wellStone(add)
-paintHouse(add)
-grapevine(add)
 const well=windlass(add,maps,audio)
 const updateWindows=glazing()
 let flutter

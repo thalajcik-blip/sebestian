@@ -1,3 +1,5 @@
+import {schoolExterior} from './school-exterior.js'
+import {grapevine} from './grapevine.js'
 import {thatch} from './thatch.js?seated'
 import {pawTexture} from './nature.js'
 import {countryside} from './countryside.js'
@@ -24,8 +26,8 @@ export async function village(canvas,loading,touchDevice,spring=false){
  }
  let assetsReady=0
  const [world,raw,atlas,tree]=await Promise.all([
-  loadData('world.json?seated','json'),
-  loadData('light.bin?seated','arrayBuffer'),
+  loadData('world.json?school-corner','json'),
+  loadData('light.bin?school-corner','arrayBuffer'),
   ...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))
  ].map(async task=>{
   const result=await task
@@ -114,9 +116,11 @@ export async function village(canvas,loading,touchDevice,spring=false){
  }
  const cube=new T.BoxGeometry()
  thatch(add,boxes)
+ schoolExterior(add,submit,maps[1])
+ grapevine(add)
  const gate=passage(scene,boxes,maps[1])
  for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){
-  if(tag==='bench'||tag==='thatch-x'||tag==='thatch-z')continue
+  if(tag==='school-roof'||tag==='bench'||tag==='thatch-x'||tag==='thatch-z')continue
   // Replace only the placeholder latch at Kubínek’s entrance.
   if(x<0&&(c==='32271b'||c==='342618')&&Math.abs(z-3.21)<.12)continue
   if(c==='ad926e'||c==='886645')continue

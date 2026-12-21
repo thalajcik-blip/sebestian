@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {homes} from './houses.mjs'
+import {paintedHouse} from './houses.mjs'
 
 const red='#b51e2c',green='#197055',blue='#244f9d',gold='#e2a537',white='#ffefcf'
 function mural(draw){
@@ -41,8 +41,8 @@ function mural(draw){
  return new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.39,transparent:true,depthWrite:false,roughness:1})
 }
 
-export function paintHouse(add){
- const {x,z,door,windows,gate}=homes.find(h=>h.style==='painted')
+export function paintHouse(add,home=paintedHouse){
+ const {x,z,door,windows,gate}=home
  function place(m,u,y,w,h,offset=.004){
   const o=add(new T.PlaneGeometry(w,h),m,x-offset,y,z+u)
   o.rotation.y=-Math.PI/2;o.castShadow=false

@@ -1,4 +1,6 @@
+import {school} from './spring-school.js'
 import {furnish} from './spring-room.js'
+import {lunch} from './spring-lunch.js'
 import {home} from './spring-home.js'
 import {articulation} from './articulation.js?lip2'
 import * as T from 'three'
@@ -117,12 +119,24 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   icon.textContent=i+1;li.append(icon,text);ul.append(li)
   return li
  })
- const house=home(room,pos,cam,player,touch,refresh,
-  name=>playLine('sebestian',remarks[name]),()=>joined,score,()=>!!lineTrack)
- const members=()=>Number(joined)+Number(house.done)
+ const meal=lunch(room,template.root,player,pos,cam,score,readMouth)
+ function hint(who,text,seconds){
+  score?.finish()
+  lineTrack='hint'
+  time=0
+  lineDuration=seconds
+  say(who,text)
+ }
+ function remark(name){
+  if(name==='locked')hint('Šebestián','Nejdřív se pomodlím. Jako táta.',3)
+  else playLine('sebestian',remarks[name])
+ }
+ const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh)
+ const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit)
+ const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)
  house.badge.onclick=()=>openAlbum()
  function openAlbum(info=false){
-  if(!running||sequence||house.busy)return
+  if(!running||sequence||house.busy||meal.busy||classVisit.busy)return
   expand(false)
   house.book.show(house.done,info)
  }
@@ -133,14 +147,27 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  }
  button.onclick=()=>expand(list.hidden)
  function refresh(){
-  panel.hidden=house.badge.hidden=!running||!!sequence||house.busy
+  panel.hidden=house.badge.hidden=!running||!!sequence||house.busy||meal.busy||classVisit.busy
   film.hidden=!running||!sequence
   $('#view').hidden=panel.hidden
   house.setVisible(running)
   article.hidden=!running
   dialogue.hidden=!running||(!sequence&&!lineTrack)
   $('#journey output').textContent=members()+'/15'
-  $('#journey strong').textContent=house.done?(joined?'Zapsáno do alba vzpomínek.':tasks[1]):house.inside?tasks[0]:joined?'Vstup do světnice u lavičky.':tasks[1]
+  house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done))+'/4'
+  $('#journey strong').textContent=classVisit.done?'Učitel a jeho žena přijdou večer.':classVisit.carrying?
+   (house.inside?'Vyjdi s knihami na dvůr.':'Hledej nápis ŠKOLA na návsi naproti zvonici.'):
+   meal.done&&(!house.inside||meal.remembered)?'Vezmi knihy z truhly pod oknem ve světnici.':meal.carrying?(house.inside?'Přines oběd ke stolu.':tasks[2]):
+   joined&&!meal.done?'Vyzvedni oběd u Marianky.':meal.done&&!meal.remembered?'Prohlédni si rýhy na stole.':
+   !house.done?tasks[0]:!joined?tasks[1]:'Zapsáno do alba vzpomínek.'
+  if(classVisit.done){
+   rows[3].className='checked'
+   rows[3].firstChild.textContent='✓'
+  }
+  if(meal.done){
+   rows[2].className='checked'
+   rows[2].firstChild.textContent='✓'
+  }
   if(house.done){
    rows[0].className='checked'
    rows[0].firstChild.textContent='✓'
@@ -150,7 +177,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    rows[1].firstChild.textContent='✓'
   }
  }
- const near=()=>pos.distanceTo(sister.root.position)<2.05
+ const near=()=>house.done&&!house.inside&&pos.distanceTo(sister.root.position)<2.05
  function say(who,line){
   if(dialogue.textContent!==line){
    dialogue.dataset.speaker=who
@@ -158,8 +185,9 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   }
   dialogue.hidden=false
  }
- function playLine(track,[from,to,text]){
-  lineTrack=track
+ function playLine(track,clip){
+  const [from,to,text]=clip
+  lineTrack=clip===remarks.morning?'morning':track
   lineDuration=to-from
   time=0
   score?.speak(track,from,to)
@@ -171,26 +199,53 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   dialogue.hidden=true
  }
  function finish(){
-  if(sequence===intro)playLine('sebestian',remarks.morning)
-  else{
+  const opening=sequence===intro
+  sequence=null
+  if(opening){
+   house.begin()
+   playLine('sebestian',remarks.morning)
+  }else{
    score?.finish()
    joined=true
+   meal.invite()
   }
-  sequence=null
-  room.visible=false
   refresh()
+ }
+ function schoolPrompt(){
+  return meal.done&&!house.busy&&!meal.busy&&classVisit.prompt(house.inside)
  }
  function interact(){
   if(!running)return
   if(sequence){finish();return}
+  if(classVisit.playing)return
+  if(schoolPrompt()){
+   if(lineTrack)endLine()
+   expand(false)
+   classVisit.interact(house.inside,hint)
+   return
+  }
+  if(house.inside&&!house.busy&&meal.prompt()){
+   if(lineTrack)endLine()
+   expand(false)
+   if(meal.remembered){house.book.show(house.done,false,3);return}
+   meal.interact(hint)
+   refresh()
+   return
+  }
   if(house.busy||house.inside||house.prompt()){
-   if(lineTrack==='marianka')endLine()
+   if(lineTrack==='marianka'||lineTrack==='hint')endLine()
    expand(false)
    house.interact()
    return
   }
   if(!near())return
   if(joined){
+   if(!meal.done){
+    if(lineTrack)endLine()
+    if(!meal.carrying)meal.take()
+    refresh()
+    return
+   }
    if(lineTrack==='marianka')return
    playLine('marianka',greetings[members()>=10?1:0])
    return
@@ -206,43 +261,34 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  article.style.cssText='pointer-events:auto;cursor:pointer'
  article.onclick=interact
  const target=new T.Vector3()
- const walk=new T.CatmullRomCurve3([
-  [-2.56,0,3.14],[-1.28,0,3.26],[-.65,0,4.7],[-.72,0,5.92],meetingPoint.toArray()
- ].map(point=>new T.Vector3(...point)))
- const stride=new T.Vector3()
- function arrive(dt){
-  const u=(time-arrivalAt)/4.3
-  walk.getPointAt(Math.min(1,u),player.root.position)
-  walk.getTangentAt(Math.min(1,u),stride)
-  const turn=T.MathUtils.smoothstep(u,.83,1)
-  const orbit=T.MathUtils.smoothstep(u,.36,1)
-  stride.multiplyScalar(walk.getLength()/4.3*dt*(1-turn))
-  player.update(player.root.position,stride,dt,true,true)
-  player.root.rotation.y=T.MathUtils.lerp(Math.atan2(stride.x,stride.z),-Math.PI/2+.07,turn)
-  const p=player.root.position
-  cam.position.set(p.x+2.35-1.08*orbit,1.64,p.z+1.5-2.85*orbit)
-  cam.lookAt(p.x-.46*turn,1.17,p.z)
- }
  function shot(t,a,b,c,d){
   cam.position.set(...a).lerp(target.set(...b),t)
   cam.lookAt(target.set(...c).lerp(new T.Vector3(...d),t))
  }
  function update(dt,elapsed,controls){
-  time=(sequence||lineTrack)&&score?score.voiceTime():time+elapsed
+  time=(sequence||lineTrack)&&lineTrack!=='hint'&&score?score.voiceTime():time+elapsed
   if(sequence&&time>=(sequence===intro?introEnd:talkEnd))finish()
   const opening=sequence===intro,chat=sequence===talk
   const cue=sequence?.findLast(([at])=>time>=at)
-  if(lineTrack&&time>=lineDuration)endLine()
+  if(lineTrack&&time>=lineDuration){
+   if(lineTrack==='morning')remark('entry')
+   else endLine()
+  }
   const greeting=lineTrack==='marianka'
   const speaking=greeting||!!cue?.[2]
   const silent={open:0,round:0}
   const mouth=chat||lineTrack?readMouth():silent
   jaw(speaking?0:mouth.open,speaking?0:mouth.round)
   sister.pose(dt,pos,chat?time:-1,speaking,0,speaking?mouth:silent,joined)
-  const text=opening?'Přeskočit úvod':chat?'Přeskočit rozhovor':house.prompt()||(!house.inside&&!greeting&&near()?tasks[1]:'')
-  prompt(controls.display(text?'E　·　'+text:'',false,!!sequence||house.busy,false))
+  const task=schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
+   house.prompt()||
+   (!house.inside&&!greeting&&near()&&!meal.carrying?(joined&&!meal.done?'Převzít oběd pro Rozálii':tasks[1]):'')
+  const text=opening?'Přeskočit úvod':chat?'Přeskočit rozhovor':task
+  prompt(controls.display(text?'E　·　'+text:'',false,!!sequence||house.busy||meal.busy||classVisit.busy,false))
   if(!sequence){
    if(!lineTrack)dialogue.hidden=true
+   if(classVisit.busy)return classVisit.update(elapsed,say,jaw)
+   meal.update(elapsed,house.inside,refresh,say,jaw,house.showGuest)
    return
   }
   say(opening?'Vypravěč':speaking?'Marianna':'Šebestián',cue[1])
@@ -251,20 +297,24 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   const scale=Math.max(1,.95/cam.aspect)
   if(chat){
    if(time<talk[1][0]||time>talk.at(-1)[0]){
-    cam.position.set(x+.86,1.44,z-1.8*scale)
+    cam.position.set(x+.86,1.44,z+1.8*scale)
     cam.lookAt(x+.88,1.08,z)
    }else{
-    cam.position.set(x+(speaking?.23+.68*scale:1.34-.65*scale),speaking?1.52:1.25,z-.69*scale)
+    cam.position.set(x+(speaking?.23+.68*scale:1.34-.65*scale),speaking?1.52:1.25,z+.69*scale)
     cam.lookAt(x+(speaking?.18:1.42),speaking?1.12:1.43,z)
    }
    return
   }
-  room.visible=time>=roomAt&&time<roadAt
+  room.visible=time>=roomAt&&time<roadAt||time>=arrivalAt
   player.root.visible=time>=arrivalAt
   if(time<roomAt)shot(time/roomAt,[1.6,8.4,11.8],[.9,2.2,7.8],[-2,1.6,5],[-3,1.5,4])
-  else if(room.visible)shot((time-roomAt)/(roadAt-roomAt),[.42,51.58,2],[.06,51.72,-1.23],[0,50.87,-.48],[-.23,51.88,-2.78])
+  else if(time<roadAt)shot((time-roomAt)/(roadAt-roomAt),[.42,51.58,2],[.06,51.72,-1.23],[0,50.87,-.48],[-.23,51.88,-2.78])
   else if(time<arrivalAt)shot((time-roadAt)/(arrivalAt-roadAt),[-1.4,2.35,-8.7],[-2.2,1.95,-9.6],[-5,1.63,-16],[-6,1.5,-16])
-  else arrive(dt)
+  else{
+   house.begin()
+   const progress=T.MathUtils.smoothstep(time,arrivalAt,introEnd)
+   shot(progress,[-1.28,51.58,2.38],[0,52.22,2.72],[0,50.93,-.62],[0,51.04,.8])
+  }
  }
- return {house,get indoors(){return room.visible},openAlbum,interact,update,get arriving(){return sequence===intro&&time>=arrivalAt},get busy(){return !!sequence||house.busy||house.book.open},toggle(){if(!sequence&&!house.busy)button.click()},show(on){running=on;refresh()}}
+ return {house,meal,classVisit,get indoors(){return room.visible||classVisit.busy},openAlbum,interact,update,get busy(){return !!sequence||house.busy||meal.busy||classVisit.busy||house.book.open},toggle(){if(!sequence&&!house.busy&&!meal.busy&&!classVisit.busy)button.click()},show(on){running=on;refresh()}}
 }

@@ -4,7 +4,7 @@ import {sway} from './breeze.js?canopy'
 
 const V=T.Vector3,{sin,cos,PI}=Math
 export function grapevine(add){
- const home=homes.find(h=>h.style==='painted')
+ const home=homes.find(h=>h.style==='school')
  const x=home.x,z=home.z+home.length/2
  let seed=873
  const rand=()=> (seed=seed*16807%2147483647)/2147483647

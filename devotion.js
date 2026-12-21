@@ -27,7 +27,7 @@ export function signOfCross(seconds,centre){
  return [a[4]+(b[4]-a[4])*u,-.88*(smoothstep(seconds,1.88,2.47)-smoothstep(seconds,2.68,3.29))]
 }
 
-export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
+export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,young=false){
  const hat=hatArm.getObjectByName('hat')
  const open=hatArm.getObjectByName('hand-1')
  const right=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),open)
@@ -144,9 +144,16 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
   keepTipAboveGround()
   for(const [side,arm] of [[-1,right],[1,left]]){
    const {palm}=arm
+   const freeHand=young&&side>0
    if(side<0){
     palm.position.copy(edge)
     palm.quaternion.copy(brim.quaternion)
+   }else if(freeHand){
+    // Without a cane the hand hangs from the moving shoulder. Keep it
+    // outside the knee and bring it forward as he bows to lift the hat.
+    const bend=action.kneel
+    palm.position.set(.207,.535,.113).applyQuaternion(torso.quaternion).add(torso.position)
+    palm.position.add(local.set(.068+.045*bend,-.699+.164*bend,.048+.169*bend))
    }else{
     palm.position.copy(staff.position)
     palm.position.y+=.031*place
@@ -171,7 +178,7 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head){
    palm.position.y+=.105*sin(PI*release)
    if(side>0)palm.quaternion.copy(rotation)
    else palm.quaternion.slerp(rotation,release)
-   arm.solve(torso,0,1-release,side<0?1-release:1-clasp)
+   arm.solve(torso,0,freeHand?1:1-release,side<0?1-release:1-clasp)
   }
  }
 }

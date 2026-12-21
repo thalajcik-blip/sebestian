@@ -1,14 +1,16 @@
 // Facade coordinates run left to right as seen from outside.
+export const paintedHouse={x:9,z:-10,side:-1,length:15,style:'painted',gate:-2.57,door:.04,windows:[1.96,3.84]}
 export const homes=[
  {x:-3,z:6,side:1,length:12,style:'kubinek',gate:-3.56,door:2.86,windows:[-1.14,.62,4.51]},
  {x:5,z:7,side:-1,length:9,style:'yard',gate:-2.81,door:-.61,windows:[1.18,3.04]},
- {x:9,z:-10,side:-1,length:15,style:'painted',gate:-2.57,door:.04,windows:[1.96,3.84]}
+ {x:9,z:-10,side:-1,length:15,style:'school',door:.04,windows:[-4.76,-3.28,-1.8,1.8,3.28,4.76,6.24]}
 ]
 export function facade(h,box){
  const {x,z,side,length,style,gate,door,windows,end}=h
+ const school=style==='school'
  const birth=style==='kubinek',folk=style==='painted'
  const lime=birth?'fff2db':folk?'fffefa':'fff7df'
- const base=birth?'bda58e':folk?'396ba9':'788a8f'
+ const base=school?'cb9373':birth?'bda58e':folk?'396ba9':'788a8f'
  const block=(u,y,v,w,height,d,m=0,c=lime,solid=false)=>{
   if(end)box(x+side*u,y,z+side*v,w,height,d,m,c,0,solid)
   else box(x+side*v,y,z-side*u,d,height,w,m,c,0,solid)
@@ -38,6 +40,27 @@ export function facade(h,box){
   span(a,b,hi,end?3.2:3.3)
   span(a,b,0,lo)
   edge=b
+  if(school){
+   if(type==='window'){
+    for(const s of [-1,1])block(u+s*(w/2+.044),(lo+hi)/2,.028,.088,hi-lo,.077,0,'eedbbd')
+    block(u,hi+.043,.028,w+.176,.086,.077,0,'eedbbd')
+   }else{
+    plinth(foot,a);foot=b
+    for(const s of [-1,1]){
+     block(u+s*.84,1.43,.052,.23,2.86,.13)
+     block(u+s*.84,.245,.07,.25,.49,.14,0,base)
+     block(u+s*.56,1.19,.015,.092,2.38,.14,1,'966443')
+    }
+    block(u,2.44,.023,1.34,.145,.16,1,'996d4a')
+    block(u,1.2,-.18,w,2.4,.08,1,'35251c')
+    for(let i=0;i<7;i++)block(u+(i-3)*w/7,1.32,-.091,w/7-.007,2.13,.089,1,['c58955','b87b4e','ce9563'][i%3])
+    for(const y of [.64,2.04])block(u-.085,y,-.021,.76,.096,.06,1,'a76b43')
+    block(u+.36,1.12,-.022,.069,.235,.05,1,'332a20')
+    block(u+.305,1.16,.031,.18,.031,.06,1,'544737')
+    for(let j=0;j<2;j++)block(u,.064+j*.128,.16+(1-j)*.147,1.65-j*.14,.128,.59+(1-j)*.294,0,'b3a38c',true)
+    continue
+   }
+  }
   if(type==='window'){
    block(u,(lo+hi)/2,-.164,w-.102,hi-lo-.1,.02,0,end?'557779':'243238')
    block(u,lo-.035,.008,w+.22,.084,.354,0,folk?'426c97':'bda78d')

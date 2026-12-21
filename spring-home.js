@@ -1,3 +1,5 @@
+import {schoolTitle,schoolMemory,schoolCard} from './spring-school.js'
+import {guest,recollection,context,guestPictures} from './spring-lunch.js'
 import * as T from 'three'
 import {crossDuration} from './devotion.js?felt-low'
 const {smoothstep,clamp}=T.MathUtils
@@ -17,11 +19,11 @@ const pictures=[
  [4,'siblings','Veronika, já a Marianka'],
  [6,'doorway','Táta se za mě modlil celý život']
 ]
-const shots=pictures.map(([line])=>memory[line][0])
+
 const photo=([,name,title])=>`<img src="journal-art/family-${name}.jpg" width="1200" height="675" alt="${title}">`
-function illustratedMemory(){
- return memory.map(([,text],i)=>{
-  const picture=pictures.find(([line])=>line===i)
+function illustratedMemory(lines=memory,art=pictures){
+ return lines.map(([,text],i)=>{
+  const picture=art.find(([line])=>line===i)
   const figure=picture?`<figure>${photo(picture)}<figcaption>${picture[2]}</figcaption></figure>`:''
   return figure+'<p>'+text+'</p>'
  }).join('')
@@ -39,7 +41,7 @@ const card=`<h2>Kolik dětí měli Kubínkovi?</h2>
 <p>Rodiče Tomáš a Anna Kubínkovi hospodařili v domě č. 30. Dospělosti se dožili Šebestián a sestry Veronika a Marianna (u Jančíka Marie). Veronika se provdala do Holubic za Václava Nohela. Matka zemřela roku 1826, otec 1832.</p>
 <footer>Josef Jančík, <em>Na toulkách Božích</em> (1941) · Jana Bártková, <em>Šebestián Kubínek, apoštol modlitby a dobré knihy</em> (2016)</footer></details>`
 
-function album(touch){
+function album(touch,lunch,classVisit){
  const dialog=document.createElement('dialog')
  dialog.id='familyAlbum'
  dialog.setAttribute('aria-label','Album vzpomínek')
@@ -50,11 +52,13 @@ function album(touch){
  const [close,prev,next,back]=dialog.querySelectorAll('button')
  let page=0,unlocked=false,history=false
  function render(){
-  const [year,hint]=pages[page],found=page===0&&unlocked
+  const [year,hint]=pages[page],found=page===0&&unlocked||page===2&&classVisit.done||page===3&&lunch.remembered
   dialog.querySelector('nav span').textContent=(page+1)+' / '+pages.length
   section.innerHTML=(year?'<small>Blažovice · '+year+'</small>':'')+(found?
    '<div><button>'+(history?'Zpět ke vzpomínce':'Zajímavost')+'</button></div>'+
-   (history?card:'<h2>'+family+'</h2>'+illustratedMemory()):
+   (page===2?history?schoolCard:'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,[]):
+    page===3?history?context:'<h2>'+guest+'</h2>'+illustratedMemory(recollection,guestPictures):
+    history?card:'<h2>'+family+'</h2>'+illustratedMemory()):
    '<h2>'+(year??family)+'</h2><p>'+hint+'</p>')
   if(found)section.querySelector('button').onclick=()=>{history=!history;render()}
   section.scrollTop=0
@@ -68,12 +72,13 @@ function album(touch){
   if(e.code==='ArrowRight')move(1)
   if(e.code==='ArrowLeft')move(-1)
   if(e.code==='KeyV'||e.code==='KeyE')dialog.close()
-  if(e.code==='KeyI'&&unlocked&&page===0){history=!history;render()}
+  if(e.code==='KeyI'&&(unlocked&&page===0||page===2&&classVisit.done||page===3&&lunch.remembered)){history=!history;render()}
  }
- return {get open(){return dialog.open},show(done,info=false){
+ return {get open(){return dialog.open},show(done,info=false,index){
   if(dialog.open)return
   unlocked=done;history=info&&done
-  if(history)page=0
+  if(index!==undefined)page=index
+  else if(history)page=0
   render()
   dialog.showModal()
   if(!touch&&document.pointerLockElement){
@@ -84,8 +89,8 @@ function album(touch){
  }}
 }
 
-export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isSpeaking){
- const book=album(touch)
+export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lunch,classVisit){
+ const book=album(touch,lunch,classVisit)
  // Only the oven and its overhead platform reach the follow camera.
  const oven=new T.Box3(new T.Vector3(-3.5,50,-3),new T.Vector3(-1.6,53,-.59))
  const ray=new T.Ray(),hit=new T.Vector3()
@@ -98,9 +103,17 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
  page.id='memoryPage'
  page.hidden=true
  page.innerHTML='<small>Album vzpomínek</small><h2>'+family+'</h2><figure>'+pictures.map(photo).join('')+'</figure><p></p><footer></footer>'
- const images=page.querySelectorAll('img')
+ let images=page.querySelectorAll('img'),art=pictures
+ function select(title,list){
+  if(art===list)return
+  art=list
+  page.querySelector('h2').textContent=title
+  page.querySelector('figure').innerHTML=list.map(photo).join('')
+  images=page.querySelectorAll('img')
+ }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- function showPicture(time){
+ function showPicture(time,lines,endTime){
+  const shots=art.map(([line])=>lines[line][0])
   const n=shots.findLastIndex(at=>at<=time)
   const start=shots[n]
   const fade=reduced.matches?1:smoothstep(time,start,start+.75)
@@ -111,26 +124,41 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
    if(img.hidden)return
    // Keep the lower image opaque throughout the dissolve.
    img.style.opacity=active&&n>0?fade:1
-   const end=shots[id+1]??memoryEnd
+   const end=shots[id+1]??endTime
    const zoom=reduced.matches?0:.04*smoothstep(time,shots[id],end)
    img.style.transform='scale('+(1+zoom)+')'
   })
  }
  document.body.append(page)
+ function showGuest(time,duration){
+  select(guest,guestPictures)
+  if(page.hidden){
+   page.hidden=false
+   document.body.classList.add('remembering')
+  }
+  showPicture(time,recollection,duration)
+  const i=recollection.findLastIndex(([at])=>at<=time)
+  const caption=page.querySelector('p')
+  if(caption.textContent!==recollection[i][1]){
+   caption.textContent=recollection[i][1]
+   page.querySelector('footer').textContent=i+' / '+(recollection.length-1)
+  }
+ }
  let memoryEnd
  let inside=false,done=false,phase='idle',t=0,orientation=null
  const entry=()=>Math.hypot(pos.x+2.86,pos.z-3.14)<1.86
  const exit=()=>Math.hypot(pos.x,pos.z-2.85)<1.14
  const spot=()=>Math.hypot(pos.x,pos.z)<1.17
  const prompt=()=>phase==='reading'?'Přeskočit vzpomínku':phase!=='idle'?'':!inside?
-  entry()?'Vstoupit do světnice':'':exit()?'Vyjít na dvůr':spot()?done?'Otevřít vzpomínku':'Pokleknout na tátově místě':''
+  entry()?'Vstoupit do světnice':'':exit()?'Vyjít na dvůr':!lunch.carrying&&spot()?done?'Otevřít vzpomínku':'Pokleknout na tátově místě':''
  function changeRoom(){
+  if(inside&&!done){speak('locked');return}
   inside=!inside
   room.visible=room.userData.shadow.visible=inside
   if(inside){
    pos.set(0,50,1.52)
    orientation=0
-   if(!done)speak('entry')
+   player.root.position.copy(pos)
   }else{
    pos.set(-1.24,0,3.14)
    orientation=Math.PI
@@ -141,7 +169,6 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
  function complete(){
   score?.finish()
   done=true
-  badge.querySelector('output').textContent='1/4'
   page.hidden=true
   document.body.classList.remove('remembering')
   phase='cross';t=0
@@ -151,8 +178,8 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
   if(phase==='reading'){complete();return}
   if(phase!=='idle')return
   if(inside?exit():entry()){changeRoom();return}
-  if(!inside||!spot())return
-  if(done){book.show(true);return}
+  if(!inside||lunch.carrying||!spot())return
+  if(done){book.show(true,false,0);return}
   phase='kneel';t=0
   refresh()
  }
@@ -160,6 +187,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
   if(phase==='idle')return
   t+=dt
   if(phase==='kneel'&&t>=3.7&&!isSpeaking()){
+   select(family,pictures)
    phase='reading';t=0
    memoryEnd=(score?.speak('family')??55.17)+.25
    page.hidden=false
@@ -169,7 +197,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
    if(score)t=score.voiceTime()
    if(t>=memoryEnd)complete()
    else{
-    showPicture(t)
+    showPicture(t,memory,memoryEnd)
     const i=memory.findLastIndex(([at])=>at<=t)
     const p=page.querySelector('p')
     if(p.textContent!==memory[i][1]){
@@ -181,7 +209,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
   if(phase==='cross'&&t>=crossDuration+3.4){
    phase='idle'
    refresh()
-   if(!hasJoined())speak('return')
+   speak('return')
    return
   }
   const rising=phase==='cross',sign=rising?t:crossDuration
@@ -195,7 +223,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
  }
  function camera(yaw,pitch,view){
   const shadow=room.userData.shadow
-  shadow.position.set(pos.x,.006,pos.z)
+  shadow.position.set(player.root.position.x,.006,player.root.position.z)
   shadow.scale.y=phase==='idle'?1:1.9
   if(phase!=='idle'){
    const k=phase==='kneel'?smoothstep(t,0,3.7):phase==='reading'?1:1-smoothstep(t,0,2)
@@ -219,9 +247,10 @@ export function home(room,pos,cam,player,touch,refresh,speak,hasJoined,score,isS
    cam.lookAt(pos.x-.72*Math.sin(yaw),51.04,pos.z-.72*Math.cos(yaw))
   }
  }
- return {prompt,interact,update,camera,book,badge,
+ return {prompt,interact,update,camera,book,badge,showGuest,
+  begin(){if(!inside)changeRoom()},
   setVisible(on){
-   page.hidden=!on||phase!=='reading'
+   page.hidden=!on||phase!=='reading'&&!lunch.showingPage
    document.body.classList.toggle('remembering',!page.hidden)
   },
   get done(){return done},get inside(){return inside},get busy(){return phase!=='idle'},

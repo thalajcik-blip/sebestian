@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // One repeating patch of straw. The long axis of the stems follows the pitch.
-function strawMap(random){
+export function strawMap(random){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=512
  const ctx=canvas.getContext('2d')

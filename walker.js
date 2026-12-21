@@ -1,6 +1,6 @@
 import {belowGrip,tipRadius} from './staff.js'
 import {openArm} from './open-arm.js?lift'
-import {devotionalPose} from './devotion.js?felt-low'
+import {devotionalPose} from './devotion.js?free-hand'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -43,7 +43,7 @@ export async function walker(scene,contact,onProgress,young=false){
  root.add(plantedGrip)
  plantedGrip.add(staff)
  const right=openArm(root,1,sleeve,hatArm.getObjectByName('hand-1'))
- const devotion=devotionalPose(root,torso,hatArm,sleeve,grip,plantedGrip,right,head)
+ const devotion=devotionalPose(root,torso,hatArm,sleeve,grip,plantedGrip,right,head,young)
  // A close-up can stage the body by the prop without moving the navigation
  // capsule through the scenery. Targets are world-space grip centres.
  const handling=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),grip.getObjectByName('hand1'),true)
@@ -67,11 +67,14 @@ export async function walker(scene,contact,onProgress,young=false){
   const offset=hands[0].position.clone(),pivot=new V(-.037,-.30,-.045)
   const point=new V(),axis=new V(1,0,0)
   p.setUsage(T.DynamicDrawUsage)
-  swingArms=(lean,swing,pace,run)=>{
-   const bend=-.09-.12*pace-.84*run
+  swingArms=(lean,swing,pace,run,meal)=>{
+   const bend=meal?-1.18:-.09-.12*pace-.84*run
    const arc=(.30+.24*run)*swing
    hatArm.rotation.x=-lean-arc-.46*bend
    freeArm.rotation.x=-lean+arc-.46*bend
+   hatArm.rotation.y=meal?.155:0
+   freeArm.rotation.y=-hatArm.rotation.y
+   if(meal)hatArm.rotation.x=freeArm.rotation.x=-lean-.08
    for(const hand of hands){
     hand.position.copy(offset).sub(pivot).applyAxisAngle(axis,bend).add(pivot)
     hand.rotation.x=bend
@@ -450,7 +453,7 @@ export async function walker(scene,contact,onProgress,young=false){
    freeArm.visible=!pull?.prayer
    devotion(pull?.prayer?pull:null)
    sleeve.visible=grip.visible=plantedGrip.visible=false
-   if(!pull?.prayer)swingArms(lean,swing,pace,run)
+   if(!pull?.prayer)swingArms(lean,swing,pace,run,pull?.meal)
   }
   else{
    // Carry the cane higher progressively as the step length increases.

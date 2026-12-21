@@ -13,7 +13,6 @@ import {advanceWind} from './breeze.js?canopy'
 import {orchard} from './orchard.js?may'
 import {springLife} from './spring-life.js'
 import {gardenBench,plainBench,doorstepSeat} from './bench.js?seat'
-import {paintHouse} from './folk.js?homes'
 import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
@@ -39,7 +38,6 @@ furnish(add,maps)
 plainBench(add,gardenBench(add,world))
 obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth])
 belfry(add,maps,audio)
-paintHouse(add)
 wellStone(add)
 const well=windlass(add,maps,audio)
 const windows=glazing()
@@ -53,7 +51,7 @@ const $=q=>document.querySelector(q),start=$('#startGame')
 const keys=new Set(),pos=new T.Vector3(world.bench.x+1.58,0,world.bench.z-.1),vel=new T.Vector3()
 const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
 const story=await morning(scene,cam,player,pos,maps[1],obstacles,touchDevice,score,audio.articulation,world.bench)
-const {house}=story
+const {house,meal,classVisit}=story
 player.root.rotation.y=-Math.PI/2+.07
 let yaw=2.28,pitch=-.04,active=false,step=0,previous=0
 function look(dx,dy){
@@ -97,7 +95,7 @@ start.onclick=()=>{
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
 if(!touchDevice){
- document.onpointerlockchange=()=>{if(active&&!house.book.open&&!document.pointerLockElement)play(false)}
+ document.onpointerlockchange=()=>{if(active&&!house.book.open&&!classVisit.playing&&!document.pointerLockElement)play(false)}
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
  document.onmousemove=e=>{
   if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)
@@ -127,7 +125,7 @@ function frame(dt,elapsed=dt){
  const pad=controls.input
  input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
- input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run?3.7:freeWalkSpeed)
+ input.applyAxisAngle(up,yaw).multiplyScalar(meal.carrying||classVisit.carrying?1.38:keys.has('ShiftLeft')||pad.run?3.7:freeWalkSpeed)
  if(story.busy){vel.setScalar(0);input.setScalar(0)}
  vel.lerp(input,1-Math.exp(-dt*10))
  delta.copy(pos)
@@ -138,7 +136,9 @@ function frame(dt,elapsed=dt){
  delta.subVectors(pos,delta)
  step+=delta.length()*4.4
  const prayer=house.update(elapsed)
- if(!story.arriving)player.update(pos,delta,dt,story.busy||!view.firstPerson,true,prayer)
+ const pose=meal.sitting?{sit:1,heading:-1.97,take:0,lift:0,sway:0}:
+  meal.carrying||classVisit.carrying?{meal:true,heading:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
+ player.update(classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
  if(house.inside)house.camera(yaw,pitch,view)
  story.update(dt,elapsed,controls)
@@ -146,7 +146,7 @@ function frame(dt,elapsed=dt){
  $('b').hidden=story.busy||!view.firstPerson
  $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  audio.update(pos,yaw,false)
- if(house.inside){draw(true);return}
+ if(story.indoors){draw(true);return}
  well.update(dt,pos,false)
  birds(dt,pos)
  cat.update(dt,pos)

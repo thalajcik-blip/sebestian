@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Soft outdoor silhouettes behind the small panes.
-function daylight(){
+export function daylight(){
  const sky=document.createElement('canvas')
  sky.width=sky.height=256
  const c=sky.getContext('2d')
@@ -300,7 +300,7 @@ export function furnish(room,wood,contact){
  }
  box(2.06,.18,-1.58,1.27,.065,.067,walnut)
  // Unlit hurricane lantern. The clear globe and wire guard share the same axis.
- wall(2.32,-1.29,0)
+ wall(2.39,-1.96,0)
  const steel=new T.MeshStandardMaterial({color:0x433b32,roughness:.48,metalness:.27})
  const globe=new T.MeshStandardMaterial({color:0xfff8df,transparent:true,opacity:.22,
   depthWrite:false,roughness:.16,side:T.DoubleSide})

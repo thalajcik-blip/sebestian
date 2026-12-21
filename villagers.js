@@ -69,7 +69,7 @@ function fineHands(part,s,mesh,oval,gripping){
 }
 const browTones=[0x39251c,0x573724].map(hex=>new T.Color(hex))
 const brownIris=new T.Color(0x56372a)
-function soften(face,lining,sister){
+export function soften(face,lining,sister){
  const g=face.geometry
  g.setIndex(new T.BufferAttribute(g.index.array.slice(0,face.userData.bareFaceIndices),1))
  lining.geometry=lining.geometry.clone()
@@ -474,7 +474,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   head.rotation.x=.12
  }
  const support=sister?walkingStick(root,body,arms[0],mesh,oval,cord):null
- const sweep=woman&&!sister?sweeping(root,body,head,arms,mesh,oval,cord):null
+ const sweep=woman&&!sister&&!seat?sweeping(root,body,head,arms,mesh,oval,cord):null
  let clock=0,noticed=false,greeting=10,departing=false
  const {damp,lerp}=T.MathUtils
  function gesture(time,start,rise,hold,fall){
@@ -482,7 +482,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  }
  function pose(dt,player,t,talking,bow,voice,done){
   clock+=dt
-  const dx=player.x-x,dz=player.z-root.position.z
+  const dx=player.x-root.position.x,dz=player.z-root.position.z
   const bearing=Math.atan2(dx,dz)-yaw
   const turn=clamp(Math.atan2(sin(bearing),cos(bearing)),-.65,.65)
   const idle=!sister&&t<0
