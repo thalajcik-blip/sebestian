@@ -214,7 +214,8 @@ export function rozalie(scene,template,{seated=false}={}){
  let time=0
  function pose(dt,target,voice){
   time+=dt
-  const turn=Math.atan2(target.x-root.position.x,target.z-root.position.z)
+  const bearing=Math.atan2(target.x-root.position.x,target.z-root.position.z)-root.rotation.y
+  const turn=Math.atan2(Math.sin(bearing),Math.cos(bearing))
   head.rotation.y=damp(head.rotation.y,clamp(turn,-.57,.57),4,dt)
   head.rotation.x=.066+.022*sin(time*1.86)+.045*voice.open
   head.position.y=.957+.003*sin(time*1.86)

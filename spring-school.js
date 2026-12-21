@@ -1,3 +1,4 @@
+import {paintTavern} from './folk.js'
 import {pupils} from './school-pupils.js'
 import {daylight} from './spring-room.js'
 import * as T from 'three'
@@ -222,16 +223,58 @@ function classroom(room,template,wood,lantern){
  const teacher=villager(room,template,-.85,false)
  teacher.root.position.z=-1.69;teacher.root.rotation.y=.72
  teacher.root.getObjectByName('cap').visible=false
- pupils(room,desk)
+ const pupilsGroup=new T.Group()
+ room.add(pupilsGroup)
+ pupils(pupilsGroup,desk)
  const light=new T.PointLight(0xffebce,13,9)
  light.position.set(-1.7,2.85,.54);room.add(light)
- return teacher
+ return {teacher,pupilsGroup,sky,light}
 }
 
-export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern){
+// The middle frontage of the north row, between the two neighbours.
+function tavern(scene,wood){
+ const front=new T.Group()
+ front.position.z=-16.5
+ scene.add(front)
+ paintTavern(front)
+ const sign=document.createElement('canvas')
+ sign.width=768;sign.height=192
+ const ctx=sign.getContext('2d')
+ ctx.fillStyle='#45220e';ctx.fillRect(0,0,768,192)
+ ctx.strokeStyle=ctx.fillStyle='#ffdc90';ctx.lineWidth=5
+ ctx.strokeRect(12,12,744,168)
+ ctx.font='bold 130px Georgia';ctx.textAlign='center'
+ ctx.fillText('Š E N K',384,150)
+ const map=new T.CanvasTexture(sign)
+ map.colorSpace=T.SRGBColorSpace
+ box(front,0,2.59,.055,1.66,.43,.115,0x85451e,wood)
+ const label=new T.Mesh(new T.PlaneGeometry(1.58,.395),new T.MeshBasicMaterial({map}))
+ label.position.set(0,2.59,.114);front.add(label)
+
+ const lamps=new T.Group()
+ lamps.visible=false;front.add(lamps)
+ const c=document.createElement('canvas')
+ c.width=256;c.height=384
+ const b=c.getContext('2d')
+ const light=b.createRadialGradient(128,260,5,128,260,290)
+ light.addColorStop(0,'#fffada');light.addColorStop(.38,'#ffb346');light.addColorStop(1,'#993509')
+ b.fillStyle=light;b.fillRect(0,0,256,384)
+ const glow=new T.CanvasTexture(c)
+ glow.colorSpace=T.SRGBColorSpace
+ const pane=new T.MeshBasicMaterial({map:glow,color:new T.Color(3,2,1.2)})
+ for(const x of [-1.83,1.83]){
+  const lit=new T.Mesh(new T.PlaneGeometry(.788,1.325),pane)
+  lit.position.set(x,1.6775,-.182);lamps.add(lit)
+  const spill=new T.PointLight(0xff912e,1.65,2.65)
+  spill.position.set(x,1.52,.46);lamps.add(spill)
+ }
+ return lamps
+}
+
+export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern,pond,meal){
  const room=new T.Group(),stack=new T.Group()
  room.position.y=70;room.visible=false;scene.add(room)
- player.root.add(stack);stack.visible=false;stack.position.set(0,1.072,.42)
+ player.carry.add(stack);stack.visible=false
  for(let i=0;i<5;i++){
   const color=[0x672b21,0x263e48,0x64371d,0x454625,0x882e22][i]
   const book=new T.Group();stack.add(book);book.position.y=i*.053;book.rotation.y=.08*Math.sin(i*4)
@@ -240,7 +283,74 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   box(book,0,.026,.113,.35,.05,.012,color)
   for(const s of [-1,1])box(book,s*.132,.026,.12,.008,.048,.003,0xe3b357)
  }
- let phase='chest',time=0,teacher,duration
+ pond.place(room)
+ let phase='chest',time=0,teacher,duration,interior
+ const lamps=tavern(scene,wood)
+ const innCue=9.64,replyCue=13.05
+ const closing=[
+  [0,'Vypravěč','Tak rozkvetla v Blažovicích první růže.'],
+  [3.55,'Vypravěč','Zanedlouho jich bylo dvanáct.'],
+  [5.77,'Vypravěč','Sto osmdesát lidí, mladých i starých.'],
+  [innCue,'Vypravěč','Jenom v šenku se ještě dlouho svítilo do noci…'],
+  [replyCue,'Šebestián','Inu, Pane Bože. I na to jednou dojde.']
+ ]
+ const walk=new T.Vector3()
+ const endCard=document.createElement('dialog')
+ endCard.id='chapterEnd'
+ endCard.innerHTML='<small>Konec kapitoly I · Blažovice, 1844</small><h2>S almárkou na cestách</h2><p>V Blažovicích rozkvetla první růže živého růžence. Šebestián se rozhodl, že to nebude poslední.</p><button>Hrát znovu</button><button>Zpět do hry</button>'
+ document.body.append(endCard)
+ endCard.onkeydown=e=>e.stopPropagation()
+ endCard.querySelector('button').onclick=()=>location.reload()
+ endCard.lastElementChild.onclick=()=>endCard.close()
+ endCard.onclose=()=>{
+  phase='finished'
+  document.body.classList.remove('epilogue')
+  refresh()
+ }
+ function walkHome(delta){
+  const progress=Math.min(1,time/10)
+  delta.copy(walk)
+  walk.set(7.5-3.5*progress,0,-9.96+8.8*progress)
+  delta.subVectors(walk,delta)
+  return walk
+ }
+ const gathering=[
+  [0,'Šebestián','Pochválen buď Ježíš Kristus.'],
+  [2.98,'Všichni','Až na věky. Amen.'],
+  [5.59,'Šebestián','Tak jsme tady. Patnáct duší, jedna celá růže.'],
+  [10.04,'Šebestián','Každý dostane lístek s jedním tajemstvím.'],
+  [13,'Šebestián','Ten desátek se budete modlit celý měsíc. Pak si lístky vyměníme.'],
+  [18.14,'Rozálie','A když zapomenu, Šebestiáne?'],
+  [21.19,'Šebestián','Tak vám to připomene Kačenka. Viď, Kačenko?'],
+  [24.33,'Kačenka','Připomenu, babičko!'],
+  [25.93,'Učitel','A teď nám, pane Kubínku, něco přečtěte.'],
+  [29.56,'Šebestián','Rád. Z letošní knížky od Dědictví…']
+ ]
+ function evening(){
+  lamps.visible=true
+  phase='ready'
+  pond.place(room)
+  const guest=meal.grandmother.root
+  room.add(guest);guest.position.set(-1.34,-.065,1.05);guest.rotation.y=Math.PI
+  interior.pupilsGroup.visible=false
+  pupils(room,()=>{},true)
+  // Two neighbours by the window, Marianka across the aisle from Rozálie.
+  for(const [x,z,woman,sister] of [[1.95,1.99,true,false],[1.34,1.99,false,false],[1.34,1.05,true,true]]){
+   const guest=villager(room,template,x,woman,sister,{height:.385,z})
+   guest.root.position.z=z
+   if(!woman)guest.root.position.y-=.055
+   guest.root.rotation.y=Math.PI
+  }
+  interior.sky.color?.setHex(0x31416f)
+  interior.light.intensity=4
+  for(const x of [-1.34,1.34]){
+   box(room,x,.726,1.56,.04,.14,.04,0xffebae)
+   const flame=new T.Mesh(new T.SphereGeometry(.021),new T.MeshBasicMaterial({color:0xffe6a3}))
+   flame.position.set(x,.818,1.56);flame.scale.y=1.75;room.add(flame)
+   const glow=new T.PointLight(0xffb452,.61,4)
+   glow.position.set(x,.91,1.56);room.add(glow)
+  }
+ }
  const pupil=new T.Vector3(.65,70,-.47)
  const beginLesson=lesson(()=>{
   phase='memory';time=0
@@ -249,25 +359,49 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   refresh()
  },score)
  function prompt(inside){
-  if(phase==='lesson')return ''
+  if(phase==='lesson'||phase==='dismiss')return ''
+  if(phase==='ending')return 'Přeskočit závěr'
+  if(phase==='credits')return ''
+  if(phase==='meeting')return 'Přeskočit setkání'
   if(phase==='talk')return 'Přejít ke slabikování'
   if(phase==='memory')return 'Přeskočit vzpomínku'
   if(inside)return phase==='chest'&&Math.hypot(pos.x-2.8,pos.z-2.19)<1.55?'Vzít z truhly knihy do školy':''
-  if(Math.hypot(pos.x-8.8,pos.z+9.96)<2)return phase==='carry'?'Předat knihy panu učiteli':'Škola'
+  if(Math.hypot(pos.x-8.8,pos.z+9.96)<2)return phase==='ready'?'Jít na večerní setkání':phase==='finished'?'Připomenout večerní setkání':phase==='carry'?'Předat knihy panu učiteli':'Škola'
   return ''
  }
  function interact(inside,hint){
-  if(phase==='talk'){
+  if(phase==='dismiss'||phase==='lesson')return
+  if(phase==='ready'||phase==='finished'){
+   room.visible=true;phase='meeting';time=0
+   duration=score?.speak('evening')??33
+  }else if(phase==='meeting'){
+   lamps.visible=true
+   phase='ending';room.visible=false;time=0
+   walk.set(7.5,0,-9.96)
+   duration=score?.speak('ending')??17.24
+   document.body.classList.remove('classView')
+   document.body.classList.add('epilogue')
+  }else if(phase==='ending'){
+   score?.finish()
+   phase='credits'
+   endCard.showModal()
+   const canvas=document.pointerLockElement
+   if(canvas){
+    document.exitPointerLock()
+    endCard.addEventListener('close',()=>canvas.requestPointerLock()?.catch(()=>{}),{once:true})
+   }
+  }else if(phase==='talk'){
    score?.finish();phase='lesson';refresh();beginLesson()
   }else if(phase==='memory'){
    score?.finish()
-   phase='done';room.visible=false
-   document.body.classList.remove('classView')
+   phase='dismiss';time=0;duration=3.35
+   score?.speak('day',0,duration)
   }else if(inside){
    phase='carry';stack.visible=true
    hint('carryBooks')
   }else if(phase==='carry'){
-   teacher??=classroom(room,template,wood,lantern)
+   interior=classroom(room,template,wood,lantern)
+   teacher=interior.teacher
    room.visible=true;phase='talk';time=0
    duration=score?.speak('teacher')??36.68
   }else if(phase==='done')hint('evening')
@@ -276,10 +410,66 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  }
  function update(dt,say,jaw,showSchool){
   if(phase==='lesson')return
-  const speaking=phase==='talk'
+  if(phase==='ending'||phase==='credits'){
+   if(phase==='ending'){
+    time=score?score.voiceTime():time+dt
+    if(time>=duration){interact(false);return}
+    const [,who,text]=closing.findLast(([at])=>time>=at)
+    if(who==='Šebestián'){
+     const mouth=readMouth()
+     jaw(mouth.open,mouth.round)
+    }
+    say(who,text)
+   }
+   const turn=T.MathUtils.smoothstep(time,10,11.5)
+   player.root.rotation.y=-.38-2.51*turn
+   if(time>=innCue&&time<replyCue){
+    const push=T.MathUtils.smoothstep(time,innCue,replyCue)
+    const distance=Math.max(2.95,3.8/cam.aspect)
+    cam.position.set(.9-.42*push,1.52,-16.5+distance+.72*(1-push))
+    cam.lookAt(0,1.22,-16.5)
+    return
+   }
+   if(time>=replyCue)cam.position.set(walk.x+.82,1.62,walk.z-2.12)
+   else cam.position.set(walk.x+1.6,2.1,walk.z+3.65)
+   cam.lookAt(walk.x,1.05,walk.z)
+   return
+  }
+  if(phase==='meeting'){
+   time=score?score.voiceTime():time+dt
+   if(time>=duration){interact(false);return}
+   const [,who,text]=gathering.findLast(([at])=>time>=at)
+   const mouth=readMouth(),quiet={open:0,round:0}
+   const group=who==='Všichni'
+   const speaking=group||who==='Učitel'
+   teacher.pose(dt,pupil,time,speaking,0,speaking?mouth:quiet,false)
+   meal.grandmother.pose(dt,pupil,group||who==='Rozálie'?mouth:quiet)
+   pond.classVoices(group,who==='Kačenka',mouth.open)
+   if(who==='Šebestián')jaw(mouth.open,mouth.round)
+   player.root.rotation.y=-.24
+   say(who,text)
+   document.body.classList.add('classView')
+   if(who==='Rozálie'){
+    cam.position.set(-.28,71.47,-.43);cam.lookAt(-1.34,70.92,1.05)
+   }else if(who==='Kačenka'){
+    cam.position.set(-.24,71.34,1.52);cam.lookAt(-.87,70.89,2.93)
+   }else{
+    cam.position.set(.1,72.05,4.35);cam.lookAt(-.26,71.06,-.6)
+   }
+   return
+  }
+  const speaking=phase==='talk'||phase==='dismiss'
   time=score?score.voiceTime():time+dt
-  if(time>=duration){interact(false);return}
-  const [,text,isTeacher]=talk.findLast(([at])=>time>=at)
+  if(time>=duration){
+   if(phase==='dismiss'){
+    score?.finish();phase='done';room.visible=false
+    document.body.classList.remove('classView')
+    pond.place(null)
+    refresh()
+   }else interact(false)
+   return
+  }
+  const [,text,isTeacher]=phase==='dismiss'?[0,'Tak, děti, pro dnešek dost. Běžte.',true]:talk.findLast(([at])=>time>=at)
   const mouth=readMouth()
   const silent={open:0,round:0}
   teacher.pose(dt,pupil,time,isTeacher,0,isTeacher?mouth:silent,false)
@@ -292,9 +482,10 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   cam.position.set(wide?.08:-.48,wide?72.32:71.58,z)
   cam.lookAt(-.1,wide?71.22:71.43,-1.12)
  }
- return {prompt,interact,update,pupil,
+ return {prompt,interact,update,pupil,evening,walkHome,
+  get outside(){return phase==='ending'||phase==='credits'},
   get carrying(){return phase==='carry'||phase==='talk'||phase==='lesson'},
-  get busy(){return room.visible},get playing(){return phase==='lesson'},
+  get busy(){return room.visible||this.outside},get playing(){return phase==='lesson'||phase==='credits'},
   get showingPage(){return phase==='memory'},
-  get done(){return phase==='done'}}
+  get done(){return ['done','ready','meeting','ending','credits','finished'].includes(phase)},get finished(){return phase==='finished'}}
 }

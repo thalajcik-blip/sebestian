@@ -17,9 +17,27 @@ export function springScore(ctx){
   }catch(error){console.warn(file,error)}
  }
  const tracks={}
- const ready=Promise.all(['intro','music','marianka','family','sebestian','rozalie','guest','teacher','lesson','hint'].map(async name=>{
+ const ready=Promise.all(['intro','music','marianka','family','sebestian','rozalie','guest','teacher','lesson','hint','day','pond','boat','lines','sousedka','soused','evening','letters','ending'].map(async name=>{
   tracks[name]=await load('chapter-one-'+name+'.mp3')
  })).then(()=>{
+  // Splice mono recordings only in pauses, at the context sample rate.
+  function join(parts){
+   const clips=parts.map(([buffer,a,b])=>buffer.getChannelData(0).subarray(Math.round(a*ctx.sampleRate),Math.round(b*ctx.sampleRate)))
+   const result=ctx.createBuffer(1,clips.reduce((n,c)=>n+c.length,0),ctx.sampleRate)
+   let at=0
+   for(const c of clips){result.copyToChannel(c,0,at);at+=c.length}
+   return result
+  }
+  if(tracks.rozalie&&tracks.day){
+   tracks.rozalie=join([[tracks.rozalie,0,27.34],[tracks.day,7.12,15.88],[tracks.day,3.35,7.12]])
+  }else delete tracks.rozalie
+  // The source contains both introductions and one shared thank-you.
+  const neighbor=tracks.soused
+  if(neighbor){
+   const thanks=[neighbor,30.06,neighbor.duration]
+   tracks.soused=join([[neighbor,0,15.49],thanks])
+   tracks.sousedAfter=join([[neighbor,15.49,30.06],thanks])
+  }
   voice=tracks.intro
   music=tracks.music
   delete tracks.intro

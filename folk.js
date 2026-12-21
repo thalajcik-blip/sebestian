@@ -41,12 +41,7 @@ function mural(draw){
  return new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.39,transparent:true,depthWrite:false,roughness:1})
 }
 
-export function paintHouse(add,home=paintedHouse){
- const {x,z,door,windows,gate}=home
- function place(m,u,y,w,h,offset=.004){
-  const o=add(new T.PlaneGeometry(w,h),m,x-offset,y,z+u)
-  o.rotation.y=-Math.PI/2;o.castShadow=false
- }
+function motifs(){
  const garland=mural((c,flower,sprig)=>sprig(0,.46,1))
  const rose=mural((c,flower)=>flower(0,0,.98))
  const bouquet=mural((c,flower,sprig,oval)=>{
@@ -55,6 +50,35 @@ export function paintHouse(add,home=paintedHouse){
   c.fillStyle=red;c.fillRect(-.254,.65,.508,.054)
   for(let i=0;i<5;i++)oval(0,.73+i*.049,.224-i*.012,.029,0,[blue,white,green,white,red][i])
  })
+ return {garland,rose,bouquet}
+}
+
+export function paintTavern(front){
+ const {garland,rose,bouquet}=motifs()
+ const plane=new T.PlaneGeometry()
+ function paint(material,x,y,w,h){
+  const piece=new T.Mesh(plane,material)
+  piece.position.set(x,y,.005)
+  piece.scale.set(w,h,1)
+  piece.receiveShadow=true
+  front.add(piece)
+ }
+ for(const side of [-1,1]){
+  const windowX=side*1.83
+  paint(garland,windowX,2.59,1.08,.46)
+  paint(rose,side*1.075,2.56,.23,.23)
+  for(let i=0;i<3;i++)paint(bouquet,side*.91,.87+i*.57,.49,.55)
+  paint(bouquet,side*2.85,1.68,.78,.91)
+ }
+}
+
+export function paintHouse(add,home=paintedHouse){
+ const {x,z,door,windows,gate}=home
+ function place(m,u,y,w,h,offset=.004){
+  const o=add(new T.PlaneGeometry(w,h),m,x-offset,y,z+u)
+  o.rotation.y=-Math.PI/2;o.castShadow=false
+ }
+ const {garland,rose,bouquet}=motifs()
  place(bouquet,gate-2.95,1.66,1.24,1.36)
  for(const u of windows)place(garland,u,2.59,.78,.4)
  for(const u of [2.91,4.76])place(bouquet,u,1.91,.37,.53)

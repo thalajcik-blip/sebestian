@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // The class is seen from the aisle. Batch repeated shapes across all desks.
-export function pupils(room,desk){
+export function pupils(room,desk,evening=false){
  const sphere=new T.SphereGeometry(1,16,12)
  const cube=new T.BoxGeometry()
  const vest=new T.LatheGeometry([[.13,0],[.157,.034],[.14,.11],[.155,.24],[.15,.297],[.118,.33],[.062,.353],[0,.356]].map(p=>new T.Vector2(...p)),24)
@@ -22,11 +22,13 @@ export function pupils(room,desk){
   desk(cx,z-.43,1.96,.625,.36)
   for(let seat=-1;seat<=1;seat++){
    const i=row*6+(side>0?3:0)+seat+1
+   // Two places at the back belong to Kačenka and Jeník.
+   if(i===13||i===14||evening&&[0,1,2,4,10,11,15,16,17].includes(i))continue
    const x=cx+seat*.61,hair=hairColors[(5*i+row)%7],cloth=waistcoats[i%7]
    const height=.96+.056*Math.sin(i*7.7)+row*.024
    pose.position.set(x,.385,z)
    pose.rotation.y=.055*x+.067*Math.sin(i*4)
-   pose.scale.set(1,height,1)
+   pose.scale.set(evening?1.18:1,height*(evening?1.36:1),1)
    pose.updateMatrix()
    shape(vest,cloth,0,.056,0,1,1,.77,-.085)
    shape(sphere,linen,0,.397,-.027,.105,.032,.085)

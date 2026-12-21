@@ -124,7 +124,9 @@ export function countryside(scene,earth,mobile,spring=false){
   const r=15+244*(j/rings)**1.62
   for(let i=0;i<segments;i++){
    const a=2*PI*i/segments,x=r*cos(a),z=r*sin(a)
-   vertices.push(x,elevation(x,z),z)
+   // The playable spring lane and pond share the village floor at y = 0.
+   const edge=Math.max(Math.abs(x-10)-12,Math.abs(z-16)-19)
+   vertices.push(x,spring?T.MathUtils.lerp(-.06,elevation(x,z),smoothstep(edge,0,5)):elevation(x,z),z)
    const k=j*segments+i,l=j*segments+(i+1)%segments
    if(j)indices.push(k-segments,l-segments,k,k,l-segments,l)
   }
@@ -137,6 +139,7 @@ export function countryside(scene,earth,mobile,spring=false){
 
  const crowns=[],nearby=[],wood=[]
  function tree(x,z,h){
+  if(spring&&x>-2&&x<22&&z>0&&z<35)return
   if(x<0&&Math.abs(z-lane(x))<2.8)return
   const y=elevation(x,z)
   const tint=(spring?[0x658845,0x538432,0x809747,0x8aac48,0x52722b,0x72923e]:[0xa86a23,0x676829,0x95602a,0x77752e,0x585f23,0xb4842f])[Math.floor(rand()*6)]

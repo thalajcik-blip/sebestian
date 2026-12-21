@@ -1,3 +1,5 @@
+import {visits,letters} from './spring-visits.js'
+import {pond as createPond} from './spring-pond.js'
 import {school} from './spring-school.js'
 import {furnish} from './spring-room.js'
 import {lunch} from './spring-lunch.js'
@@ -102,7 +104,7 @@ function roomSet(scene,wood){
  return room
 }
 
-export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,readMouth,bench){
+export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,readMouth,bench,water,ring){
  const template=await roadman(scene)
  scene.remove(template.root)
  articulation(template.root,false)(0)
@@ -126,18 +128,45 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   icon.textContent=i+1;li.append(icon,text);ul.append(li)
   return li
  })
- const meal=lunch(room,template.root,player,pos,cam,score,readMouth)
+ const meal=lunch(room,template.root,player,pos,cam,score,readMouth,scene,obstacles)
  function hint(name){playLine('hint',hints[name])}
  function remark(name){
   if(name==='locked')hint('locked')
   else playLine('sebestian',remarks[name])
  }
- const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'))
- const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit)
- const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)
+ const neighbors=visits(scene,template.root,pos,cam,player,refresh,score,readMouth,jaw)
+ const cards=letters(refresh,score)
+ const pond=createPond(scene,cam,pos,player,water,touch,refresh,obstacles,score,readMouth,jaw)
+ const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal)
+ const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit,pond)
+ const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)+4*Number(pond.done)+3*neighbors.count
+ let day='RANO',bell=null,praying=false,prayed=false,prayerTime=0
+ const occupied=()=>!!sequence||house.busy||meal.busy||classVisit.busy||pond.busy||neighbors.busy||praying||cards.open
+ function advanceDay(){
+  const next=members()===15&&cards.done?'VECER':meal.done?'POPOLUDNIE':pond.done?'POLUDNIE':classVisit.done?'DOPOLUDNIE':'RANO'
+  if(next===day)return
+  day=next
+  if(day==='POLUDNIE')meal.invite()
+  if(day==='VECER'){classVisit.evening();neighbors.leave();sister.root.visible=false}
+  if(day==='POLUDNIE'||day==='VECER')bell=ring(0)
+ }
+ function direction(){
+  if(!house.done)return tasks[0]
+  if(!joined)return tasks[1]
+  if(day==='VECER')return classVisit.finished?'Růže je úplná.':'Jít na večerní setkání ve škole.'
+  if(!classVisit.done)return classVisit.carrying?
+   (house.inside?'Vyjdi s knihami na dvůr.':'Hledej nápis ŠKOLA na návsi naproti zvonici.'):'Vezmi knihy z truhly pod oknem ve světnici.'
+  if(!pond.done)return 'Jdi uličkou mezi školou a dvorem za humna k broďáku.'
+  if(!meal.done)return meal.carrying?(house.inside?'Přines oběd ke stolu.':tasks[2]):'Vyzvedni oběd u Marianky.'
+  if(house.inside&&!meal.remembered)return 'Prohlédni si rýhy na stole.'
+  return neighbors.count<2?neighbors.next:'Napiš lístky u truhly ve světnici.'
+ }
+ ul.replaceChildren(...[0,1,3,4,2,5,6].map(i=>rows[i]))
+ const status=document.createElement('small')
+ list.append(status)
  house.badge.onclick=()=>openAlbum()
  function openAlbum(info=false){
-  if(!running||sequence||house.busy||meal.busy||classVisit.busy)return
+  if(!running||occupied())return
   expand(false)
   house.book.show(house.done,info)
  }
@@ -148,37 +177,28 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  }
  button.onclick=()=>expand(list.hidden)
  function refresh(){
-  panel.hidden=house.badge.hidden=!running||!!sequence||house.busy||meal.busy||classVisit.busy
+  advanceDay()
+  panel.hidden=house.badge.hidden=!running||occupied()
   film.hidden=!running||!sequence
   $('#view').hidden=panel.hidden
   house.setVisible(running)
   article.hidden=!running
   dialogue.hidden=!running||(!sequence&&!lineTrack)
   $('#journey output').textContent=members()+'/15'
-  house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done))+'/4'
-  $('#journey strong').textContent=classVisit.done?'Učitel a jeho žena přijdou večer.':classVisit.carrying?
-   (house.inside?'Vyjdi s knihami na dvůr.':'Hledej nápis ŠKOLA na návsi naproti zvonici.'):
-   meal.done&&(!house.inside||meal.remembered)?'Vezmi knihy z truhly pod oknem ve světnici.':meal.carrying?(house.inside?'Přines oběd ke stolu.':tasks[2]):
-   joined&&!meal.done?'Vyzvedni oběd u Marianky.':meal.done&&!meal.remembered?'Prohlédni si rýhy na stole.':
-   !house.done?tasks[0]:!joined?tasks[1]:'Zapsáno do alba vzpomínek.'
-  if(classVisit.done){
-   rows[3].className='checked'
-   rows[3].firstChild.textContent='✓'
-  }
-  if(meal.done){
-   rows[2].className='checked'
-   rows[2].firstChild.textContent='✓'
-  }
-  if(house.done){
-   rows[0].className='checked'
-   rows[0].firstChild.textContent='✓'
-  }
-  if(joined){
-   rows[1].className='checked'
-   rows[1].firstChild.textContent='✓'
-  }
+  house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done)+Number(pond.remembered))+'/4'
+  $('#journey strong').textContent=direction()
+  status.textContent=({RANO:'Ráno',DOPOLUDNIE:'Dopoledne',POLUDNIE:'Poledne',POPOLUDNIE:'Odpoledne',VECER:'Večer'})[day]+(prayed?' · Anděl Páně ✓':'')
+  const complete=[house.done,joined,meal.done,classVisit.done,pond.done,neighbors.count===2,cards.done]
+  const available=[true,house.done,pond.done,joined,classVisit.done,joined,meal.done]
+  rows.forEach((row,i)=>{
+   row.hidden=i===2&&!joined
+   row.className=complete[i]?'checked':available[i]?'':'locked'
+   row.setAttribute('aria-disabled',String(!available[i]))
+   row.firstChild.textContent=complete[i]?'✓':i+1
+   row.lastChild.textContent=tasks[i]+(i===2&&!pond.done?' · V poledne':i===5?' · '+neighbors.count+'/2':'')
+  })
  }
- const near=()=>house.done&&!house.inside&&pos.distanceTo(sister.root.position)<2.05
+ const near=()=>sister.root.visible&&house.done&&!house.inside&&pos.distanceTo(sister.root.position)<2.05
  function say(who,line){
   if(dialogue.textContent!==line){
    dialogue.dataset.speaker=who
@@ -210,17 +230,54 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   }else{
    score?.finish()
    joined=true
-   meal.invite()
   }
   refresh()
  }
+ function pondPrompt(){
+  return classVisit.done&&day!=='VECER'&&!house.inside&&!meal.carrying&&!classVisit.carrying&&!classVisit.busy&&pond.prompt()
+ }
  function schoolPrompt(){
-  return meal.done&&!house.busy&&!meal.busy&&classVisit.prompt(house.inside)
+  return joined&&!house.busy&&!meal.busy&&classVisit.prompt(house.inside)
+ }
+ const porch=()=>!house.inside&&house.done&&meal.porchNear()
+ const writing=()=>meal.done&&!cards.done&&house.inside&&Math.hypot(pos.x-2.8,pos.z-2.19)<1.55
+ const visit=()=>joined&&!house.inside&&day!=='VECER'&&neighbors.prompt()
+ const angelus=()=>!prayed&&bell&&bell()<14.18&&!occupied()&&!house.inside&&!meal.carrying&&!visit()&&!near()&&!house.prompt()&&!schoolPrompt()
+ function prayerPose(){
+  if(!praying)return
+  const f=Math.min(1,prayerTime/1.6,(7-prayerTime)/1.6)
+  return {prayer:true,heading:player.root.rotation.y,phase:1.55*f,sign:0,kneel:0,place:0,release:0,join:0,lean:0,bow:f}
  }
  function interact(){
   if(!running)return
   if(sequence){finish();return}
-  if(classVisit.playing)return
+  if(classVisit.playing||cards.open||praying)return
+  if(angelus()){
+   if(lineTrack)endLine()
+   score?.speak('lines',12.92)
+   praying=true;prayerTime=0;expand(false);refresh()
+   return
+  }
+  if(!classVisit.busy&&!pond.busy&&!meal.busy&&!house.busy){
+   if(visit()){
+    if(lineTrack)endLine()
+    expand(false);neighbors.interact();return
+   }
+   if(porch()){
+    playLine('lines',[0,7.32,'Jen běž, Šebestiáne, běž. Já tu ještě chvilku posedím na sluníčku.','Rozálie'])
+    return
+   }
+   if(writing()){
+    if(lineTrack)endLine()
+    expand(false);cards.show();refresh();return
+   }
+  }
+  if(pondPrompt()){
+   if(lineTrack)endLine()
+   expand(false)
+   pond.interact()
+   return
+  }
   if(schoolPrompt()){
    if(lineTrack)endLine()
    expand(false)
@@ -231,19 +288,19 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    if(lineTrack)endLine()
    expand(false)
    if(meal.remembered){house.book.show(house.done,false,3);return}
-   meal.interact(hint)
+   meal.interact(hint,members())
    refresh()
    return
   }
   if(house.busy||house.inside||house.prompt()){
-   if(lineTrack==='marianka'||lineTrack==='hint')endLine()
+   if(lineTrack==='marianka'||lineTrack==='hint'||lineTrack==='lines')endLine()
    expand(false)
    house.interact()
    return
   }
   if(!near())return
   if(joined){
-   if(!meal.done){
+   if(day==='POLUDNIE'){
     if(lineTrack)endLine()
     if(!meal.carrying)meal.take()
     refresh()
@@ -269,7 +326,8 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   cam.position.set(...a).lerp(target.set(...b),t)
   cam.lookAt(target.set(...c).lerp(new T.Vector3(...d),t))
  }
- function update(dt,elapsed,controls){
+ function update(dt,elapsed,controls,steer){
+  cards.update()
   time=(sequence||lineTrack)&&score?score.voiceTime():time+elapsed
   if(sequence&&time>=(sequence===intro?introEnd:talkEnd))finish()
   const opening=sequence===intro,chat=sequence===talk
@@ -285,13 +343,30 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   const playerMouth=(chat&&!speaking)||lineSpeaker==='Šebestián'?mouth:silent
   jaw(playerMouth.open,playerMouth.round)
   sister.pose(dt,pos,chat?time:-1,speaking,0,speaking?mouth:silent,joined)
-  const task=schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
+  const task=praying?'':angelus()?'Pomodlit se · Anděl Páně':visit()||(porch()?'Promluvit si s Rozálií':writing()?'Napsat lístky':'')||pondPrompt()||schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
    house.prompt()||
-   (!house.inside&&!greeting&&near()&&!meal.carrying?(joined&&!meal.done?'Převzít oběd pro Rozálii':tasks[1]):'')
+   (!house.inside&&!greeting&&near()&&!meal.carrying?(day==='POLUDNIE'?'Převzít oběd pro Rozálii':tasks[1]):'')
   const text=opening?'Přeskočit úvod':chat?'Přeskočit rozhovor':task
-  prompt(controls.display(text?'E　·　'+text:'',false,!!sequence||house.busy||meal.busy||classVisit.busy,false))
+  prompt(controls.display(text?'E　·　'+text:'',false,occupied()&&!pond.sailing,false))
+  if(!sequence&&!lineTrack&&!dialogue.hidden&&!pond.busy)dialogue.hidden=true
+  if(praying){
+   prayerTime=score?score.voiceTime():prayerTime+elapsed
+   const voice=readMouth()
+   jaw(voice.open,voice.round)
+   const angle=player.root.rotation.y+.91
+   cam.position.set(pos.x+2.55*Math.sin(angle),1.68,pos.z+2.55*Math.cos(angle))
+   cam.lookAt(pos.x,1.05,pos.z)
+   say('Šebestián',prayerTime<3.93?'Anděl Páně zvěstoval Panně Marii…':'Tak. A zase do práce.')
+   if(prayerTime>=7){score?.finish();praying=false;prayed=true;refresh()}
+   return
+  }
+  if(!sequence&&!house.inside&&!classVisit.busy&&day!=='VECER'){
+   neighbors.update(dt,elapsed,say)
+   if(neighbors.busy)return
+  }
+  pond.update(dt,elapsed,steer,say,house.showRider)
+  if(pond.busy)return
   if(!sequence){
-   if(!lineTrack)dialogue.hidden=true
    if(classVisit.busy)return classVisit.update(elapsed,say,jaw,house.showSchool)
    meal.update(elapsed,house.inside,refresh,say,jaw,house.showGuest,lineSpeaker==='Rozálie'?mouth:silent)
    return
@@ -321,5 +396,5 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    shot(progress,[-1.28,51.58,2.38],[0,52.22,2.72],[0,50.93,-.62],[0,51.04,.8])
   }
  }
- return {house,meal,classVisit,get indoors(){return room.visible||classVisit.busy},openAlbum,interact,update,get busy(){return !!sequence||house.busy||meal.busy||classVisit.busy||house.book.open},toggle(){if(!sequence&&!house.busy&&!meal.busy&&!classVisit.busy)button.click()},show(on){running=on;refresh()}}
+ return {house,meal,classVisit,pond,cards,prayerPose,get day(){return day},get indoors(){return room.visible||(classVisit.busy&&!classVisit.outside)},openAlbum,interact,update,get busy(){return occupied()||house.book.open},toggle(){if(!occupied())button.click()},show(on){running=on;refresh()}}
 }

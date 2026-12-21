@@ -1,3 +1,4 @@
+import {riderTitle,riderMemory,riderPictures,riderCard} from './spring-pond.js'
 import {schoolTitle,schoolMemory,schoolPictures,schoolCard} from './spring-school.js'
 import {guest,recollection,context,guestPictures} from './spring-lunch.js'
 import * as T from 'three'
@@ -41,7 +42,7 @@ const card=`<h2>Kolik dětí měli Kubínkovi?</h2>
 <p>Rodiče Tomáš a Anna Kubínkovi hospodařili v domě č. 30. Dospělosti se dožili Šebestián a sestry Veronika a Marianna (u Jančíka Marie). Veronika se provdala do Holubic za Václava Nohela. Matka zemřela roku 1826, otec 1832.</p>
 <footer>Josef Jančík, <em>Na toulkách Božích</em> (1941) · Jana Bártková, <em>Šebestián Kubínek, apoštol modlitby a dobré knihy</em> (2016)</footer></details>`
 
-function album(touch,lunch,classVisit){
+function album(touch,lunch,classVisit,pond){
  const dialog=document.createElement('dialog')
  dialog.id='familyAlbum'
  dialog.setAttribute('aria-label','Album vzpomínek')
@@ -52,11 +53,12 @@ function album(touch,lunch,classVisit){
  const [close,prev,next,back]=dialog.querySelectorAll('button')
  let page=0,unlocked=false,history=false
  function render(){
-  const [year,hint]=pages[page],found=page===0&&unlocked||page===2&&classVisit.done||page===3&&lunch.remembered
+  const [year,hint]=pages[page],found=page===0&&unlocked||page===1&&pond.remembered||page===2&&classVisit.done||page===3&&lunch.remembered
   dialog.querySelector('nav span').textContent=(page+1)+' / '+pages.length
   section.innerHTML=(year?'<small>Blažovice · '+year+'</small>':'')+(found?
    '<div><button>'+(history?'Zpět ke vzpomínce':'Zajímavost')+'</button></div>'+
-   (page===2?history?schoolCard:'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,schoolPictures):
+   (page===1?history?riderCard:'<h2>'+riderTitle+'</h2>'+illustratedMemory(riderMemory,riderPictures):
+    page===2?history?schoolCard:'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,schoolPictures):
     page===3?history?context:'<h2>'+guest+'</h2>'+illustratedMemory(recollection,guestPictures):
     history?card:'<h2>'+family+'</h2>'+illustratedMemory()):
    '<h2>'+(year??family)+'</h2><p>'+hint+'</p>')
@@ -72,7 +74,7 @@ function album(touch,lunch,classVisit){
   if(e.code==='ArrowRight')move(1)
   if(e.code==='ArrowLeft')move(-1)
   if(e.code==='KeyV'||e.code==='KeyE')dialog.close()
-  if(e.code==='KeyI'&&(unlocked&&page===0||page===2&&classVisit.done||page===3&&lunch.remembered)){history=!history;render()}
+  if(e.code==='KeyI'&&(unlocked&&page===0||page===1&&pond.remembered||page===2&&classVisit.done||page===3&&lunch.remembered)){history=!history;render()}
  }
  return {get open(){return dialog.open},show(done,info=false,index){
   if(dialog.open)return
@@ -89,8 +91,8 @@ function album(touch,lunch,classVisit){
  }}
 }
 
-export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lunch,classVisit){
- const book=album(touch,lunch,classVisit)
+export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lunch,classVisit,pond){
+ const book=album(touch,lunch,classVisit,pond)
  // Only the oven and its overhead platform reach the follow camera.
  const oven=new T.Box3(new T.Vector3(-3.5,50,-3),new T.Vector3(-1.6,53,-.59))
  const ray=new T.Ray(),hit=new T.Vector3()
@@ -247,10 +249,12 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
   }
  }
  return {prompt,interact,update,camera,book,badge,showGuest,showSchool,
+  showRider(time,duration){showMemory(time,riderMemory,duration)},
   begin(){if(!inside)changeRoom()},
   setVisible(on){
    if(classVisit.playing||classVisit.showingPage)select(schoolTitle,schoolPictures)
-   page.hidden=!on||phase!=='reading'&&!lunch.showingPage&&!classVisit.showingPage
+   if(pond.looking||pond.showingPage)select(riderTitle+' · 1805',riderPictures)
+   page.hidden=!on||!pond.showingPage&&phase!=='reading'&&!lunch.showingPage&&!classVisit.showingPage
    document.body.classList.toggle('remembering',!page.hidden)
   },
   get done(){return done},get inside(){return inside},get busy(){return phase!=='idle'},

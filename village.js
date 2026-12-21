@@ -14,7 +14,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js'
 import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
 import {doorstepSeat} from './bench.js?seat'
-export async function village(canvas,loading,touchDevice,spring=false){
+export async function village(canvas,loading,touchDevice,spring=false,extension=()=>false){
  loading(5)
  const render=new T.WebGLRenderer({canvas,antialias:false})
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
@@ -96,6 +96,11 @@ export async function village(canvas,loading,touchDevice,spring=false){
   normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y)*1.45);
   diffuseColor.rgb*=1.-.81*paw.r+.5*length(slope);
   roughnessFactor=max(.28,roughnessFactor-.17*paw.r);`)
+  if(i===2&&spring)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float field=max(smoothstep(16.,18.,wp.z),smoothstep(10.,11.5,wp.x)*smoothstep(0.,2.,wp.z));
+   float path=min(wp.z<20.?abs(wp.x-12.95-.4*sin(wp.z*.56)):99.,wp.x>8.?abs(wp.z-19.51):99.);
+   if(wp.z<22.)path=min(path,abs(wp.x-9.));
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.43,.78,.26),field*smoothstep(.85,1.55,path+.19*sin(wp.z*5.+wp.x*2.)));`)
   };return m
  })
  const batch=new Map(),tmp=new T.Object3D()
@@ -168,7 +173,7 @@ export async function village(canvas,loading,touchDevice,spring=false){
   return flutter
  }
  function passable(x,z){
-  return (Math.abs(x)<8.7||(x>cx-1.6&&x<cx+2&&Math.abs(z-cz)<1.64))&&z>-16&&z<12.15&&Math.hypot(x-2,z+8)>1.49&&!trees.some(([a,b])=>Math.hypot(x-a,z-b)<.94)&&!obstacles.some(([a,,b,w,,d])=>Math.abs(x-a)<w/2+.29&&Math.abs(z-b)<d/2+.29)
+  return ((Math.abs(x)<8.7||(x>cx-1.6&&x<cx+2&&Math.abs(z-cz)<1.64))&&z>-16&&z<12.15||extension(x,z))&&Math.hypot(x-2,z+8)>1.49&&!trees.some(([a,b])=>Math.hypot(x-a,z-b)<.94)&&!obstacles.some(([a,,b,w,,d])=>Math.abs(x-a)<w/2+.29&&Math.abs(z-b)<d/2+.29)
  }
  return {render,scene,cam,world,tree,trees,boxes,stops,obstacles,sun,probes,add,maps,submit,flush,gate,fenceSeats,glazing,meadow,passable}
 }

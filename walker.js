@@ -50,7 +50,7 @@ export async function walker(scene,contact,onProgress,young=false){
  handling.show(false)
  // The hat now belongs to the head. Mirror just the relaxed arm and
  // open hand, keeping the original grip rig exclusive to the later walk.
- let freeArm,swingArms
+ let freeArm,swingArms,carry
  if(young){
   root.userData.booksPacked=false
   devotion(null)
@@ -66,18 +66,39 @@ export async function walker(scene,contact,onProgress,young=false){
   const hands=[hatArm,freeArm].map(arm=>arm.getObjectByName('hand-1'))
   const offset=hands[0].position.clone(),pivot=new V(-.037,-.30,-.045)
   const point=new V(),axis=new V(1,0,0)
+  // The GLB hand vertices are in model space. Turn each palm up around
+  // its cuff, then sample the two support points in torso coordinates.
+  const cuffPoint=new V(-.274,.80,.16)
+  const wristOffset=cuffPoint.clone().add(offset).sub(pivot)
+  const contact=new V(-.236,.73,.164)
+  carry=new T.Group()
+  torso.add(carry)
   p.setUsage(T.DynamicDrawUsage)
   swingArms=(lean,swing,pace,run,meal)=>{
    const bend=meal?-1.18:-.09-.12*pace-.84*run
    const arc=(.30+.24*run)*swing
    hatArm.rotation.x=-lean-arc-.46*bend
    freeArm.rotation.x=-lean+arc-.46*bend
-   hatArm.rotation.y=meal?.155:0
+   hatArm.rotation.y=meal?.37:0
    freeArm.rotation.y=-hatArm.rotation.y
-   if(meal)hatArm.rotation.x=freeArm.rotation.x=-lean-.08
+   if(meal)hatArm.rotation.x=freeArm.rotation.x=-lean
+   if(meal)carry.position.set(0,0,0)
    for(const hand of hands){
-    hand.position.copy(offset).sub(pivot).applyAxisAngle(axis,bend).add(pivot)
-    hand.rotation.x=bend
+    if(meal){
+     hand.rotation.set(-PI/2,-PI/2,0)
+     hand.position.copy(wristOffset).applyAxisAngle(axis,bend).add(pivot)
+      .sub(point.copy(cuffPoint).applyQuaternion(hand.quaternion))
+     hand.updateMatrix()
+     hand.parent.updateMatrix()
+     carry.position.add(point.copy(contact).applyMatrix4(hand.matrix).applyMatrix4(hand.parent.matrix))
+    }else{
+     hand.position.copy(offset).sub(pivot).applyAxisAngle(axis,bend).add(pivot)
+     hand.rotation.set(bend,0,0)
+    }
+   }
+   if(meal){
+    carry.position.multiplyScalar(.5)
+    carry.rotation.x=-lean
    }
    for(let i=0;i<p.count;i++){
     point.fromArray(rest,3*i)
@@ -580,5 +601,5 @@ export async function walker(scene,contact,onProgress,young=false){
    leg.geometry.computeVertexNormals()
   }
  }
- return {update,reach,root,legs,grip,head}
+ return {update,reach,root,legs,grip,head,carry}
 }

@@ -72,3 +72,19 @@ html:not(.touch) body.remembering article:not(:empty){bottom:2dvh;padding-block:
 #syllables img[alt="Knížka"],#syllables img[alt="Škola"]{transform:scale(1.55)}
 
 [data-chapter="1"] body.classView #film[hidden]~#dialogue{top:max(3%,env(safe-area-inset-top));bottom:auto}
+#journey li[hidden]{display:none}
+#journey li.locked{color:#c6b59b}
+#journey li.locked i{background:#1d130b70}
+:is(#mysteries,#chapterEnd){width:min(94vw,640px);padding:clamp(14px,4vw,36px);max-height:94dvh;text-align:center;border:6px ridge #84532e;background:radial-gradient(ellipse,#fff9e6,#efdbb2);color:#472e1c;font:18px/1.35 Georgia}
+:is(#mysteries,#chapterEnd)::backdrop{background:#160f09a6}
+:is(#mysteries,#chapterEnd) h2{color:#472e1c;font:italic clamp(24px,4vw,36px) Georgia;margin:14px 0}
+:is(#mysteries,#chapterEnd) p{color:inherit;margin:12px auto;font:inherit}
+:is(#mysteries,#chapterEnd) button{cursor:pointer;background:#475337;padding:12px 9px;margin:6px 3px;color:#fff4d7;border-radius:6px;font:600 14px system-ui;letter-spacing:0;text-transform:none}
+#mysteries div button{background:#613c23;border-top:6px solid white;min-width:28%}
+#mysteries div button:nth-child(2){border-color:#b788d1}
+#mysteries div button:nth-child(3){border-color:#e4ad43}
+#mysteries button:disabled{opacity:.5}
+
+body.epilogue>canvas{filter:brightness(.64) saturate(.8)}
+#chapterEnd p{max-width:38ch;line-height:1.55;margin-bottom:1.5em}
+#chapterEnd button:last-child{background:#69452e}

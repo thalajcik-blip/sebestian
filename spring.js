@@ -1,3 +1,4 @@
+import {bank,outskirts} from './spring-bank.js'
 import {springScore} from './spring-score.js'
 import {morning} from './spring-morning.js'
 // Chapter I. Do not initialize the farewell story or its saves.
@@ -23,7 +24,7 @@ import {songbirds} from './birds.js?voice'
 
 const score=springScore(audioContext)
 const {render,scene,cam,world,tree,trees,boxes,obstacles,sun,probes,add,maps,
- submit,flush,fenceSeats,glazing,meadow,passable}=await village(canvas,loading,touchDevice,true)
+ submit,flush,fenceSeats,glazing,meadow,passable}=await village(canvas,loading,touchDevice,true,outskirts)
 const audio=soundscape(trees,audioContext,true,score)
 loading(35)
 const player=await walker(scene,audio.contact,e=>{
@@ -32,6 +33,7 @@ const player=await walker(scene,audio.contact,e=>{
 loading(68)
 const view=views(scene,cam,boxes,trees)
 const {seats,crowns}=orchard(trees,tree,add,view.overview,submit,null)
+const water=bank(scene,submit,obstacles)
 const season=springLife(scene,crowns,submit)
 flush()
 furnish(add,maps)
@@ -50,7 +52,7 @@ const draw=post(render,scene,cam,sun,probes,touchDevice)
 const $=q=>document.querySelector(q),start=$('#startGame')
 const keys=new Set(),pos=new T.Vector3(world.bench.x+1.58,0,world.bench.z-.1),vel=new T.Vector3()
 const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
-const story=await morning(scene,cam,player,pos,maps[1],obstacles,touchDevice,score,audio.articulation,world.bench)
+const story=await morning(scene,cam,player,pos,maps[1],obstacles,touchDevice,score,audio.articulation,world.bench,water,audio.ring)
 const {house,meal,classVisit}=story
 player.root.rotation.y=-Math.PI/2+.07
 let yaw=2.28,pitch=-.04,active=false,step=0,previous=0
@@ -95,15 +97,19 @@ start.onclick=()=>{
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
 if(!touchDevice){
- document.onpointerlockchange=()=>{if(active&&!house.book.open&&!classVisit.playing&&!document.pointerLockElement)play(false)}
+ document.onpointerlockchange=()=>{if(active&&!house.book.open&&!story.cards.open&&!classVisit.playing&&!document.pointerLockElement)play(false)}
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
  document.onmousemove=e=>{
   if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)
  }
 }
+canvas.addEventListener('pointerdown',e=>{
+ if(active&&e.button===0)story.pond.blow()
+})
 window.onkeydown=e=>{
  if(!active||e.repeat)return
  if(e.code==='KeyV'||e.code==='KeyI'){story.openAlbum(e.code==='KeyI');return}
+ if(e.code==='Space'&&story.pond.sailing){e.preventDefault();story.pond.blow();return}
  if(e.code==='KeyE')story.interact()
  if(e.code==='KeyQ')story.toggle()
  keys.add(e.code)
@@ -115,6 +121,11 @@ window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>keys.clear()
 // Reduce incoming daylight only while the interior set is visible.
 const daylight=[sun,scene.children.find(o=>o.isHemisphereLight)].map(light=>[light,light.intensity])
+const lighting={
+ RANO:[1,1,0xfff0ce],DOPOLUDNIE:[1.08,1.08,0xfff5e1],POLUDNIE:[1.16,1.18,0xfff9ef],
+ POPOLUDNIE:[.89,.95,0xffdfae],VECER:[.21,.43,0xffa156]
+}
+const sky=scene.background.clone(),mist=scene.fog.color.clone(),dusk=new T.Color(0x584862)
 function frame(dt,elapsed=dt){
  const angle=house.orientation
  if(angle!==null){
@@ -135,16 +146,21 @@ function frame(dt,elapsed=dt){
  }
  delta.subVectors(pos,delta)
  step+=delta.length()*4.4
- const prayer=house.update(elapsed)
+ const prayer=house.update(elapsed)||story.prayerPose()
  const pose=meal.sitting?{sit:1,heading:-1.97,take:0,lift:0,sway:0}:
   meal.carrying||classVisit.carrying?{meal:true,heading:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
- player.update(classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
+ player.update(classVisit.outside?classVisit.walkHome(delta):classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
  if(house.inside)house.camera(yaw,pitch,view)
- story.update(dt,elapsed,controls)
- for(const [light,level] of daylight)light.intensity=level*(story.indoors?.58:1)
+ story.update(dt,elapsed,controls,pad.x||keys.has('ArrowRight')-keys.has('ArrowLeft'))
+ const levels=lighting[story.day]
+ sun.color.setHex(levels[2])
+ const twilight=story.day==='VECER'?1:0
+ scene.background.copy(sky).lerp(dusk,twilight)
+ scene.fog.color.copy(mist).lerp(dusk,twilight)
+ daylight.forEach(([light,level],i)=>{light.intensity=level*(story.indoors?.58:levels[i])})
  $('b').hidden=story.busy||!view.firstPerson
- $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
+ $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z>20?'Broďák':pos.z>17?'Za humny':pos.x>8.7?'Ulička za školou':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  audio.update(pos,yaw,false)
  if(story.indoors){draw(true);return}
  well.update(dt,pos,false)

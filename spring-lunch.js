@@ -6,8 +6,8 @@ const conversation=[
  [7.94,'Šebestián','Ale babičko, u našeho stolu jste doma. Jen jezte, ať vám to chutná.'],
  [13.82,'Rozálie','Marianka mi ještě dřív povídala něco o nějakých růžích. Co zas máš za lubem?'],
  [21.61,'Šebestián','Hledám patnáct lidí, kteří se budou denně modlit jeden desátek. Přidáte se?'],
- [27.39,'Rozálie','Já, dítě? Já už nic jiného neumím než ten růženec. Ráda budu tvou první růžičkou.'],
- [36.28,'Šebestián','Tak to už jsme tři. Ještě dvanáct.']
+ [27.39,'Rozálie','Já, dítě? Já už nic jiného neumím než ten růženec. Ráda budu tvou růžičkou.']
+
 ]
 export const guest='Host, kterého jsme se báli'
 export const recollection=[
@@ -55,26 +55,34 @@ function meal(){
  return tray
 }
 
-export function lunch(room,template,player,pos,cam,score,readMouth){
+export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacles){
  const grandmother=rozalie(room,template,{seated:true})
  grandmother.root.position.set(1.71,0,-2.52)
  grandmother.root.visible=false
+ const porch=new T.Group(),target=new T.Vector3()
+ porch.position.set(-2.51,0,8.05);porch.rotation.y=Math.PI/2
+ scene.add(porch)
+ mesh(porch,new T.BoxGeometry(1.38,.074,.42),0x876142,0,.427,0)
+ for(const x of [-.54,.54])mesh(porch,new T.BoxGeometry(.09,.42,.36),0x71482a,x,.21,0)
+ obstacles.push([-2.51,0,8.05,.48,.5,1.38])
+ porch.add(grandmother.root)
+ grandmother.root.position.set(0,0,0)
+ grandmother.root.visible=true
  const tray=meal()
- player.root.add(tray)
- tray.position.set(0,1.066,.436)
+ player.carry.add(tray)
  tray.visible=false
  for(let i=0;i<6;i++){
   const scratch=mesh(room,new T.BoxGeometry(.14+i*.017,.001,.004),0x59351d,1.57+i*.033,.847,-1.34+.04*Math.sin(i*4))
   scratch.rotation.y=.6+i*.13
  }
- let duration=0
+ let duration=0,reply,ending,playingEnding=false,invited=false
  let phase='waiting',time=0,done=false,remembered=false
  const close=()=>Math.hypot(pos.x-1.42,pos.z+1.12)<1.36
  const busy=()=>phase==='talk'||phase==='memory'
  function prompt(){
   if(phase==='talk')return 'Přeskočit rozhovor'
   if(phase==='memory')return 'Přeskočit vzpomínku'
-  if(close()&&phase==='waiting'&&grandmother.root.visible)return 'Promluvit si s Rozálií'
+  if(close()&&phase==='waiting'&&invited)return 'Promluvit si s Rozálií'
   if(close()&&phase==='carry')return 'Podat oběd babičce Rozálii'
   if(close()&&done)return 'Podívat se na stůl'
   return ''
@@ -85,27 +93,45 @@ export function lunch(room,template,player,pos,cam,score,readMouth){
   if(phase==='memory')remembered=true
   phase='served'
  }
- function interact(hint){
+ function interact(hint,total){
   if(phase==='waiting'){
    if(grandmother.root.visible&&close())hint('lunch')
    return
   }
   if(busy()){finish();return}
   time=0
-  duration=score?.speak(done?'guest':'rozalie')??(done?46.45:39.24)
-  if(done){phase='memory';return}
+  const responses={9:'Tak to už je nás devět. Ještě šest.',12:'Tak to už je nás dvanáct. Ještě tři.',15:'Tak už je nás všech patnáct!'}
+  reply=[36.1,'Šebestián',responses[total+1]]
+  playingEnding=false
+  if(done){
+   duration=score?.speak('guest')??46.45
+   phase='memory';return
+  }
+  // The original nine-person ending is already part of the lunch track.
+  ending=total===11?[7.32,10.51]:total===14?[10.51,12.92]:null
+  const full=score?.speak('rozalie',0,ending?reply[0]:Infinity)
+  duration=ending?reply[0]+ending[1]-ending[0]:(full??39.87)
   phase='talk'
   room.add(tray)
   tray.position.set(1.71,.848,-1.95)
  }
  const seated=new T.Vector3(2.997,50,-1.44)
  function update(dt,inside,refresh,say,jaw,showGuest,hintMouth){
+  if(!invited){
+   if(!inside)grandmother.pose(dt,porch.worldToLocal(target.copy(pos)),hintMouth)
+   return
+  }
   if(!inside||!grandmother.root.visible)return
   if(busy()){
-   time=score?score.voiceTime():time+dt
+   time=score?score.voiceTime()+(playingEnding?reply[0]:0):time+dt
+   if(phase==='talk'&&ending&&!playingEnding&&time>=reply[0]){
+    playingEnding=true
+    score?.speak('lines',...ending)
+    time=reply[0]
+   }
    if(time>=duration+.15){finish();refresh()}
   }
-  const cue=phase==='talk'?conversation.findLast(([at])=>time>=at):null
+  const cue=phase==='talk'?(time>=reply[0]?reply:conversation.findLast(([at])=>time>=at)):null
   const speaking=cue?.[1]==='Rozálie'
   const silent={open:0,round:0}
   const mouth=cue?readMouth():silent
@@ -124,7 +150,13 @@ export function lunch(room,template,player,pos,cam,score,readMouth){
   }
  }
  return {prompt,interact,update,seated,
-  invite(){grandmother.root.visible=true},
+  porchNear:()=>!invited&&Math.hypot(pos.x+2.51,pos.z-8.05)<1.86&&pos.z>7.29,
+  invite(){
+   invited=true
+   room.add(grandmother.root)
+   grandmother.root.position.set(1.71,0,-2.52)
+  },
+  grandmother,
   take(){phase='carry';tray.visible=true},
   get showingPage(){return phase==='memory'&&time>=recollection[1][0]},
   get carrying(){return phase==='carry'},
