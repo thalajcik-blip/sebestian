@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {rosaryModel} from './spring-find-models.js'
 
 // Soft outdoor silhouettes behind the small panes.
 export function daylight(){
@@ -273,21 +274,11 @@ export function furnish(room,wood,contact){
  const peg=.318
  box(peg,2.117,.063,.017,.017,.136,iron)
  add(new T.CylinderGeometry(.026,.026,.014,14).rotateX(Math.PI/2),iron,peg,2.117,.134)
- batches=new Map()
- for(let i=0;i<38;i++){
-  const a=i*Math.PI/19
-  const x=peg+Math.sin(a)*(.085-.043*Math.cos(a))
-  add(new T.SphereGeometry(.016,8,6),trim,x,1.932+.207*Math.cos(a),.067+.034*Math.cos(a))
- }
- for(let i=1;i<=4;i++)round(peg,1.725-i*.029,.033,.012,.012,.023,trim)
- box(peg,1.546,.033,.021,.125,.02,trim)
- box(peg,1.57,.033,.078,.021,.02,trim)
  // The beads leave the nail once Šebestián takes them along.
- const rosary=new T.Group()
+ const rosary=rosaryModel()
  rosary.name='Rosary'
- assemble(rosary)
+ rosary.position.set(peg,2.126,-2.9)
  room.add(rosary)
- batches=furnishings
  const carving=material(0xa87241)
  add(new T.SphereGeometry(.052,14,10),carving,-.23,2.044,.15)
  round(-.23,1.92,.14,.056,.034,.176,carving)

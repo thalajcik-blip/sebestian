@@ -174,3 +174,5 @@ body:has(#regatta[open]) :is(#journey,#historyBadge,#view,#controls,aside,articl
  #regatta h2,#regatta ol,#regatta blockquote{margin-bottom:8px}
  #regatta blockquote{font-size:15px}
 }
+/* The painted finds are JPEGs on paper, blend them into the page. */
+#journal .plates img{filter:none;mix-blend-mode:multiply;-webkit-mask:radial-gradient(closest-side,#000 82%,#0000);mask:radial-gradient(closest-side,#000 82%,#0000);aspect-ratio:1;width:auto}

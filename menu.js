@@ -45,7 +45,7 @@ if(spring||new URLSearchParams(location.search).has('chapters'))import('./chapte
 if(spring){
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='spring-home.css?clap'
+ sheet.href='spring-home.css?finds'
  document.head.append(sheet)
  document.title='Šebestián · Dům číslo 30'
  document.querySelector('main > small').textContent='Blažovice　◆　Květen 1844'
