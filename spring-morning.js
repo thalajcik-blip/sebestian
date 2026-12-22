@@ -3,8 +3,8 @@ import {letters} from './spring-letters.js'
 import {pond as createPond} from './spring-pond.js?stride'
 import {school} from './spring-school.js?stride'
 import {furnish} from './spring-room.js'
-import {lunch} from './spring-lunch.js?stride'
-import {home} from './spring-home.js?stride'
+import {lunch} from './spring-lunch.js?noon'
+import {home} from './spring-home.js?noon'
 import {articulation} from './articulation.js?lip2'
 import {facts} from './spring-history.js?prague'
 import {finds} from './spring-finds.js?painted'
@@ -12,7 +12,7 @@ import {joy} from './spring-joy.js?voice'
 import * as T from 'three'
 import {savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js?slim'
-import {villager} from './villagers.js?may'
+import {villager} from './villagers.js?desk'
 import {actionPrompt} from './action-prompt.js'
 import {roadPin} from './road-pin.js'
 import {dock} from './hud-stack.js'
@@ -51,7 +51,6 @@ const hints={
  locked:[0,3.05,'Nejdřív se pomodlím. Jako táta.','Šebestián'],
  carryBooks:[3.12,6.17,'Ty knížky by se daly nosit nějak šikovněji…','Šebestián'],
  missingBooks:[6.22,9.63,'Knížky pro pana učitele mám doma v truhle pod oknem.','Šebestián'],
- lunch:[9.65,15.55,'Šebestiáne, zajdi prosím za Mariankou na dvůr. Má pro mě oběd.','Rozálie'],
  evening:[15.59,18.99,'Tak večer, pane Kubínku. Lavice připravíme.','Učitel']
 }
 const remarks={
@@ -116,8 +115,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  scene.remove(template.root)
  articulation(template.root,false)(0)
  const jaw=articulation(player.root,true)
- // Marianka leaves the gate end of the bench to Rozálie.
- const x=bench.x,z=bench.z-.48
+ const {x,z}=bench
  const sister=villager(scene,template.root,x,true,true,{z,height:.474})
  obstacles.push([x+.25,0,z,.79,1.4,.88])
  const meetingPoint=new T.Vector3(x+1.58,0,z-.1)
@@ -136,7 +134,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   icon.textContent=i+1;li.append(icon,text);ul.append(li)
   return li
  })
- const meal=lunch(room,template.root,player,pos,cam,score,readMouth,scene,obstacles)
+ const meal=lunch(room,template.root,player,pos,cam,score,readMouth)
  function hint(name){playLine('hint',hints[name])}
  function remark(name){
   if(name==='locked')hint('locked')
@@ -177,7 +175,6 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   const next=members()===15&&cards.done?'VECER':meal.done?'POPOLUDNIE':pond.done?'POLUDNIE':classVisit.done?'DOPOLUDNIE':'RANO'
   if(next===day)return
   day=next
-  if(day==='POLUDNIE')meal.invite()
   if(day==='VECER'){classVisit.evening();neighbors.leave();sister.root.visible=false}
   if(day==='POLUDNIE'||day==='VECER')bell=ring(0)
  }
@@ -232,7 +229,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   prayed=!!saved.prayed
   if(saved.school)classVisit.restore()
   if(saved.pond)pond.restore(!!saved.rider,!!saved.sailed)
-  if(saved.lunch){meal.invite();meal.restore(!!saved.guest)}
+  if(saved.lunch)meal.restore(!!saved.guest)
   neighbors.restore(saved.visits??[])
   if(saved.letters)cards.restore()
   search.restore(saved.finds??[])
@@ -328,7 +325,6 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  function schoolPrompt(){
   return joined&&!house.busy&&!meal.busy&&classVisit.prompt(house.inside)
  }
- const porch=()=>!house.inside&&house.done&&meal.porchNear()
  const writing=()=>meal.done&&!cards.done&&house.inside&&Math.hypot(pos.x-2.8,pos.z-2.19)<1.55
  const visit=()=>joined&&!house.inside&&day!=='VECER'&&neighbors.prompt()
  const angelus=()=>!prayed&&bell&&bell()<14.18&&!occupied()&&!house.inside&&!meal.carrying&&!visit()&&!near()&&!house.prompt()&&!schoolPrompt()
@@ -363,10 +359,6 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
     if(lineTrack)endLine()
     expand(false);neighbors.interact();return
    }
-   if(porch()){
-    playLine('lines',[0,7.32,'Jen běž, Šebestiáne, běž. Já tu ještě chvilku posedím na sluníčku.','Rozálie'])
-    return
-   }
    if(writing()){
     if(lineTrack)endLine()
     expand(false);cards.show();refresh();return
@@ -388,7 +380,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    if(lineTrack)endLine()
    expand(false)
    if(meal.remembered){house.book.show(house.done,3);return}
-   meal.interact(hint,members())
+   meal.interact(members())
    refresh()
    return
   }
@@ -462,7 +454,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   chores.update(dt,elapsed,free()&&house.done&&!house.inside&&!laden(),day==='VECER',!occupied()||chores.busy)
   const crank=wellReady()?yard.well.prompt(pos):''
   history.update(free()&&house.done?{inside:house.inside,meal,joined,sister:near,evening:day==='VECER',rider:pond.remembered}:null)
-  const task=praying||chores.busy?'':search.prompt?search.prompt:!angelus()&&chores.prompt?chores.prompt:angelus()?'Pomodlit se · Anděl Páně':visit()||(porch()?'Promluvit si s Rozálií':writing()?'Napsat lístky':'')||pondPrompt()||schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
+  const task=praying||chores.busy?'':search.prompt?search.prompt:!angelus()&&chores.prompt?chores.prompt:angelus()?'Pomodlit se · Anděl Páně':visit()||(writing()?'Napsat lístky':'')||pondPrompt()||schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
    house.prompt()||
    (!house.inside&&!greeting&&near()&&!meal.carrying?(day==='POLUDNIE'?'Převzít oběd pro Rozálii':tasks[1]):'')
   const text=opening?'Přeskočit úvod':chat?'Přeskočit rozhovor':task
@@ -488,7 +480,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   if(pond.busy)return
   if(!sequence){
    if(classVisit.busy)return classVisit.update(elapsed,say,jaw,house.showSchool)
-   meal.update(elapsed,house.inside,refresh,say,jaw,house.showGuest,lineSpeaker==='Rozálie'?mouth:silent)
+   meal.update(elapsed,house.inside,refresh,say,jaw,house.showGuest)
    return
   }
   say(opening?'Vypravěč':speaking?'Marianna':'Šebestián',cue[1])

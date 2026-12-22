@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {soften} from './villagers.js?may'
+import {soften} from './villagers.js?desk'
 
 const {sin,cos,PI,abs}=Math
 const {damp,clamp,smoothstep}=T.MathUtils

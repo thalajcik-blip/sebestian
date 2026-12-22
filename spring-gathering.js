@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {villager} from './villagers.js?may'
+import {villager} from './villagers.js?desk'
 import {child} from './spring-children.js'
 import {age} from './rozalie.js'
 
@@ -62,10 +62,22 @@ function cap(room,root,x,z){
  laid.scale.setScalar(.9)
  room.add(laid)
 }
+// Marianna rests her stick against the outer end of the front desk.
+function leaningStick(room){
+ const g=new T.Group(),wood=new T.MeshStandardMaterial({color:0x87512c,roughness:.92})
+ const shaft=new T.Mesh(new T.CylinderGeometry(.018,.014,.87,14),wood)
+ shaft.position.y=.435
+ const hook=[[0,.867,0],[0,.91,-.007],[0,.937,-.034],[0,.943,-.085],[0,.928,-.131],[0,.897,-.144],[0,.878,-.134]]
+ const crook=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hook.map(p=>new T.Vector3(...p))),24,.018,8),wood)
+ g.add(shaft,crook)
+ for(const m of g.children)m.castShadow=m.receiveShadow=true
+ g.position.set(2.626,0,.62);g.rotation.z=.31
+ room.add(g)
+}
 export function gathering(room,template,teacher,grandmother){
  const people=guests.map(({x,row,woman=false,sister=false,old,look,capOff},i)=>{
   const z=rows[row]
-  const guest=villager(room,template,x,woman,sister,{height:bench,z,yaw:Math.PI,look})
+  const guest=villager(room,template,x,woman,sister,{height:bench,z,yaw:Math.PI,look,table:old?1.45:1})
   const {root}=guest
   root.position.z=z
   if(!woman)root.position.y-=.055
@@ -84,7 +96,11 @@ export function gathering(room,template,teacher,grandmother){
  })
  teacher.root.position.set(.72,teacher.root.position.y-.055,rows[0])
  teacher.root.rotation.y=Math.PI
- grandmother.position.set(-1.25,-.065,rows[0])
+ // Optional, as a browser may still hold the older villagers for a few minutes.
+ teacher.atTable?.()
+ leaningStick(room)
+ // Her stick stands in the gap between the bench and the desk.
+ grandmother.position.set(-1.25,-.065,rows[0]+.1)
  grandmother.rotation.y=Math.PI
  // One handwritten mystery for each of the fourteen seated members.
  const paper=new T.MeshStandardMaterial({color:0xfff0cd,roughness:.95})

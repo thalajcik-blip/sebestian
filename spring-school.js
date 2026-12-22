@@ -2,7 +2,7 @@ import {paintTavern} from './folk.js?round'
 import {pupils} from './school-pupils.js'
 import {daylight} from './spring-room.js'
 import * as T from 'three'
-import {villager} from './villagers.js?may'
+import {villager} from './villagers.js?desk'
 import {lesson,memoryStart} from './spring-lesson.js?voice'
 import {groom} from './spring-teacher.js'
 import {gathering as company} from './spring-gathering.js'
@@ -215,9 +215,9 @@ function classroom(room,template,wood,lantern){
  box(room,3.48,.55,-1.17,.15,.035,.05,0x987044)
  box(room,3.35,1.83,-1.62,.86,.12,.87,0x415338)
  box(room,3.35,2.56,-1.62,.19,1.42,.19,0x292321)
- function desk(x,z,w,h,d){
+ function desk(x,z,w,h,d,inset=.1){
   plank(x,h,z,w,.06,d)
-  for(const s of [-1,1])plank(x+s*(w/2-.1),h/2,z,.085,h,d*.91)
+  for(const s of [-1,1])plank(x+s*(w/2-inset),h/2,z,.085,h,d*.91)
  }
  desk(-.85,-1.69,.64,.45,.43)
  desk(-.86,-1.08,1.31,.76,.53)

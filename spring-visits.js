@@ -1,4 +1,4 @@
-import {villager} from './villagers.js?may'
+import {villager} from './villagers.js?desk'
 import {doorstepSeat} from './bench.js?seat'
 
 const woman=[

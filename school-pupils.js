@@ -18,8 +18,9 @@ export function pupils(room,desk){
  const skin=0xe1ac85,linen=0xefe1c3
  for(let row=0;row<3;row++)for(const side of [-1,1]){
   const cx=side*1.34,z=1.05+row*.94
-  desk(cx,z,1.96,.355,.32)
-  desk(cx,z-.43,1.96,.625,.36)
+  // The legs stand at the very ends, clear of the grown-ups who sit here at night.
+  desk(cx,z,2.1,.355,.32,.045)
+  desk(cx,z-.43,2.1,.625,.36,.045)
   for(let seat=-1;seat<=1;seat++){
    const i=row*6+(side>0?3:0)+seat+1
    // Two places at the back belong to Kačenka and Jeník.

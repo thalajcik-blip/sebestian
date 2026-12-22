@@ -145,6 +145,7 @@ export function child(scene,girl,look={}){
  seated.visible=false
  const upper=model(root)
  const {line}=upper
+ let hanging=null
  upper.form(vest,[[girl?66:60,14.4,11.6],[71,12.4,9.9],[83,14.5,10.4],[93,14.8,10],[97,11,8],[98,5,5]],.012)
  upper.form(skin,[[94,5,5],[101,4.6,4.7,0,1],[108,5,5,0,1.5]])
  upper.form(linen,[[94,9,10],[97,10,9],[100,5,6,0,1]])
@@ -160,21 +161,29 @@ export function child(scene,girl,look={}){
   const [x,y,z]=hand
   const wrist=bent?[x+s*4,y+1,z-1]:[18,55,5]
   const a=new T.Vector3(elbow,76,2),b=new T.Vector3(...wrist)
+  // A hanging arm turns at the elbow, so it can rest on the knee when seated.
+  const joint=bent?root:new T.Group()
+  if(!bent){joint.position.copy(a);root.add(joint);hanging=joint}
   const forearm=new T.Group()
-  root.add(forearm);forearm.position.copy(a)
+  joint.add(forearm)
+  if(bent)forearm.position.copy(a)
+  const holder=bent?root:new T.Group()
+  if(!bent){holder.position.copy(a).negate();joint.add(holder)}
+  const palm=bent?upper:model(holder)
   const axis=b.sub(a),len=axis.length()
   forearm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize())
   const arm=model(forearm)
   arm.form(linen,[[-2,2,2],[0,4.6,4.6],[4,5.3,5.3],[len-4,3.8,3.8],[len-3,4.1,4.1],[len,3.76,3.76],[len+.16,0,0]],.026)
   arm.form(girl?0xb75c44:0xc2ab85,[[len-2,4.3,4.3],[len-1.4,4.24,4.24]])
   arm.finish()
-  upper.oval(skin,...wrist,2.25,2.72,2.26)
-  upper.oval(skin,x,y,z,bent?4.6:2.5,bent?2.45:5,2.6,bent?s*.25:0)
+  palm.oval(skin,...wrist,2.25,2.72,2.26)
+  palm.oval(skin,x,y,z,bent?4.6:2.5,bent?2.45:5,2.6,bent?s*.25:0)
   for(let i=0;i<4;i++){
-   if(bent)upper.oval(skin,x-s*2.7,y-.2-i*.57,z+1.6-i*.91,2.98,.78,.73,s*.26)
-   else upper.oval(skin,x+i*.85-1.36,y-3.68,z+.66, .72,2.96-.3*Math.abs(i-1),.98,-.12)
+   if(bent)palm.oval(skin,x-s*2.7,y-.2-i*.57,z+1.6-i*.91,2.98,.78,.73,s*.26)
+   else palm.oval(skin,x+i*.85-1.36,y-3.68,z+.66, .72,2.96-.3*Math.abs(i-1),.98,-.12)
   }
-  upper.oval(skin,x+s*.84,y+(bent?1.63:-.8),z+1.88,1.13,2.55,1.04,s*.86)
+  palm.oval(skin,x+s*.84,y+(bent?1.63:-.8),z+1.88,1.13,2.55,1.04,s*.86)
+  if(!bent)palm.finish()
  }
  upper.finish()
  const phase=girl?0:2.34
@@ -198,6 +207,7 @@ export function child(scene,girl,look={}){
   parent.add(root)
   standing.visible=!seat
   seated.visible=!!seat
+  hanging?.rotation.set(seat?-1.38:0,seat?-.25:0,0)
   if(seat){
    root.position.set(seat,.385-.53*root.scale.y*100,row)
    root.rotation.y=Math.PI

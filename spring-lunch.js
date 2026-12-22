@@ -54,19 +54,11 @@ function meal(){
  return tray
 }
 
-export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacles){
+export function lunch(room,template,player,pos,cam,score,readMouth){
  const grandmother=rozalie(room,template,{seated:true})
+ // She comes in only once her lunch is on its way from Marianka.
  grandmother.root.position.set(1.71,0,-2.52)
  grandmother.root.visible=false
- const porch=new T.Group(),target=new T.Vector3()
- // She shares the garden bench with Marianka, .82 m apart. Their sleeves need .64 m.
- porch.position.set(-2.51,.01,6.87);porch.rotation.y=Math.PI/2
- scene.add(porch)
- const knees=[-2.26,0,6.87,.79,1.4,.8]
- obstacles.push(knees)
- porch.add(grandmother.root)
- grandmother.root.position.set(0,0,0)
- grandmother.root.visible=true
  const tray=meal()
  player.carry.add(tray)
  tray.visible=false
@@ -74,14 +66,13 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
   const scratch=mesh(room,new T.BoxGeometry(.14+i*.017,.001,.004),0x59351d,1.57+i*.033,.847,-1.34+.04*Math.sin(i*4))
   scratch.rotation.y=.6+i*.13
  }
- let duration=0,reply,ending,playingEnding=false,invited=false
+ let duration=0,reply,ending,playingEnding=false
  let phase='waiting',time=0,done=false,remembered=false
  const close=()=>Math.hypot(pos.x-1.42,pos.z+1.12)<1.36
  const busy=()=>phase==='talk'||phase==='memory'
  function prompt(){
   if(phase==='talk')return 'Přeskočit rozhovor'
   if(phase==='memory')return 'Přeskočit vzpomínku'
-  if(close()&&phase==='waiting'&&invited)return 'Promluvit si s Rozálií'
   if(close()&&phase==='carry')return 'Podat oběd babičce Rozálii'
   if(close()&&done)return 'Podívat se na stůl'
   return ''
@@ -92,11 +83,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
   if(phase==='memory')remembered=true
   phase='served'
  }
- function interact(hint,total){
-  if(phase==='waiting'){
-   if(grandmother.root.visible&&close())hint('lunch')
-   return
-  }
+ function interact(total){
   if(busy()){finish();return}
   time=0
   const responses={9:'Tak to už je nás devět. Ještě šest.',12:'Tak to už je nás dvanáct. Ještě tři.',15:'Tak už je nás všech patnáct!'}
@@ -115,11 +102,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
   tray.position.set(1.71,.848,-1.95)
  }
  const seated=new T.Vector3(2.997,50,-1.44)
- function update(dt,inside,refresh,say,jaw,showGuest,hintMouth){
-  if(!invited){
-   if(!inside)grandmother.pose(dt,porch.worldToLocal(target.copy(pos)),hintMouth)
-   return
-  }
+ function update(dt,inside,refresh,say,jaw,showGuest){
   if(!inside||!grandmother.root.visible)return
   if(busy()){
    time=score?score.voiceTime()+(playingEnding?reply[0]:0):time+dt
@@ -134,7 +117,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
   const speaking=cue?.[1]==='Rozálie'
   const silent={open:0,round:0}
   const mouth=cue?readMouth():silent
-  grandmother.pose(dt,cue?seated:pos,speaking?mouth:hintMouth)
+  grandmother.pose(dt,cue?seated:pos,speaking?mouth:silent)
   if(cue){
    say(cue[1],cue[2])
    if(!speaking)jaw(mouth.open,mouth.round)
@@ -149,21 +132,13 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
   }
  }
  return {prompt,interact,update,seated,
-  // Expects invite() to have seated Rozálie in the room.
   restore(memory){
    done=true;remembered=memory;phase='served'
-   room.add(tray);tray.visible=true
+   room.add(tray);tray.visible=grandmother.root.visible=true
    tray.position.set(1.71,.848,-1.95)
   },
-  porchNear:()=>!invited&&Math.hypot(pos.x+2.51,pos.z-6.87)<1.86&&pos.z>6.46,
-  invite(){
-   if(!invited)obstacles.splice(obstacles.indexOf(knees),1)
-   invited=true
-   room.add(grandmother.root)
-   grandmother.root.position.set(1.71,0,-2.52)
-  },
   grandmother,
-  take(){phase='carry';tray.visible=true},
+  take(){phase='carry';tray.visible=grandmother.root.visible=true},
   get showingPage(){return phase==='memory'&&time>=pageStart},
   get carrying(){return phase==='carry'},
   get sitting(){return phase==='talk'},

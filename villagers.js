@@ -263,10 +263,14 @@ function walkingStick(root,body,{shoulder,elbow},mesh,oval,cord){
 
 // An optional seat gives the bench height, the direction it faces and the
 // clothes of a guest. Without it everyone keeps the look from the farewell.
+// With a table both hands lie on its top and Marianna puts her stick aside.
+// Its value is 1, or more for someone shorter who has to reach higher.
 export function villager(scene,template,x,woman,sister=false,seat=null){
  // Share the articulated base and mouth morphs, but keep independent poses.
  const root=template.clone()
  const look=seat?.look||{}
+ let table=seat?.table||0
+ const stick=sister&&!table
  root.name=look.name||(sister?'Marianna':woman?'Sousedka':'Soused')
  const yaw=seat?.yaw??(sister?PI/2:0)
  root.position.set(x,sister?0:.256,sister?8.91:-16.24)
@@ -310,7 +314,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
   const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
-  if(woman)fineHands(part,s,mesh,oval,sister?s===-1:!seat)
+  if(woman)fineHands(part,s,mesh,oval,sister?stick&&s===-1:!seat)
   else{
    part('forearm'+s).visible=false
    const sleeve=mesh(elbow,new T.CylinderGeometry(.079,.045,.32,24),0xebe0c6)
@@ -479,7 +483,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   body.rotation.x=lean
   head.rotation.x=.12
  }
- const support=sister?walkingStick(root,body,arms[0],mesh,oval,cord):null
+ const support=stick?walkingStick(root,body,arms[0],mesh,oval,cord):null
  const sweep=woman&&!sister&&!seat?sweeping(root,body,head,arms,mesh,oval,cord):null
  let clock=0,noticed=false,greeting=10,departing=false
  const {damp,lerp}=T.MathUtils
@@ -515,12 +519,19 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    head.rotation.x=damp(head.rotation.x,.12-(seat?.56:.34)*attention+nod,5,dt)
    head.rotation.y=damp(head.rotation.y,look*.4,5,dt)
    head.rotation.z=.018*sin(clock)
-   support()
-   const {shoulder,elbow}=arms[1]
-   shoulder.rotation.x=seat?.02:-lean-.045
-   shoulder.rotation.y=seat?-.49:0
-   shoulder.rotation.z=seat?.14:.065
-   elbow.rotation.x=damp(elbow.rotation.x,(seat?-1.26:-.17)-(talking?.4+.2*sin(t*2.2):0),5,dt)
+   if(table){
+    for(const {s,shoulder,elbow} of arms){
+     shoulder.rotation.set(-.12,-.45*s,.13*s)
+     elbow.rotation.x=-1.46+.01*sin(clock*2.7)
+    }
+   }else{
+    support()
+    const {shoulder,elbow}=arms[1]
+    shoulder.rotation.x=seat?.02:-lean-.045
+    shoulder.rotation.y=seat?-.49:0
+    shoulder.rotation.z=seat?.14:.065
+    elbow.rotation.x=damp(elbow.rotation.x,(seat?-1.26:-.17)-(talking?.4+.2*sin(t*2.2):0),5,dt)
+   }
   }else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
   for(const m of [face,lining]){
    m.morphTargetInfluences[0]=voice.open
@@ -550,6 +561,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    const lift=talking&&s===1?.48+.18*sin(t*2.2):0
    let pitch=.084-(body.rotation.x-.14),turnArm=-.454-s*body.rotation.y
    let spread=.13,bend=-1.197-lift-.38*bow
+   pitch-=.184*table;bend-=(woman?.2:.165)*table
    if(s===1){
     pitch-=.18*tidy
     turnArm-=.33*tidy
@@ -601,5 +613,5 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   face.morphTargetInfluences[0]=0
   lining.visible=false
  }
- return {root,pose,goInside}
+ return {root,pose,goInside,atTable(){table=1}}
 }
