@@ -252,6 +252,23 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
    note(t+.04+u*.72,f,f*1.72,f*2.15,random(.055,.175),.053*(1-.72*u),pan+random(-.12,.12))
   }
  }
+ // A puff of breath over the water. Stronger ones are longer and brighter.
+ function breath(power){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  air(t,520+420*power,.8,.2+.5*power,0,.24+.3*power,.05)
+  air(t+.02,2100+900*power,.6,.07+.16*power,0,.2+.24*power,.06)
+ }
+ // A small wooden tick when the breath is just right.
+ function ready(){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  note(ctx.currentTime,880,1180,1120,.14,.11,0,.005)
+ }
+ function quack(){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime
+  for(let i=0;i<3;i++)for(const k of [1,2,3,4])note(t+i*.17,250*k,325*k,205*k,.13,.085/k*(1-.2*i),0,.012)
+ }
  function rustle(){
   if(!ctx||!playing||!enabled)return
   for(let i=0;i<5;i++){
@@ -416,5 +433,5 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,breath,ready,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

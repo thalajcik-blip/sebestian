@@ -39,7 +39,7 @@ Different URLs create separate module instances, including their shared state.
 | --- | --- |
 | Chapter 1 scene loop and story progression | `spring.js`, then `spring-morning.js` for interactions, prompts and transitions |
 | Timber barn (both chapters) | `barn.js` for the planks, gates and weathered wood. Its core, eaves and thatch slabs come from `world.mjs`, which needs a bake |
-| House, lunch and pond | `spring-room.js`, `spring-home.js`, `spring-lunch.js`, `spring-pond.js` |
+| House, lunch and pond | `spring-room.js`, `spring-home.js`, `spring-lunch.js`, `spring-pond.js`, `spring-regatta.js` for the boat race, `spring-shore.js` for the reflecting water, bank and shoreline plants |
 | Neighbours and the 15 cards | `visits()` and `letters()` in `spring-visits.js`, `#mysteries` in `spring-mysteries.css` |
 | Chapter 1 journal and eight finds | `spring-finds.js`, closeups in `journal-art/spring-*.jpg`. The departure path has its own `journal.js` and `discoveries.js` |
 | History cards | `history-card.js` is shared. Texts are in `chapter-2-hints.js` for the departure path, texts and places for chapter 1 in `spring-history.js`. The album in `spring-home.js` holds memories only |

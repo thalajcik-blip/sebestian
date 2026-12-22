@@ -140,7 +140,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  }
  const neighbors=visits(scene,template.root,pos,cam,player,refresh,score,readMouth,jaw)
  const cards=letters(refresh,score)
- const pond=createPond(scene,cam,pos,player,water,touch,refresh,obstacles,score,readMouth,jaw)
+ const pond=createPond(scene,cam,pos,player,water,touch,refresh,obstacles,score,readMouth,jaw,yard.audio)
  const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal)
  const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit,pond)
  const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)+4*Number(pond.done)+3*neighbors.count
@@ -437,7 +437,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    house.prompt()||
    (!house.inside&&!greeting&&near()&&!meal.carrying?(day==='POLUDNIE'?'Převzít oběd pro Rozálii':tasks[1]):'')
   const text=opening?'Přeskočit úvod':chat?'Přeskočit rozhovor':task
-  prompt(controls.display(text?'E　·　'+text:occupied()||sequence?'':crank||chores.note(),false,occupied()&&!pond.sailing,false))
+  prompt(controls.display(text?'E　·　'+text:occupied()||sequence?'':crank||chores.note(),false,occupied(),false))
   if(!sequence&&!lineTrack&&!dialogue.hidden&&!pond.busy)dialogue.hidden=true
   if(search.busy||chores.busy)return
   if(praying){
@@ -455,7 +455,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    neighbors.update(dt,elapsed,say)
    if(neighbors.busy)return
   }
-  pond.update(dt,elapsed,steer,say,house.showRider)
+  pond.update(dt,elapsed,say,house.showRider)
   if(pond.busy)return
   if(!sequence){
    if(classVisit.busy)return classVisit.update(elapsed,say,jaw,house.showSchool)

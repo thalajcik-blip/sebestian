@@ -114,8 +114,9 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
   return matrix
  }
  function flush(){
-  for(let {g,m,list} of batch.values()){
+  for(let [key,{g,m,list}] of batch){
   let o=new T.InstancedMesh(g,m,list.length)
+  o.name=key.split('/')[0]
   list.forEach(([a,c],i)=>{o.setMatrixAt(i,a);o.setColorAt(i,c)})
   windShadows(o);o.castShadow=o.receiveShadow=true;scene.add(o)
   }batch.clear()

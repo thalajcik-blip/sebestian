@@ -118,3 +118,41 @@ body:has(.strikeGame[open]) :is(#journey,#historyBadge,#view,#controls,aside,art
 #journey ul[aria-label="Pro radost"] li span:last-child{margin-left:auto}
 #journal .plates img{filter:none;mask-image:radial-gradient(closest-side,#000 84%,transparent 98%)}
 #tasks{scrollbar-width:thin;scrollbar-color:#8d6b45 transparent}
+
+/* The boat race. The pond itself is the playing field, so the frame stays light. */
+body:has(#regatta[open]) :is(#journey,#historyBadge,#view,#controls,aside,article,b,#dialogue){display:none}
+#regatta{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#fff4db;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline:0}
+#regatta::backdrop{background:linear-gradient(#22170866,transparent 22% 80%,#22170866)}
+#regatta :is(header,.leave,section,p){background:#211b14ed;border:1px solid #e8c99480}
+#regatta header{position:absolute;left:max(3%,env(safe-area-inset-left));top:max(3%,env(safe-area-inset-top));display:flex;align-items:center;gap:14px;padding:6px 7px 6px 17px;border-radius:28px;font-size:clamp(15px,2.3vh,22px)}
+#regatta output{background:#ffdf9f;color:#3c2918;font:bold 16px system-ui;border-radius:18px;padding:4px 12px;font-variant-numeric:tabular-nums}
+#regatta button{margin:0;cursor:pointer}
+#regatta .leave{position:absolute;right:max(3%,env(safe-area-inset-right));top:max(3%,env(safe-area-inset-top));font:26px Georgia;width:44px;height:44px;border-radius:50%;padding:0;color:inherit}
+#regatta .line{position:absolute;left:50%;top:calc(max(3%,env(safe-area-inset-top)) + 20px);width:min(34vw,400px);height:4px;border-radius:4px;background:#fff4db80;transform:translateX(-50%);pointer-events:none}
+#regatta .line::after{content:"";position:absolute;right:-3px;top:-12px;width:3px;height:26px;background:#fff4db;box-shadow:3px 0 0 6px #c8402f00}
+#regatta .line i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--boat);border:2px solid #2b1c10;transform:translate(-50%,-50%)}
+#regatta .line i:first-child{width:20px;height:20px;z-index:1;box-shadow:0 0 0 2px #fff4db}
+#regatta strong{position:absolute;left:0;right:0;top:27%;text-align:center;font:italic clamp(38px,8vh,76px)/1 Georgia,serif;text-shadow:0 3px 16px #1c1108;pointer-events:none}
+#regatta .now{position:absolute;transform:translate(-50%,-100%);background:#8df04f;color:#17300a;font:800 clamp(17px,2.6vh,24px)/1 system-ui;padding:8px 14px;border-radius:20px;box-shadow:0 2px 10px #0008;pointer-events:none}
+#regatta .now[hidden]{display:none}
+#regatta p{position:absolute;left:50%;bottom:max(4%,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(92%,560px);margin:0;padding:10px 20px;border-radius:14px;font:500 clamp(14px,2.1vh,18px)/1.35 system-ui;text-align:center;pointer-events:none}
+#regatta p:empty,#regatta.done p{display:none}
+#regatta section[hidden]{display:none}
+#regatta section{position:absolute;left:50%;bottom:max(5%,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(480px,92%);box-sizing:border-box;padding:20px 26px;border-radius:18px;text-align:center;cursor:default}
+#regatta h2{margin:0 0 12px;font:italic clamp(22px,3.6vh,32px)/1.15 Georgia,serif}
+#regatta ol{list-style:none;counter-reset:place;display:flex;justify-content:center;gap:8px 20px;flex-wrap:wrap;margin:0 0 12px;padding:0;font:600 15px system-ui}
+#regatta li{counter-increment:place;display:flex;align-items:center;gap:7px}
+#regatta li::before{content:counter(place)".";color:#ffdf9f}
+#regatta li::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--boat)}
+#regatta blockquote{margin:0 0 16px;font:italic 17px/1.35 Georgia,serif}
+#regatta section button{padding:13px 22px;border-radius:24px;font-size:13px;margin:0 4px 4px}
+#regatta .back{background:transparent;color:#fff4db;border:1px solid #e8c994}
+@media (max-width:640px){
+ #regatta .line{top:calc(max(3%,env(safe-area-inset-top)) + 66px);width:78vw}
+ #regatta strong{top:22%}
+}
+@media (max-height:520px){
+ #regatta section{padding:12px 20px}
+ #regatta h2,#regatta ol,#regatta blockquote{margin-bottom:8px}
+ #regatta blockquote{font-size:15px}
+}

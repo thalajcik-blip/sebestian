@@ -183,7 +183,15 @@ export function finds(scene,room,pos,cam,player,audio,refresh){
  parent.build(scene,-2.83,2.88,9.66).rotation.y=-1.2
  // Coat button half sunk in the mud where the bank is flat.
  const shore=new V(6.15,.035,22.02)
- const mud=new T.Mesh(new T.CircleGeometry(.8,40).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x4b3827,roughness:.45}))
+ // The wet patch has an uneven outline and dries towards its edge.
+ const patch=new T.RingGeometry(.001,.84,48,6).rotateX(-PI/2),fade=[]
+ for(let i=0;i<patch.attributes.position.count;i++){
+  const x=patch.attributes.position.getX(i),z=patch.attributes.position.getZ(i),r=Math.hypot(x,z)/.84,a=Math.atan2(z,x)
+  const tone=.92+.12*Math.sin(17*x+5*z)*Math.cos(13*z)
+  fade.push(tone,tone,tone,1-T.MathUtils.smoothstep(r+.09*Math.sin(3*a)+.06*Math.sin(7*a+1),.6,.95))
+ }
+ patch.setAttribute('color',new T.Float32BufferAttribute(fade,4))
+ const mud=new T.Mesh(patch,new T.MeshStandardMaterial({color:0x4b3827,roughness:.45,vertexColors:true,transparent:true}))
  mud.scale.set(1,1,.62);mud.position.set(shore.x-.1,.016,shore.z);mud.receiveShadow=true;scene.add(mud)
  const brass=kit()
  brass.piece(new T.CylinderGeometry(.052,.054,.012,36),0xcf9e45)

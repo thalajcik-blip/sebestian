@@ -1,4 +1,4 @@
-import {bank,outskirts} from './spring-bank.js'
+import {bank,outskirts} from './spring-bank.js?shore'
 import {springScore} from './spring-score.js'
 import {morning} from './spring-morning.js'
 // Chapter I. Do not initialize the farewell story or its saves.
@@ -7,7 +7,7 @@ import {canvas,audioContext,loading} from './menu.js?may'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js'
 import {walker,freeWalkSpeed} from './walker.js?may'
-import {soundscape} from './sound.js?may'
+import {soundscape} from './sound.js?breath'
 import {views} from './view.js?hud'
 import {post} from './post.js?hills'
 import {advanceWind} from './breeze.js?canopy'
@@ -35,7 +35,7 @@ const player=await walker(scene,audio.contact,e=>{
 loading(68)
 const view=views(scene,cam,boxes,trees)
 const {seats,crowns}=orchard(trees,tree,add,view.overview,submit,null)
-const water=bank(scene,submit,obstacles)
+const water=bank(scene,submit,obstacles,cam,sun,touchDevice)
 const season=springLife(scene,crowns,submit)
 flush()
 furnish(add,maps)
@@ -99,21 +99,17 @@ start.onclick=()=>{
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
 if(!touchDevice){
- document.onpointerlockchange=()=>{if(active&&!house.book.open&&!story.cards.open&&!story.modal&&!classVisit.playing&&!document.pointerLockElement)play(false)}
+ document.onpointerlockchange=()=>{if(active&&!house.book.open&&!story.cards.open&&!story.modal&&!story.pond.sailing&&!classVisit.playing&&!document.pointerLockElement)play(false)}
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
  document.onmousemove=e=>{
   if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)
  }
 }
-canvas.addEventListener('pointerdown',e=>{
- if(active&&e.button===0)story.pond.blow()
-})
 window.onkeydown=e=>{
  if(!active||e.repeat||story.history.visible)return
  if(e.code==='KeyI'){story.history.open();return}
  if(e.code==='KeyV'){story.openAlbum();return}
  if(e.code==='KeyJ'){story.openJournal();return}
- if(e.code==='Space'&&story.pond.sailing){e.preventDefault();story.pond.blow();return}
  if(e.code==='KeyE')story.interact()
  if(e.code==='KeyQ')story.toggle()
  keys.add(e.code)
@@ -181,7 +177,7 @@ function frame(dt,elapsed=dt){
  advanceWind(dt)
  season(dt)
  windows()
- draw(false)
+ draw(story.pond.sailing)
 }
 function tick(now){
  const elapsed=Math.max(0,Math.min(.5,(now-previous)/1000))
