@@ -80,11 +80,35 @@ const mysteries=[
 export function letters(refresh,score){
  const board=document.createElement('dialog')
  board.id='mysteries'
- board.innerHTML='<small>Patnáct tajemství</small><h2></h2><p aria-live="polite"></p><div></div><button>Pomoz mi, Šebestiáne</button><button>Zpět do hry</button>'
+ board.setAttribute('aria-labelledby','mysteryTitle')
+ board.innerHTML=`
+  <figure></figure>
+  <section>
+   <small></small>
+   <h2 id="mysteryTitle" aria-live="polite"></h2>
+   <p role="status"></p>
+   <div></div>
+   <footer><button>Pomoz mi, Šebestiáne</button><button>Zpět do hry</button></footer>
+  </section>`
  document.body.append(board)
  const [help,back]=board.querySelectorAll('button'),title=board.querySelector('h2'),note=board.querySelector('p')
+ const art=board.querySelector('figure'),progress=board.querySelector('small')
+ const pictures=mysteries.map(name=>{
+  const img=new Image()
+  img.alt=name
+  return img
+ })
+ function picture(id){
+  const img=pictures[id]
+  if(!img.src)img.src='journal-art/mysteries/'+(id+1)+'.jpg'
+  return img
+ }
  const buttons=groups.map(label=>{
   const b=document.createElement('button')
+  b.innerHTML=`<svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+   <path d="M8 18Q20 -8 32 18M4 19H36L31 34H9ZM6 24H34M8 29H32M13 19L16 34M20 19V34M27 19L24 34"/>
+   <path d="M3 16H37V20H3Z" fill="var(--ribbon)"/>
+  </svg>${label}<span></span>`
   b.onclick=()=>choose(groups.indexOf(label))
   board.querySelector('div').append(b)
   return b
@@ -102,10 +126,21 @@ export function letters(refresh,score){
   clip={from,length:to-from}
  }
  function render(){
-  buttons.forEach((b,i)=>{b.textContent=groups[i]+' · '+counts[i]+'/5';b.disabled=counts[i]===5})
-  title.textContent=mysteries[order[index]]??'Hotovo. Teď už jen, aby přišli všichni.'
-  note.textContent=index===15?'15 / 15':('Lístek '+(index+1)+' z 15 · Do kterého košíku patří?')
-  help.hidden=index===15
+  buttons.forEach((b,i)=>{
+   b.querySelector('span').textContent=counts[i]+' / 5'
+   b.disabled=counts[i]===5
+  })
+  const complete=index===order.length
+  board.classList.toggle('sorted',complete)
+  if(complete)art.replaceChildren(...pictures)
+  else{
+   art.replaceChildren(picture(order[index]))
+   if(index+1<order.length)picture(order[index+1])
+  }
+  progress.textContent=complete?'15 z 15 lístků':'Lístek '+(index+1)+' z 15'
+  title.textContent=mysteries[order[index]]??'Hotovo'
+  note.textContent=complete?'Teď už jen, aby přišli všichni.':'Do kterého košíku patří?'
+  help.hidden=complete
  }
  function choose(i){
   if(i!==Math.floor(order[index]/5)){speak(5.4,10.49);note.textContent='Je to radostné, bolestné, nebo slavné? Zkus jiný košík.';return}
