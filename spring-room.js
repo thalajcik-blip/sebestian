@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {rosaryModel} from './spring-find-models.js?prague'
+import {rosaryModel} from './spring-find-models.js?carved'
+import {crucifixModel} from './spring-crucifix.js'
 
 // Soft outdoor silhouettes behind the small panes.
 export function daylight(){
@@ -267,9 +268,10 @@ export function furnish(room,wood,contact){
  wall(0,-2.92,0)
  portrait(2.74,1.87,.37,1695,497,49,89)
  // Cross on the window wall, opposite the door.
- box(-.23,1.87,.06,.085,.91,.08,trim,.007)
- box(-.23,2.105,.062,.5,.082,.083,trim,.007)
- box(-.23,2.218,.111,.125,.052,.016,brass)
+ const crucifix=crucifixModel()
+ crucifix.name='Crucifix'
+ crucifix.position.set(-.23,2.105,-2.92)
+ room.add(crucifix)
  // The loop tapers up to a separate forged nail on the plaster.
  const peg=.318
  box(peg,2.117,.063,.017,.017,.136,iron)
@@ -279,14 +281,6 @@ export function furnish(room,wood,contact){
  rosary.name='Rosary'
  rosary.position.set(peg,2.126,-2.9)
  room.add(rosary)
- const carving=material(0xa87241)
- add(new T.SphereGeometry(.052,14,10),carving,-.23,2.044,.15)
- round(-.23,1.92,.14,.056,.034,.176,carving)
- box(-.23,1.83,.146,.113,.065,.067,linen,.016,-.14)
- for(const s of [-1,1]){
-  box(-.23+s*.11,2.048,.14,.188,.029,.035,carving,.012,s*.55)
-  box(-.23+s*.018,1.716,.14,.036,.186,.04,carving,.014,-s*.13)
- }
  wall(0,0,0)
  for(let i=0;i<5;i++)box(2.06,.805,-2.015+i*.218,1.52,.083,.217,oak,.009)
  for(const s of [-1,1]){

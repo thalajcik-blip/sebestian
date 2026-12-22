@@ -2,7 +2,7 @@
 // journal in journal.js; both share the look defined in journal.css.
 import * as T from 'three'
 import {glint} from './spring-props.js'
-import {notchesModel,readerModel,swallowsModel,buttonModel,bankModel,hedgehogModel,storkModel,letterModel} from './spring-find-models.js?prague'
+import {notchesModel,readerModel,swallowsModel,buttonModel,bankModel,hedgehogModel,storkModel,letterModel} from './spring-find-models.js?carved'
 
 const {sin,cos,PI}=Math
 const entries=[

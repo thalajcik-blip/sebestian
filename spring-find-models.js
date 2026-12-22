@@ -7,13 +7,13 @@ const {sin,cos,PI,abs,sqrt,hypot,atan2,min,max}=Math
 const {smoothstep,lerp,clamp}=T.MathUtils
 const V=T.Vector3,up=new V(0,1,0)
 // Repeatable scatter, so that the pictures in the journal match the game.
-function dice(seed){return ()=>(seed=seed*16807%2147483647)/2147483647}
-const tint=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),clamp(t,0,1))
-const matter=(roughness,extra)=>new T.MeshStandardMaterial({vertexColors:true,roughness,side:T.DoubleSide,...extra})
+export function dice(seed){return ()=>(seed=seed*16807%2147483647)/2147483647}
+export const tint=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),clamp(t,0,1))
+export const matter=(roughness,extra)=>new T.MeshStandardMaterial({vertexColors:true,roughness,side:T.DoubleSide,...extra})
 
 // Collect coloured parts and merge them. A colour may be a function of the
 // finished position and normal, which paints plumage and wear without a map.
-function sculpt(){
+export function sculpt(){
  const parts=[]
  function add(g,color,x=0,y=0,z=0,rx=0,ry=0,rz=0){
   if(g.index)g=g.toNonIndexed()
