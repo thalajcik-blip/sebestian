@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {tuft} from './garden.js?canopy'
+import {gates} from './barn.js'
 
 const {sin,cos,hypot,PI}=Math
 // Keep the launch and landing clear, with deeper coves on the flanks.
@@ -66,6 +67,8 @@ export function bank(scene,submit,obstacles){
    z>17?Math.abs(z-19.51):99,x<11&&z<22?Math.abs(x-9):99)
   if(path<1+rand()*.45)continue
   const h=.12+.34*rand()
+  // Carts keep the ground bare in front of the barn gate.
+  if(z<19&&Math.abs(x-gates.back)<1.35)continue
   submit('bankGrass',grass,leaf,x,0,z,.42,h,.42,i%3?0x8db04f:0xc2cb69,0,rand()*6)
   if(i%11===0)submit('daisy',sphere,mat,x,h*.68,z,.042,.026,.042,i%4?0xfffada:0xffbc22)
  }

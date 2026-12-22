@@ -1,6 +1,7 @@
 import {schoolExterior} from './school-exterior.js'
 import {grapevine} from './grapevine.js'
 import {thatch} from './thatch.js?seated'
+import {timberBarn,weathered} from './barn.js'
 import {pawTexture} from './nature.js'
 import {countryside} from './countryside.js'
 import {passage} from './passage.js'
@@ -26,8 +27,8 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
  }
  let assetsReady=0
  const [world,raw,atlas,tree]=await Promise.all([
-  loadData('world.json?school-corner','json'),
-  loadData('light.bin?school-corner','arrayBuffer'),
+  loadData('world.json?barn','json'),
+  loadData('light.bin?barn','arrayBuffer'),
   ...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))
  ].map(async task=>{
   const result=await task
@@ -64,8 +65,8 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
  const walls=texture(new T.DataTexture(new Uint8Array(raw,65536,9216),48,48))
  const probes=texture(new T.Data3DTexture(new Uint8Array(raw,74752),5,3,48))
  const pawMap=pawTexture()
- const materials=maps.map((map,i)=>{
-  let m=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:[.035,.04,.085,.07][i],roughness:.88})
+ const materials=[...maps,weathered(maps[1])].map((map,i)=>{
+  let m=new T.MeshStandardMaterial({map,bumpMap:map,bumpScale:[.035,.04,.085,.07,.055][i],roughness:.88})
   m.customProgramCacheKey=()=>String(i)
   m.onBeforeCompile=s=>{
   if(i===2)s.uniforms.pawMap={value:pawMap}
@@ -123,6 +124,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
  thatch(add,boxes)
  schoolExterior(add,submit,maps[1])
  grapevine(add)
+ timberBarn(submit,materials[4])
  const gate=passage(scene,boxes,maps[1])
  for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){
   if(tag==='school-roof'||tag==='bench'||tag==='thatch-x'||tag==='thatch-z')continue
@@ -131,13 +133,13 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
   if(c==='ad926e'||c==='886645')continue
   if(c==='243238'||c==='557779'||c==='f4e3c2')continue
   // Per-face world-scale UVs follow the local plank and tile axes.
-  let key=[m,w,h,d].join(':'),g=cube.clone(),uv=g.attributes.uv
+  let key=[tag==='barn'?4:m,w,h,d].join(':'),g=cube.clone(),uv=g.attributes.uv
   for(let j=0;j<24;j++){
   const face=j>>3,u=face===0?d:w,v=face===1?d:h
   const scale=[2.6,1.35,3.8,1.9][m]
   uv.setXY(j,uv.getX(j)*u/scale,uv.getY(j)*v/scale)
   }
-  submit(key,g,materials[m],x,y,z,w,h,d,'#'+c,a)
+  submit(key,g,materials[tag==='barn'?4:m],x,y,z,w,h,d,'#'+c,a)
  }
  const fenceSeats=fence(boxes,submit,maps[1])
  flush()

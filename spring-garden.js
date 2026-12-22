@@ -1,18 +1,19 @@
 // The orchard behind the barn and the props for the optional spring chores.
 import * as T from 'three'
 import {kit} from './spring-props.js'
+import {gates} from './barn.js'
 import {tuft} from './garden.js?canopy'
 
 const {sin,cos,PI}=Math
 export const appleTree=[-3.6,24,7]
 export const grafts=[[-12.5,25.6],[-9.5,26.4],[-6.5,25.6]]
-export const barn={front:[0,12.2],back:[1.7,17.6]}
+export const barn={front:[gates.front,12.2],back:[gates.back,17.6]}
 export const ladderAt=[2.35,11.92]
 export const blooms=[
  {name:'pivoňku',at:[-1.9,21.6]},{name:'kopretinu',at:[-4.4,29.3]},
  {name:'zvonek',at:[-7.7,29.7]},{name:'chrpu',at:[-11,29.2]},{name:'růži',at:[-14.2,30.7]}
 ]
-export const eggs=[[4.52,.22,9.1],[1.42,.2,11.95],[2.75,.04,8.1],[4.35,.04,1.95],[-2.2,.04,1.6]]
+export const eggs=[[4.52,.22,9.1],[1.66,.2,11.95],[2.75,.04,8.1],[4.35,.04,1.95],[-2.2,.04,1.6]]
 
 function flower(k,kind){
  const green=0x55752e,tops=kind===4?[[0,.62,0],[.17,.47,.08],[-.15,.51,.1],[.03,.35,-.16]]:
@@ -102,12 +103,6 @@ export function garden(scene,submit,obstacles){
   wood.box(0x74553a,-8.1,y,31.99,14.5,.07,.05)
   wood.box(0x74553a,-15.34,y,26.4,.05,.07,11.1)
  }
- // Plank doors on the far wall of the barn.
- const [bx,bz]=barn.back
- for(let i=0;i<10;i++)wood.box([0xa97750,0x9a6a45,0xb98459][i%3],bx-.81+i*.18,1.12,bz-.04,.172,2.24,.07)
- for(const y of [.5,1.75])wood.box(0x6d4a30,bx,y,bz+.01,1.78,.12,.05)
- wood.box(0x5d3e28,bx,2.31,bz-.02,2.05,.16,.13)
- for(const s of [-1,1])wood.box(0x5d3e28,bx+s*.96,1.13,bz-.02,.13,2.26,.13)
  // A low hen house against the farm building.
  const [cx,,cz]=eggs[0]
  for(const s of [-1,1])wood.box(0x9b7449,cx,.42,cz+s*.45,.78,.6,.05)

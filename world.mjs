@@ -56,10 +56,10 @@ for(let s of [-1,1]){
  for(let y of [.4,1.1])box(s*5.25,y,1.08,7,.14,.1,1,'836441',0,true)
  box(s*1.75,1,1,.24,2,.24,1,'886645',0,true)
 }
-for(let z of [-19,15])for(let x of [-7,0,7]){
- const side=-Math.sign(z)
+for(const x of [-7,0,7]){
+ const z=-19,side=1
  box(x,1.6,z-side*.135,6.8,3.2,4.73,0,'fff7df',0,true)
- facade({x,z:z+side*2.5,side,length:6.8,end:true,door:0,windows:[-1.83,x===7&&z===-19?1.23:1.83]},box)
+ facade({x,z:z+side*2.5,side,length:6.8,end:true,door:0,windows:[-1.83,x===7?1.23:1.83]},box)
  if(x===0){
   // Continuous roof over the three adjoining houses, with closed gable ends.
   for(let j=0;j<16;j++)box(x,3.25+j*.095,z,20.8,.10,5-j*.30,0,'f0dec1')
@@ -69,6 +69,15 @@ for(let z of [-19,15])for(let x of [-7,0,7]){
    for(let i=-20;i<=20;i++)box(i*.52,2.88,z+s*2.61,.13,.15,.48,1,'866549')
   }
  }
+}
+// The timber barn closes the yard. Its planks and gates are built in barn.js,
+// the light baker and collisions only need the dark core behind them.
+box(0,1.6,15,20.7,3.2,4.9,1,'3a332d',0,true,'barn')
+for(let j=0;j<16;j++)box(0,3.25+j*.095,15,20.7,.10,4.9-j*.30,1,'3a332d',0,false,'barn')
+roof(0,15,21.5,3.5,2.5,3.2,'z')
+for(const s of [-1,1]){
+ box(0,2.91,15+s*2.78,21.37,.19,.14,1,'b3a89b',0,false,'barn')
+ for(let i=-20;i<=20;i++)box(i*.52,2.88,15+s*2.61,.13,.15,.48,1,'c4b8aa',0,false,'barn')
 }
 for(let i=0;i<43;i++){
  let a=i*2.4
