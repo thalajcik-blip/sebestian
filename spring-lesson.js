@@ -1,8 +1,8 @@
-// Each physical card has its own index, including the two identical MA cards.
+// Each physical card has its own index.
 // Children hear and see the word, but read it only once it is put together.
 // Some extra cards differ from the right one by a single mark.
 const rounds=[
- ['Máma',['MA','MA','TA'],'mother','Žena s bochníkem chleba'],
+ ['Máma',['MÁ','MA','TA'],'mother','Žena s bochníkem chleba'],
  ['Knížka',['KNÍŽ','KA','LO','KNIŽ'],'book','Otevřený svazek se zdobenou iniciálou'],
  ['Škola',['ŠKO','LA','RA','SKO'],'school','Budova, kam se děti chodí učit'],
  ['Růženec',['RŮ','ŽE','NEC','NO','RU'],'rosary','Dřevěné korálky s křížkem'],

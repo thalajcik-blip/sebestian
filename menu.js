@@ -45,7 +45,7 @@ import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',e
 if(spring){
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='spring-home.css?painted'
+ sheet.href='spring-home.css?board'
  document.head.append(sheet)
  document.title='Šebestián · Dům číslo 30'
  document.querySelector('main > small').textContent='Blažovice　◆　Květen 1844'

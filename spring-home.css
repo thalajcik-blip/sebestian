@@ -101,6 +101,17 @@ html:not(.touch) body.remembering article:not(:empty){bottom:2dvh;padding-block:
 #syllables img{transform:scale(1.25)}
 #syllables img.mother{transform:scale(1.12)}
 #syllables img.book,#syllables img.school{transform:scale(1.55)}
+/* One size for all five words and the bonus. Every row keeps its height, so a
+   filled slot, a longer sentence or more cards never move the board. */
+#syllables{--letter:clamp(14px,3vw,24px);--tile:max(44px,calc(1.2*var(--letter) + 2*clamp(8px,2vh,15px)));box-sizing:border-box;height:min(96dvh,600px);overflow:hidden auto}
+#syllables[open]{display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+#syllables>*{flex:none;margin-block:0}
+#syllables h2{font-size:min(1.5em,5.4vw);line-height:1.25;white-space:nowrap}
+#syllables p{display:grid;place-items:center;min-height:1.3em}
+#syllables .slots,#syllables .cards{height:var(--tile);flex-wrap:nowrap}
+#syllables .slots span,#syllables .cards button{box-sizing:border-box;height:var(--tile);padding-block:0}
+#syllables .slots span{width:min(17vw,112px);min-width:0;padding-inline:0}
+@media(max-width:520px){#syllables{width:96vw;max-width:none;height:min(96dvh,570px);padding-inline:8px}#syllables h2{font-size:min(1.5em,5vw)}#syllables small{font-size:min(13px,3.4vw);letter-spacing:.06em}#syllables p{min-height:2.6em}#syllables .cards{gap:5px}#syllables .cards button{padding-inline:4px;min-width:min(12.4vw,60px)}#syllables div:not(.slots) button{min-width:min(12.4vw,60px)}}
 
 [data-chapter="1"] body.classView #film[hidden]~#dialogue{top:max(3%,env(safe-area-inset-top));bottom:auto}
 @media(max-width:700px) and (orientation:portrait){[data-chapter="1"].touch body.classView #film[hidden]~#dialogue{top:calc(max(12px,env(safe-area-inset-top)) + 58px)}}
