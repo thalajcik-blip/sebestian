@@ -3,7 +3,7 @@ import {pupils} from './school-pupils.js'
 import {daylight} from './spring-room.js'
 import * as T from 'three'
 import {villager} from './villagers.js?may'
-import {lesson,memoryStart} from './spring-lesson.js?clap'
+import {lesson,memoryStart} from './spring-lesson.js?voice'
 import {groom} from './spring-teacher.js'
 import {gathering as company} from './spring-gathering.js'
 

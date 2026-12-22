@@ -1,7 +1,7 @@
 import {undergrowth,trail} from './nature.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {species} from './journal.js?new-game'
+import {species} from './journal.js?voice'
 
 const V=T.Vector3,{sin,cos,PI}=Math
 const clover=new V(1.86,.24,9.12),mushroom=new V(4.16,.25,-11.52)
@@ -91,6 +91,9 @@ function glint(){
  }
  return new T.SpriteMaterial({map:new T.CanvasTexture(canvas),depthWrite:false,toneMapped:false})
 }
+// Recordings in minivoice/ with the seconds each closeup lasts, in journal order.
+// The letter is read on over the open journal, so its closeup stays short.
+const spoken=[['clover',7.9],['nest',5.8],['butterflies',6.5],['cat',5],['coin',4.7],['letter',2],['mushroom',5.8],['tracks',5.7]]
 export function discoveries(scene,book,cat,player,audio,nest){
  const money=objects(scene,nest),gold=glint(),targets=[]
  let current=null,time=0,pet=null,inspection=null
@@ -141,11 +144,16 @@ export function discoveries(scene,book,cat,player,audio,nest){
   }
  }
  function inspect(target){
-  inspection={...target,remaining:2}
+  const {id,kind}=target,[name,length]=spoken[id]
+  // Butterflies and paw prints get their story with the last one of the three.
+  const last=id===2?book.seen.size===2&&!book.seen.has(kind):id!==7||kind===2
+  const told=!book.found.has(id)&&last&&audio.cue('journal-'+name,'replace')
+  inspection={...target,remaining:told?length:2}
  }
  function closeInspection(){
   const {id,kind}=inspection
   inspection=null
+  if(id!==5)audio.stopCues()
   if(!book.found.has(id))book.record(id,kind)
   if(id===3)cat.pet(false)
   if(id===5)book.launch.click()

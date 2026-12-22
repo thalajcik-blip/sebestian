@@ -18,6 +18,18 @@ const praise=[
  [26.35,28.46,'Výborně! A další!'],
  [28.46,31.08,'No vida, šikulka!']
 ]
+// Text, then its start and end in chapter-one-syllables.mp3.
+const lines={
+ 'čárku':['Skoro! Pozor na čárku.',0,2.44],
+ 'háček':['Skoro! Pozor na háček.',2.44,4.87],
+ 'kroužek':['Skoro! Pozor na kroužek.',4.87,7.28],
+ later:['Ta tam patří, ale ještě ne teď.',7.28,10.3],
+ other:['Tahle ne. Zkus jinou.',10.3,12.24],
+ next:['Ano! Co je dál?',12.24,13.87],
+ last:['A ještě poslední.',13.87,15.3],
+ clap:['A teď to vytleskáme!',15.3,17.33],
+ bonus:['Která čárka je navíc?',17.33,19.14]
+}
 export const memoryStart=42.28
 export function lesson(finish,score,audio){
  const play=(from,to)=>score?.speak('lesson',from,to)
@@ -44,6 +56,7 @@ export function lesson(finish,score,audio){
   play(prompts[round],prompts[round+1])
  }
  const tell=text=>{q('p').textContent=text}
+ const voice=([,from,to])=>score?.speak('syllables',from,to)
  function replay(element,name){
   element.classList.remove(name);void element.offsetWidth;element.classList.add(name)
  }
@@ -56,8 +69,10 @@ export function lesson(finish,score,audio){
    errors++
    replay(b,'wrong');audio.packSound('place')
    const trap=marks[card]&&bare(card)===bare(wanted)
-   tell(trap?'Skoro! Pozor na '+marks[card]+'.':
-    cards.slice(chosen.length+1,size).includes(card)?'Ta tam patří, ale ještě ne teď.':'Tahle ne. Zkus jinou.')
+   const line=lines[trap?marks[card]:cards.slice(chosen.length+1,size).includes(card)?'later':'other']
+   tell(line[0])
+   // The second mistake brings its own spoken hint.
+   if(errors!==2)voice(line)
    if(errors>=2)help(errors===2)
    return
   }
@@ -67,7 +82,8 @@ export function lesson(finish,score,audio){
   slot.textContent=card;replay(slot,'clap');audio.clap()
   for(const lit of board.querySelectorAll('.lit'))lit.classList.remove('lit')
   if(chosen.length===size){complete();return}
-  tell(chosen.length===size-1?'A ještě poslední.':'Ano! Co je dál?')
+  const line=lines[chosen.length===size-1?'last':'next']
+  tell(line[0]);voice(line)
   if(errors>=2)light()
   if(document.activeElement===b||document.activeElement===document.body)q('.cards button:enabled').focus({preventScroll:true})
  }
@@ -86,9 +102,11 @@ export function lesson(finish,score,audio){
   score?.finish()
   clean.push(!errors)
   board.classList.add('complete')
-  tell('A teď to vytleskáme!')
-  slots.forEach((slot,i)=>later(.5+i*beat,()=>{replay(slot,'clap');audio.clap(true)}))
-  later(.7+slots.length*beat,()=>{
+  tell(lines.clap[0]);voice(lines.clap)
+  // The claps follow the invitation, then comes the praise.
+  const lead=score?1.85:.5
+  slots.forEach((slot,i)=>later(lead+i*beat,()=>{replay(slot,'clap');audio.clap(true)}))
+  later(lead+.2+slots.length*beat,()=>{
    q('h2').textContent=word;q('h2').className='word'
    q('.stars').innerHTML=stars()
    play(...reward().slice(0,2))
@@ -143,7 +161,7 @@ export function lesson(finish,score,audio){
   const exit=board.lastElementChild
   exit.onclick=()=>{board.close();finish()}
   for(const b of board.querySelectorAll('div button'))b.onclick=()=>{
-   if(b.textContent!=='Á'){exit.previousElementSibling.textContent='Která čárka je navíc?';return}
+   if(b.textContent!=='Á'){exit.previousElementSibling.textContent=lines.bonus[0];voice(lines.bonus);return}
    play(34.88,memoryStart)
    b.textContent='A';b.className='lit'
    for(const letter of board.querySelectorAll('div button'))letter.onclick=null

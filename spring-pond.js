@@ -1,6 +1,6 @@
 import {child} from './spring-children.js'
 import {skiff} from './spring-bank.js?shore'
-import {regatta} from './spring-regatta.js'
+import {regatta} from './spring-regatta.js?voice'
 
 const me='Šebestián'
 const greeting=[
@@ -62,7 +62,14 @@ export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,re
   memory:['pond',memoryAt],
   invite:['boat',0,sailAt],
   sail:['boat',sailAt,arrivalAt],
-  arrived:['boat',arrivalAt]
+  arrived:['boat',arrivalAt],
+  ducks:['kacenka',0,2.18],
+  again:['kacenka',2.18,5.53],
+  close:['kacenka',5.53,8.5],
+  comfort:['kacenka',8.5,13.08],
+  reeds:['jenik',0,2.7],
+  finish:['jenik',2.7,4.18],
+  rematch:['jenik',4.18,6.83]
  }
  const stages={
   hello:[greeting,memoryAt,'look','Přeskočit rozhovor'],
@@ -73,18 +80,27 @@ export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,re
  }
  let phase='idle',time=0,done=false,remembered=false,sailed=false
  let voiced=false
- // The race runs its own dialog. Only the two recorded lines come from here.
- let line=0
+ // The race runs its own dialog. The recorded lines come from here,
+ // one at a time. A line that may wait gives the seconds it stays relevant.
+ let line=0,clock=0
+ const queue=[]
+ function speak(name){
+  const [track,from,to]=clips[name],end=score.speak(track,from,to)
+  voiced=end!=null
+  line=voiced?(to??end)-from:0
+  if(!voiced)score.finish()
+ }
  const race=regatta(scene,cam,[
   {boat:mine,name:'Šebestián',color:'#fffaf0'},{boat,name:'Kačenka',color:'#ffd766'},{boat:other,name:'Jeník',color:'#e8824a'}
  ],audio,touch,{
-  voice(name){
+  voice(name,wait=0){
    if(!score)return
-   if(voiced)score.finish()
-   const end=score.speak(...clips[name])
-   voiced=end!=null
-   line=name==='sail'?arrivalAt-sailAt:voiced?end-arrivalAt:0
-   if(!voiced)score.finish()
+   if(name==='sail')queue.length=0
+   else if(voiced){
+    if(wait)queue.push([name,clock+wait])
+    return
+   }
+   speak(name)
   },
   finish(done){
    if(done)sailed=true
@@ -93,7 +109,7 @@ export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,re
  })
  function enter(next){
   if(voiced)score.finish()
-  voiced=false
+  voiced=false;queue.length=0
   const clip=clips[next]
   if(clip&&score){
    const duration=score.speak(...clip)
@@ -129,7 +145,14 @@ export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,re
   if(phase==='sail'){
    girl(t,false,true,dt);boy(t,false,true,dt)
    // Stop each line at its end, the race itself has no fixed length.
-   if(voiced&&score.voiceTime()>=line){score.finish();voiced=false}
+   clock+=elapsed
+   if(voiced&&score.voiceTime()>=line){
+    score.finish();voiced=false
+    while(queue.length&&!voiced){
+     const [name,until]=queue.shift()
+     if(clock<=until)speak(name)
+    }
+   }
    race.update(elapsed,t)
    return
   }

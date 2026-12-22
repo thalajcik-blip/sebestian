@@ -1,29 +1,29 @@
 // Optional spring chores A–D. None of them blocks the story.
 import * as T from 'three'
 import {garden,blooms,eggs,barn} from './spring-garden.js'
-import {ladder} from './spring-ladder.js?gold'
+import {ladder} from './spring-ladder.js?voice'
 import {kit,glint} from './spring-props.js'
 import {waterfall} from './spring-water.js'
 import {cx,cz} from './chapel.mjs'
 
 const {smoothstep}=T.MathUtils
+// Text, then its start and end in chapter-one-joy.mp3 or the named track.
 const lines={
- flower:'Květen je měsíc Panny Marie. Ať má na kapličce něco hezkého.',
- bound:'Tak, kytice je svázaná. Teď s ní do kapličky.',
- chapel:'Tak, Panenko Maria, to je od nás z Blažovic.',
- egg:'Kdepak mi ta slepice zase snesla?',
- nettle:'Au! Ale vejce mám.',
- basket:'Pět vajec. Bude z toho pořádná smaženice.',
- graft:'Loni na jaře jsem je štěpoval. Ať se jim daří.',
- heir:'Až jednou ponesou, bude to pro toho, kdo tu bude hospodařit po mně.',
- rung:'Drží jako nová.'
+ flower:['Květen je měsíc Panny Marie. Ať má na kapličce něco hezkého.',0,4.5],
+ bound:['Tak, kytice je svázaná. Teď s ní do kapličky.',4.5,8.33],
+ chapel:['Tak, Panenko Maria, to je od nás z Blažovic.',8.33,12.16],
+ egg:['Kdepak mi ta slepice zase snesla?',12.16,14.65],
+ nettle:['Au! Ale vejce mám.',14.65,17.2],
+ basket:['Pět vajec. Bude z toho pořádná smaženice.',0,3.78,'basket'],
+ graft:['Loni na jaře jsem je štěpoval. Ať se jim daří.',17.2,20.66],
+ heir:['Až jednou ponesou, bude to pro toho, kdo tu bude hospodařit po mně.',20.66,25]
 }
-export function joy(scene,pos,cam,player,obstacles,{submit,audio,well,flush},{say,refresh,sister,go}){
+export function joy(scene,pos,cam,player,obstacles,{submit,audio,well,flush},{say,talk,refresh,sister,go}){
  const plot=garden(scene,submit,obstacles)
  flush()
  const picked=new Set(),nest=new Set(),watered=new Set()
  let bound=false,basket=false,hauling=false,pour=null,current=null,time=0,tip=0
- const mend=ladder(scene,obstacles,player,audio,say,success=>{if(success)say(lines.rung);refresh()})
+ const mend=ladder(scene,obstacles,player,audio,talk,refresh)
  const k=kit()
  k.piece(new T.CylinderGeometry(.15,.115,.25,20,1,true),0x9c7146)
  k.piece(new T.CylinderGeometry(.115,.115,.012,20),0x80592f,0,-.12,0)

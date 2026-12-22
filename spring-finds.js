@@ -16,6 +16,9 @@ const entries=[
  ['Psaní z Holubic','Na lavici v zápraží leží složený papír s pečetí.','Psaní od sestry Veroniky z Holubic. Psal ho za ni její Tomáš, ten kluk má hlavu otevřenou. Posílají pozdrav a ptají se, kdy přijdu.','veronika','Přečíst psaní']
 ]
 
+// Where each story ends in chapter-one-journal.mp3, in seconds.
+const spoken=[0,6.47,13.67,20.2,26.45,32.13,37.17,43.06,51.6]
+
 function journal(audio){
  const found=new Set()
  let selected=0,timeout
@@ -64,7 +67,7 @@ function journal(audio){
   notice.hidden=false
   clearTimeout(timeout);timeout=setTimeout(()=>notice.hidden=true,3200)
  }
- return {open,launch,record,found,count,get visible(){return book.open}}
+ return {open,launch,record,found,count,hush(){notice.hidden=true},get visible(){return book.open}}
 }
 
 function stork(scene){
@@ -91,7 +94,7 @@ function hedgehog(scene,p){
  }
 }
 
-export function finds(scene,room,pos,cam,player,audio,refresh){
+export function finds(scene,room,pos,cam,player,audio,refresh,voice){
  const book=journal(audio),gold=glint(),V=T.Vector3
  const rosary=room.getObjectByName('Rosary')
  const put=(parent,mesh,x,y,z,turn=0)=>{mesh.position.set(x,y,z);mesh.rotation.y=turn;parent.add(mesh);return mesh}
@@ -142,6 +145,7 @@ export function finds(scene,room,pos,cam,player,audio,refresh){
  function close(){
   const {id}=inspection
   inspection=null
+  voice.stop()
   if(!book.found.has(id))book.record(id)
   settle();refresh()
  }
@@ -152,7 +156,11 @@ export function finds(scene,room,pos,cam,player,audio,refresh){
   interact(){
    if(inspection){close();return}
    if(!current)return
-   inspection={...current,remaining:2}
+   // The closeup stays as long as he talks about the find.
+   const {id}=current,from=spoken[id],to=spoken[id+1]
+   inspection={...current,remaining:to-from+.2}
+   book.hush()
+   voice.say([entries[id][2],from,to,'journal'])
    current=null;refresh()
   },
   restore(list){for(const id of list)if(entries[id])book.found.add(id);book.count();settle()},

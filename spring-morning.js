@@ -7,8 +7,8 @@ import {lunch} from './spring-lunch.js'
 import {home} from './spring-home.js'
 import {articulation} from './articulation.js?lip2'
 import {facts} from './spring-history.js'
-import {finds} from './spring-finds.js'
-import {joy} from './spring-joy.js?gold'
+import {finds} from './spring-finds.js?voice'
+import {joy} from './spring-joy.js?voice'
 import * as T from 'three'
 import {savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js'
@@ -145,7 +145,10 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal,yard.audio)
  const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit,pond)
  const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)+4*Number(pond.done)+3*neighbors.count
- const search=finds(scene,room,pos,cam,player,yard.audio,refresh)
+ const search=finds(scene,room,pos,cam,player,yard.audio,refresh,{
+  say:([text,from,to,track])=>playLine(track,[from,to,text]),
+  stop(){if(lineTrack)endLine()}
+ })
  const history=facts(pos)
  const keepsakes=document.createElement('div')
  keepsakes.id='keepsakes'
@@ -153,7 +156,13 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  panel.append(keepsakes)
  let turn=null
  const chores=joy(scene,pos,cam,player,obstacles,yard,{refresh,
-  say:(text,who='Šebestián')=>playLine('silent',[0,Math.max(2.8,1.2+text.length*.062),text,who]),
+  say:([text,from,to,track='joy'],who='Šebestián')=>playLine(track,[from,to,text,who]),
+  // The ladder shows its own text, the subtitle returns once its dialog closes.
+  talk:{
+   play([text,from,to,track='ladder']){playLine(track,[from,to,text]);untitled=true;dialogue.hidden=true},
+   reveal(){untitled=false;if(lineTrack)dialogue.hidden=false},
+   stop(){if(lineTrack)endLine()}
+  },
   sister:evening=>joined&&(evening?Math.hypot(pos.x-x,pos.z-z)<2.05:near()&&(day!=='POLUDNIE'||meal.carrying)),
   go(a,b,angle){pos.set(a,0,b);player.root.rotation.y=angle+Math.PI;turn=angle}})
  let ended=false,savedState=''
@@ -202,7 +211,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   expand(false)
   house.book.show(house.done)
  }
- let lineTrack=null,lineSpeaker=null,lineDuration=0,sequence=intro,time=0,joined=false,running=false
+ let untitled=false,lineTrack=null,lineSpeaker=null,lineDuration=0,sequence=intro,time=0,joined=false,running=false
  function expand(open){
   list.hidden=!open
   button.setAttribute('aria-expanded',String(open))
@@ -244,7 +253,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   $('#view').hidden=panel.hidden
   house.setVisible(running)
   article.hidden=!running
-  dialogue.hidden=!running||(!sequence&&!lineTrack)
+  dialogue.hidden=!running||(!sequence&&!lineTrack)||untitled
   $('#journey output').textContent=members()+'/15'
   house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done)+Number(pond.remembered))+' / 4'
   $('#journey strong').textContent=direction()
@@ -281,6 +290,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  function playLine(track,clip){
   const [from,to,text,who=track==='marianka'?'Marianna':'Šebestián']=clip
   lineSpeaker=who
+  untitled=false
   lineTrack=clip===remarks.morning?'morning':track
   lineDuration=to-from
   time=0
@@ -289,6 +299,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  }
  function endLine(){
   score?.finish()
+  untitled=false
   lineTrack=null
   lineSpeaker=null
   dialogue.hidden=true
@@ -423,7 +434,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    else endLine()
   }
   const greeting=lineTrack==='marianka'
-  const speaking=greeting||!!cue?.[2]
+  const speaking=greeting||lineSpeaker==='Marianna'||!!cue?.[2]
   const silent={open:0,round:0}
   const mouth=chat||lineTrack?readMouth():silent
   const playerMouth=(chat&&!speaking)||lineSpeaker==='Šebestián'?mouth:silent

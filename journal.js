@@ -46,7 +46,7 @@ export function journal(finish,audio){
  }
  function open(){notice.hidden=true;select(selected);book.showModal();audio.packSound('paper')}
  el('nav>button').onclick=()=>book.close()
- book.onclose=()=>finish(false)
+ book.onclose=()=>{audio.stopCues();finish(false)}
  book.onkeydown=e=>{if(e.code==='KeyJ'&&!e.repeat)book.close()}
  function record(id,kind){
   selected=id

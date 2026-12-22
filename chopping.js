@@ -211,9 +211,9 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   else streak=0
   if(count===goal){
    done=true
-   audio.cue('split','replace')
-   audio.cue('stack','then')
-   audio.cue(visits%2?'warm':'work','then')
+   // The verdict follows once the last pieces have fallen.
+   if(streak===5)audio.cue('chop-streak','replace')
+   else audio.stopCues()
   }else{
    audio.cue(['','half','pair',visits%2?'two':'chips','last'][count])
   }
@@ -329,6 +329,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
     showWedge(true)
     button.textContent='Doraz!'
     hint.textContent='Sekera uvázla! Rychle ji třikrát doraz.'
+    audio.cue('wedge','replace')
    }else split()
   }
   if(phase==='stuck'){
@@ -368,6 +369,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
    phase='won'
    track.hidden=true
    button.textContent='Zpět na dvůr'
+   audio.cue('chop-'+(clean===goal?'perfect':clean>2?'good':clean?'fair':'done'),'then')
    hint.textContent='Čisté seky: '+clean+' z '+goal+'. '+(clean===goal?'„Jako máslo! Ruka ještě slouží.“':clean>2?'„To se povedlo. Marianka bude mít teplo.“':clean?'„Dříví je nachystané. Pěkná hromádka.“':'„Hlavně že je naštípáno.“')
   }else prepare()
  }

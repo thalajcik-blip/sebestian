@@ -7,7 +7,20 @@ import {ladderAt} from './spring-garden.js'
 const {PI,sin}=Math,{smoothstep,clamp}=T.MathUtils
 const centres=[.5,.34,.67,.44,.6,.37,.56,.48]
 const nails=[[-.235,.022],[-.235,-.022],[.235,.022],[.235,-.022]]
-export function ladder(scene,obstacles,player,audio,say,finish){
+// Text, then its start and end in chapter-one-ladder.mp3 or the named track.
+const lines={
+ start:['Jedna příčel praskla. Trefím-li zlatý střed, stačí na hřebík jedna rána.',0,5.45],
+ miss:['Jejda, jen ne na palec!',5.45,7.85],
+ one:['Na jednu ránu! První drží.',7.85,10.04],
+ two:['Na jednu ránu! Druhý drží.',10.04,12.52],
+ three:['Na jednu ránu! Už jen jeden.',12.52,15.05],
+ perfect:['Čtyři hřebíky, čtyři rány. Tesař by to nesvedl líp!',15.05,19.83],
+ clean:['Ani jednou vedle. Drží jako nová.',19.83,22.44],
+ rung:['Drží jako nová.',25,26.59,'joy'],
+ thumb:['Drží. A palec taky, jen trochu bolí.',22.44,25.97]
+}
+const quote=([text])=>'„'+text+'“'
+export function ladder(scene,obstacles,player,audio,talk,finish){
  const [x,z]=ladderAt,root=new T.Group(),slope=.225
  root.position.set(x,0,z);root.rotation.x=slope;scene.add(root)
  const frame=kit(),spacing=.33,broken=4,rungY=.3+broken*spacing
@@ -78,7 +91,7 @@ export function ladder(scene,obstacles,player,audio,say,finish){
   old.visible=false;slat.visible=hammer.visible=true
   count=misses=blows=missed=streak=0;burst=9;run.hidden=true
   score.textContent='0 / 4'
-  hint.textContent='„Jedna příčel praskla. Trefím-li zlatý střed, stačí na hřebík jedna rána.“'
+  hint.textContent=quote(lines.start);talk.play(lines.start)
   button.textContent='Udeřit';track.hidden=false
   prepare();ui.showModal()
   const canvas=document.pointerLockElement
@@ -92,7 +105,10 @@ export function ladder(scene,obstacles,player,audio,say,finish){
   hammer.visible=false;for(const s of flecks)s.visible=false
   player.root.visible=wasVisible
   if(!done){old.visible=true;slat.visible=false;pegs.forEach(p=>p.visible=false)}
-  finish(done)
+  // The verdict may outlast the dialog, so its subtitle moves to the yard.
+  if(done)talk.reveal()
+  else talk.stop()
+  finish()
  }
  function strike(){
   if(phase==='won'){close();return}
@@ -100,7 +116,7 @@ export function ladder(scene,obstacles,player,audio,say,finish){
   phase='swing';time=0
   hit=Math.abs(aim-centre)<=width
   whole=Math.abs(aim-centre)<=core
-  blows++
+  if(!blows++)talk.stop()
   track.classList.add(hit?'hit':'miss');track.classList.toggle('whole',whole)
   audio.chop('swing')
  }
@@ -120,20 +136,27 @@ export function ladder(scene,obstacles,player,audio,say,finish){
   run.hidden=streak<2
   run.textContent=streak+(streak<5?' zásahy':' zásahů')+' v řadě'
   pause=hit&&count%2===0&&!whole?.36:.62
-  if(!hit){misses++;missed++;hint.textContent='„Jejda, jen ne na palec!“';return}
+  if(!hit){
+   misses++;missed++;hint.textContent=quote(lines.miss)
+   // Every third miss is voiced, a run of them would only repeat itself.
+   if(missed%3===1)talk.play(lines.miss)
+   return
+  }
   count+=whole?2:1
   audio.nail(streak,count%2===0)
   burst=0;reach=whole?1.5:count%2?.6:1
   depth()
   if(count%2===0)misses=0
   score.textContent=Math.floor(count/2)+' / 4'
-  hint.textContent=count===8?verdict():count%2?'A hned podruhé!':whole?['','„Na jednu ránu! První drží.“','„Na jednu ránu! Druhý drží.“','„Na jednu ránu! Už jen jeden.“'][count/2]:['','První drží.','Druhý drží.','Už jen jeden!'][count/2]
+  const line=count===8?verdict():whole&&[lines.one,lines.two,lines.three][count/2-1]
+  if(line)talk.play(line)
+  hint.textContent=line?quote(line):count%2?'A hned podruhé!':['','První drží.','Druhý drží.','Už jen jeden!'][count/2]
   if(count===8)done=true
  }
  function verdict(){
-  if(blows===4)return '„Čtyři hřebíky, čtyři rány. Tesař by to nesvedl líp!“'
-  if(!missed)return '„Ani jednou vedle. Drží jako nová.“'
-  return missed<3?'„Drží jako nová.“':'„Drží. A palec taky, jen trochu bolí.“'
+  if(blows===4)return lines.perfect
+  if(!missed)return lines.clean
+  return missed<3?lines.rung:lines.thumb
  }
  const eye=new T.Vector3(),look=new T.Vector3()
  function update(dt,cam){

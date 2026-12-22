@@ -81,10 +81,12 @@ export function packing(audio,finish){
   void piece.offsetWidth
   piece.classList.add(name)
  }
+ let talking=0
  function remark(i){
   const id=items[i][3]
   if(known.has(id))return ''
   known.add(id)
+  if(audio.cue('pack-'+id,'replace'))talking=performance.now()+3500
   return remarks[id]
  }
  function say(text){message.textContent=text}
@@ -113,6 +115,8 @@ export function packing(audio,finish){
   dialog.style.setProperty('--lean',(d?Math.sign(d)*Math.min(7,2.5+Math.abs(d)):0)+'deg')
   dialog.classList.add('lifting')
   say('„Tak ji zkusíme nadzvednout…“')
+  // Let him finish about the thing just put in.
+  if(performance.now()>talking)audio.cue('pack-lift','replace')
   audio.packSound('open')
   won=!d
   lifting=setTimeout(()=>{
@@ -120,11 +124,11 @@ export function packing(audio,finish){
    dialog.classList.remove('lifting')
    audio.thud()
    if(d){
-    audio.cue('balance')
+    audio.cue('balance','then')
     say('Almárka táhne '+(d<0?'doleva':'doprava')+'. Přesuň něco na druhou stranu.')
     return
    }
-   audio.cue('packed','replace')
+   audio.cue('packed','then')
    dialog.classList.add('packed')
    say('Výborně! Almárka je vyvážená'+(advice?'':', a to bez jediné rady')+'. Můžeme vyrazit.')
    setTimeout(()=>audio.packSound('close'),950)
@@ -177,7 +181,7 @@ export function packing(audio,finish){
   if(selected===i){rotate();return}
   selected=i
   refresh()
-  const words=remark(i)
+  const words=board[i]?'':remark(i)
   say(board[i]?'Vyber nové místo nebo klepni na stůl.':words?words+' Klepni na místo v almárce.':'Klepni na místo v almárce. Začni levým horním rohem předmětu.')
  }
  function begin(e,i){

@@ -174,6 +174,7 @@ export function harvest(scene,player,apples,audio,finish){
  function shower(){
   phase='shower';age=0;gust=0
   hint.textContent='Jabloň se sype! Chytej, co stihneš!'
+  audio.cue('shower','replace')
   audio.rustle()
   let from=x
   for(let i=0;i<9;i++){
@@ -190,7 +191,7 @@ export function harvest(scene,player,apples,audio,finish){
   for(const v of debris)v.visible=false
   audio.cue('tree','then')
  }
- let missIndex=0,visits=0,warned=false
+ let missIndex=0,visits=0,warned=false,scolded=0
  function open(){
   audio.cue(visits++%2?'faster':'basket','then')
   originalYaw=player.root.rotation.y
@@ -248,7 +249,9 @@ export function harvest(scene,player,apples,audio,finish){
   if(d.kind==='bad'){
    streak=0;slow=.75
    d.state='toss';d.age=0;d.side=x>0?-1:1;d.z=x
-   audio.packSound('place');audio.cue('hens')
+   audio.packSound('place')
+   // Another wormy apple must not cut the line short.
+   if(performance.now()>scolded){audio.cue('wormy','replace');scolded=performance.now()+4500}
    hint.textContent='„I červivé je dar Boží. Slepičky se poradují.“'
    updateScore()
    return
@@ -257,7 +260,7 @@ export function harvest(scene,player,apples,audio,finish){
   if(d.kind==='gold'||phase==='shower'){
    store(d.o,heap[bonus]);extras.push(d.o);bonus++;settle()
    audio.pluck(d.kind==='gold'?12:bonus%8)
-   if(d.kind==='gold')hint.textContent='Zlaté jablko navrch!'
+   if(d.kind==='gold'){hint.textContent='Zlaté jablko navrch!';if(phase!=='shower')audio.cue('golden','replace')}
    updateScore()
    return
   }
@@ -265,7 +268,6 @@ export function harvest(scene,player,apples,audio,finish){
   caught++;settle();streak++;misses=0
   audio.packSound('place');audio.pluck(Math.min(streak,10))
   if(caught===goal){
-   audio.cue('apple10','replace')
    for(const other of drops)if(other.state==='fall'&&other.kind!=='gold'){other.state='done';other.halo.hidden=true;other.halo.busy=false;putBack(other.o)}
    shower()
   }else{

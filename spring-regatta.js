@@ -18,6 +18,16 @@ const slots=[[5.7,24.55],[6.3,27.75],[8.05,24.85],[8.3,27.1],[9.95,25.45],[11.6,
 const ripe=.72,burst=1.15,limit=1.4
 const strengthOf=charge=>charge>burst?.18:charge>=ripe?.38:.27*(charge/ripe)**1.4
 const places=['první','druhá','třetí']
+// What the children say. The recordings are listed in spring-pond.js.
+const lines={
+ ducks:'Kačenka: „Pozor na kachničky, strýčku!“',
+ again:'Kačenka: „Strýčku, vy už to umíte!“',
+ close:'Kačenka: „To bylo o kousek, strýčku!“',
+ comfort:'Kačenka: „Nevadí, strýčku. Musíte foukat zrovna akorát.“',
+ reeds:'Jeník: „Jejda, zase to rákosí!“',
+ finish:'Jeník: „Jsem v cíli!“',
+ rematch:'Jeník: „Ještě jednou! Teď vás předjedu!“'
+}
 
 function duck(scene,small){
  const k=kit(),s=small?.42:1
@@ -98,7 +108,7 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
  const keys=new Set()
  const fleet=boats.map((b,i)=>({...b,i,x:0,z:0,vx:0,vz:0,heading:PI/2,wobble:0,stun:0,think:0,leg:0,place:0,slow:false}))
  const [me,girl,boy]=fleet
- let phase='idle',time=0,race=0,charge=0,rest=0,aim=PI/2,byKeys=false,ranked=0,wins=0,seed=1,captionUntil=0,quack=0,learned=0,ease=1,ready=false
+ let phase='idle',time=0,race=0,charge=0,rest=0,aim=PI/2,byKeys=false,ranked=0,wins=0,seed=1,captionUntil=0,quack=0,verdict='',learned=0,ease=1,ready=false
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  function tell(text,seconds=2.6){caption.textContent=text;captionUntil=time+seconds}
  const teach=()=>byKeys?'Šipkami ← → zamiř, podrž mezerník a pusť v zeleném poli.':touch?'Podrž prst na vodě za lodičkou a pusť. Pusť v zeleném poli.':'Podrž tlačítko myši za lodičkou a pusť. Pusť v zeleném poli.'
@@ -201,7 +211,7 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
     if(into<-.16){
      b.vx*=.4;b.vz*=.4;b.wobble=max(b.wobble,.6)
      if(b===me){audio.rustle();tell('Rákosí! Foukni z druhé strany.')}
-     else if(b===boy&&into<-.24)tell('Jeník: „Jejda, zase to rákosí!“')
+     else if(b===boy&&into<-.24){tell(lines.reeds);voice('reeds')}
     }
    }
   }
@@ -214,7 +224,7 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
    if(into<0){b.vx-=1.6*into*nx;b.vz-=1.6*into*nz}
    if(b===me&&time>quack){
     quack=time+1.6;audio.quack();b.wobble=max(b.wobble,.6)
-    tell('Kačenka: „Pozor na kachničky, strýčku!“')
+    tell(lines.ducks);voice('ducks')
    }
   })
   // The shallow edge turns the boat back without stopping it.
@@ -265,9 +275,12 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
    if(!b.place&&b.x>finishX){
     b.place=++ranked
     drop(b.x,b.z,.6)
-    if(b===girl)voice('arrived')
     if(b===me)arrive()
-    else tell(b===girl?'Kačenka doplula do cíle!':'Jeník: „Jsem v cíli!“',3)
+    else{
+     // A line that has to wait is dropped once its moment has passed.
+     tell(b===girl?'Kačenka doplula do cíle!':lines.finish,3)
+     voice(b===girl?'arrived':'finish',2.5)
+    }
    }
   }
   for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
@@ -289,8 +302,8 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
   const order=fleet.slice().sort((a,b)=>(a.place||9)-(b.place||9)||b.x-a.x)
   q('h2').textContent='Tvoje lodička doplula '+places[me.place-1]+'!'
   q('ol').innerHTML=order.map(b=>'<li style="--boat:'+b.color+'">'+b.name+'</li>').join('')
-  q('blockquote').textContent=me.place===1?(wins>1?'Kačenka: „Strýčku, vy už to umíte!“':'Jeník: „Ještě jednou! Teď vás předjedu!“'):
-   me.place===2?'Kačenka: „To bylo o kousek, strýčku!“':'Kačenka: „Nevadí, strýčku. Musíte foukat zrovna akorát.“'
+  verdict=me.place===1?(wins>1?'again':'rematch'):me.place===2?'close':'comfort'
+  q('blockquote').textContent=lines[verdict]
   time=0
  }
  // Even a click shorter than one frame gives a small puff.
@@ -400,7 +413,7 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
    caption.textContent=learned<3?teach():''
   }
   if(phase==='arrived'){
-   if(result.hidden&&time>1.5){result.hidden=false;ui.classList.add('done');q('.again').focus({preventScroll:true})}
+   if(result.hidden&&time>1.5){result.hidden=false;ui.classList.add('done');voice(verdict,9);q('.again').focus({preventScroll:true})}
   }
  }
  function locate(e){
