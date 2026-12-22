@@ -10,7 +10,8 @@ body{margin:0;background:radial-gradient(ellipse at 48% 42%,#686552,#2b3129 67%,
 import * as T from 'three'
 import {walker} from './walker.js?light'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {roadman} from './tomas.js?temple3'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {roadman} from './tomas.js?slim'
 import {articulation} from './articulation.js?lip2'
 import {villager} from './villagers.js?portrait'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -43,7 +44,7 @@ if(neighbor){
  document.querySelector('#other').href='postava.html'
  document.querySelector('[download]').href='tomas.glb'
  document.querySelector('footer div').innerHTML=['Postava','Tvář','Šle','Záda','Boty','Profil'].map(t=>'<button>'+t+'</button>').join('')
- model=(await new GLTFLoader().loadAsync('tomas.glb?temple3')).scene
+ model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tomas.glb?slim')).scene
  scene.add(model)
 }else{
  const player=await walker(scene,()=>{})

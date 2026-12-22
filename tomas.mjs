@@ -3,6 +3,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {writeFileSync} from 'node:fs'
+import {compress} from './compress.mjs'
 
 const {sin,cos,PI,sqrt,exp}=Math,V=T.Vector3
 let seed=1847,section='shirt'
@@ -358,4 +359,11 @@ for(const [name,geos] of parts){
  mesh.name=name;root.add(mesh)
 }
 globalThis.FileReader=class{async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend()}}
-writeFileSync('tomas.glb',new Uint8Array(await new GLTFExporter().parseAsync(root,{binary:true})))
+// villagers.js and rozalie.js reshape this head into other people by vertex
+// order and exact pigment, so it stays exact apart from its shading.
+// Hair normals decode to floats, because spring-gathering.js merges them.
+writeFileSync('tomas.glb',await compress(await new GLTFExporter().parseAsync(root,{binary:true}),{
+ head:{exact:true,normals:14},
+ hair:{bits:18,normals:12},
+ braces:{bits:18,normals:12,error:.00006}
+}))

@@ -1,18 +1,20 @@
-// Shrinks an exported character without touching how it moves. Coat, sleeves,
-// legs, feet and hands are deformed vertex by vertex in walker.js, so they are
-// packed bit for bit. Hair keeps every strand, and only the head loses triangles.
+// Shrinks an exported character without touching how it moves. Meshes without
+// a rule are packed bit for bit, since the game deforms them vertex by vertex.
 //
 // articulation.js reads face and beard coordinates in metres and finds the
 // lower lip by its exact pigment ratio. Positions therefore decode back to
 // floats in model space, never to integers behind a node transform.
+//
+// Rules by mesh name:
+//  bits     mantissa of the packed positions
+//  error    largest simplification error in metres, none by default
+//  locked   test for vertices that simplification must keep
+//  exact    keep positions, colours and the order of vertices and triangles
+//  normals  mantissa of normals that decode to floats, compact integers by default
+//  fine     16-bit colours and normals instead of 8-bit ones
 import {MeshoptEncoder as encoder,MeshoptSimplifier as simplifier} from 'meshoptimizer'
 
 const FLOAT=5126,EXT='EXT_meshopt_compression'
-const mouth=(x,y,z)=>Math.abs(x)<.055&&y>1.46&&y<1.565&&z>.26
-const detail={
- hair:{bits:18},
- head:{bits:19,error:.00006,locked:mouth}
-}
 
 // Copy the vertices listed in `order` out of a tightly packed array.
 function pick(source,width,order){
@@ -35,7 +37,7 @@ function refine({index,streams},{error,locked}){
  let [position,normal]=streams
  index=weld(index,position,normal)
  if(error){
-  const lock=Uint8Array.from({length:position.length/3},(_,i)=>+locked(...position.subarray(i*3,i*3+3)))
+  const lock=Uint8Array.from({length:position.length/3},(_,i)=>+!!locked?.(...position.subarray(i*3,i*3+3)))
   const scale=simplifier.getScale(position,3)
   index=simplifier.simplifyWithAttributes(index,position,3,normal,3,[.02,.02,.02],lock,0,error/scale)[0]
  }
@@ -45,7 +47,7 @@ function refine({index,streams},{error,locked}){
  return {index,streams:streams.map(s=>pick(s,3,keep))}
 }
 
-export async function compress(glb){
+export async function compress(glb,detail){
  await encoder.ready;await simplifier.ready
  const bytes=new Uint8Array(glb),view=new DataView(bytes.buffer,bytes.byteOffset)
  const jsonLength=view.getUint32(12,true)
@@ -88,6 +90,7 @@ export async function compress(glb){
   for(let i=0;i<source.length;i++)out[Math.floor(i/3)*4+i%3]=source[i]
   return out
  }
+ const shading=(normal,bits)=>attribute(encoder.encodeFilterExp(normal,normal.length/3,12,bits,'SharedComponent'),{},{},12,'EXPONENTIAL')
  for(const node of gltf.nodes){
   if(node.mesh===undefined)continue
   const primitive=gltf.meshes[node.mesh].primitives[0]
@@ -95,22 +98,23 @@ export async function compress(glb){
   const targets=primitive.targets||[]
   let index=new Uint32Array(read(primitive.indices)),streams=[POSITION,NORMAL,COLOR_0].map(read)
   const rule=detail[node.name]
-  if(rule){
+  if(rule&&!rule.exact){
    ({index,streams}=refine({index,streams},rule))
    const [position,normal,color]=streams,count=position.length/3
    const low=[0,1,2].map(k=>position.reduce((m,v,i)=>i%3===k?Math.min(m,v):m,Infinity))
    const high=[0,1,2].map(k=>position.reduce((m,v,i)=>i%3===k?Math.max(m,v):m,-Infinity))
-   const fine=node.name==='head'
+   const {fine}=rule
    primitive.attributes={
     POSITION:attribute(encoder.encodeFilterExp(position,count,12,rule.bits,'SharedComponent'),{min:low,max:high},{},12,'EXPONENTIAL'),
-    NORMAL:fine?attribute(encoder.encodeFilterOct(unit(normal),count,8,12),{},{componentType:5122,normalized:true},8,'OCTAHEDRAL')
+    NORMAL:rule.normals?shading(normal,rule.normals)
+     :fine?attribute(encoder.encodeFilterOct(unit(normal),count,8,12),{},{componentType:5122,normalized:true},8,'OCTAHEDRAL')
      :attribute(encoder.encodeFilterOct(unit(normal),count,4,8),{},{componentType:5120,normalized:true},4,'OCTAHEDRAL'),
     COLOR_0:fine?attribute(padded(color,Uint16Array,65535),{},{componentType:5123,normalized:true},8)
      :attribute(padded(color,Uint8Array,255),{},{componentType:5121,normalized:true},4)
    }
   }else{
    const plain=i=>attribute(read(i),accessors[i])
-   primitive.attributes={POSITION:plain(POSITION),NORMAL:plain(NORMAL),COLOR_0:plain(COLOR_0)}
+   primitive.attributes={POSITION:plain(POSITION),NORMAL:rule?shading(streams[1],rule.normals):plain(NORMAL),COLOR_0:plain(COLOR_0)}
    primitive.targets=targets.map(t=>Object.fromEntries(Object.entries(t).map(([k,i])=>[k,plain(i)])))
    if(!targets.length)delete primitive.targets
   }

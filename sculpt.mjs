@@ -482,4 +482,10 @@ for(const [name,geos] of parts){
  mesh.name=name;root.add(mesh)
 }
 const glb=await new GLTFExporter().parseAsync(root,{binary:true})
-writeFileSync('kubinek.glb',await compress(glb))
+// Hair keeps every strand and only the head loses triangles. The mouth stays
+// dense, because articulation.js opens it vertex by vertex.
+const mouth=(x,y,z)=>Math.abs(x)<.055&&y>1.46&&y<1.565&&z>.26
+writeFileSync('kubinek.glb',await compress(glb,{
+ hair:{bits:18},
+ head:{bits:19,error:.00006,locked:mouth,fine:true}
+}))
