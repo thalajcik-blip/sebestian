@@ -1,6 +1,6 @@
 // Optional spring chores A–D. None of them blocks the story.
 import * as T from 'three'
-import {garden,blooms,eggs,barn} from './spring-garden.js'
+import {garden,blooms,eggs,grafts,barn} from './spring-garden.js'
 import {ladder} from './spring-ladder.js?voice'
 import {kit,glint} from './spring-props.js'
 import {waterfall} from './spring-water.js'
@@ -15,6 +15,7 @@ const lines={
  egg:['Kdepak mi ta slepice zase snesla?',12.16,14.65],
  nettle:['Au! Ale vejce mám.',14.65,17.2],
  basket:['Pět vajec. Bude z toho pořádná smaženice.',0,3.78,'basket'],
+ dry:['Podívejme, štěpy se ujaly. Jen zem mají suchou. Ještě dneska jim musím donést vodu ze studny.',0,7.78,'grafts'],
  graft:['Loni na jaře jsem je štěpoval. Ať se jim daří.',17.2,20.66],
  heir:['Až jednou ponesou, bude to pro toho, kdo tu bude hospodařit po mně.',20.66,25]
 }
@@ -22,7 +23,7 @@ export function joy(scene,pos,cam,player,obstacles,{submit,audio,well,flush},{sa
  const plot=garden(scene,submit,obstacles)
  flush()
  const picked=new Set(),nest=new Set(),watered=new Set()
- let bound=false,basket=false,hauling=false,pour=null,current=null,time=0,tip=0
+ let bound=false,basket=false,hauling=false,noticed=false,pour=null,current=null,time=0,tip=0
  const mend=ladder(scene,obstacles,player,audio,talk,refresh)
  const k=kit()
  k.piece(new T.CylinderGeometry(.15,.115,.25,20,1,true),0x9c7146)
@@ -122,17 +123,22 @@ export function joy(scene,pos,cam,player,obstacles,{submit,audio,well,flush},{sa
    current=null;act();refresh()
   },
   drop(){hauling=false},
-  get state(){return {flowers:[...picked],bouquet:bound,eggs:[...nest],basket,grafts:[...watered],ladder:mend.done}},
+  get state(){return {flowers:[...picked],bouquet:bound,eggs:[...nest],basket,grafts:[...watered],noticed,ladder:mend.done}},
   restore(s){
    for(const i of s.flowers??[])if(plot.flowers[i]){picked.add(i);plot.flowers[i].visible=false}
    for(const i of s.eggs??[])if(plot.clutch[i]){nest.add(i);plot.clutch[i].visible=false}
    for(const i of s.grafts??[])if(plot.grafts[i]){watered.add(i);plot.grafts[i].wet()}
    bound=plot.bouquet.visible=!!s.bouquet
    basket=!!s.basket
+   noticed=!!s.noticed
    if(s.ladder)mend.restore()
   },
-  update(dt,elapsed,on,evening,shown){
+  update(dt,elapsed,on,evening,shown,quiet){
    time+=dt
+   // The first look at the dry grafts, unless he already brings them water.
+   if(on&&quiet&&!evening&&!noticed&&!hauling&&!watered.size&&grafts.some(([x,z])=>at(x,z,3.6))){
+    noticed=true;say(lines.dry);refresh()
+   }
    current=on?offer(evening):null
    for(const {set,id,y,s} of stars){
     const d=Math.hypot(pos.x-s.position.x,pos.z-s.position.z)

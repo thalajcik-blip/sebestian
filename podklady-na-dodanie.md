@@ -230,6 +230,14 @@ Súbory: find-rosary, find-notches, find-reader, find-swallows, find-button, fin
 
 Súbor: chapter-one-letter.mp3.
 
+### S10 · Šebestián · suché štěpy, kapitola 1 (1) ✅ zapojené
+
+Zaznie raz, keď Šebestián prvýkrát príde k štepom v sade a ešte nenesie vodu. Súbor chapter-one-grafts.mp3.
+
+```text
+[pleased] Podívejme, štěpy se ujaly. [thoughtful] Jen zem mají suchou. [gently, resolved] Ještě dneska jim musím donést vodu ze studny.
+```
+
 ### S8 · Šebestián · denník, Loučení (7) ✅ zapojené
 
 ```text

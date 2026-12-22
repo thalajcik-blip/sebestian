@@ -8,7 +8,7 @@ import {home} from './spring-home.js?noon'
 import {articulation} from './articulation.js?lip2'
 import {facts} from './spring-history.js?prague'
 import {finds} from './spring-finds.js?painted'
-import {joy} from './spring-joy.js?voice'
+import {joy} from './spring-joy.js?dry'
 import * as T from 'three'
 import {savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js?slim'
@@ -451,7 +451,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   sister.pose(dt,pos,chat?time:-1,speaking,0,speaking?mouth:silent,joined)
   if(chores.hauling&&(house.inside||laden()))chores.drop()
   search.update(dt,elapsed,house.inside,free()&&!laden())
-  chores.update(dt,elapsed,free()&&house.done&&!house.inside&&!laden(),day==='VECER',!occupied()||chores.busy)
+  chores.update(dt,elapsed,free()&&house.done&&!house.inside&&!laden(),day==='VECER',!occupied()||chores.busy,!lineTrack)
   const crank=wellReady()?yard.well.prompt(pos):''
   history.update(free()&&house.done?{inside:house.inside,meal,joined,sister:near,evening:day==='VECER',rider:pond.remembered}:null)
   const task=praying||chores.busy?'':search.prompt?search.prompt:!angelus()&&chores.prompt?chores.prompt:angelus()?'Pomodlit se · Anděl Páně':visit()||(writing()?'Napsat lístky':'')||pondPrompt()||schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||

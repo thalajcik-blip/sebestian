@@ -1,5 +1,5 @@
 import {bank,outskirts} from './spring-bank.js?signless'
-import {springScore} from './spring-score.js?prague'
+import {springScore} from './spring-score.js?grafts'
 import {morning} from './spring-morning.js?stride'
 // Chapter I. Do not initialize the farewell story or its saves.
 import * as T from 'three'
