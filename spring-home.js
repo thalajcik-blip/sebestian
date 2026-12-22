@@ -2,6 +2,7 @@ import {riderTitle,riderMemory,riderPictures} from './spring-pond.js'
 import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?clap'
 import {guest,recollection,guestPictures} from './spring-lunch.js'
 import * as T from 'three'
+import {scrollbar} from './scrollbar.js'
 import {crossDuration} from './devotion.js?felt-low'
 const {smoothstep,clamp}=T.MathUtils
 const memory=[
@@ -42,9 +43,10 @@ function album(touch,lunch,classVisit,pond){
  dialog.id='familyAlbum'
  dialog.setAttribute('aria-label','Album vzpomínek')
  dialog.innerHTML=`<header><small>Album vzpomínek</small><button aria-label="Zavřít">×</button></header>
- <section></section><nav><button aria-label="Předchozí strana">←</button><span></span><button aria-label="Další strana">→</button><button>Zpět do hry</button></nav>`
+ <div class="scroll"><section></section></div><nav><button aria-label="Předchozí strana">←</button><span></span><button aria-label="Další strana">→</button><button>Zpět do hry</button></nav>`
  document.body.append(dialog)
  const section=dialog.querySelector('section')
+ const refit=scrollbar(section)
  const [close,prev,next,back]=dialog.querySelectorAll('button')
  let page=0,unlocked=false
  function render(){
@@ -57,6 +59,7 @@ function album(touch,lunch,classVisit,pond){
     '<h2>'+family+'</h2>'+illustratedMemory()):
    '<h2>'+(year??family)+'</h2><p>'+hint+'</p>')
   section.scrollTop=0
+  refit()
  }
  function move(step){page=(page+step+pages.length)%pages.length;render()}
  prev.onclick=()=>move(-1)
@@ -66,6 +69,8 @@ function album(touch,lunch,classVisit,pond){
   e.stopPropagation()
   if(e.code==='ArrowRight')move(1)
   if(e.code==='ArrowLeft')move(-1)
+  const step={ArrowDown:90,ArrowUp:-90,PageDown:.85*section.clientHeight,PageUp:-.85*section.clientHeight}[e.code]
+  if(step){e.preventDefault();section.scrollBy({top:step,behavior:e.repeat?'auto':'smooth'})}
   if(e.code==='KeyV'||e.code==='KeyE')dialog.close()
  }
  return {get open(){return dialog.open},show(done,index){
@@ -74,6 +79,8 @@ function album(touch,lunch,classVisit,pond){
   if(index!==undefined)page=index
   render()
   dialog.showModal()
+  section.scrollTop=0
+  refit()
   if(!touch&&document.pointerLockElement){
    const canvas=document.pointerLockElement
    document.exitPointerLock()

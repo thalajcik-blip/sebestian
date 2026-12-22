@@ -17,7 +17,17 @@
 #familyAlbum,#memoryPage{width:min(92vw,640px);padding:clamp(16px,3vw,34px);border:6px solid #68401e;outline:1px solid #d5ab69;border-radius:12px;background:radial-gradient(ellipse,#fff9e6,#efdbb2);color:#472e1c;box-shadow:0 12px 60px #24120870;font:clamp(16px,2.4vw,21px)/1.48 Georgia}
 #familyAlbum[open]{display:flex;flex-direction:column;height:min(74dvh,590px);max-height:92dvh}
 #familyAlbum::backdrop{background:#1f170ec4;backdrop-filter:blur(4px)}
-#familyAlbum section{overflow:auto;touch-action:pan-y;flex:1;padding:16px 3px}
+#familyAlbum .scroll{position:relative;flex:1;min-height:0}
+#familyAlbum section{box-sizing:border-box;height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 3px;scrollbar-width:none}
+#familyAlbum section::-webkit-scrollbar{display:none}
+/* A carved wooden slider on a thin gilded groove, set into the page margin. */
+.rail{position:absolute;top:12px;bottom:12px;right:calc(-8px - .44*clamp(16px,3vw,34px));width:18px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.rail.idle{visibility:hidden}
+.rail::before{content:'';position:absolute;inset:0 8px;border-radius:2px;background:#bb945d73}
+.rail div{position:absolute;top:0;left:5px;width:8px;border-radius:5px;background:repeating-linear-gradient(#4b2c1699 0 1px,#0000 1px 4px) 50%/4px 9px no-repeat,linear-gradient(90deg,#a9713f,#8a5529 45%,#68401e);box-shadow:0 0 0 1px #d5ab69,0 1px 4px #24120859;cursor:grab;transition:left .15s,width .15s}
+.rail:hover div,.rail.held div{left:4px;width:10px}
+.rail.held,.rail.held div{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){.rail div{transition:none}}
 #familyAlbum :is(header,nav){display:flex;align-items:center;gap:12px}
 #familyAlbum header{justify-content:space-between;border-bottom:1px solid #bb945d;padding-bottom:10px}
 #familyAlbum nav{border-top:1px solid #bb945d;padding-top:14px}
