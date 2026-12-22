@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.second.outputs.page_url || steps.third.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,5 +38,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # GitHub sometimes lists the uploaded artifact a few seconds late, and the
+      # deployment then fails to find it. Wait and try again, twice at most.
       - uses: actions/deploy-pages@v4
         id: deployment
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+      - uses: actions/deploy-pages@v4
+        id: second
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+      - if: steps.second.outcome == 'failure'
+        run: sleep 60
+      - uses: actions/deploy-pages@v4
+        id: third
+        if: steps.second.outcome == 'failure'
