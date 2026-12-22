@@ -49,6 +49,7 @@ Different URLs create separate module instances, including their shared state.
 | School and finale | `spring-lesson.js`, `spring-school.js`, `school-pupils.js` for the morning class, `spring-gathering.js` for the evening members and their seats, `spring-teacher.js` for his moustache and spectacles, `school-exterior.js`. Tavern painting lives in `folk.js` |
 | Chapter 1 sound | `spring-score.js` loads and splices `chapter-one-*.mp3`. Scene modules supply timed lines and fallback durations |
 | Chapter dialog on the title page | `chapters.js` and `chapters.css`, loaded by `menu.js` for both chapters |
+| Settings: detail levels and volumes | `settings.js` holds the levels, automatic choice and gain nodes, always imported without a suffix. `settings-panel.js` is the dialog. `shadows.js` caches the shadows of whatever stands still, `strands.js` thins hair. Connect new sounds to a `volume()` bus, not to the master |
 | Chapter 1 progress | `save.js`. When a task gains state, extend `save()` and `resume()` in `spring-morning.js` together |
 | Shared controls and rendering | `walker.js`, `touch.js`, `view.js`, `post.js`, `village.js` |
 | Journal and history cards | `journal.js`, `history-card.js`, their CSS and `journal-art/` |

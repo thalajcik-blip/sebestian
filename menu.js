@@ -19,8 +19,8 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  if(spring)await import('./spring.js?stride')
-  else await import('./main.js?stride')
+  if(spring)await import('./spring.js?levels')
+  else await import('./main.js?levels')
  }catch(error){
   journey.cancel()
   loader.hidden=true
@@ -40,7 +40,8 @@ const loader=document.querySelector('#journeyLoader')
 const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const spring=document.documentElement.dataset.chapter==='1'
-import('./chapters.js?open').catch(error=>console.warn('Chapter menu unavailable',error))
+import('./chapters.js?levels').catch(error=>console.warn('Chapter menu unavailable',error))
+import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',error))
 if(spring){
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'

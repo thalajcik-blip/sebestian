@@ -6,7 +6,7 @@ import {pawTexture} from './nature.js'
 import {countryside} from './countryside.js'
 import {passage} from './passage.js'
 import {fence} from './fence.js'
-import {windows} from './windows.js?lime'
+import {windows} from './windows.js?levels'
 import {butterflies} from './butterflies.js?wings2'
 import {sway,windShadows} from './breeze.js?canopy'
 import {grassMargin} from './terrain.js?chapter'
@@ -14,6 +14,7 @@ import {tuft,flowers} from './garden.js?canopy'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
+import {onQuality} from './settings.js'
 import {doorstepSeat} from './bench.js?seat'
 export async function village(canvas,loading,touchDevice,spring=false,extension=()=>false){
  loading(5)
@@ -117,6 +118,16 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
   for(let [key,{g,m,list}] of batch){
   let o=new T.InstancedMesh(g,m,list.length)
   o.name=key.split('/')[0]
+  const plenty=/^(grass|bankGrass|stone)$/.test(o.name)?'grass':o.name==='blossom'?'blossom':null
+  if(plenty){
+   // Shuffled blades thin out evenly when a lower level draws fewer.
+   let seed=list.length
+   for(let i=list.length-1;i>0;i--){
+    seed=(seed*16807+11)%2147483647
+    const j=seed%(i+1);[list[i],list[j]]=[list[j],list[i]]
+   }
+   onQuality(level=>{o.count=Math.ceil(list.length*level[plenty])})
+  }
   list.forEach(([a,c],i)=>{o.setMatrixAt(i,a);o.setColorAt(i,c)})
   windShadows(o);o.castShadow=o.receiveShadow=true;scene.add(o)
   }batch.clear()

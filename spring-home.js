@@ -1,5 +1,5 @@
-import {riderTitle,riderMemory,riderPictures} from './spring-pond.js?stride'
-import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?stride'
+import {riderTitle,riderMemory,riderPictures} from './spring-pond.js?levels'
+import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?levels'
 import {guest,recollection,guestPictures} from './spring-lunch.js?noon'
 import * as T from 'three'
 import {scrollbar} from './scrollbar.js'

@@ -2,8 +2,8 @@
 // point you blow at, so one gesture both drives and steers.
 import * as T from 'three'
 import {kit} from './spring-props.js'
-import {reeds,radius} from './spring-bank.js?signless'
-import {lily} from './spring-shore.js'
+import {reeds,radius} from './spring-bank.js?levels'
+import {lily} from './spring-shore.js?levels'
 
 const {sin,cos,PI,hypot,atan2,min,max,abs}=Math
 const {clamp,smoothstep,lerp}=T.MathUtils

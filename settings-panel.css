@@ -1,0 +1,42 @@
+/* Settings dialog, in the same frame as the chapter and controls dialogs. */
+#settings{width:min(470px,92vw);max-height:92dvh;padding:16px clamp(16px,5vw,28px) 24px;color:#422516;background:linear-gradient(120deg,#fffaee,#f5e4c5);border:5px solid #452919;border-radius:12px;box-shadow:inset 0 0 0 2px #c4995c,0 14px 54px #21120770;overscroll-behavior:contain}
+#settings::backdrop{background:#26160599}
+#settings form{display:flex;align-items:center;justify-content:space-between}
+#settings h2{margin:0;font:32px Georgia}
+#settings button{width:42px;height:42px;margin:0;padding:0;font:28px Georgia;letter-spacing:normal;color:inherit;background:transparent;border:0;box-shadow:none;border-radius:50%}
+#settings button:hover{background:#e8d4b0}
+#settings fieldset{min-width:0;margin:10px 0 0;padding:14px 0 0;border:0;border-top:1px solid #976c3638}
+#settings legend{float:left;width:100%;padding:0;margin:0 0 10px;font:italic 20px/1.2 Georgia}
+#settings legend+*{clear:both}
+#settings .choices{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;border:1px solid #c4995c;border-radius:8px;overflow:hidden;background:#fffcf3}
+#settings .choices label{position:relative;cursor:pointer}
+#settings .choices label+label{border-left:1px solid #c4995c80}
+#settings .choices input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#settings .choices span{display:grid;place-items:center;min-height:46px;padding:4px;font:600 14px system-ui;text-align:center}
+#settings .choices label:hover span{background:#fff0d2}
+#settings .choices :checked+span{color:#ffefd2;background:#5a331c}
+#settings .choices :focus-visible+span{outline:3px solid #b8762f;outline-offset:-4px}
+#settings p{min-height:2.8em;margin:9px 0 0;font:14px/1.4 system-ui;color:#6b4529}
+#settings .volume{display:grid;grid-template-columns:5.2em 1fr 3.4em;align-items:center;gap:12px;min-height:46px;font:500 15px system-ui}
+#settings output{text-align:right;font-variant-numeric:tabular-nums}
+#settings [type=range]{appearance:none;width:100%;height:36px;margin:0;background:transparent;cursor:pointer;touch-action:pan-y}
+#settings [type=range]::-webkit-slider-runnable-track{height:8px;border:1px solid #a97b45;border-radius:4px;background:linear-gradient(90deg,#85481b var(--filled),#fffcf3 0)}
+#settings [type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-9px;border:3px solid #fff4dc;border-radius:50%;background:#5a331c;box-shadow:0 0 0 1px #5a331c,0 2px 5px #401e0d50}
+#settings [type=range]::-moz-range-track{height:6px;border:1px solid #a97b45;border-radius:4px;background:#fffcf3}
+#settings [type=range]::-moz-range-progress{height:6px;border-radius:4px;background:#85481b}
+#settings [type=range]::-moz-range-thumb{width:18px;height:18px;border:3px solid #fff4dc;border-radius:50%;background:#5a331c;box-shadow:0 0 0 1px #5a331c}
+#settings [type=range]:focus-visible{outline:3px solid #b8762f;outline-offset:1px;border-radius:6px}
+@media(max-width:430px){
+ #settings .choices{grid-template-columns:1fr 1fr 1fr}
+ #settings .choices label:first-child{grid-column:1/-1;border-bottom:1px solid #c4995c80}
+ #settings .choices label:nth-child(2){border-left:0}
+}
+@media(max-height:460px) and (min-width:640px){
+ #settings{width:min(760px,94vw);padding-block:8px 14px}
+ #settings h2{font-size:26px}
+ #settings[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
+ #settings form{grid-column:1/-1}
+ #settings .choices{grid-template-columns:1fr 1fr}
+ #settings .choices label:nth-child(3){border-left:0}
+ #settings .choices label:nth-child(n+3){border-top:1px solid #c4995c80}
+}

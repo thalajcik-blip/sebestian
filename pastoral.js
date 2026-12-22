@@ -1,12 +1,12 @@
 // Monitor foreground effects only. Wind and the score bypass the detector.
-export function pastoral(ctx,master){
+export function pastoral(ctx,sounds,tunes){
  const effects=ctx.createAnalyser()
  effects.fftSize=4096
- effects.connect(master)
+ effects.connect(sounds)
  const samples=new Float32Array(effects.fftSize)
  const level=ctx.createGain()
  level.gain.value=0
- level.connect(master)
+ level.connect(tunes)
  const music=ctx.createBufferSource()
  music.loop=true
  music.connect(level)

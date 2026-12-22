@@ -1,6 +1,6 @@
 import {child} from './spring-children.js'
-import {skiff} from './spring-bank.js?signless'
-import {regatta} from './spring-regatta.js?voice'
+import {skiff} from './spring-bank.js?levels'
+import {regatta} from './spring-regatta.js?levels'
 
 const me='Šebestián'
 const greeting=[

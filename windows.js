@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
+import {quality,onQuality} from './settings.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // One reflection target per facade. Each pane has its own local UVs.
@@ -116,7 +117,7 @@ export function windows(scene,boxes,submit,cam,well){
  scene.add(group)
  const frustum=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),1.02)
  const normal=new T.Vector3(),offset=new T.Vector3()
- let frameNo=0
+ let frameNo=0,wellAt=-100
  for(const wall of facades.values()){
   const mirror=new Reflector(mergeGeometries(wall.panes),{shader:glass,textureWidth:640,textureHeight:480,multisample:0,clipBias:.001})
   mirror.rotation.y=wall.angle
@@ -142,9 +143,16 @@ export function windows(scene,boxes,submit,cam,well){
  // Avoid recursive passes from the well, and budget one facade update per frame.
  const water=well.onBeforeRender
  well.onBeforeRender=function(...args){
+  // The well shows a small round of sky, which may lag on lower levels.
+  const pause=quality().mirror||45
+  if(frameNo-wellAt<pause||cam.position.distanceTo(well.position)>11&&wellAt>=0)return
+  wellAt=frameNo
   group.visible=false
   try{water.apply(this,args)}finally{group.visible=true}
  }
+ onQuality(({mirror})=>{
+  if(!mirror)for(const wall of facades.values())wall.mirror.material.uniforms.live.value=0
+ })
  const previous=new T.Matrix4()
  return ()=>{
   frameNo++
@@ -154,6 +162,7 @@ export function windows(scene,boxes,submit,cam,well){
   const moved=!previous.equals(vp)
   previous.copy(vp)
   let selected,priority=0
+  const pause=quality().mirror,due=pause&&frameNo%pause===0
   for(const wall of facades.values()){
    wall.refresh=false
    normal.set(Math.sin(wall.angle),0,Math.cos(wall.angle))
@@ -166,7 +175,7 @@ export function windows(scene,boxes,submit,cam,well){
     if(frustum.intersectsSphere(bounds))distance=Math.min(distance,p.distanceTo(cam.position))
    }
    const age=frameNo-wall.last
-   if(distance>14||(!moved&&age<5))continue
+   if(!due||distance>14||(!moved&&age<5))continue
    const score=age/(1+distance)
    if(score>priority){priority=score;selected=wall}
   }

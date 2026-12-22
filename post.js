@@ -1,6 +1,10 @@
 import {hdr} from './hdr.js'
 import * as T from 'three'
+import {onQuality,measureFrame} from './settings.js'
+import {layeredShadows} from './shadows.js'
 export function post(renderer,scene,camera,sun,probes,touch=false){
+ const shadows=layeredShadows(renderer,sun),defines={},passes=[]
+ let pixels
  const target=()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
  let frame=target(),last=target(),next=target()
  frame.depthBuffer=true;frame.depthTexture=new T.DepthTexture(1,1)
@@ -12,27 +16,31 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  const vertexShader='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'
  const U={volume:{value:probes},eye:{value:camera.position},basis:{value:camera.matrixWorld},inverseP:{value:camera.projectionMatrixInverse},img:{value:frame.texture},depth:{value:frame.depthTexture},history:{value:null},pixel:{value:new T.Vector2()},shaft:{value:new T.Vector3()},blend:{value:0},clock:{value:0}}
  function pass(fragmentShader){
- return new T.Mesh(plane,new T.ShaderMaterial({vertexShader,uniforms:U,depthTest:false,depthWrite:false,fragmentShader:`varying vec2 v;uniform sampler2D img,depth,history;uniform vec2 pixel;uniform vec3 shaft;uniform float blend,clock;
+ const material=new T.ShaderMaterial({defines,vertexShader,uniforms:U,depthTest:false,depthWrite:false,fragmentShader:`varying vec2 v;uniform sampler2D img,depth,history;uniform vec2 pixel;uniform vec3 shaft;uniform float blend,clock;
  uniform highp sampler3D volume;uniform vec3 eye;uniform mat4 basis,inverseP;
  float Z(vec2 p){return ${camera.near}/(1.-texture2D(depth,p).x*${1-camera.near/camera.far});}
- `+fragmentShader}))
+ `+fragmentShader})
+ passes.push(material)
+ return new T.Mesh(plane,material)
  }
  const effects=pass(`void main(){
  vec2 d=v-.5,p=.5+d*(.977+.046*dot(d,d));
  float z=Z(p),ao=0.;
  vec3 c=texture2D(img,p).rgb;
  float seed=fract(sin(dot(gl_FragCoord.xy,vec2(12.12,78.4))+clock)*434.1);
- for(int i=0;i<10;i++){
+ #if OCCLUSION>0
+ for(int i=0;i<OCCLUSION;i++){
  float a=(float(i)+seed)*2.39996;
- vec2 off=vec2(cos(a),sin(a))*pixel*min(36.,80./z)*(.12+.09*float(i));
+ vec2 off=vec2(cos(a),sin(a))*pixel*min(36.,80./z)*(.12+.9*float(i)/float(OCCLUSION));
  float dz=z-Z(p+off);
  ao+=smoothstep(.015,.14,dz)*(1.-smoothstep(.16,.68,dz));
  }
- c*=1.-.058*ao;
+ c*=1.-.58*ao/float(OCCLUSION);
+ #endif
  vec3 ray=mat3(basis)*(inverseP*vec4(p*2.-1.,1.,1.)).xyz;
- float ds=min(z,28.)/12.;
+ float ds=min(z,28.)/float(MIST);
  vec3 scatter=vec3(0.);
- for(int i=0;i<12;i++){
+ for(int i=0;i<MIST;i++){
  float dist=ds*(float(i)+seed);
  vec3 at=eye+ray*dist;
  vec3 q=clamp((at-vec3(-8.,1.,-16.))/vec3(4.,3.,4.),vec3(0.),vec3(4.,2.,7.));
@@ -40,13 +48,15 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  scatter+=texture(volume,(q+.5)/vec3(5.,3.,48.)).rgb*exp(-.1*max(at.y,0.)-.038*dist)*ds;
  }
  c+=scatter*vec3(.014,.011,.008);
+ #if SHAFTS>0
  float light=0.;
- for(int i=0;i<18;i++){
- float t=(float(i)+seed)/18.;
+ for(int i=0;i<SHAFTS;i++){
+ float t=(float(i)+seed)/float(SHAFTS);
  vec2 q=mix(p,shaft.xy,t*.88);
  light+=step(320.,Z(q))*(1.-t);
  }
- c+=vec3(1.,.76,.39)*light*.022*shaft.z;
+ c+=vec3(1.,.76,.39)*light*.396/float(SHAFTS)*shaft.z;
+ #endif
  vec3 glow=textureLod(img,p,4.).rgb+textureLod(img,p,6.).rgb;
  c+=max(glow-1.6,vec3(0.))*.115;
  float exposure=clamp(.42/max(.01,dot(textureLod(img,vec2(.5),12.).rgb,vec3(.21,.72,.07))),.67,1.65);
@@ -66,15 +76,33 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  gl_FragColor=vec4(3.*c/(c+2.),1.);
  }`)
  function resize(){
- let scale=Math.min(touch?1.2:1.4,devicePixelRatio,Math.sqrt((touch?620000:1500000)/(innerWidth*innerHeight)))
+ let scale=Math.min(touch?1.2:1.4,devicePixelRatio,Math.sqrt(pixels/(innerWidth*innerHeight)))
  let w=Math.floor(innerWidth*scale),h=Math.floor(innerHeight*scale)
  renderer.setSize(w,h,false);renderer.domElement.style.cssText='width:100%;height:100%'
  for(let t of [frame,last,next,output])t.setSize(w,h)
  U.pixel.value.set(1/w,1/h);camera.aspect=w/h;camera.updateProjectionMatrix()
  }
- resize();addEventListener('resize',resize)
+ onQuality(level=>{
+ pixels=level.pixels[touch?0:1]
+ Object.assign(defines,{OCCLUSION:level.occlusion,MIST:level.mist,SHAFTS:level.shafts})
+ for(const material of passes)material.needsUpdate=true
+ resize()
+ })
+ addEventListener('resize',resize)
  const old=new T.Matrix4()
- return (movingSubject=false)=>{
+ // Lamps in a room or at the tavern change every shader in the scene. Build
+ // those versions during loading instead of at the cut.
+ async function warm(...lamps){
+ for(const count of lamps){
+ const lights=Array.from({length:count},()=>new T.PointLight(0,0))
+ scene.add(...lights)
+ renderer.setRenderTarget(frame)
+ try{renderer.compile(scene,camera)}finally{renderer.setRenderTarget(null);scene.remove(...lights)}
+ await new Promise(done=>setTimeout(done))
+ }
+ }
+ function draw(movingSubject=false){
+ measureFrame();shadows.request()
  renderer.setRenderTarget(frame);renderer.render(scene,camera)
  U.blend.value=old.equals(camera.matrixWorld)?(movingSubject?.12:.83):0;old.copy(camera.matrixWorld)
  const p=U.shaft.value.copy(sun.position).normalize().multiplyScalar(60).add(camera.position).project(camera)
@@ -85,4 +113,5 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  if(present){renderer.setRenderTarget(output);renderer.render(linear,ortho);renderer.setRenderTarget(null);present(output)}
  ;[last,next]=[next,last]
  }
+ return Object.assign(draw,{warm})
 }

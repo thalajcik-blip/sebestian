@@ -1,15 +1,15 @@
-import {bank,outskirts} from './spring-bank.js?signless'
-import {springScore} from './spring-score.js?grafts'
-import {morning} from './spring-morning.js?stride'
+import {bank,outskirts} from './spring-bank.js?levels'
+import {springScore} from './spring-score.js?levels'
+import {morning} from './spring-morning.js?levels'
 // Chapter I. Do not initialize the farewell story or its saves.
 import * as T from 'three'
-import {canvas,audioContext,loading} from './menu.js?stride'
+import {canvas,audioContext,loading} from './menu.js?levels'
 import {touchControls,touchDevice} from './touch.js?keycaps'
-import {village} from './village.js'
-import {walker,freeWalkSpeed} from './walker.js?light'
-import {soundscape} from './sound.js?kitten'
+import {village} from './village.js?levels'
+import {walker,freeWalkSpeed} from './walker.js?levels'
+import {soundscape} from './sound.js?levels'
 import {views} from './view.js?hud'
-import {post} from './post.js?hills'
+import {post} from './post.js?levels'
 import {advanceWind} from './breeze.js?canopy'
 import {orchard} from './orchard.js?may'
 import {springLife} from './spring-life.js'
@@ -191,6 +191,9 @@ function tick(now){
 loading(95)
 await score?.ready
 frame(0)
+// One lamp in a room, two at the tavern, and five during the evening class,
+// when the tavern is lit as well.
+await draw.warm(1,2,5)
 await loading(100)
 play(true)
 requestAnimationFrame(tick)

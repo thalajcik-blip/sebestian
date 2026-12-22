@@ -1,4 +1,4 @@
-import {village} from './village.js'
+import {village} from './village.js?levels'
 import {advanceWind} from './breeze.js?canopy'
 import {actionPrompt} from './action-prompt.js'
 import {historyCard} from './history-card.js?stack'
@@ -31,15 +31,15 @@ import {yardCat} from './cat.js?kitten'
 import {catWater} from './cat-water.js?lines'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
-import {soundscape} from './sound.js?kitten'
-import {canvas,audioContext,loading} from './menu.js?stride'
-import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?light'
+import {soundscape} from './sound.js?levels'
+import {canvas,audioContext,loading} from './menu.js?levels'
+import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?levels'
 import {orchard} from './orchard.js?nestView'
 import {views} from './view.js?hud'
 import * as T from 'three'
 import {furnish} from './details.js?books'
 import {bookPacking} from './books.js?cabinet'
-import {post} from './post.js?hills'
+import {post} from './post.js?levels'
 const $=q=>document.querySelector(q),V=T.Vector3
 const start=$('#startGame')
 const {render,scene,cam,world,tree,trees,boxes,stops,obstacles,sun,probes,add,maps,submit,flush,gate,fenceSeats,glazing,meadow,passable}=await village(canvas,loading,touchDevice)
@@ -609,6 +609,8 @@ function tick(now){
 }
 loading(95)
 tick(prev)
+// The chapel lamp is lit during the prayer.
+await draw.warm(1)
 await loading(100)
 prev=performance.now()
 play(true)

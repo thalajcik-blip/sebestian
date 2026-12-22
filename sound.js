@@ -1,5 +1,6 @@
+import {volume} from './settings.js'
 import {narrator} from './narrator.js?games'
-import {pastoral} from './pastoral.js?voice'
+import {pastoral} from './pastoral.js?levels'
 import {playAccordion} from './accordion-track.js'
 import {cx,cz} from './chapel.mjs'
 import {meowSamples} from './meow.js'
@@ -22,12 +23,12 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
  const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
  let dialogueTrack=null,voiceMeter,voiceSamples,spectrum
- let ctx,master,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
+ let ctx,master,sounds,tunes,talk,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
  const grove=trees.filter(([x,z])=>Math.abs(x)<9&&Math.abs(z)<17)
  function voice(source,time,duration,volume,pan,attack=.006,loop=false){
   const gain=ctx.createGain(),stereo=ctx.createStereoPanner()
   stereo.pan.value=pan
-  source.connect(gain).connect(stereo).connect(duration?score.effects:master)
+  source.connect(gain).connect(stereo).connect(duration?score.effects:sounds)
   gain.gain.value=volume
   if(!loop){
    gain.gain.setValueAtTime(0,time)
@@ -70,8 +71,11 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   master=ctx.createGain()
   master.gain.value=0
   master.connect(ctx.destination)
-  speech=narrator(ctx,master,location.search.includes("stats"))
-  score=chapterScore??pastoral(ctx,master)
+  sounds=volume(ctx,'effects',master)
+  tunes=volume(ctx,'music',master)
+  talk=volume(ctx,'voices',master)
+  speech=narrator(ctx,talk,location.search.includes("stats"))
+  score=chapterScore??pastoral(ctx,sounds,tunes)
   chapterScore?.output.connect(master)
   if(chapterScore)monitorVoice(chapterScore.meter)
   if(location.search.includes('stats')){
@@ -115,7 +119,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   const start=ctx.currentTime+lead
   const src=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
   gain.gain.value=0
-  src.connect(gain).connect(pan).connect(master)
+  src.connect(gain).connect(pan).connect(sounds)
   channel={gain,pan,start}
   if(meter){
    channel.analyser=ctx.createAnalyser()
@@ -423,7 +427,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
    track.volume=.92;track.muted=!enabled||!playing
    if(ctx){
     monitorVoice(ctx.createAnalyser())
-    ctx.createMediaElementSource(track).connect(voiceMeter).connect(master)
+    ctx.createMediaElementSource(track).connect(voiceMeter).connect(talk)
    }
   }else{
    voiceMeter?.disconnect()
@@ -465,5 +469,5 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

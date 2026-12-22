@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {tuft} from './garden.js?canopy'
 import {gates} from './barn.js'
-import {surface,earthBank,plants,daisy} from './spring-shore.js'
+import {surface,earthBank,plants,daisy} from './spring-shore.js?levels'
 
 const {sin,cos,hypot,PI}=Math
 // Keep the launch and landing clear, with deeper coves on the flanks.

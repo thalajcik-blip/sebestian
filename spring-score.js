@@ -1,13 +1,14 @@
+import {volume} from './settings.js'
 // Both sources share the audio clock. Muting changes only the master gain,
 // while pausing saves the playhead for the next pair of buffer sources.
 export function springScore(ctx){
  if(!ctx)return null
  const output=ctx.createGain(),effects=ctx.createGain(),level=ctx.createGain()
- effects.connect(output)
- level.connect(output)
+ effects.connect(volume(ctx,'effects',output))
+ level.connect(volume(ctx,'music',output))
  level.gain.value=.1
  const meter=ctx.createAnalyser()
- meter.connect(output)
+ meter.connect(volume(ctx,'voices',output))
  let voice,music,offset=0,start=null,voiceAt=0,from=0,end=Infinity,active=true
  async function load(file){
   try{

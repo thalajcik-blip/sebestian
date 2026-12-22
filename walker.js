@@ -1,3 +1,4 @@
+import {thinStrands} from './strands.js'
 import {belowGrip,tipRadius} from './staff.js'
 import {openArm} from './open-arm.js?lift'
 import {devotionalPose} from './devotion.js?free-hand'
@@ -33,6 +34,7 @@ export async function walker(scene,contact,onProgress,young=false){
  root.rotation.y=0
  const torso=joint(root,0,.92,0,'coat','pack')
  const head=joint(torso,0,.53,.14,'head','hair')
+ thinStrands(head.getObjectByName('hair'))
  const hatArm=joint(torso,-.209,.504,.11,'sleeve-1','hand-1','hat')
  const sleeve=model.getObjectByName('sleeve1')
  torso.attach(sleeve)

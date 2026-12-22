@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
+import {quality} from './settings.js'
 import {sway} from './breeze.js?canopy'
 import {kit} from './spring-props.js'
 
@@ -105,15 +106,17 @@ export function surface(scene,geometry,cam,sun,touch){
  // Everything floating is blended after the water, whatever its distance.
  water.renderOrder=-1
  const U=water.material.uniforms,capture=water.onBeforeRender
- let hidden=null
+ let hidden=null,wait=0
  water.onBeforeRender=function(renderer,_,camera){
   U.sunDir.value.copy(sun.position).normalize()
   U.sunColor.value.copy(sun.color)
   U.light.value=Math.min(1,sun.intensity/3.8)
   // Another mirror is looking at the pond, or it is too far to matter.
   const away=hypot(cam.position.x-9,cam.position.z-26)
-  U.live.value=1-smoothstep(away,17,21)
-  if(camera!==cam||!U.live.value)return
+  const pause=quality().mirror
+  U.live.value=pause?1-smoothstep(away,17,21):0
+  if(camera!==cam||!U.live.value||--wait>0)return
+  wait=pause
   // Other mirrors must not nest, and the small meadow flowers are not missed.
   if(!hidden){
    hidden=[]

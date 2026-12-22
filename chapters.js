@@ -3,7 +3,7 @@ import {savedProgress,finishedBefore,startOver} from './save.js'
 
 const sheet=document.createElement('link')
 sheet.rel='stylesheet'
-sheet.href='chapters.css'
+sheet.href='chapters.css?settings'
 await new Promise(done=>{
  sheet.onload=sheet.onerror=done
  document.head.append(sheet)
