@@ -58,6 +58,32 @@ Search for callers before changing a shared module. Preserve the existing
 interaction flow when adding a scene, including how prompts refresh, when
 movement is blocked and how control returns after a skip or dialog close.
 
+## Performance rules for new scenes
+
+The game also has to run on older Android tablets. Follow these rules for every
+new scene, prop or character in either chapter.
+
+- **Shadows** — `shadows.js` caches the shadows of everything that stands still,
+  including grass and other small plants, and redraws that layer only when
+  something in it changes. Never turn on `shadowMap.autoUpdate` or request a full
+  redraw each frame. Do not nudge, rescale or toggle `visible` on still objects
+  every frame, because each change redraws the whole cached layer. An object that
+  keeps moving is drawn separately every frame, so keep its mesh count and
+  triangles low. Set `castShadow=false` on details whose shadow nobody can see.
+- **Prepare scenes during loading** — The number of visible point lights is part
+  of every lit shader. When a scene adds lamps, count all point lights visible at
+  that moment, including those outside the room, and add the total to
+  `draw.warm(...)` in `spring.js` or `main.js`. Reuse existing materials, since a
+  new kind of material also needs a new shader. Load textures, models and sound
+  before the player can reach the scene.
+- **Detail levels** — Take limits from `quality()` or `onQuality()` in
+  `settings.js` and make the scene work on all three levels. Submit repeated
+  plants and props as instances through `submit()`. A new mirror must respect
+  `quality().mirror`, where 0 means no reflections.
+- **Check** — Enter and leave the scene on Nízké and Vysoké. Look for a stall at
+  the cut, shadows left behind by moving objects and WebGL warnings in the console.
+  Report whether it was tried on a real tablet.
+
 ## Checks for common changes
 
 - **Dialogue** — When replacing a recording, check the splice points, subtitle
