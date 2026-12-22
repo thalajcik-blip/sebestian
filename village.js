@@ -27,7 +27,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
  }
  let assetsReady=0
  const [world,raw,atlas,tree]=await Promise.all([
-  loadData('world.json?barn-trees','json'),
+  loadData('world.json?school-tree','json'),
   loadData('light.bin?barn-trees','arrayBuffer'),
   ...['atlas.png','tree.png'].map(f=>new T.TextureLoader().loadAsync(f))
  ].map(async task=>{

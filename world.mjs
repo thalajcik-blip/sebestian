@@ -87,7 +87,8 @@ for(let i=0;i<43;i++){
 // order, because the index seeds the shape of every tree.
 for(const [i,x,z] of [[1,-16.6,12.4],[3,18.6,15.4],[6,-10.8,35.8],[11,18.8,26.4],[14,-18,22.6],
  [19,-17.6,33.4],[24,18.4,20.7],[27,-18.2,28],[32,19,31.4],[40,-3.4,36.4]])trees[i].splice(0,2,x,z)
-trees.push([3,5,7],[-4,-5,9],[5,-12,10],[-5,-14,8],[4,10.3,7])
+// The third one keeps its crown clear of the school roof.
+trees.push([3,5,7],[-4,-5,9],[2.6,-12.2,7.5],[-5,-14,8],[4,10.3,7])
 // Well roof. Measure the timber layers perpendicular to the board plane.
 const slope=.55, cos=Math.cos(slope), sin=Math.sin(slope)
 const ridge=3.34+.76*Math.tan(slope)
