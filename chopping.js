@@ -5,6 +5,8 @@ const {PI,sin,cos}=Math
 const {smoothstep,clamp}=T.MathUtils
 const goal=5, top=.563, height=.32, radius=.112
 const markers=[.5,.34,.68,.44,.61]
+// The heart of the green field splits clean, its rim leaves the axe stuck.
+const heart=.3, firm=.7, taps=3, knotty=3
 const angle=2.48, lift=.359
 
 function mesh(parent,geometry,material){
@@ -54,16 +56,19 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
  const ui=document.createElement('dialog')
  ui.id='chopping'
  ui.setAttribute('aria-label','Naštípat dříví')
- ui.innerHTML=`<header>Naštípat dříví <output></output></header>
+ ui.innerHTML=`<header>Naštípat dříví <span class="cuts" aria-hidden="true">${'<i></i>'.repeat(goal)}</span><output></output></header>
  <button class="leave" aria-label="Zpět na dvůr">×</button>
  <section>
  <div role="status"></div>
- <div class="track" aria-hidden="true"><span></span><i></i></div>
+ <div class="track" aria-hidden="true"><span><em></em></span><i></i></div>
+ <div class="wedge" hidden aria-hidden="true"><span></span>${'<i></i>'.repeat(taps)}</div>
  <button class="strike" autofocus>Seknout</button>
  </section>`
  document.body.append(ui)
  const score=ui.querySelector('output'),hint=ui.querySelector('[role=status]')
  const track=ui.querySelector('.track'),zone=track.querySelector('span'),needle=track.querySelector('i')
+ const wedge=ui.querySelector('.wedge'),wedgeTime=wedge.querySelector('span'),blows=[...wedge.querySelectorAll('i')]
+ const cuts=[...ui.querySelectorAll('.cuts i')]
  const button=ui.querySelector('.strike')
  const stage=new T.Group(),ground=new T.Group(),pivot=new T.Group(),swing=new T.Group()
  scene.add(stage,ground)
@@ -135,11 +140,17 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
    o.quaternion.slerpQuaternions(start,rotation,smoothstep(u,.1,.78))
   })
  }
- const chips=Array.from({length:16},(_,i)=>{
+ // A dark knot on the bark facing the player marks the stubborn log.
+ const knot=new T.Group()
+ for(const [size,depth,color] of [[.036,.010,0x5d3a20],[.025,.015,0x2f1a0d],[.011,.019,0x7a4f2b]]){
+  const ring=mesh(knot,new T.SphereGeometry(1,20,12),new T.MeshStandardMaterial({color,roughness:1}))
+  ring.scale.set(size,size*1.25,depth)
+ }
+ const chips=Array.from({length:22},(_,i)=>{
   const o=mesh(stage,new T.ConeGeometry(.004+i%3*.002,.03+.008*(i%5),4),wood)
   return o
  })
- let count,misses,phase,time,aim,centre,width,hit,done=false,wasVisible
+ let count,misses,phase,time,aim,centre,width,hit,grade,streak,clean,left,limit,hop,done=false,wasVisible
  const prompt=pos=>blockDistance(pos.x,pos.z)<1.65?'E　·　Naštípat dříví':''
  function prepare(){
   phase='aim'
@@ -147,19 +158,81 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   aim=.02
   centre=markers[count]
   width=.16-.015*count+Math.min(misses,3)*.035
-  zone.style.left=(centre-width)*100+'%'
+  showZone()
+  showWedge(false)
   zone.style.width=width*200+'%'
-  track.classList.remove('hit','miss')
+  track.classList.remove('hit','miss','gold')
+  button.textContent='Seknout'
   for(const chip of chips)chip.visible=false
   const pieces=logs.slice(2*count,2*count+2)
+  knot.removeFromParent()
   for(const [i,o] of pieces.entries()){
    o.visible=true
    o.position.set(0,top+height/2,0)
    o.rotation.set(0,angle+PI/2+i*PI,0)
   }
+  if(count===knotty){
+   // The half whose bark faces the camera carries the knot away.
+   const a=angle+PI/2+PI,o=pieces[1]
+   ground.add(knot)
+   knot.position.set(radius*cos(a),top+height*.57,-radius*sin(a))
+   knot.rotation.set(0,Math.atan2(cos(a),-sin(a)),0)
+   o.attach(knot)
+   if(!misses)hint.textContent='Hrčaté poleno! Pole se hýbe.'
+  }
   swing.rotation.z=-lift
   swing.position.set(.61,height+.26,0)
   needle.style.left='2%'
+ }
+ function showZone(){zone.style.left=(centre-width)*100+'%'}
+ function showWedge(on){
+  wedge.hidden=!on
+  track.hidden=on
+  blows.forEach((o,i)=>o.classList.toggle('done',i<taps-left))
+ }
+ // Prise the halves apart a little more with every blow.
+ function crack(k,y){
+  logs.slice(2*count,2*count+2).forEach((o,i)=>{
+   const a=angle+PI/2+i*PI,gap=.0075*k
+   o.position.set(cos(a)*gap,top+height/2+y,-sin(a)*gap)
+  })
+  swing.position.y=height+.26+y
+ }
+ function split(){
+  phase='impact'
+  time=0
+  hit=true
+  showWedge(false)
+  button.textContent='Seknout'
+  audio.chop('split')
+  cuts[count].className=grade==='clean'?'gold':'done'
+  count++
+  if(grade==='clean'){clean++;streak++;audio.pluck(Math.min(2*streak,10))}
+  else streak=0
+  if(count===goal){
+   done=true
+   audio.cue('split','replace')
+   audio.cue('stack','then')
+   audio.cue(visits%2?'warm':'work','then')
+  }else{
+   audio.cue(['','half','pair',visits%2?'two':'chips','last'][count])
+  }
+  score.textContent=count+' / '+goal
+  misses=0
+  const next=['','','Dvě polena máme.','Už jen dvě!','Poslední poleno!',''][count]
+  const praise=grade==='clean'?(streak>2?streak+' čisté seky v řadě!':'Čistý sek!'):grade==='stuck'?'Doražené!':'Pěkně napůl!'
+  hint.textContent=(streak===5?'Pět čistých seků v řadě!':praise)+(next?' '+next:'')
+ }
+ function fail(text){
+  phase='impact'
+  time=0
+  hit=false
+  misses++
+  streak=0
+  showWedge(false)
+  button.textContent='Seknout'
+  if(audio.cue(encouragement[missIndex]))missIndex=(missIndex+1+Math.floor(Math.random()*4))%encouragement.length
+  hint.textContent=text
  }
  let visits=0,missIndex=0
  const encouragement=['edge','stubborn','retry','patience','slowly']
@@ -168,12 +241,12 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   player.root.visible=tool.visible=false
   for(const o of logs)o.visible=false
   stage.visible=swing.visible=true
-  count=misses=0
+  count=misses=streak=clean=0
+  for(const o of cuts)o.className=''
   audio.cue(visits++%2?'axe':'winter','replace')
   score.textContent='0 / '+goal
-  hint.textContent='Sekni, až bude značka v zeleném poli.'
+  hint.textContent='Sekni, až bude značka v zeleném poli. Zlatý střed je čistý sek!'
   button.textContent='Seknout'
-  track.hidden=false
   prepare()
   ui.showModal()
  }
@@ -191,11 +264,22 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
  }
  function strike(){
   if(phase==='won')return close()
+  if(phase==='stuck'){
+   left--
+   hop=0
+   audio.chop('knock')
+   showWedge(true)
+   if(!left)split()
+   return
+  }
   if(phase!=='aim')return
   phase='swing'
   time=0
-  hit=Math.abs(aim-centre)<=width
+  const off=Math.abs(aim-centre)/width
+  hit=off<=1
+  grade=off<=heart?'clean':off<=firm?'firm':'stuck'
   track.classList.add(hit?'hit':'miss')
+  if(hit&&grade==='clean')track.classList.add('gold')
   audio.chop('swing')
  }
  button.onclick=strike
@@ -220,8 +304,12 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   }
   if(phase==='aim'){
    if(!count&&!misses&&time>=4&&time-dt<4)audio.cue('aim')
-   const speed=(.72+count*.104)/(1+.12*Math.min(3,misses))
+   const speed=(.78+count*.13)/(1+.14*Math.min(3,misses))
    aim=.02+.96*(1-Math.abs(1-time*speed%2))
+   if(count===knotty){
+    centre=.5+.2*sin(time*(misses?1:1.5))
+    showZone()
+   }
    needle.style.left=aim*100+'%'
    swing.rotation.z=-lift-.035*sin(time*3)
    return
@@ -231,37 +319,41 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
    swing.rotation.z=-lift*(1-u*u)
    swing.position.z=hit?0:Math.sign(aim-centre)*.089*u
    if(u<1)return
-   phase='impact'
-   time=0
-   audio.chop(hit?'split':'knock')
-   if(hit){
-    count++
-    if(count===goal){
-     done=true
-     audio.cue('split','replace')
-     audio.cue('stack','then')
-     audio.cue(visits%2?'warm':'work','then')
-    }else{
-     audio.cue(['','half','pair',visits%2?'two':'chips','last'][count])
-    }
-    score.textContent=count+' / '+goal
-    misses=0
-    hint.textContent=['','Pěkně napůl!','Dvě polena máme.','Už jen dvě!','Poslední poleno!','Dříví je nachystané.'][count]
-   }else{
-    misses++
-    if(audio.cue(encouragement[missIndex]))missIndex=(missIndex+1+Math.floor(Math.random()*4))%encouragement.length
-    hint.textContent='Jen po kraji. Zkus to znovu!'
+   if(!hit){audio.chop('knock');fail('Jen po kraji. Zkus to znovu!')}
+   else if(grade==='stuck'){
+    phase='stuck'
+    time=hop=0
+    left=taps
+    limit=2.1+.7*Math.min(misses,2)
+    audio.chop('knock')
+    showWedge(true)
+    button.textContent='Doraz!'
+    hint.textContent='Sekera uvázla! Rychle ji třikrát doraz.'
+   }else split()
+  }
+  if(phase==='stuck'){
+   hop+=dt
+   const y=.055*sin(PI*clamp(hop/.17,0,1))
+   crack(taps-left+1,y)
+   swing.rotation.z=.028*(taps-left+1)
+   wedgeTime.style.width=100*clamp(1-time/limit,0,1)+'%'
+   if(time>=limit){
+    crack(0,0)
+    fail('Sekera vyklouzla. Zkus to znovu!')
    }
+   return
   }
   const u=smoothstep(time,.12,.58)
+  swing.position.y=height+.26
   swing.rotation.z=(hit?.11:.025)*sin(PI*clamp(time/.24,0,1))-lift*u
   swing.position.z*=1-u
   if(hit){
    fall(2*count-2,time)
    fall(2*count-1,time)
    for(const [i,c] of chips.entries()){
+    // A clean cut throws every chip, a finished one hardly any.
     const a=i*2.4,r=time*(.44+i%6*.24)
-    c.visible=time<.48
+    c.visible=time<.48&&i<(grade==='clean'?22:grade==='firm'?14:7)
     c.position.set(r*cos(a),height+time*(.45+i%4*.25)-4.905*time*time,r*sin(a))
     c.rotation.set(i,time*14,i+time*19)
    }
@@ -276,6 +368,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
    phase='won'
    track.hidden=true
    button.textContent='Zpět na dvůr'
+   hint.textContent='Čisté seky: '+clean+' z '+goal+'. '+(clean===goal?'„Jako máslo! Ruka ještě slouží.“':clean>2?'„To se povedlo. Marianka bude mít teplo.“':clean?'„Dříví je nachystané. Pěkná hromádka.“':'„Hlavně že je naštípáno.“')
   }else prepare()
  }
  return {open,update,prompt,x,z,get done(){return done}}

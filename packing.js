@@ -1,6 +1,16 @@
 import {items,cells,size,fits,balance,helpStep} from './packing-board.js'
 import {art} from './packing-art.js'
 
+// What Šebestián says when he picks each thing up for the first time.
+const remarks={
+ bible:'„Bible je nejtěžší. S tou je dobré začít.“',
+ chapel:'„Křtinská pobožnost. Ta chodí všude se mnou.“',
+ tree:'„Dědictví maličkých. To bude pro děti.“',
+ song:'„Zpěvník. Se zpěvem cesta líp ubíhá.“',
+ saint:'„Obrázky svatých. Vejdou se i do kouta.“',
+ bread:'„A chleba. Bez něj se daleko nedojde.“'
+}
+
 export function packing(audio,finish){
  const dialog=document.createElement('dialog')
  dialog.id='packing'
@@ -19,7 +29,7 @@ export function packing(audio,finish){
      <div class="shelves"></div>
      <div class="shutter"></div><div class="shutter right"></div><div class="bolt"></div>
     </div>
-    <div class="weigh"><div class="beam"><i></i><i></i></div></div>
+    <div class="weigh"><div class="beam"><i></i><i></i></div><strong class="pan" aria-label="Levá strana">0</strong><strong class="pan right" aria-label="Pravá strana">0</strong></div>
    </div>
    <div class="pack-right">
     <div class="worktop"></div>
@@ -49,7 +59,34 @@ export function packing(audio,finish){
   piece.onclick=e=>{if(e.detail===0&&!e.pointerType)select(i)}
   return piece
  })
- let selected=-1,drag=null,won=false
+ const pans=[...dialog.querySelectorAll('.pan')]
+ const known=new Set()
+ let selected=-1,drag=null,won=false,lifting=0,advice=0
+ // Both the settled load and the one still in the hand tip the same scales.
+ function weigh(load){
+  const diff=balance(load),sides=[0,0]
+  load.forEach((p,i)=>{if(p)sides[p.x<2?0:1]+=items[i][1]*items[i][2]})
+  const tilt=Math.max(-8,Math.min(8,diff*1.5))
+  el('.weigh').style.setProperty('--tilt',tilt+'deg')
+  el('.weigh').style.setProperty('--sink',Math.sin(tilt*Math.PI/180))
+  pans.forEach((pan,k)=>{
+   pan.textContent=sides[k]
+   pan.classList.toggle('full',sides[k]===6)
+   pan.classList.toggle('over',sides[k]>6)
+  })
+  el('.weigh').classList.toggle('even',!diff&&load.some(Boolean))
+ }
+ function animate(piece,name){
+  piece.classList.remove('settled','nope')
+  void piece.offsetWidth
+  piece.classList.add(name)
+ }
+ function remark(i){
+  const id=items[i][3]
+  if(known.has(id))return ''
+  known.add(id)
+  return remarks[id]
+ }
  function say(text){message.textContent=text}
  function refresh(){
   for(const [i,piece] of pieces.entries()){
@@ -62,36 +99,52 @@ export function packing(audio,finish){
    piece.style.setProperty('--tilt',p?'0deg':[-4,3,-2,-3,4,0][i]+'deg')
   }
   el('.turn').disabled=selected<0||items[selected][1]===items[selected][2]
-  el('.selection span').textContent=selected<0?'Uloženo　'+board.filter(Boolean).length+' / 6':items[selected][0]
-  const diff=balance(board)
-  el('.beam').style.transform='rotate('+diff*1.35+'deg)'
-  el('.weigh').classList.toggle('even',!diff&&board.some(Boolean))
+  el('.selection span').textContent=selected<0?'Uloženo　'+board.filter(Boolean).length+' / 6':items[selected][0]+', váží '+items[selected][1]*items[selected][2]
+  weigh(board)
  }
  function blocked(i){
   const [,w,h]=items[i]
   audio.cue(w!==h&&!turns[i]?'turn':'full')
+  animate(pieces[i],'nope')
  }
- function feedback(){
-  if(!board.some(Boolean))return say('Přetáhni věc do přihrádky, nebo na věc a pak na místo klepni.')
+ // Every full cupboard gets lifted once. An uneven load pulls it over.
+ function lift(){
   const d=balance(board)
-  if(!d&&board.every(Boolean)){
-   won=true
+  dialog.style.setProperty('--lean',(d?Math.sign(d)*Math.min(7,2.5+Math.abs(d)):0)+'deg')
+  dialog.classList.add('lifting')
+  say('„Tak ji zkusíme nadzvednout…“')
+  audio.packSound('open')
+  won=!d
+  lifting=setTimeout(()=>{
+   lifting=0
+   dialog.classList.remove('lifting')
+   audio.thud()
+   if(d){
+    audio.cue('balance')
+    say('Almárka táhne '+(d<0?'doleva':'doprava')+'. Přesuň něco na druhou stranu.')
+    return
+   }
    audio.cue('packed','replace')
    dialog.classList.add('packed')
-   say('Výborně! Almárka je vyvážená. Můžeme vyrazit.')
+   say('Výborně! Almárka je vyvážená'+(advice?'':', a to bez jediné rady')+'. Můžeme vyrazit.')
    setTimeout(()=>audio.packSound('close'),950)
-   setTimeout(()=>{dialog.close();finish(true)},1650)
-  }else if(d){
-   if(board.every(Boolean))audio.cue('balance')
-   else if(board.filter(Boolean).length>=3)audio.cue(d<0?'left':'right')
-   say((d<0?'Levá':'Pravá')+' strana je těžší. '+(board.every(Boolean)?'Přesuň něco na druhou stranu.':''))
+   setTimeout(()=>{dialog.close();finish(true)},2050)
+  },1250)
+ }
+ function feedback(test=true){
+  if(!board.some(Boolean))return say('Přetáhni věc do přihrádky, nebo na věc a pak na místo klepni.')
+  const d=balance(board),all=board.every(Boolean)
+  if(all&&test)return lift()
+  if(d){
+   if(board.filter(Boolean).length>=3)audio.cue(d<0?'left':'right')
+   say((d<0?'Levá':'Pravá')+' strana je těžší. '+(all?'Přesuň něco na druhou stranu.':''))
   }else{
    audio.cue('even')
    say('Obě strany váží stejně. Ještě něco zbývá na stole.')
   }
  }
  function place(i,p){
-  if(won)return
+  if(won||lifting)return
   if(p&&!fits(board,i,p)){
    blocked(i)
    say('Sem se to nevejde. Zkus jiné místo nebo knihu otoč.')
@@ -102,10 +155,11 @@ export function packing(audio,finish){
   selected=-1
   audio.packSound('place')
   refresh()
+  animate(pieces[i],'settled')
   feedback()
  }
  function rotate(){
-  if(selected<0||won||el('.turn').disabled)return
+  if(selected<0||won||lifting||el('.turn').disabled)return
   const i=selected,p=board[i]
   const turn=!turns[i]
   if(p&&!drag?.moving){
@@ -119,14 +173,15 @@ export function packing(audio,finish){
   audio.packSound('paper')
  }
  function select(i){
-  if(won)return
+  if(won||lifting)return
   if(selected===i){rotate();return}
   selected=i
   refresh()
-  say(board[i]?'Vyber nové místo nebo klepni na stůl.':'Klepni na místo v almárce. Začni levým horním rohem předmětu.')
+  const words=remark(i)
+  say(board[i]?'Vyber nové místo nebo klepni na stůl.':words?words+' Klepni na místo v almárce.':'Klepni na místo v almárce. Začni levým horním rohem předmětu.')
  }
  function begin(e,i){
-  if(won||drag||e.button!==0)return
+  if(won||lifting||drag||e.button!==0)return
   e.preventDefault()
   const piece=pieces[i]
   piece.setPointerCapture(e.pointerId)
@@ -143,7 +198,16 @@ export function packing(audio,finish){
   const left=x-w*s/2,top=y-h*s/2
   Object.assign(ghost.style,{left:left+'px',top:top+'px',width:w*s+'px',height:h*s+'px'})
   ghost.classList.toggle('rotated',turn)
-  const q={x:Math.round((left-r.left)/s),y:Math.round((top-r.top)/s),turn}
+  // Forgive a slightly crooked hand. The nearest free place next door will do.
+  const gx=(left-r.left)/s,gy=(top-r.top)/s
+  let q={x:Math.round(gx),y:Math.round(gy),turn}
+  if(!fits(board,i,q)){
+   let nearest=1.05
+   for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    const other={x,y,turn},d=Math.hypot(x-gx,y-gy)
+    if(d<nearest&&fits(board,i,other)){nearest=d;q=other}
+   }
+  }
   const over=x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom
   const t=tray.getBoundingClientRect()
   drag.returning=board[i]&&x>=t.left&&x<t.right&&y>=t.top&&y<t.bottom
@@ -151,6 +215,7 @@ export function packing(audio,finish){
   drag.target=over?q:null
   const valid=over&&fits(board,i,q)
   ghost.classList.toggle('bad',over&&!valid)
+  weigh(board.map((p,j)=>j===i?valid?q:drag.returning?null:p:p))
   if(over)for(const [a,b] of cells(i,q)){
    if(a>=0&&a<4&&b>=0&&b<4)slots[b*4+a].className=valid?'good':'bad'
   }
@@ -170,6 +235,8 @@ export function packing(audio,finish){
    ghost.tabIndex=-1
    dialog.append(ghost)
    piece.classList.add('held')
+   const words=remark(selected)
+   if(words)say(words)
    audio.packSound('paper')
   }
   preview(drag.x=e.clientX,drag.y=e.clientY)
@@ -194,19 +261,22 @@ export function packing(audio,finish){
  tray.onclick=e=>{if(e.target===tray&&board[selected])place(selected,null)}
  el('.turn').onclick=rotate
  el('.reset').onclick=()=>{
-  if(won||drag)return
+  if(won||lifting||drag)return
   audio.stopCues()
-  board.fill(null);turns.fill(false);selected=-1
+  board.fill(null);turns.fill(false);selected=-1;advice=0
   refresh();feedback()
  }
  el('.help').onclick=()=>{
-  if(won||drag)return
+  if(won||lifting||drag)return
   const step=helpStep(board,turns)
-  if(step)place(...step)
+  if(step){advice++;place(...step)}
  }
  function back(){
   if(won)return
   drop(true)
+  clearTimeout(lifting)
+  lifting=0
+  dialog.classList.remove('lifting')
   dialog.close()
   finish(false)
  }
@@ -221,7 +291,7 @@ export function packing(audio,finish){
  return ()=>{
   selected=-1
   audio.cue('fit','replace')
-  refresh();feedback()
+  refresh();feedback(false)
   dialog.showModal()
   audio.packSound('open')
  }

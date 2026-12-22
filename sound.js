@@ -264,6 +264,13 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   if(!ctx||!playing||!enabled||document.hidden)return
   for(let i=0;i<(all?9:2);i++)air(ctx.currentTime+random(0,all?.035:.008),random(1050,1900),1.1,all?.2:.3,random(-.5,.5),random(.05,.09),.002)
  }
+ // A soft plucked note, a step higher for every apple in a row.
+ function pluck(n){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const hz=392*2**([0,2,4,7,9,12,14,16,19,21,24,24,28][n]/12),t=ctx.currentTime
+  note(t,hz,hz,hz*.998,.34,.1,0,.003)
+  note(t,hz*2,hz*2,hz*2,.17,.035,0,.003)
+ }
  // Iron answers the hammer, a step higher with every hit in a row.
  function nail(streak,home){
   if(!ctx||!playing||!enabled||document.hidden)return
@@ -303,7 +310,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
  // before the second attack, even when playing a lower, slower note.
  function reed(n){
   if(!ctx||!playing||!enabled||document.hidden)return
-  const t=ctx.currentTime,frequency=[261.63,293.66,329.63,349.23,392][n-1]
+  const t=ctx.currentTime,frequency=[261.63,293.66,329.63,349.23,392,440][n-1]
   if(!accordionBuffer){
    note(t,frequency,frequency,frequency,.42,.14,0,.03)
    note(t,frequency*2,frequency*2,frequency*2,.4,.055,0,.03)
@@ -319,6 +326,13 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   gain.gain.linearRampToValueAtTime(0,t+.34)
   src.start(t,.493)
   src.stop(t+.35)
+ }
+ // The left hand of the accordion, a bass note and then its chord.
+ function bass(chord,low){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime,tones={C:[130.81,164.81,196],F:[87.31,174.61,220],G:[98,146.83,246.94]}[chord]
+  if(low)for(const [k,v] of [[1,.15],[2,.07],[3,.03]])note(t,tones[0]*k,tones[0]*k,tones[0]*k,.42,v,-.15,.02)
+  else for(const hz of tones)for(const [k,v] of [[1,.035],[2,.022],[3,.01]]){const f=(hz<120?hz*2:hz)*k;note(t,f,f,f,.24,v,-.15,.02)}
  }
  function gateSound(shut){
   if(!ctx||!playing||!enabled||document.hidden)return
@@ -451,5 +465,5 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,breath,ready,scratch,nail,clap,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

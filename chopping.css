@@ -11,13 +11,25 @@ body:has(#chopping[open]) :is(#journey,#places,#houseKeys,#view,#controls,aside,
 #chopping .track{position:relative;margin:18px 0;background:#865439;border-radius:12px;box-shadow:0 0 0 1px #e8c99480,inset 0 2px 6px #160e0999;height:16px}
 #chopping .track span{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(120deg,#96bd59 0 6px,#abd16b 6px 12px);border-inline:2px solid #edffb7}
 #chopping .track i{position:absolute;top:-7px;width:6px;height:30px;background:white;border-radius:6px;transform:translateX(-50%);box-shadow:0 1px 5px #251807}
+#chopping [hidden]{display:none!important}
+#chopping .track em{position:absolute;top:0;bottom:0;left:35%;right:35%;background:linear-gradient(#fff0a3,#f2b52f);box-shadow:0 0 10px #ffd65c}
+#chopping .track.gold{box-shadow:0 0 0 1px #ffe488,0 0 20px #ffcf4a}
+#chopping .cuts{display:flex;gap:5px}
+#chopping .cuts i{width:11px;height:11px;border-radius:50%;border:1.5px solid #e8c994a0;transition:background .2s}
+#chopping .cuts .done{background:#abd16b;border-color:#d5efa4}
+#chopping .cuts .gold{background:#ffce45;border-color:#fff3b0;box-shadow:0 0 9px #ffc22e}
+#chopping .wedge{position:relative;display:flex;justify-content:center;gap:14px;margin:12px 0;padding-bottom:9px}
+#chopping .wedge span{position:absolute;left:0;bottom:0;height:4px;border-radius:4px;background:#ff9d52}
+#chopping .wedge i{width:19px;height:19px;border-radius:50%;border:2px solid #ffdf9f}
+#chopping .wedge i.done{background:#ffdf9f}
 #chopping .hit i{background:#ffe488}
 #chopping .miss i{background:#ff8664}
 #chopping .strike{border-radius:24px;padding:14px 25px;min-width:60%;font-size:13px}
 #chopping .strike:active{background:#e5b775}
-#chopping .track[hidden]+button{margin-top:12px}
+#chopping .track[hidden]~.strike{margin-top:12px}
 @media (max-height:520px){
  #chopping section{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 20px;width:min(540px,94%);padding:10px 18px}
  #chopping .strike{grid-column:2;grid-row:1/3}
  #chopping .track{margin:4px 0}
 }
+@media (max-width:480px){#chopping header{left:calc(50% - 25px);gap:9px;padding-left:13px;font-size:15px}#chopping .cuts{gap:4px}#chopping .cuts i{width:9px;height:9px}#chopping output{padding:4px 9px}}

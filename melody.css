@@ -32,3 +32,28 @@
 #melody .ivories button:not(:disabled){cursor:pointer}
 #melody button:focus-visible{outline:2px solid #fff3cc;outline-offset:3px}
 #melody .ivories button.hint:not(.lit){box-shadow:0 0 16px #f7bc47,0 4px #916433}
+#melody [hidden]{display:none!important}
+#melody section{--key:min(11.4vw,10dvh,74px)}
+#melody .notes{gap:clamp(3px,1vw,10px)}
+#melody .notes span{display:grid;justify-items:center;gap:3px;min-width:30px}
+#melody .notes u{text-decoration:none;font:italic 14px Georgia;color:#e2c596}
+#melody .rain{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:2}
+#melody .rain i{position:absolute;left:0;top:0;width:calc(var(--key)*.62);height:calc(var(--key)*.62);font:600 calc(var(--key)*.32) Georgia;background:radial-gradient(circle at 34% 26%,#fff6d2,#f3bd51 60%,#b9761f);border:2px solid #fff0bd;box-shadow:0 2px 7px #120a05aa}
+#melody .rain .lost{opacity:0;transition:opacity .25s}
+#melody .rain .burst{opacity:0;scale:1.7;background:#cfe79a;transition:scale .28s,opacity .28s}
+#melody .rain .burst.gold{scale:2.2;background:#ffdf72}
+#melody .judge{position:absolute;left:50%;top:26%;translate:-50% -50%;z-index:3;font:600 clamp(20px,4vw,32px) Georgia;pointer-events:none;opacity:0;text-shadow:0 2px 6px #120a05,0 0 14px #120a05;white-space:nowrap}
+#melody .judge.gold{color:#ffdc72}#melody .judge.good{color:#dcefae}#melody .judge.bad{color:#ffb095}
+#melody .judge.pop{animation:judge .62s ease-out}
+@keyframes judge{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.08)}60%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#melody .ivories button.gold{animation:strike .4s}#melody .ivories button.good{animation:strikeGood .4s}#melody .ivories button.bad{animation:strikeBad .4s}
+@keyframes strike{0%{outline:5px solid #ffd44f;outline-offset:2px}100%{outline:5px solid #ffd44f00;outline-offset:16px}}
+@keyframes strikeGood{0%{outline:4px solid #c5e886;outline-offset:2px}100%{outline:4px solid #c5e88600;outline-offset:12px}}
+@keyframes strikeBad{0%{outline:4px solid #ff8664;outline-offset:2px}100%{outline:4px solid #ff866400;outline-offset:6px}}
+#melody[data-mode=duet] .folds{height:clamp(110px,34dvh,330px);transition:height .4s,transform .19s;opacity:.72}
+#melody[data-mode=duet] .folds.pull{transform:scaleY(.97)}
+#melody[data-mode=duet] p{font-size:clamp(19px,3vw,27px);color:#c9ad83}
+#melody[data-mode=duet] p .sung{color:#ffdf8c}
+#melody[data-mode=duet] h2{display:none}
+@media(max-height:520px){#melody[data-mode=duet] .folds{height:34dvh}#melody .notes u{font-size:12px}#melody .notes i{width:24px;height:24px;font-size:15px}}
+@media(max-width:425px){#melody .notes span{min-width:28px}#melody .notes i{width:28px;height:28px}}

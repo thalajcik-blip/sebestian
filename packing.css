@@ -65,7 +65,7 @@
 #packing .piece.flying.bad{filter:drop-shadow(0 0 5px #ff6746)}
 #packing .weigh{width:77%;position:relative;margin:calc(.35*var(--u)) auto 0;height:calc(.5*var(--u))}
 #packing .weigh::before{content:'';position:absolute;top:0;left:43%;width:14%;height:80%;background:linear-gradient(100deg,#66401d,#c7974d,#805421);clip-path:polygon(50% 0,100% 100%,0 100%)}
-#packing .beam{position:relative;top:8%;background:linear-gradient(#e9bc76,#874e26 72%,#533619);height:calc(.1*var(--u));border-radius:4px;transition:transform .38s;box-shadow:0 3px 4px #1008}
+#packing .beam{position:relative;top:8%;background:linear-gradient(#e9bc76,#874e26 72%,#533619);height:calc(.1*var(--u));border-radius:4px;transform:rotate(var(--tilt,0deg));transition:transform .55s cubic-bezier(.3,1.9,.5,1);box-shadow:0 3px 4px #1008}
 #packing .beam::after,#packing .beam i{content:'';position:absolute;top:50%;width:calc(.19*var(--u));aspect-ratio:1;border-radius:50%;background:radial-gradient(at 36% 30%,#ffe8ae,#b57934 50%,#543019);transform:translate(-50%,-50%)}
 #packing .beam i:first-child{left:0}#packing .beam i:last-child{left:100%}
 #packing .even .beam::after{box-shadow:0 0 9px 3px #b1e182;background:#c5e296}
@@ -146,3 +146,18 @@
  #packing .lead{display:none}
  #packing h2{font-size:24px}
 }
+#packing .weigh{--reach:calc(1.74*var(--u))}
+#packing .pan{position:absolute;left:0;top:calc(.08*var(--u) + 8px);translate:-50% calc(var(--sink,0)*var(--reach)*-1);display:grid;place-items:center;width:clamp(25px,calc(.42*var(--u)),38px);aspect-ratio:1;border-radius:50%;background:linear-gradient(#4a2d18,#2b180c);border:2px solid #c99550;color:#ffe6b4;font:600 clamp(14px,calc(.24*var(--u)),21px)/1 Georgia;transition:translate .55s cubic-bezier(.3,1.9,.5,1),background .2s,color .2s}
+#packing .pan.right{left:100%;translate:-50% calc(var(--sink,0)*var(--reach))}
+#packing .pan.full{background:#a9cf77;border-color:#e1f7bd;color:#26370f}
+#packing .pan.over{background:#b04a34;border-color:#ffb79c;color:#fff0dc}
+#packing .settled{animation:settle .34s ease-out}
+#packing .nope{animation:nope .34s}
+@keyframes settle{0%{scale:1.13}55%{scale:.96}100%{scale:1}}
+@keyframes nope{20%,60%{translate:-5px}40%,80%{translate:5px}}
+#packing .cupboard{transform-origin:50% 100%}
+#packing.lifting .cupboard{animation:lift 1.25s ease-in-out;z-index:4}
+#packing.lifting :is(.pack-right,.pack-tools,.weigh){opacity:.45;pointer-events:none;transition:opacity .2s}
+@keyframes lift{0%,100%{transform:none}22%{transform:translateY(-3%)}48%{transform:translateY(-5%) rotate(var(--lean))}62%{transform:translateY(-5%) rotate(calc(var(--lean)*.7 + .7deg))}76%{transform:translateY(-4%) rotate(calc(var(--lean)*.9 - .5deg))}}
+@media(max-aspect-ratio:4/5){#packing .weigh{height:calc(.5*var(--u) + 9px)}}
+@media(max-height:570px) and (orientation:landscape){#packing .pan{width:22px;font-size:13px;top:calc(.08*var(--u) + 5px)}#packing .weigh{height:calc(.5*var(--u) + 14px)}}
