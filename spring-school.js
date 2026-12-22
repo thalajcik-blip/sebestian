@@ -302,6 +302,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   [replyCue,'Šebestián','Inu, Pane Bože. I na to jednou dojde.']
  ]
  const walk=new T.Vector3()
+ let walked=0
  const endCard=document.querySelector('#ending')
  const nextChapter=document.createElement('button')
  nextChapter.textContent='Další kapitola　→'
@@ -317,8 +318,14 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   document.body.classList.remove('epilogue')
   refresh()
  }
- function walkHome(delta){
-  const progress=Math.min(1,time/10)
+ // The audio clock moves in uneven steps. Walk by the frame time and only lean
+ // towards the voice, so neither the stride nor the camera jerks.
+ function walkHome(delta,dt){
+  if(phase==='ending'){
+   const drift=score?score.voiceTime()-walked-dt:0
+   walked+=dt+(Math.abs(drift)>.25?drift:drift*(1-Math.exp(-dt)))
+  }
+  const progress=Math.min(1,walked/10)
   delta.copy(walk)
   walk.set(7.5-3.5*progress,0,-9.96+8.8*progress)
   delta.subVectors(walk,delta)
@@ -390,7 +397,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
    duration=score?.speak('evening')??33
   }else if(phase==='meeting'){
    lamps.visible=true
-   phase='ending';room.visible=false;time=0
+   phase='ending';room.visible=false;time=walked=0
    walk.set(7.5,0,-9.96)
    duration=score?.speak('ending')??17.24
    document.body.classList.remove('classView')

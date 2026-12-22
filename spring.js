@@ -1,9 +1,9 @@
 import {bank,outskirts} from './spring-bank.js?signless'
 import {springScore} from './spring-score.js?prague'
-import {morning} from './spring-morning.js?album'
+import {morning} from './spring-morning.js?stride'
 // Chapter I. Do not initialize the farewell story or its saves.
 import * as T from 'three'
-import {canvas,audioContext,loading} from './menu.js?album'
+import {canvas,audioContext,loading} from './menu.js?stride'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js'
 import {walker,freeWalkSpeed} from './walker.js?light'
@@ -156,7 +156,7 @@ function frame(dt,elapsed=dt){
   turning?turning:
   story.hauling?{pail:true,tip:story.tipping,heading:story.pouring??(delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y)}:
   meal.carrying||classVisit.carrying?{meal:true,heading:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
- player.update(classVisit.outside?classVisit.walkHome(delta):classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
+ player.update(classVisit.outside?classVisit.walkHome(delta,elapsed):classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
  if(house.inside)house.camera(yaw,pitch,view)
  story.update(dt,elapsed,controls,pad.x||keys.has('ArrowRight')-keys.has('ArrowLeft'))
