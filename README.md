@@ -11,6 +11,8 @@ WASD walks, Shift runs, mouse looks (drag if pointer lock is unavailable),
 C cycles between follow camera (default), first person and overhead.
 Run node sculpt.mjs to rebuild kubinek.glb. Keep mesh names intact for walker.js,
 which animates the character at runtime using the distance covered each frame.
+compress.mjs packs the result with meshopt. Parts deformed by walker.js stay
+bit-identical, and the mouth keeps the vertices that articulation.js moves.
 E interacts with nearby objects. Hold E to turn the well crank. Escape pauses.
 At the bench, E packs the accordion once the books are packed. F plays a song.
 Touch controls offer separate buttons for these actions.

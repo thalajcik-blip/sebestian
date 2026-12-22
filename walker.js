@@ -3,6 +3,7 @@ import {openArm} from './open-arm.js?lift'
 import {devotionalPose} from './devotion.js?free-hand'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 
 const {PI,sin,cos}=Math
 const {smoothstep,clamp}=T.MathUtils
@@ -12,7 +13,8 @@ const V=T.Vector3
 export const packedWalkSpeed=1.63
 export const freeWalkSpeed=packedWalkSpeed*1.3
 export async function walker(scene,contact,onProgress,young=false){
- const {scene:model}=await new GLTFLoader().loadAsync('kubinek.glb?felt',onProgress)
+ const {scene:model}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  .loadAsync('kubinek.glb?light',onProgress)
  const root=new T.Group()
  root.rotation.y=PI+.1
  scene.add(root)

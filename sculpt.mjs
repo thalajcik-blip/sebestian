@@ -6,6 +6,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {writeFileSync} from 'node:fs'
+import {compress} from './compress.mjs'
 globalThis.FileReader=class{async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend()}}
 const root=new T.Group(),V=T.Vector3,parts=new Map()
 root.name='Šebestián Kubínek'
@@ -481,4 +482,4 @@ for(const [name,geos] of parts){
  mesh.name=name;root.add(mesh)
 }
 const glb=await new GLTFExporter().parseAsync(root,{binary:true})
-writeFileSync('kubinek.glb',new Uint8Array(glb))
+writeFileSync('kubinek.glb',await compress(glb))

@@ -73,7 +73,8 @@ movement is blocked and how control returns after a skip or dialog close.
   the final grid. Close the dialog and verify the next prompt. Completion
   requires the dialog to be closed.
 - **Models and lighting** — See [README.md](https://github.com/thalajcik-blip/sebestian/blob/main/README.md) for generation details.
-  Edit `sculpt.mjs` and run `node sculpt.mjs` to rebuild `kubinek.glb`. Preserve
+  Edit `sculpt.mjs` and run `node sculpt.mjs` to rebuild `kubinek.glb`, which
+  `compress.mjs` packs with meshopt. Preserve
   mesh names used by `walker.js`. For baked layout or sunlight changes, run
   `sh bake.sh` with Clang C++17 and review `world.json` and `light.bin` together.
   Runtime decorations alone do not require a bake.
