@@ -156,7 +156,7 @@ Súbory: lesson-carka, lesson-hacek, lesson-krouzek, lesson-later, lesson-other,
 
 Súbory: wormy, golden, shower, chop-perfect, chop-good, chop-fair, chop-done, wedge, chop-streak.
 
-### S5 · Šebestián · harmonika, Loučení (5) ⏳ chýba
+### S5 · Šebestián · harmonika, Loučení (5) ✅ zapojené
 
 ```text
 [joyful, laughing] To byla muzika! U té by se tančilo do rána.

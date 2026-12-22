@@ -286,7 +286,7 @@ export function melody(audio,finish,toggleAudio){
   heading.textContent='Dohráno'
   status.textContent='Trefené tóny: '+hits+' z '+total+', přesně do rytmu '+exact+'. '
    +(part>.9?'„To byla muzika! U té by se tančilo do rána.“':part>.6?'„Pěkně nám to spolu ladilo.“':'„Inu, muzika potěší, i když kousek uletí.“')
-  audio.cue(visits%2?'reward':'bravo','replace')
+  audio.cue('music-'+(part>.9?'great':part>.6?'good':'fair'),'replace')
   show.focus()
  }
  // Free playing. After a pause Šebestián answers with the same tune.
@@ -299,6 +299,7 @@ export function melody(audio,finish,toggleAudio){
  }
  function improvise(n){
   clearTimeout(timer)
+  audio.stopCues()
   if(phase==='echo'){phase='free';take=[]}
   sound(n)
   take.push([n,performance.now()])
@@ -311,6 +312,7 @@ export function melody(audio,finish,toggleAudio){
   if(take.length<4){take=[];return}
   phase='echo'
   status.textContent='„Počkej, to zkusím taky.“'
+  audio.cue('music-try','replace')
   const tune=take
   take=[]
   let i=0
@@ -318,13 +320,14 @@ export function melody(audio,finish,toggleAudio){
    if(i===tune.length){
     phase='free'
     status.textContent='„Pěkné! To si budu pamatovat.“'
+    audio.cue('music-remember','replace')
     return
    }
    const gap=i+1<tune.length?Math.min(900,Math.max(110,tune[i+1][1]-tune[i][1])):500
    sound(tune[i++][0])
    timer=setTimeout(next,gap)
   }
-  timer=setTimeout(next,700)
+  afterVoice(next,700)
  }
  function press(n){
   if(phase==='repeat')repeat(n)
