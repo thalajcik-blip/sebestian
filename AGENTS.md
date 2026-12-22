@@ -42,7 +42,7 @@ Different URLs create separate module instances, including their shared state.
 | Neighbours and the 15 cards | `visits()` and `letters()` in `spring-visits.js`, `#mysteries` in `spring-mysteries.css` |
 | Chapter 1 journal and eight finds | `spring-finds.js`, closeups in `journal-art/spring-*.jpg`. The departure path has its own `journal.js` and `discoveries.js` |
 | History cards | `history-card.js` is shared. Texts are in `chapter-2-hints.js` for the departure path, texts and places for chapter 1 in `spring-history.js`. The album in `spring-home.js` holds memories only |
-| Chapter 1 optional chores | `spring-joy.js` for flowers, eggs and grafts, `spring-ladder.js` for the nailing minigame, `spring-garden.js` for the orchard and props |
+| Chapter 1 optional chores | `spring-joy.js` for flowers, eggs and grafts, `spring-water.js` for the poured water, `spring-ladder.js` for the nailing minigame, `spring-garden.js` for the orchard and props |
 | School and finale | `spring-lesson.js`, `spring-school.js`, `school-pupils.js` for the morning class, `spring-gathering.js` for the evening members and their seats, `spring-teacher.js` for his moustache and spectacles, `school-exterior.js`. Tavern painting lives in `folk.js` |
 | Chapter 1 sound | `spring-score.js` loads and splices `chapter-one-*.mp3`. Scene modules supply timed lines and fallback durations |
 | Chapter dialog on the title page | `chapters.js` and `chapters.css`, loaded with `?chapter=1` or `?chapters` |

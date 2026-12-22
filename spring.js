@@ -156,7 +156,8 @@ function frame(dt,elapsed=dt){
  const prayer=house.update(elapsed)||story.prayerPose()
  const pose=meal.sitting?{sit:1,heading:-1.97,take:0,lift:0,sway:0}:
   turning?turning:
-  meal.carrying||classVisit.carrying||story.hauling?{meal:true,heading:story.pouring!==undefined?story.pouring:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
+  story.hauling?{pail:true,tip:story.tipping,heading:story.pouring??(delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y)}:
+  meal.carrying||classVisit.carrying?{meal:true,heading:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
  player.update(classVisit.outside?classVisit.walkHome(delta):classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
  if(house.inside)house.camera(yaw,pitch,view)

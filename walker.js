@@ -50,7 +50,7 @@ export async function walker(scene,contact,onProgress,young=false){
  handling.show(false)
  // The hat now belongs to the head. Mirror just the relaxed arm and
  // open hand, keeping the original grip rig exclusive to the later walk.
- let freeArm,swingArms,carry
+ let freeArm,swingArms,carry,bucket
  if(young){
   root.userData.booksPacked=false
   devotion(null)
@@ -73,14 +73,29 @@ export async function walker(scene,contact,onProgress,young=false){
   const contact=new V(-.236,.73,.164)
   carry=new T.Group()
   torso.add(carry)
+  // A pail hangs plumb from the right hand, so its pivot follows the grip.
+  bucket=new T.Group()
+  root.add(bucket)
+  const gripPoint=new V(-.262,.735,.16)
   p.setUsage(T.DynamicDrawUsage)
-  swingArms=(lean,swing,pace,run,meal)=>{
-   const bend=meal?-1.18:-.09-.12*pace-.84*run
+  swingArms=(lean,swing,pace,run,meal,pail)=>{
+   const tip=pail?pail.tip:0
+   const bend=meal?-1.18:-.09-.12*pace-.84*run-.5*tip
    const arc=(.30+.24*run)*swing
    hatArm.rotation.x=-lean-arc-.46*bend
    freeArm.rotation.x=-lean+arc-.46*bend
    hatArm.rotation.y=meal?.37:0
    freeArm.rotation.y=-hatArm.rotation.y
+   hatArm.rotation.z=freeArm.rotation.z=0
+   if(pail){
+    // The loaded arm hangs almost still, the free one swings for balance.
+    // Pouring lifts the pail out in front of the same hand.
+    hatArm.rotation.x=-lean-.22*arc-.46*bend-.8*tip
+    hatArm.rotation.y=.08*tip
+    hatArm.rotation.z=-.15*(1-tip)-torso.rotation.z
+    freeArm.rotation.x+=.16*tip
+    freeArm.rotation.z=.1+.06*tip
+   }
    if(meal)hatArm.rotation.x=freeArm.rotation.x=-lean
    if(meal)carry.position.set(0,0,0)
    for(const hand of hands){
@@ -95,6 +110,11 @@ export async function walker(scene,contact,onProgress,young=false){
      hand.position.copy(offset).sub(pivot).applyAxisAngle(axis,bend).add(pivot)
      hand.rotation.set(bend,0,0)
     }
+   }
+   if(pail){
+    torso.updateMatrix();hatArm.updateMatrix();hands[0].updateMatrix()
+    bucket.position.copy(gripPoint).applyMatrix4(hands[0].matrix).applyMatrix4(hatArm.matrix).applyMatrix4(torso.matrix)
+    bucket.rotation.set(1.2*tip+.07*swing,0,.02*swing)
    }
    if(meal){
     carry.position.multiplyScalar(.5)
@@ -441,6 +461,8 @@ export async function walker(scene,contact,onProgress,young=false){
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
   torso.rotation.set(lean,-.06*swing,-.033*shift-.082*load)
   if(pull?.basket)torso.rotation.z-=.06*pull.side
+  // Lean away from the weight of a full pail.
+  if(pull?.pail)torso.rotation.z-=.055*(1-pull.tip)
   head.rotation.set(.017*sin(clock*1.7)-lean*.63,.043*swing+.027*sin(clock*.9),-.5*torso.rotation.z)
   if(pull?.basket){head.rotation.x-=.33;head.rotation.y+=.4*pull.look}
   hatArm.rotation.x=-lean-(.24+.11*run)*swing
@@ -480,7 +502,7 @@ export async function walker(scene,contact,onProgress,young=false){
    freeArm.visible=!pull?.prayer
    devotion(pull?.prayer?pull:null)
    sleeve.visible=grip.visible=plantedGrip.visible=false
-   if(!pull?.prayer)swingArms(lean,swing,pace,run,pull?.meal)
+   if(!pull?.prayer)swingArms(lean,swing,pace,run,pull?.meal,pull?.pail?pull:null)
    if(pull?.crank){
     // Turn the well handle with the same jointed arm as in the farewell.
     hatArm.rotation.x-=pull.reach*(.11+.06*pull.side*sin(pull.angle))
@@ -614,5 +636,5 @@ export async function walker(scene,contact,onProgress,young=false){
    leg.geometry.computeVertexNormals()
   }
  }
- return {update,reach,root,legs,grip,head,carry}
+ return {update,reach,root,legs,grip,head,carry,bucket}
 }

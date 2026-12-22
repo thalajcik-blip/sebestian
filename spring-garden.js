@@ -70,7 +70,8 @@ function graft(scene,x,z,i){
  k.build(scene,x,0,z)
  const soil=new T.Mesh(new T.CircleGeometry(.4,28).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x7d5f41,roughness:1}))
  soil.position.set(x,.012,z);soil.receiveShadow=true;scene.add(soil)
- return {x,z,wet(){soil.material.color.setHex(0x3d2a1c);soil.material.roughness=.42}}
+ const dry=soil.material.color.clone(),damp=new T.Color(0x3d2a1c)
+ return {x,z,wet(f=1){soil.material.color.lerpColors(dry,damp,f);soil.material.roughness=1-.58*f}}
 }
 
 export function garden(scene,submit,obstacles){

@@ -488,7 +488,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   }
  }
  return {house,meal,classVisit,pond,cards,prayerPose,wellReady,openJournal,history,
-  get hauling(){return chores.hauling},get pouring(){return chores.heading},
+  get hauling(){return chores.hauling},get pouring(){return chores.heading},get tipping(){return chores.tip},
   // A modal page or minigame releases the pointer without pausing the game.
   get modal(){return search.book.visible||history.visible||chores.playing},get reading(){return search.book.visible||history.visible},
   get turn(){const angle=turn;turn=null;return angle},
