@@ -66,7 +66,8 @@ export function visits(scene,template,pos,cam,player,refresh,score,readMouth,jaw
   cam.position.set(p.x+s*1.65,1.58,p.z+Math.max(1.95,1.8/cam.aspect))
   cam.lookAt(p.x,.99,p.z+.52)
  }
- return {prompt,interact,update,get busy(){return !!current},get count(){return visited.size},
+ return {prompt,interact,update,get visited(){return people.map(n=>visited.has(n))},
+  restore(list){people.forEach((n,i)=>{if(list[i])visited.add(n)})},get busy(){return !!current},get count(){return visited.size},
   get next(){return visited.has(people[0])?'Za studnou vpravo sedí soused.':'Za studnou vlevo je sousedka.'},
   leave(){for(const n of people)n.root.visible=false}}
 }
@@ -152,7 +153,7 @@ export function letters(refresh,score){
  back.onclick=()=>board.close()
  board.onkeydown=e=>e.stopPropagation()
  board.onclose=()=>{stop();refresh()}
- return {get done(){return index===15&&!board.open},get open(){return board.open},
+ return {restore(){index=15;counts.fill(5)},get done(){return index===15&&!board.open},get open(){return board.open},
   update(){if(clip&&score&&score.voiceTime()>=clip.length)stop()},
   show(){
    render();board.showModal()

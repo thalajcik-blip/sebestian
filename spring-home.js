@@ -248,7 +248,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
    cam.lookAt(pos.x-.72*Math.sin(yaw),51.04,pos.z-.72*Math.cos(yaw))
   }
  }
- return {prompt,interact,update,camera,book,badge,showGuest,showSchool,
+ return {prompt,interact,update,camera,book,restore(){done=true},badge,showGuest,showSchool,
   showRider(time,duration){showMemory(time,riderMemory,duration)},
   begin(){if(!inside)changeRoom()},
   setVisible(on){

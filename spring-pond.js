@@ -178,7 +178,7 @@ export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,re
    cam.lookAt(9,0,25.9)
   }
  }
- return {place,prompt,interact,update,blow,get done(){return done},get remembered(){return remembered},
+ return {restore(seen,boat){done=true;remembered=seen;sailed=boat},get sailed(){return sailed},place,prompt,interact,update,blow,get done(){return done},get remembered(){return remembered},
   classVoices(group,girlSpeaking,opening){
    girl.speak(group||girlSpeaking?opening:0)
    boy.speak(group?opening:0)

@@ -23,6 +23,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | [/?chapter=1](http://127.0.0.1:8080/?chapter=1) | Spring 1844, the living rosary story, via `spring.js` |
 | [/?chapter=1&touch](http://127.0.0.1:8080/?chapter=1&touch) | Same story with touch controls on desktop |
 | [/](http://127.0.0.1:8080/) | The separate farmyard and departure path via `main.js` |
+| [/?chapters](http://127.0.0.1:8080/?chapters) | Departure path with the chapter dialog in its menu |
 | [/?harmonika](http://127.0.0.1:8080/?harmonika) | Bench shortcut in the departure path |
 | [/postava.html](http://127.0.0.1:8080/postava.html) | Character preview |
 
@@ -41,6 +42,8 @@ Different URLs create separate module instances, including their shared state.
 | Neighbours and the 15 cards | `visits()` and `letters()` in `spring-visits.js`, `#mysteries` in `spring-mysteries.css` |
 | School and finale | `spring-lesson.js`, `spring-school.js`, `school-pupils.js`, `school-exterior.js`. Tavern painting lives in `folk.js` |
 | Chapter 1 sound | `spring-score.js` loads and splices `chapter-one-*.mp3`. Scene modules supply timed lines and fallback durations |
+| Chapter dialog on the title page | `chapters.js` and `chapters.css`, loaded with `?chapter=1` or `?chapters` |
+| Chapter 1 progress | `save.js`. When a task gains state, extend `save()` and `resume()` in `spring-morning.js` together |
 | Shared controls and rendering | `walker.js`, `touch.js`, `view.js`, `post.js`, `village.js` |
 | Journal and history cards | `journal.js`, `history-card.js`, their CSS and `journal-art/` |
 

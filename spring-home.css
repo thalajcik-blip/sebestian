@@ -1,6 +1,5 @@
 #albumButton{position:fixed;right:var(--hud-edge);top:calc(var(--hud-top) + 52px);margin:0;padding:10px 14px;border:2px solid #402916;border-radius:8px;box-shadow:inset 0 0 0 1px #ae8053,0 3px 8px #27180455;color:#ffe8bc;background:#302115ed;letter-spacing:.07em}
 #albumButton output{margin-left:6px}
-.touch #albumButton kbd{display:none}
 #familyAlbum,#memoryPage{width:min(92vw,640px);padding:clamp(16px,3vw,34px);border:6px solid #68401e;outline:1px solid #d5ab69;border-radius:12px;background:radial-gradient(ellipse,#fff9e6,#efdbb2);color:#472e1c;box-shadow:0 12px 60px #24120870;font:clamp(16px,2.4vw,21px)/1.48 Georgia}
 #familyAlbum[open]{display:flex;flex-direction:column;height:min(74dvh,590px);max-height:92dvh}
 #familyAlbum::backdrop{background:#1f170ec4;backdrop-filter:blur(4px)}
@@ -76,3 +75,6 @@ html:not(.touch) body.remembering article:not(:empty){bottom:2dvh;padding-block:
 #journey li.locked{color:#c6b59b}
 #journey li.locked i{background:#1d130b70}
 body.epilogue>canvas{filter:brightness(.64) saturate(.8)}
+
+#albumButton kbd{display:inline-grid;place-items:center;vertical-align:middle;width:21px;height:20px;padding:0 0 2px;margin-right:4px;border:1px solid #fff9e9;border-bottom:3px solid #bca889;border-radius:5px;background:linear-gradient(#fffef8,#f4e7cd);color:#302318;font:750 12px/1 system-ui,sans-serif;letter-spacing:0}
+.touch #albumButton kbd{display:none}

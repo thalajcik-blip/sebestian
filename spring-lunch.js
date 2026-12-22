@@ -150,6 +150,12 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
   }
  }
  return {prompt,interact,update,seated,
+  // Expects invite() to have seated Rozálie in the room.
+  restore(memory){
+   done=true;remembered=memory;phase='served'
+   room.add(tray);tray.visible=true
+   tray.position.set(1.71,.848,-1.95)
+  },
   porchNear:()=>!invited&&Math.hypot(pos.x+2.51,pos.z-8.05)<1.86&&pos.z>7.29,
   invite(){
    invited=true

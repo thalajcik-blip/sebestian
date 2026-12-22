@@ -296,6 +296,12 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  ]
  const walk=new T.Vector3()
  const endCard=document.querySelector('#ending')
+ const nextChapter=document.createElement('button')
+ nextChapter.textContent='Další kapitola　→'
+ nextChapter.onclick=()=>{
+  location.href='./?chapters'+(new URLSearchParams(location.search).has('touch')?'&touch':'')
+ }
+ endCard.append(nextChapter)
  endCard.querySelector('small').textContent='Konec kapitoly I　◆　Blažovice, 1844'
  endCard.querySelector('p').textContent='V Blažovicích rozkvetla první růže živého růžence. Šebestián se rozhodl, že to nebude poslední.'
  endCard.onkeydown=e=>e.stopPropagation()
@@ -348,11 +354,22 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
    glow.position.set(x,.91,1.56);room.add(glow)
   }
  }
+ function enterClass(){
+  interior=classroom(room,template,wood,lantern)
+  teacher=interior.teacher
+ }
+ function storeBooks(){room.add(stack);stack.position.set(1.75,.69,-2.2)}
+ function restore(){
+  enterClass();storeBooks()
+  stack.visible=true
+  phase='done'
+  pond.place(null)
+ }
  const pupil=new T.Vector3(.65,70,-.47)
  const beginLesson=lesson(()=>{
   phase='memory';time=0
   duration=(score?.speak('lesson',memoryStart)??94.93)-memoryStart
-  room.add(stack);stack.position.set(1.75,.69,-2.2)
+  storeBooks()
   refresh()
  },score)
  function prompt(inside){
@@ -397,8 +414,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
    phase='carry';stack.visible=true
    hint('carryBooks')
   }else if(phase==='carry'){
-   interior=classroom(room,template,wood,lantern)
-   teacher=interior.teacher
+   enterClass()
    room.visible=true;phase='talk';time=0
    duration=score?.speak('teacher')??36.68
   }else if(phase==='done')hint('evening')
@@ -479,7 +495,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   cam.position.set(wide?.08:-.48,wide?72.32:71.58,z)
   cam.lookAt(-.1,wide?71.22:71.43,-1.12)
  }
- return {prompt,interact,update,pupil,evening,walkHome,
+ return {prompt,interact,update,pupil,evening,restore,get ended(){return phase==='credits'||phase==='finished'},walkHome,
   get outside(){return phase==='ending'||phase==='credits'},
   get carrying(){return phase==='carry'||phase==='talk'||phase==='lesson'},
   get busy(){return room.visible||this.outside},get playing(){return phase==='lesson'||phase==='credits'},

@@ -6,6 +6,7 @@ import {lunch} from './spring-lunch.js'
 import {home} from './spring-home.js'
 import {articulation} from './articulation.js?lip2'
 import * as T from 'three'
+import {savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js'
 import {villager} from './villagers.js?may'
 import {actionPrompt} from './action-prompt.js'
@@ -140,6 +141,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal)
  const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit,pond)
  const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)+4*Number(pond.done)+3*neighbors.count
+ let ended=false,savedState=''
  let day='RANO',bell=null,praying=false,prayed=false,prayerTime=0
  const occupied=()=>!!sequence||house.busy||meal.busy||classVisit.busy||pond.busy||neighbors.busy||praying||cards.open
  function advanceDay(){
@@ -176,8 +178,33 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   button.setAttribute('aria-expanded',String(open))
  }
  button.onclick=()=>expand(list.hidden)
+ // Repeat the side effects each finished task leaves in the world. The next
+ // refresh moves the day forward from here.
+ function resume(saved){
+  score?.finish()
+  sequence=null
+  house.restore()
+  joined=!!saved.joined
+  prayed=!!saved.prayed
+  if(saved.school)classVisit.restore()
+  if(saved.pond)pond.restore(!!saved.rider,!!saved.sailed)
+  if(saved.lunch){meal.invite();meal.restore(!!saved.guest)}
+  neighbors.restore(saved.visits??[])
+  if(saved.letters)cards.restore()
+ }
+ function save(){
+  if(ended||!house.done)return
+  if(classVisit.ended){ended=true;saveFinished();return}
+  const state={joined,prayed,school:classVisit.done,pond:pond.done,rider:pond.remembered,sailed:pond.sailed,
+   lunch:meal.done,guest:meal.remembered,visits:neighbors.visited,letters:cards.done}
+  const text=JSON.stringify(state)
+  if(text===savedState)return
+  savedState=text
+  saveProgress(state)
+ }
  function refresh(){
   advanceDay()
+  save()
   panel.hidden=house.badge.hidden=!running||occupied()
   film.hidden=!running||!sequence
   $('#view').hidden=panel.hidden
@@ -319,6 +346,8 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   player.root.rotation.y=-Math.PI/2+.07
   refresh()
  }
+ const saved=savedProgress()
+ if(saved)resume(saved)
  article.style.cssText='pointer-events:auto;cursor:pointer'
  article.onclick=interact
  const target=new T.Vector3()

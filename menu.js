@@ -40,6 +40,8 @@ const loader=document.querySelector('#journeyLoader')
 const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const spring=document.documentElement.dataset.chapter==='1'
+// The public farewell page offers other chapters only with ?chapters.
+if(spring||new URLSearchParams(location.search).has('chapters'))import('./chapters.js').catch(error=>console.warn('Chapter menu unavailable',error))
 if(spring){
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
