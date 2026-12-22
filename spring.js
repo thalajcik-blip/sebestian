@@ -7,7 +7,7 @@ import {canvas,audioContext,loading} from './menu.js?may'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js'
 import {walker,freeWalkSpeed} from './walker.js?may'
-import {soundscape} from './sound.js?clap'
+import {soundscape} from './sound.js?kitten'
 import {views} from './view.js?hud'
 import {post} from './post.js?hills'
 import {advanceWind} from './breeze.js?canopy'
@@ -19,7 +19,7 @@ import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
 import {furnish} from './details.js?books'
-import {yardCat} from './cat.js?tabby'
+import {yardCat} from './cat.js?kitten'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
 
@@ -46,7 +46,7 @@ wellStone(add)
 const well=windlass(add,maps,audio,false)
 const windows=glazing()
 const birds=songbirds(scene,seats,fenceSeats)
-const cat=yardCat(scene,passable,audio.meow)
+const cat=yardCat(scene,passable,audio.meow,false,true)
 const hens=poultry(scene,passable,false,audio.poultry)
 loading(83)
 const butterflies=await meadow(passable)

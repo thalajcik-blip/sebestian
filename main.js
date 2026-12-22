@@ -26,11 +26,11 @@ import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
 import {cx,cz} from './chapel.mjs'
 import {fallingLeaves} from './falling-leaves.js'
-import {yardCat} from './cat.js?tabby'
+import {yardCat} from './cat.js?kitten'
 import {catWater} from './cat-water.js?lines'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
-import {soundscape} from './sound.js?bass'
+import {soundscape} from './sound.js?kitten'
 import {canvas,audioContext,loading} from './menu.js?may'
 import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?kneel'
 import {orchard} from './orchard.js?nestView'
@@ -438,7 +438,7 @@ function free(x,z){
 }
 const windView=new V()
 const drift=fallingLeaves(crowns,leafTexture,add,free,location.search.includes('stats'))
-const cat=yardCat(scene,free,(p,q)=>{audio.meow(p,q);remark("cat")},location.search.includes('stats'))
+const cat=yardCat(scene,free,(p,q,pitch)=>{audio.meow(p,q,pitch);remark("cat")},location.search.includes('stats'))
 const diary=journal(finishGame,audio)
 const secrets=discoveries(scene,diary,cat,player,audio,nest)
 diary.launch.onclick=()=>{

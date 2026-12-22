@@ -28,9 +28,15 @@ function surface(rows,n,sample,reverse=false){
  return g
 }
 
-function tabby(scene){
+// The kitten is the same cat three years younger. It is smaller overall, with
+// a large head and eyes on a short body, short legs and a short tail.
+const grown={size:1,head:1,eyes:1,length:1,legs:1,tail:1,speed:.61,voice:1}
+const young={size:.53,head:1.36,eyes:1.24,length:.8,legs:.8,tail:.68,speed:.46,voice:1.36}
+
+function tabby(scene,shape){
  const root=new T.Group()
  root.name='Yard cat'
+ root.scale.setScalar(shape.size)
  scene.add(root)
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
  function mesh(parent,...parts){
@@ -65,6 +71,7 @@ function tabby(scene){
  const trunk=torso(1),lowered=torso(-.78)
  for(const key of ['position','normal'])trunk.morphAttributes[key]=[lowered.attributes[key]]
  const chest=mesh(body,trunk)
+ chest.scale.z=shape.length
 
  // Sculpt the muzzle, bridge and cheek pads into the skull itself.
  const skull=new T.CatmullRomCurve3([
@@ -123,8 +130,8 @@ function tabby(scene){
   // Almond-shaped eyes follow the cheek angle. Scale about their centres to blink.
   lids.push(surface(13,40,(i,a)=>{
    const q=i/12,u=sin(a)*q,h=cos(a)*q
-   const x=16*u,y=11*h*(1-.39*abs(u))+s*x*.19
-   const pupil=1-smoothstep(abs(x)+4*h*h,2.7,4.4)
+   const x=16*shape.eyes*u,y=11*shape.eyes*h*(1-.39*abs(u))+s*x*.19
+   const pupil=1-smoothstep(abs(x)/shape.eyes**2+4*h*h,2.7,4.4)
    const iris=blend(0xc9d86b,0x698237,(h+1)*.5)
    const color=blend(blend(iris,black,pupil),black,smoothstep(q,.8,.93))
    return [s*33+x,y,64-s*x*.41+7*(1-q*q)-y*.1,color]
@@ -143,6 +150,7 @@ function tabby(scene){
  }))
  line(0x653628,[muzzle(0,-22),muzzle(0,-26),muzzle(0,-31)],1)
  const head=mesh(body,...parts)
+ head.scale.setScalar(shape.head)
  const eyes=mesh(head,...lids)
  eyes.position.y=.009
  const jaw=[]
@@ -173,10 +181,10 @@ function tabby(scene){
    return [x-s*inset,y-3*grooves,z+d*cos(a)-4*grooves,blend(blend(fur,stripe,bars),cream,sock)]
   })
   const limb=mesh(root,g)
-  limb.position.set(s*.059,0,front?.142:-.156)
+  limb.position.set(s*.059,0,(front?.142:-.156)*shape.length)
   const p=g.attributes.position
   p.setUsage(T.DynamicDrawUsage)
-  legs.push({front,s,g,p,rows,rest:p.array.slice()})
+  legs.push({limb,front,s,g,p,rows,rest:p.array.slice()})
  }
  // Transport a circular section along the tail without twisting the stripes.
  const path=Array.from({length:26},()=>new T.Vector3())
@@ -195,11 +203,12 @@ function tabby(scene){
   head.position.y=lerp(.045+.054*stand+.04*look,-.086+.007*sin(t*13),drink)
   head.rotation.x=.18*(1-stand)-.32*look+.055*walk*sin(step*2)
   chest.morphTargetInfluences[0]=clamp((.138-head.position.y)/.224,0,1)
-  head.position.z=.207+.058*drink
+  head.position.z=.207*shape.length+.06*(shape.head-1)+.058*drink
   eyes.scale.y=.08+.92*Math.max(stand,look)*smoothstep(abs(sin(1.34*t)),0,.12)
   mouthMesh.scale.y=mouth
   mouthMesh.visible=mouth>.03
-  for(const {s,front,g,p,rest,rows} of legs){
+  for(const {limb,s,front,g,p,rest,rows} of legs){
+   limb.scale.y=lerp(1,shape.legs,stand)
    const phase=step+(s<0?PI:0)+(front?PI*.77:0)
    const offset=(1-stand)*(front?.17:.085)-.079*walk*cos(phase)
    const lift=walk*.053*Math.max(0,sin(phase))
@@ -217,11 +226,13 @@ function tabby(scene){
    p.needsUpdate=true
    g.computeVertexNormals()
   }
-  path[0].set(0,body.position.y+.025,-.214)
+  // Shorter legs carry the body lower once it stands.
+  body.position.y-=.226*(1-shape.legs)*stand
+  path[0].set(0,body.position.y+.025,-.214*shape.length)
   for(let i=1;i<path.length;i++){
    const u=Math.min(i/22,1),a=2.65*u+.36*sin(t*2.7)*u*u
    const tilt=lerp(-.89*(1-smoothstep(u,0,.44)),.27+1.02*sin(u*2.9),stand)
-   const d=i>22?.006:.021
+   const d=(i>22?.006:.021)*shape.tail
    const prev=path[i-1]
    path[i].set(prev.x+d*cos(tilt)*sin(a),Math.max(.024,prev.y+d*sin(tilt)),prev.z-d*cos(tilt)*cos(a))
   }
@@ -242,8 +253,9 @@ function tabby(scene){
  }}
 }
 
-export function yardCat(scene,free,meow,debug=false){
- const {root,head,body,pose}=tabby(scene)
+export function yardCat(scene,free,meow,debug=false,kitten=false){
+ const shape=kitten?young:grown
+ const {root,head,body,pose}=tabby(scene,shape)
  let petting=false
  const p=root.position.set(.92,0,6.94),sunAngle=-1.05
  root.rotation.y=sunAngle
@@ -263,7 +275,7 @@ export function yardCat(scene,free,meow,debug=false){
    close=true
    if(time-last>4){
     last=time
-    meow(p,player)
+    meow(p,player,shape.voice)
    }
   }
   if(!target&&(thirsty||time>=next)){
@@ -282,10 +294,10 @@ export function yardCat(scene,free,meow,debug=false){
   const go=!petting&&moving&&!drink&&stand===1&&(thirsty||detour||d>.66||ahead<0)&&cos(diff)>.65
   walk=lerp(walk,go?1:0,1-Math.exp(-dt*10))
   if(go){
-   const stride=.61*walk*dt
+   const stride=shape.speed*walk*dt
    const nx=p.x+stride*sin(angle),nz=p.z+stride*cos(angle)
    if(free(nx,nz))p.set(nx,0,nz)
-   step+=stride*2*PI/.37
+   step+=stride*2*PI/(.37*shape.size)
    if(Math.hypot(x-p.x,z-p.z)<.045){
     if(detour){
      if(detour===2){drink=5;thirsty=false}

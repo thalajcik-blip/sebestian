@@ -195,7 +195,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
    for(const f of [493,1172,2310])note(t,f,f,f*.98,.083,tap*493/f,p,.001)
   }
  }
- function meow(p,listener){
+ function meow(p,listener,pitch=1){
   if(!ctx||!playing||!enabled||document.hidden)return
   if(!animals.buffer&&!catCall){
    const data=meowSamples(ctx.sampleRate)
@@ -206,7 +206,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   const pan=.83*(dx*Math.cos(heading)-dz*Math.sin(heading))/Math.max(.7,d)
   const src=ctx.createBufferSource()
   src.buffer=animals.buffer||catCall
-  src.playbackRate.value=random(.96,1.04)
+  src.playbackRate.value=pitch*random(.96,1.04)
   voice(src,ctx.currentTime,1,(animals.buffer?.39:.16)/(1+.24*d),pan,0,true)
   src.start(0,0,1)
   if(meter)console.info('Cat meow',animals.buffer?'recorded':'fallback',d,pan)
