@@ -1,6 +1,7 @@
 import {road} from './chapter.js'
 import {Vector3} from 'three'
 import {cx,cz} from './chapel.mjs'
+import {roadPin} from './road-pin.js'
 
 export function journey({firewood,books,music,doorKeys,conversation,feed,waterRun,apples,prayer,bell,tom,bench,touch}){
  const panel=document.querySelector('#journey'),toggle=panel.querySelector('button')
@@ -32,9 +33,7 @@ export function journey({firewood,books,music,doorKeys,conversation,feed,waterRu
   pins.append(pin)
   return {row,pin,done,mark,name,place,point:new Vector3(x,.75,z)}
  })
- const exitPin=document.createElement('span')
- exitPin.id='roadPin'
- pins.append(exitPin)
+ const exitPin=roadPin(pins,'Cesta'),exit=road.clone().setY(1.38)
  const required=rows.slice(0,main)
  const ready=()=>required.every(r=>r.done())
  const visitRow=rows[5]
@@ -98,16 +97,7 @@ export function journey({firewood,books,music,doorKeys,conversation,feed,waterRu
   const label=rows[next]===visitRow?(visited?'Ještě '+(doors[0].home.done?'soused vpravo':'sousedka vlevo'):'Oba domy za studnou'):next<0||next>=main?'Cesta za kapličkou':expanded?rows[next].mark+' · '+rows[next].place:rows[next].name
   if(!lastNotice&&title.textContent!==label)title.textContent=label
   if(pins.hidden)return
-  cam.updateMatrixWorld()
-  exitPin.hidden=!ready()
-  if(!exitPin.hidden){
-   projected.copy(road).setY(1.38).project(cam)
-   const visible=projected.z<=1&&projected.z>=-1&&Math.abs(projected.x)<.8&&Math.abs(projected.y)<.64
-   const right=(road.x-cam.position.x)*cam.matrixWorld.elements[0]+(road.z-cam.position.z)*cam.matrixWorld.elements[2]>=0
-   exitPin.style.left=(visible?50+50*projected.x:right?86:14)+'%'
-   exitPin.style.top=(visible?50-50*projected.y:50)+'%'
-   exitPin.textContent=visible?'Cesta ↓':right?'Cesta →':'← Cesta'
-  }
+  exitPin(ready()?exit:null,cam)
   if(!map)return
   rows[3].point.setY(1.95)
   rows[4].point.copy(tom.position).setY(2.07)

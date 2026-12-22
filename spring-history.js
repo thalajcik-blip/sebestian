@@ -1,6 +1,6 @@
 // Nine history cards of chapter I. As in the farewell, the badge follows the
 // place where the player stands and the open card can browse all of them.
-import {historyCard} from './history-card.js?bell1955'
+import {historyCard} from './history-card.js?stack'
 
 const icons={
  children:'<path d="M4 20 20 6l16 14M8 17v18h24V17"/><circle cx="15" cy="22" r="3"/><circle cx="25" cy="22" r="3"/><path d="M10 34v-3q5-6 10 0 5-6 10 0v3"/>',

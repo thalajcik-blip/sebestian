@@ -40,6 +40,8 @@ Different URLs create separate module instances, including their shared state.
 | Chapter 1 scene loop and story progression | `spring.js`, then `spring-morning.js` for interactions, prompts and transitions |
 | Timber barn (both chapters) | `barn.js` for the planks, gates and weathered wood. Its core, eaves and thatch slabs come from `world.mjs`, which needs a bake |
 | House, lunch and pond | `spring-room.js`, `spring-home.js`, `spring-lunch.js`, `spring-pond.js`, `spring-regatta.js` for the boat race, `spring-shore.js` for the reflecting water, bank and shoreline plants |
+| On-screen pill to a place | `road-pin.js`, used by `journey.js` for the road out and by `guide()` in `spring-morning.js` for the way to the children after school |
+| Buttons in the top right corner | `hud-stack.js` for the desktop column, order and look in `journey.css`. Touch keeps its own places |
 | Neighbours | `visits()` in `spring-visits.js` |
 | The 15 cards | `letters()` in `spring-letters.js` for sorting and the quill, `#mysteries` in `spring-mysteries.css` |
 | Chapter 1 journal and eight finds | `spring-finds.js`, their models in `spring-find-models.js`, closeups in `journal-art/spring-*.jpg`. The departure path has its own `journal.js` and `discoveries.js` |

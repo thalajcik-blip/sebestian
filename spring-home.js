@@ -1,6 +1,6 @@
 import {riderTitle,riderMemory,riderPictures} from './spring-pond.js'
 import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?clap'
-import {guest,recollection,guestPictures} from './spring-lunch.js'
+import {guest,recollection,guestPictures} from './spring-lunch.js?porch'
 import * as T from 'three'
 import {scrollbar} from './scrollbar.js'
 import {crossDuration} from './devotion.js?felt-low'
@@ -96,7 +96,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
  const ray=new T.Ray(),hit=new T.Vector3()
  const badge=document.createElement('button')
  badge.id='albumButton'
- badge.innerHTML='<kbd>V</kbd>Album <output>0 / 4</output>'
+ badge.innerHTML='<kbd>V</kbd><span>Album<span class="full"> vzpomínek</span></span> <output>0 / 4</output>'
  const page=document.createElement('section')
  page.id='memoryPage'
  page.hidden=true

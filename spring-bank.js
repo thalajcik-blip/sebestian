@@ -28,31 +28,9 @@ export function outskirts(x,z){
   (x>-14.9&&x<=1&&z>19.2&&z<31.5))&&radius(x,z)>1.04
 }
 
-function sign(scene,x,z,yaw){
- const canvas=document.createElement('canvas')
- canvas.width=512;canvas.height=112
- const ctx=canvas.getContext('2d')
- ctx.fillStyle='#774629';ctx.fillRect(0,0,512,112)
- ctx.fillStyle='#ffedbe';ctx.font='bold 70px Georgia';ctx.textAlign='center'
- ctx.fillText('Broďák →',256,81)
- const map=new T.CanvasTexture(canvas)
- map.colorSpace=T.SRGBColorSpace
- const post=new T.Mesh(new T.BoxGeometry(.105,1.66,.105),new T.MeshStandardMaterial({color:0x694026}))
- post.position.set(x,.83,z);post.rotation.y=yaw
- const plank=new T.Mesh(new T.BoxGeometry(1.48,.33,.06),post.material)
- plank.position.set(0,.52,.08)
- const label=new T.Mesh(new T.PlaneGeometry(1.47,.32),new T.MeshBasicMaterial({map}))
- label.position.z=.031
- plank.add(label);post.add(plank);scene.add(post)
-}
-
 export const reeds=[[9,24],[7.55,26],[10.45,26.8],[9,28.25]]
 const button=[6.15,22.02]
 export function bank(scene,submit,obstacles,cam,sun,touch){
- // Facing east, then south, the two right turns lead behind the farm buildings.
- sign(scene,13.3,-1.7,-PI/2)
- sign(scene,13.65,20.55,PI)
- for(const [x,z] of [[13.3,-1.7],[13.65,20.55]])obstacles.push([x,0,z,.32,1,.32])
  let seed=1805
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const grass=tuft(),white=daisy(0xf2b52a,0xfffaf0),yellow=daisy(0xd99a12,0xffcf2e)

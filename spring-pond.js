@@ -1,5 +1,5 @@
 import {child} from './spring-children.js'
-import {skiff} from './spring-bank.js?shore'
+import {skiff} from './spring-bank.js?signless'
 import {regatta} from './spring-regatta.js?voice'
 
 const me='Šebestián'

@@ -2,11 +2,13 @@ import * as T from 'three'
 import {paintedHouse} from './houses.mjs'
 
 const red='#b51e2c',green='#197055',blue='#244f9d',gold='#e2a537',white='#ffefcf'
-function mural(draw){
+// The canvas has the proportions of the painted patch, so circles stay round.
+// Vertically it spans -1 to 1, horizontally -aspect to aspect.
+function mural(aspect,draw){
  const canvas=document.createElement('canvas')
- canvas.width=canvas.height=512
+ canvas.height=512;canvas.width=Math.round(512*aspect)
  const c=canvas.getContext('2d')
- c.translate(256,256);c.scale(245,245)
+ c.translate(canvas.width/2,256);c.scale(245,245)
  function oval(x,y,rx,ry,angle,color){
   c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,angle,0,Math.PI*2);c.fill()
  }
@@ -38,13 +40,29 @@ function mural(draw){
  draw(c,flower,sprig,oval)
  const map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
- return new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.39,transparent:true,depthWrite:false,roughness:1})
+ const material=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.39,transparent:true,depthWrite:false,roughness:1})
+ material.userData.aspect=aspect
+ return material
 }
 
 function motifs(){
- const garland=mural((c,flower,sprig)=>sprig(0,.46,1))
- const rose=mural((c,flower)=>flower(0,0,.98))
- const bouquet=mural((c,flower,sprig,oval)=>{
+ // Two boughs reach out from the middle flower over the window.
+ const garland=mural(2.35,(c,flower,sprig,oval)=>{
+  for(const s of [-1,1]){
+   c.save();c.scale(s,1)
+   c.strokeStyle=green;c.lineWidth=.05
+   c.beginPath();c.moveTo(.3,.3);c.bezierCurveTo(.8,.62,1.3,-.35,2.1,.2);c.stroke()
+   for(const [x,y,a] of [[.82,-.27,-1],[.86,.62,.75],[1.5,-.5,-.55],[1.52,.5,.7],[1.78,-.28,-.9],[2.12,.5,1]])oval(x,y,.2,.075,a,green)
+   flower(1.2,.02,.46)
+   flower(1.94,.12,.3)
+   oval(.74,-.62,.085,.085,0,blue);oval(1.02,.72,.075,.075,0,red)
+   oval(1.7,.62,.07,.07,0,blue);oval(1.72,-.62,.06,.06,0,red)
+   c.restore()
+  }
+  flower(0,0,.72)
+ })
+ const rose=mural(1,(c,flower)=>flower(0,0,.98))
+ const bouquet=mural(.94,(c,flower,sprig,oval)=>{
   sprig(0,-.18,.88);sprig(0,.26,.95);sprig(0,.63,.63)
   flower(0,-.07,.35);flower(0,.39,.148,blue)
   c.fillStyle=red;c.fillRect(-.254,.65,.508,.054)
@@ -53,29 +71,37 @@ function motifs(){
  return {garland,rose,bouquet}
 }
 
-export function paintTavern(front){
+// The largest size with the painted proportions that fits the given patch.
+function fit(material,w,h){
+ const {aspect}=material.userData
+ return [Math.min(w,h*aspect),Math.min(h,w/aspect)]
+}
+
+// Without the inn sign a garland fills the place above the door.
+export function paintTavern(front,signed=true){
  const {garland,rose,bouquet}=motifs()
  const plane=new T.PlaneGeometry()
  function paint(material,x,y,w,h){
   const piece=new T.Mesh(plane,material)
   piece.position.set(x,y,.005)
-  piece.scale.set(w,h,1)
+  piece.scale.set(...fit(material,w,h),1)
   piece.receiveShadow=true
   front.add(piece)
  }
+ if(!signed)paint(garland,0,2.59,1.08,.46)
  for(const side of [-1,1]){
   const windowX=side*1.83
   paint(garland,windowX,2.59,1.08,.46)
   paint(rose,side*1.075,2.56,.23,.23)
-  for(let i=0;i<3;i++)paint(bouquet,side*.91,.87+i*.57,.49,.55)
-  paint(bouquet,side*2.85,1.68,.78,.91)
+  for(let i=0;i<3;i++)paint(bouquet,side*.91,.87+i*.57,.52,.55)
+  paint(bouquet,side*2.88,1.68,.86,.91)
  }
 }
 
 export function paintHouse(add,home=paintedHouse){
  const {x,z,door,windows,gate}=home
  function place(m,u,y,w,h,offset=.004){
-  const o=add(new T.PlaneGeometry(w,h),m,x-offset,y,z+u)
+  const o=add(new T.PlaneGeometry(...fit(m,w,h)),m,x-offset,y,z+u)
   o.rotation.y=-Math.PI/2;o.castShadow=false
  }
  const {garland,rose,bouquet}=motifs()

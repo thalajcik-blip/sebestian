@@ -1,4 +1,4 @@
-import {paintTavern} from './folk.js'
+import {paintTavern} from './folk.js?round'
 import {pupils} from './school-pupils.js'
 import {daylight} from './spring-room.js'
 import * as T from 'three'

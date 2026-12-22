@@ -1,3 +1,4 @@
+import {dock} from './hud-stack.js'
 const entries=[
  ['Čtyřlístek','Prohledej trávu na dvoře naproti pytli se zrním.','Jeden, dva, tři… a čtvrtý lístek! Ten si vylisuji mezi stránkami pro štěstí.','clover'],
  ['Ptačí hnízdo','Podívej se do větví stromu mezi kapličkou a plotem.','Tři modrá vajíčka v kolébce z proutí. Jen jsem nakoukl a tiše šel dál.','nest'],
@@ -16,7 +17,7 @@ export function journal(finish,audio){
  const launch=document.createElement('button')
  launch.id='journalButton'
  launch.innerHTML='<kbd>J</kbd>Deník <output></output>'
- document.querySelector('#journey').append(launch)
+ if(!dock(launch))document.querySelector('#journey').append(launch)
  const notice=document.createElement('div')
  notice.id='discovery';notice.setAttribute('role','status');notice.hidden=true
  const book=document.createElement('dialog')

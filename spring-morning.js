@@ -3,17 +3,19 @@ import {letters} from './spring-letters.js'
 import {pond as createPond} from './spring-pond.js'
 import {school} from './spring-school.js?clap'
 import {furnish} from './spring-room.js'
-import {lunch} from './spring-lunch.js'
-import {home} from './spring-home.js?scroll'
+import {lunch} from './spring-lunch.js?porch'
+import {home} from './spring-home.js?stack'
 import {articulation} from './articulation.js?lip2'
-import {facts} from './spring-history.js'
-import {finds} from './spring-finds.js?voice'
+import {facts} from './spring-history.js?stack'
+import {finds} from './spring-finds.js?porch'
 import {joy} from './spring-joy.js?voice'
 import * as T from 'three'
 import {savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js'
 import {villager} from './villagers.js?may'
 import {actionPrompt} from './action-prompt.js'
+import {roadPin} from './road-pin.js'
+import {dock} from './hud-stack.js'
 
 const intro=[
  [0,'Na jaře roku 1844 rozkvetly blažovské sady jako každý rok.'],
@@ -114,10 +116,11 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  scene.remove(template.root)
  articulation(template.root,false)(0)
  const jaw=articulation(player.root,true)
- const {x,z}=bench
+ // Marianka leaves the gate end of the bench to Rozálie.
+ const x=bench.x,z=bench.z-.48
  const sister=villager(scene,template.root,x,true,true,{z,height:.474})
  obstacles.push([x+.25,0,z,.79,1.4,.88])
- const meetingPoint=pos.clone()
+ const meetingPoint=new T.Vector3(x+1.58,0,z-.1)
  const room=roomSet(scene,wood)
  const $=q=>document.querySelector(q)
  const film=$('#film'),dialogue=$('#dialogue'),panel=$('#journey'),list=$('#tasks')
@@ -150,10 +153,12 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   stop(){if(lineTrack)endLine()}
  })
  const history=facts(pos)
- const keepsakes=document.createElement('div')
- keepsakes.id='keepsakes'
- keepsakes.append(search.book.launch,house.badge)
- panel.append(keepsakes)
+ if(!dock(house.badge,search.book.launch)){
+  const keepsakes=document.createElement('div')
+  keepsakes.id='keepsakes'
+  keepsakes.append(search.book.launch,house.badge)
+  panel.append(keepsakes)
+ }
  let turn=null
  const chores=joy(scene,pos,cam,player,obstacles,yard,{refresh,
   say:([text,from,to,track='joy'],who='Šebestián')=>playLine(track,[from,to,text,who]),
@@ -249,6 +254,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   advanceDay()
   save()
   panel.hidden=!running||occupied()
+  if(panel.hidden)places.hidden=true
   film.hidden=!running||!sequence
   $('#view').hidden=panel.hidden
   house.setVisible(running)
@@ -413,6 +419,17 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   player.root.rotation.y=-Math.PI/2+.07
   refresh()
  }
+ // After school a pill leads around the yard to the children by the pond.
+ // It follows the lane bend by bend, never pointing through a building.
+ const places=$('#places'),childrenPin=roadPin(places,'Kačenka a Jeník')
+ places.classList.add('roadOnly')
+ const [byGate,byLane,atBend,pastBarn,byPond]=[[0,1.38,.2],[8.7,1.38,-.7],[12.95,1.38,-.7],[12.95,1.38,19.4],[8.95,1.5,21.5]].map(p=>new T.Vector3(...p))
+ function guide(){
+  const leading=free()&&classVisit.done&&!pond.done&&!house.inside&&!pond.prompt()
+  places.hidden=!leading
+  if(!leading)return
+  childrenPin(pos.z>17.5?byPond:pos.x>11.6&&pos.z>-2?pastBarn:pos.x>7.7&&Math.abs(pos.z+.7)<1.7?atBend:pos.z>1?byGate:byLane,cam)
+ }
  const wellReady=()=>free()&&house.done&&!house.inside&&!laden()&&chores.cranking&&!angelus()
  const saved=savedProgress()
  if(saved)resume(saved)
@@ -499,7 +516,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    shot(progress,[-1.28,51.58,2.38],[0,52.22,2.72],[0,50.93,-.62],[0,51.04,.8])
   }
  }
- return {house,meal,classVisit,pond,cards,prayerPose,wellReady,openJournal,history,
+ return {guide,house,meal,classVisit,pond,cards,prayerPose,wellReady,openJournal,history,
   get hauling(){return chores.hauling},get pouring(){return chores.heading},get tipping(){return chores.tip},
   // A modal page or minigame releases the pointer without pausing the game.
   get modal(){return search.book.visible||history.visible||chores.playing},get reading(){return search.book.visible||history.visible},

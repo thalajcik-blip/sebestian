@@ -1,13 +1,13 @@
 import {village} from './village.js'
 import {advanceWind} from './breeze.js?canopy'
 import {actionPrompt} from './action-prompt.js'
-import {historyCard} from './history-card.js?bell1955'
-import {journal} from './journal.js?voice'
-import {discoveries,clearFind} from './discoveries.js?voice'
+import {historyCard} from './history-card.js?stack'
+import {journal} from './journal.js?stack'
+import {discoveries,clearFind} from './discoveries.js?stack'
 import {melody} from './melody.js?voice'
 import {packing} from './packing.js?voice'
 import {chapter,road} from './chapter.js?courtyard'
-import {journey} from './journey.js?farewell'
+import {journey} from './journey.js?pin'
 import {roadman} from './tomas.js?temple3'
 import {meeting} from './meeting.js?jancik'
 import {houseKeys} from './house-keys.js?family'
@@ -25,6 +25,7 @@ import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
 import {cx,cz} from './chapel.mjs'
+import {paintTavern} from './folk.js?round'
 import {fallingLeaves} from './falling-leaves.js'
 import {yardCat} from './cat.js?kitten'
 import {catWater} from './cat-water.js?lines'
@@ -100,6 +101,11 @@ const catching=harvest(scene,player,apples,audio,finishGame)
 flush()
 const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'),()=>remark('birds'))
 furnish(add,maps)
+// The inn in the middle of the north row keeps its painted front.
+const inn=new T.Group()
+inn.position.z=-16.5
+scene.add(inn)
+paintTavern(inn,false)
 const feed=feeding(scene,add,maps,audio)
 plainBench(add,gardenBench(add,world))
 obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth],

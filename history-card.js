@@ -1,4 +1,5 @@
 import {CHAPTER_2_HINTS} from './chapter-2-hints.js?bell1955'
+import {dock} from './hud-stack.js'
 
 const farewellIcons = {
   blazovice_bell: '<path d="M17 9V7a3 3 0 0 1 6 0v2M6 29c9-7 0-20 14-20s5 13 14 20v2H6zM16 31a4 4 0 0 0 8 0M5 13l-2 5m32-5 2 5"/>',
@@ -19,7 +20,7 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
   badge.hidden=true
   badge.setAttribute('aria-haspopup','dialog')
   badge.setAttribute('aria-keyshortcuts','I')
-  badge.innerHTML='<kbd>I</kbd><span aria-hidden="true">?</span><span>Zajímavost</span>'
+  badge.innerHTML='<kbd>I</kbd><span aria-hidden="true">?</span><span>Zajímavosti</span>'
   const dialog=document.createElement('dialog')
   dialog.id='historyCard'
   dialog.setAttribute('aria-labelledby','historyTitle')
@@ -46,6 +47,7 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
       </nav>
     </div>`
   document.body.append(badge,dialog)
+  dock(badge)
   const el=q=>dialog.querySelector(q)
   const section=el('section'),details=el('details')
   let topic=null,page=0
@@ -56,7 +58,7 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
     badge.hidden=!card
     if(card){
       badge.title=card.title
-      badge.setAttribute('aria-label','Zajímavost – '+card.title)
+      badge.setAttribute('aria-label','Zajímavosti – '+card.title)
     }
   }
   function show(index){

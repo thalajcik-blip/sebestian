@@ -55,11 +55,11 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
  grandmother.root.position.set(1.71,0,-2.52)
  grandmother.root.visible=false
  const porch=new T.Group(),target=new T.Vector3()
- porch.position.set(-2.51,0,8.05);porch.rotation.y=Math.PI/2
+ // She shares the garden bench with Marianka, .82 m apart. Their sleeves need .64 m.
+ porch.position.set(-2.51,.01,6.87);porch.rotation.y=Math.PI/2
  scene.add(porch)
- mesh(porch,new T.BoxGeometry(1.38,.074,.42),0x876142,0,.427,0)
- for(const x of [-.54,.54])mesh(porch,new T.BoxGeometry(.09,.42,.36),0x71482a,x,.21,0)
- obstacles.push([-2.51,0,8.05,.48,.5,1.38])
+ const knees=[-2.26,0,6.87,.79,1.4,.8]
+ obstacles.push(knees)
  porch.add(grandmother.root)
  grandmother.root.position.set(0,0,0)
  grandmother.root.visible=true
@@ -151,8 +151,9 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
    room.add(tray);tray.visible=true
    tray.position.set(1.71,.848,-1.95)
   },
-  porchNear:()=>!invited&&Math.hypot(pos.x+2.51,pos.z-8.05)<1.86&&pos.z>7.29,
+  porchNear:()=>!invited&&Math.hypot(pos.x+2.51,pos.z-6.87)<1.86&&pos.z>6.46,
   invite(){
+   if(!invited)obstacles.splice(obstacles.indexOf(knees),1)
    invited=true
    room.add(grandmother.root)
    grandmother.root.position.set(1.71,0,-2.52)

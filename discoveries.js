@@ -1,7 +1,7 @@
 import {undergrowth,trail} from './nature.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {species} from './journal.js?voice'
+import {species} from './journal.js?stack'
 
 const V=T.Vector3,{sin,cos,PI}=Math
 const clover=new V(1.86,.24,9.12),mushroom=new V(4.16,.25,-11.52)

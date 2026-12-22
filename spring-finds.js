@@ -25,7 +25,6 @@ function journal(audio){
  const launch=document.createElement('button')
  launch.id='journalButton'
  launch.innerHTML='<kbd>J</kbd>Deník <output></output>'
- document.querySelector('#journey').append(launch)
  const notice=document.createElement('div')
  notice.id='discovery';notice.setAttribute('role','status');notice.hidden=true
  const book=document.createElement('dialog')
@@ -120,7 +119,7 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
  const button=put(scene,buttonModel(),...shore)
  button.rotation.set(.16,-.2,.1)
  const hog=new V(-9.2,.08,31.45),patrol=hedgehog(scene,hog),clapper=stork(scene)
- const letter=put(scene,letterModel(),-2.45,.468,8.6,1.2)
+ const letter=put(scene,letterModel(),-2.45,.478,7.34,1.2)
  // Point, reach, camera offset and whether the find is inside the house.
  const targets=[
   [new V(.32,51.81,-2.87),1.02,new V(.05,-.03,.64),true],
@@ -130,7 +129,7 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
   [shore,1.2,new V(-.03,.155,.085)],
   [hog,1.75,new V(.14,.17,-.44)],
   [new V(1.6,6.2,-18.6),5,new V(-1.7,.12,.75),false,new V(1.6,0,-14.2)],
-  [new V(-2.45,.48,8.6),1.05,new V(.085,.185,.028)]
+  [new V(-2.45,.49,7.34),1.05,new V(.085,.185,.028)]
  ].map(([p,r,shot,inside=false,stand=p],id)=>{
   const star=new T.Sprite(gold)
   star.visible=false;scene.add(star)

@@ -1,6 +1,6 @@
-import {bank,outskirts} from './spring-bank.js?shore'
+import {bank,outskirts} from './spring-bank.js?signless'
 import {springScore} from './spring-score.js?voice'
-import {morning} from './spring-morning.js'
+import {morning} from './spring-morning.js?porch'
 // Chapter I. Do not initialize the farewell story or its saves.
 import * as T from 'three'
 import {canvas,audioContext,loading} from './menu.js?may'
@@ -160,6 +160,7 @@ function frame(dt,elapsed=dt){
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
  if(house.inside)house.camera(yaw,pitch,view)
  story.update(dt,elapsed,controls,pad.x||keys.has('ArrowRight')-keys.has('ArrowLeft'))
+ story.guide()
  const levels=lighting[story.day]
  sun.color.setHex(levels[2])
  // Nothing screens the open orchard and pond, so the sun shafts would wash it out.
