@@ -123,7 +123,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
  const cube=new T.BoxGeometry()
  thatch(add,boxes)
  schoolExterior(add,submit,maps[1])
- grapevine(add)
+ grapevine(add,spring)
  timberBarn(submit,materials[4])
  const gate=passage(scene,boxes,maps[1])
  for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){

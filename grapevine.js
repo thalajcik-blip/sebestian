@@ -4,7 +4,8 @@ import {barnCorner} from './barn.js'
 import {sway} from './breeze.js?canopy'
 
 const V=T.Vector3,{sin,cos,PI}=Math
-export function grapevine(add){
+// In spring the vine has leaves only.
+export function grapevine(add,spring=false){
  const home=homes.find(h=>h.style==='school')
  const x=home.x,z=home.z+home.length/2
  let seed=873
@@ -120,7 +121,7 @@ export function grapevine(add){
    q.y+=s*(.04+rand()*.16)
    cane([p,q],.0037,0x899043,2)
    leaf(q,n,(.105+rand()*.106)*(1-.35*t*t),s*(.18+rand()*1.14))
-   if(j===Math.floor(.61*count)&&id%2===0){
+   if(!spring&&j===Math.floor(.61*count)&&id%2===0){
     const stem=p.clone().addScaledVector(n,.32)
     cane([p,stem],.006,0x808532,3)
     bunch(stem)
@@ -130,5 +131,5 @@ export function grapevine(add){
  const material=()=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.84})
  stems.finish(material())
  leaves.finish(sway(material(),'leaves'))
- fruit.finish(material())
+ if(!spring)fruit.finish(material())
 }
