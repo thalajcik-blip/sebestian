@@ -1,7 +1,7 @@
 // Optional spring chores A–D. None of them blocks the story.
 import * as T from 'three'
 import {garden,blooms,eggs,barn} from './spring-garden.js'
-import {ladder} from './spring-ladder.js'
+import {ladder} from './spring-ladder.js?gold'
 import {kit,glint} from './spring-props.js'
 import {waterfall} from './spring-water.js'
 import {cx,cz} from './chapel.mjs'

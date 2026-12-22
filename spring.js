@@ -7,7 +7,7 @@ import {canvas,audioContext,loading} from './menu.js?may'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js'
 import {walker,freeWalkSpeed} from './walker.js?may'
-import {soundscape} from './sound.js?breath'
+import {soundscape} from './sound.js?clap'
 import {views} from './view.js?hud'
 import {post} from './post.js?hills'
 import {advanceWind} from './breeze.js?canopy'
@@ -136,7 +136,9 @@ function frame(dt,elapsed=dt){
  const pad=controls.input
  input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
- input.applyAxisAngle(up,yaw).multiplyScalar(meal.carrying||classVisit.carrying?1.38:story.hauling?2.1:keys.has('ShiftLeft')||pad.run?3.7:freeWalkSpeed)
+ // Books and the pail go at a brisk walk. Shift hurries them a little more.
+ const hurry=keys.has('ShiftLeft')||pad.run,laden=classVisit.carrying||story.hauling
+ input.applyAxisAngle(up,yaw).multiplyScalar(meal.carrying?1.38:laden?hurry?3.2:2.6:hurry?3.7:freeWalkSpeed)
  if(story.busy){vel.setScalar(0);input.setScalar(0)}
  const crank=story.wellReady()&&(keys.has('KeyE')||controls.input.held)
  if(well.approach(pos,dt,crank)){vel.setScalar(0);input.setScalar(0)}

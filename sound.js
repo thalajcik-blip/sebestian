@@ -259,6 +259,24 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   air(t,520+420*power,.8,.2+.5*power,0,.24+.3*power,.05)
   air(t+.02,2100+900*power,.6,.07+.16*power,0,.2+.24*power,.06)
  }
+ // A pair of small hands, or the whole class.
+ function clap(all){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  for(let i=0;i<(all?9:2);i++)air(ctx.currentTime+random(0,all?.035:.008),random(1050,1900),1.1,all?.2:.3,random(-.5,.5),random(.05,.09),.002)
+ }
+ // Iron answers the hammer, a step higher with every hit in a row.
+ function nail(streak,home){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime,hz=880*2**([0,2,4,7,9,12,14,16][Math.min(streak,8)-1]/12)
+  note(t,hz,hz,hz*.995,.3,.09,0,.002)
+  note(t,hz*2.76,hz*2.76,hz*2.74,.13,.04,0,.002)
+  if(home)note(t+.02,132,96,61,.26,.24,0)
+ }
+ // One short line of a quill on paper.
+ function scratch(){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  for(let i=0;i<5;i++)air(ctx.currentTime+i*.066+random(0,.02),random(3400,5600),1.7,random(.05,.1),random(-.15,.15),random(.045,.08),.012)
+ }
  // A small wooden tick when the breath is just right.
  function ready(){
   if(!ctx||!playing||!enabled||document.hidden)return
@@ -433,5 +451,5 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,breath,ready,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,master,accordionBuffer,offset):null,play,ring,rustle,breath,ready,scratch,nail,clap,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

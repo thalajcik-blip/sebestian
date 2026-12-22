@@ -1,13 +1,14 @@
-import {visits,letters} from './spring-visits.js'
+import {visits} from './spring-visits.js?cards'
+import {letters} from './spring-letters.js'
 import {pond as createPond} from './spring-pond.js'
-import {school} from './spring-school.js'
+import {school} from './spring-school.js?clap'
 import {furnish} from './spring-room.js'
 import {lunch} from './spring-lunch.js'
 import {home} from './spring-home.js'
 import {articulation} from './articulation.js?lip2'
 import {facts} from './spring-history.js'
 import {finds} from './spring-finds.js'
-import {joy} from './spring-joy.js'
+import {joy} from './spring-joy.js?gold'
 import * as T from 'three'
 import {savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js'
@@ -139,9 +140,9 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   else playLine('sebestian',remarks[name])
  }
  const neighbors=visits(scene,template.root,pos,cam,player,refresh,score,readMouth,jaw)
- const cards=letters(refresh,score)
+ const cards=letters(refresh,score,yard.audio)
  const pond=createPond(scene,cam,pos,player,water,touch,refresh,obstacles,score,readMouth,jaw,yard.audio)
- const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal)
+ const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal,yard.audio)
  const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit,pond)
  const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)+4*Number(pond.done)+3*neighbors.count
  const search=finds(scene,room,pos,cam,player,yard.audio,refresh)

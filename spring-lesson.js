@@ -1,11 +1,16 @@
 // Each physical card has its own index, including the two identical MA cards.
+// Children hear and see the word, but read it only once it is put together.
+// Some extra cards differ from the right one by a single mark.
 const rounds=[
- ['Máma',['MA','MA','TA'],'mother'],
- ['Knížka',['KNÍŽ','KA','LO'],'book'],
- ['Škola',['ŠKO','LA','RA'],'school'],
- ['Růženec',['RŮ','ŽE','NEC','NO'],'rosary'],
- ['Blažovice',['BLA','ŽO','VI','CE','KA'],'belfry']
+ ['Máma',['MA','MA','TA'],'mother','Žena s bochníkem chleba'],
+ ['Knížka',['KNÍŽ','KA','LO','KNIŽ'],'book','Otevřený svazek se zdobenou iniciálou'],
+ ['Škola',['ŠKO','LA','RA','SKO'],'school','Budova, kam se děti chodí učit'],
+ ['Růženec',['RŮ','ŽE','NEC','NO','RU'],'rosary','Dřevěné korálky s křížkem'],
+ ['Blažovice',['BLA','ŽO','VI','CE','KA','ZO'],'belfry','Zvonice na návsi','Jak se jmenuje naše vesnice?']
 ]
+const sizes=[2,2,2,3,4]
+const marks={KNIŽ:'čárku',SKO:'háček',RU:'kroužek',ZO:'háček'}
+const beat=.4
 // Boundaries in the pauses of the original recording, in seconds.
 const prompts=[0,3.90,8.12,13.78,16.64,20.96]
 const praise=[
@@ -14,48 +19,100 @@ const praise=[
  [28.46,31.08,'No vida, šikulka!']
 ]
 export const memoryStart=42.28
-export function lesson(finish,score){
+export function lesson(finish,score,audio){
  const play=(from,to)=>score?.speak('lesson',from,to)
  const reward=()=>praise[[0,1,2,0,2][round]]
  const board=document.createElement('dialog')
  board.id='syllables'
  board.setAttribute('aria-label','Slabikujeme')
  document.body.append(board)
- let round=0,errors=0,chosen=[],order=[],drag=null
+ const q=s=>board.querySelector(s)
+ let round=0,errors=0,chosen=[],drag=null,timers=[],clean=[]
+ function later(seconds,f){timers.push(setTimeout(f,seconds*1000))}
  function next(){
-  round++;errors=0;chosen=[]
+  for(const id of timers)clearTimeout(id)
+  timers=[]
+  round++;errors=0;chosen=[];drag=null
   if(round===rounds.length){bonus();return}
-  order=rounds[round][1].map((_,i)=>i)
+  const order=rounds[round][1].map((_,i)=>i)
   for(let i=order.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1))
    const tmp=order[i]
    order[i]=order[j];order[j]=tmp
   }
-  render()
+  render(order)
   play(prompts[round],prompts[round+1])
  }
- function choose(i){
-  if(chosen.includes(i))return
-  const [,cards]=rounds[round]
-  if(cards[i]===cards[chosen.length])chosen.push(i)
-  else if(++errors===2)play(prompts.at(-1),23.91)
-  if(chosen.length===cards.length-1)play(...reward().slice(0,2))
-  render()
+ const tell=text=>{q('p').textContent=text}
+ function replay(element,name){
+  element.classList.remove(name);void element.offsetWidth;element.classList.add(name)
  }
- function render(){
-  const [word,cards,picture]=rounds[round],complete=chosen.length===cards.length-1
-  const hint=errors>=2&&!complete
-  const highlight=order.find(i=>!chosen.includes(i)&&cards[i]===cards[chosen.length])
-  board.innerHTML=`<small>Slabikujeme　✦　${round+1} / 5</small>
-   <img src="journal-art/lesson-${picture}.png" alt="${word}">
-   <h2>${word}</h2>
-   <div class="slots">${cards.slice(0,-1).map((_,i)=>'<span>'+(cards[chosen[i]]||'')+'</span>').join('')}</div>
-   <p aria-live="polite">${complete?reward()[2]:hint?'Zkus to slabikovat nahlas, jako děti.':'Přetáhni slabiky do řádku nebo na ně klepni.'}</p>
-   <div>${complete?'<button>Pokračovat →</button>':order.map(i=>'<button data-card="'+i+'" '+(chosen.includes(i)?'disabled':'')+' class="'+(hint&&i===highlight?'lit':'')+'">'+cards[i]+'</button>').join('')}</div>`
-  if(complete)board.querySelector('button').onclick=next
-  else for(const b of board.querySelectorAll('button')){
+ const stars=()=>rounds.map((_,i)=>'<i class="'+(clean[i]?'gold':i<clean.length?'done':'')+'">★</i>').join('')
+ function choose(i,b){
+  const [,cards]=rounds[round],size=sizes[round]
+  if(chosen.includes(i)||chosen.length===size)return
+  const card=cards[i],wanted=cards[chosen.length]
+  if(card!==wanted){
+   errors++
+   replay(b,'wrong');audio.packSound('place')
+   const trap=marks[card]&&bare(card)===bare(wanted)
+   tell(trap?'Skoro! Pozor na '+marks[card]+'.':
+    cards.slice(chosen.length+1,size).includes(card)?'Ta tam patří, ale ještě ne teď.':'Tahle ne. Zkus jinou.')
+   if(errors>=2)help(errors===2)
+   return
+  }
+  const slot=board.querySelectorAll('.slots span')[chosen.length]
+  chosen.push(i)
+  b.disabled=true
+  slot.textContent=card;replay(slot,'clap');audio.clap()
+  for(const lit of board.querySelectorAll('.lit'))lit.classList.remove('lit')
+  if(chosen.length===size){complete();return}
+  tell(chosen.length===size-1?'A ještě poslední.':'Ano! Co je dál?')
+  if(errors>=2)light()
+  if(document.activeElement===b||document.activeElement===document.body)q('.cards button:enabled').focus({preventScroll:true})
+ }
+ const bare=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ function light(){
+  const wanted=rounds[round][1][chosen.length]
+  for(const b of board.querySelectorAll('.cards button:enabled'))if(b.textContent===wanted){b.classList.add('lit');break}
+ }
+ function help(speak){
+  light()
+  if(speak){tell('Zkus to slabikovat nahlas, jako děti.');play(prompts.at(-1),23.91)}
+ }
+ // The class claps the finished word, one clap for each syllable.
+ function complete(){
+  const [word]=rounds[round],slots=[...board.querySelectorAll('.slots span')]
+  score?.finish()
+  clean.push(!errors)
+  board.classList.add('complete')
+  tell('A teď to vytleskáme!')
+  slots.forEach((slot,i)=>later(.5+i*beat,()=>{replay(slot,'clap');audio.clap(true)}))
+  later(.7+slots.length*beat,()=>{
+   q('h2').textContent=word;q('h2').className='word'
+   q('.stars').innerHTML=stars()
+   play(...reward().slice(0,2))
+   tell(reward()[2])
+  })
+  const onward=document.createElement('button')
+  onward.textContent='Pokračovat →';onward.onclick=next
+  q('.cards').replaceChildren(onward)
+  onward.focus({preventScroll:true})
+ }
+ function render(order){
+  const [,cards,picture,alt,question='Co je na obrázku?']=rounds[round]
+  board.className=''
+  board.innerHTML=`<small>Slabikujeme　✦　${round+1} / 5　<strong class="stars" aria-label="Bez chyby: ${clean.filter(Boolean).length}">${stars()}</strong></small>
+   <img class="${picture}" src="journal-art/lesson-${picture}.png" alt="${alt}">
+   <h2>${question}</h2>
+   <div class="slots">${'<span></span>'.repeat(sizes[round])}</div>
+   <p aria-live="polite">${round?'Poslouchej a poskládej slovo.':'Přetáhni slabiky do řádku nebo na ně klepni.'}</p>
+   <div class="cards">${order.map(i=>'<button data-card="'+i+'">'+cards[i]+'</button>').join('')}</div>
+   <button class="again">↻ Říct znovu</button>`
+  q('.again').onclick=()=>play(prompts[round],prompts[round+1])
+  for(const b of board.querySelectorAll('.cards button')){
    const i=Number(b.dataset.card)
-   b.onclick=e=>{if(!e.detail)choose(i)}
+   b.onclick=e=>{if(!e.detail)choose(i,b)}
    b.onpointerdown=e=>{
     if(drag||e.button!==0)return
     b.setPointerCapture(e.pointerId)
@@ -66,20 +123,22 @@ export function lesson(finish,score){
     b.style.transform='translate('+(e.clientX-drag.clientX)+'px,'+(e.clientY-drag.clientY)+'px)'
     b.style.zIndex=1
    }
-   b.onpointercancel=()=>{drag=null;b.style.transform=''}
+   b.onpointercancel=()=>{drag=null;b.style.transform=b.style.zIndex=''}
    b.onpointerup=e=>{
     if(e.pointerId!==drag?.pointerId)return
     const tap=Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<9
-    const r=board.querySelector('.slots').getBoundingClientRect()
+    const r=q('.slots').getBoundingClientRect()
     b.onpointercancel()
-    if(tap||e.clientY>=r.top&&e.clientY<=r.bottom&&e.clientX>=r.left&&e.clientX<=r.right)choose(i)
+    if(tap||e.clientY>=r.top-20&&e.clientY<=r.bottom+20&&e.clientX>=r.left&&e.clientX<=r.right)choose(i,b)
    }
   }
-  board.querySelector('button:enabled').focus({preventScroll:true})
+  q('.cards button').focus({preventScroll:true})
  }
  function bonus(){
   play(31.08,34.88)
-  board.innerHTML='<small>Bonus　✦　Najdi chybu</small><h2>Kačenka</h2><p>„Strýčku, to se píše bez čárky!“</p><div>'+
+  const perfect=clean.filter(Boolean).length
+  board.className=''
+  board.innerHTML='<small>Bonus　✦　Najdi chybu　<strong class="stars" aria-label="Bez chyby: '+perfect+' z 5">'+stars()+'</strong></small><h2>Kačenka</h2><p>„Strýčku, to se píše bez čárky!“</p><div>'+
    [...'SVÁTÝ'].map(c=>'<button>'+c+'</button>').join('')+'</div><p aria-live="polite">Klepni na chybné písmeno.</p><button>Přeskočit bonus</button>'
   const exit=board.lastElementChild
   exit.onclick=()=>{board.close();finish()}
@@ -98,7 +157,7 @@ export function lesson(finish,score){
  board.onkeydown=e=>e.stopPropagation()
  board.oncancel=e=>e.preventDefault()
  return ()=>{
-  round=-1
+  round=-1;clean=[]
   board.showModal()
   const canvas=document.pointerLockElement
   if(canvas){

@@ -3,7 +3,7 @@ import {pupils} from './school-pupils.js'
 import {daylight} from './spring-room.js'
 import * as T from 'three'
 import {villager} from './villagers.js?may'
-import {lesson,memoryStart} from './spring-lesson.js'
+import {lesson,memoryStart} from './spring-lesson.js?clap'
 import {groom} from './spring-teacher.js'
 import {gathering as company} from './spring-gathering.js'
 
@@ -277,7 +277,7 @@ function tavern(scene,wood){
  return lamps
 }
 
-export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern,pond,meal){
+export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern,pond,meal,audio){
  const room=new T.Group(),stack=new T.Group()
  room.position.y=70;room.visible=false;scene.add(room)
  player.carry.add(stack);stack.visible=false
@@ -370,7 +370,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   duration=(score?.speak('lesson',memoryStart)??94.93)-memoryStart
   storeBooks()
   refresh()
- },score)
+ },score,audio)
  function prompt(inside){
   if(phase==='lesson'||phase==='dismiss')return ''
   if(phase==='ending')return 'Přeskočit závěr'

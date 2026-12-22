@@ -1,6 +1,7 @@
-// Mend the cracked rung: four nails, two well-timed blows for each.
+// Mend the cracked rung: four nails, two well-timed blows for each. A first blow
+// in the golden middle drives the nail whole, and the gold grows with the streak.
 import * as T from 'three'
-import {kit} from './spring-props.js'
+import {kit,glint} from './spring-props.js'
 import {ladderAt} from './spring-garden.js'
 
 const {PI,sin}=Math,{smoothstep,clamp}=T.MathUtils
@@ -38,19 +39,22 @@ export function ladder(scene,obstacles,player,audio,say,finish){
  tool.stick(0xa8743f,[0,0,-.06],[0,.35,-.06],.017,.013)
  const hammer=tool.build(root)
  hammer.visible=false
+ const spark=glint(),flecks=Array.from({length:9},()=>{
+  const s=new T.Sprite(spark);s.visible=false;root.add(s);return s
+ })
  obstacles.push([x,0,z+.1,.6,2,.4])
  const ui=document.createElement('dialog')
  ui.id='ladder';ui.className='strikeGame'
  ui.setAttribute('aria-label','Spravit žebřinu')
- ui.innerHTML=`<header>Spravit žebřinu <output></output></header>
+ ui.innerHTML=`<header>Spravit žebřinu <output></output><small hidden></small></header>
  <button class="leave" aria-label="Zpět na dvůr">×</button>
  <section><div role="status"></div>
- <div class="track" aria-hidden="true"><span></span><i></i></div>
+ <div class="track" aria-hidden="true"><span></span><em></em><i></i></div>
  <button class="strike" autofocus>Udeřit</button></section>`
  document.body.append(ui)
- const q=s=>ui.querySelector(s),track=q('.track'),zone=track.querySelector('span'),needle=track.querySelector('i')
+ const q=s=>ui.querySelector(s),track=q('.track'),zone=track.querySelector('span'),gold=track.querySelector('em'),needle=track.querySelector('i'),run=q('small')
  const score=q('output'),hint=q('[role=status]'),button=q('.strike')
- let done=false,count=0,misses=0,phase='aim',time=0,aim=0,centre,width,hit,wasVisible=true
+ let done=false,count=0,misses=0,phase='aim',time=0,aim=0,centre,width,core,hit,whole=false,blows=0,missed=0,streak=0,burst=9,reach=0,pause=.62,wasVisible=true
  function mended(){
   old.visible=false;slat.visible=true
   pegs.forEach(p=>{p.visible=true;p.position.z=-.063})
@@ -61,17 +65,20 @@ export function ladder(scene,obstacles,player,audio,say,finish){
   centre=centres[count]
   // The green field widens after the second miss on the same nail.
   width=.115-.004*count+(misses>=2?.075:0)
+  core=count%2?0:Math.min(.055,.026+.006*streak)
+  gold.hidden=!core
+  gold.style.left=(centre-core)*100+'%';gold.style.width=core*200+'%'
   zone.style.left=(centre-width)*100+'%';zone.style.width=width*200+'%'
-  track.classList.remove('hit','miss')
+  track.classList.remove('hit','miss','whole')
   depth()
  }
  function open(){
   wasVisible=player.root.visible
   player.root.visible=false
   old.visible=false;slat.visible=hammer.visible=true
-  count=misses=0
+  count=misses=blows=missed=streak=0;burst=9;run.hidden=true
   score.textContent='0 / 4'
-  hint.textContent='„Jedna příčel praskla. To spravím raz dva.“'
+  hint.textContent='„Jedna příčel praskla. Trefím-li zlatý střed, stačí na hřebík jedna rána.“'
   button.textContent='Udeřit';track.hidden=false
   prepare();ui.showModal()
   const canvas=document.pointerLockElement
@@ -82,7 +89,7 @@ export function ladder(scene,obstacles,player,audio,say,finish){
  }
  function close(){
   ui.close()
-  hammer.visible=false
+  hammer.visible=false;for(const s of flecks)s.visible=false
   player.root.visible=wasVisible
   if(!done){old.visible=true;slat.visible=false;pegs.forEach(p=>p.visible=false)}
   finish(done)
@@ -92,7 +99,9 @@ export function ladder(scene,obstacles,player,audio,say,finish){
   if(phase!=='aim')return
   phase='swing';time=0
   hit=Math.abs(aim-centre)<=width
-  track.classList.add(hit?'hit':'miss')
+  whole=Math.abs(aim-centre)<=core
+  blows++
+  track.classList.add(hit?'hit':'miss');track.classList.toggle('whole',whole)
   audio.chop('swing')
  }
  button.onclick=strike
@@ -107,16 +116,29 @@ export function ladder(scene,obstacles,player,audio,say,finish){
  function land(){
   phase='impact';time=0
   audio.chop('knock')
-  if(!hit){misses++;hint.textContent='„Jejda, jen ne na palec!“';return}
-  count++
+  streak=hit?streak+1:0
+  run.hidden=streak<2
+  run.textContent=streak+(streak<5?' zásahy':' zásahů')+' v řadě'
+  pause=hit&&count%2===0&&!whole?.36:.62
+  if(!hit){misses++;missed++;hint.textContent='„Jejda, jen ne na palec!“';return}
+  count+=whole?2:1
+  audio.nail(streak,count%2===0)
+  burst=0;reach=whole?1.5:count%2?.6:1
   depth()
   if(count%2===0)misses=0
   score.textContent=Math.floor(count/2)+' / 4'
-  hint.textContent=count===8?'„Drží jako nová.“':count%2?'Ještě jednou a hřebík sedí.':['','První drží.','Druhý drží.','Už jen jeden!'][count/2]
+  hint.textContent=count===8?verdict():count%2?'A hned podruhé!':whole?['','„Na jednu ránu! První drží.“','„Na jednu ránu! Druhý drží.“','„Na jednu ránu! Už jen jeden.“'][count/2]:['','První drží.','Druhý drží.','Už jen jeden!'][count/2]
   if(count===8)done=true
+ }
+ function verdict(){
+  if(blows===4)return '„Čtyři hřebíky, čtyři rány. Tesař by to nesvedl líp!“'
+  if(!missed)return '„Ani jednou vedle. Drží jako nová.“'
+  return missed<3?'„Drží jako nová.“':'„Drží. A palec taky, jen trochu bolí.“'
  }
  const eye=new T.Vector3(),look=new T.Vector3()
  function update(dt,cam){
+  // The walker shows itself again every frame. Its hat would fill a tall screen.
+  player.root.visible=false
   time+=dt
   const back=Math.max(.78,.62/cam.aspect)
   root.updateMatrixWorld()
@@ -125,7 +147,8 @@ export function ladder(scene,obstacles,player,audio,say,finish){
   cam.position.copy(eye);cam.lookAt(look)
   let raised=.62,slip=0
   if(phase==='aim'){
-   const speed=.68+.045*count
+   // The second blow of a pair follows quickly.
+   const speed=(.68+.045*count)*(count%2?1.35:1)
    aim=.02+.96*(1-Math.abs(1-time*speed%2))
    needle.style.left=aim*100+'%'
    raised+=.04*sin(time*3)
@@ -135,16 +158,24 @@ export function ladder(scene,obstacles,player,audio,say,finish){
    slip=hit?0:.05*u
    if(u===1)land()
   }else if(phase==='impact'){
-   raised*=smoothstep(time,hit?.12:.03,.45)
+   raised*=smoothstep(time,hit?.1:.03,Math.min(.45,pause))
    slip=hit?0:.05*(1-smoothstep(time,.1,.45))
-   if(time>.62){
+   if(time>pause){
     if(done){phase='won';track.hidden=true;button.textContent='Zpět na dvůr'}
     else prepare()
    }
   }
+  burst+=dt
+  flecks.forEach((s,i)=>{
+   s.visible=burst<.45
+   if(!s.visible)return
+   const a=i*2.4+count,far=reach*(.07+.018*(i%4))*(1-(1-burst/.45)**3),peg=pegs[Math.ceil(count/2)-1]
+   s.position.set(peg.position.x+far*Math.cos(a),peg.position.y+far*sin(a)-.12*burst*burst,peg.position.z-.07)
+   s.scale.setScalar(.06*reach*(1-burst/.45))
+  })
   if(phase==='won'){hammer.visible=false;return}
   // A miss slips onto the wood beside the nail.
-  const nail=pegs[Math.min(3,Math.floor(Math.max(0,count-(phase==='impact'&&hit?1:0))/2))]
+  const nail=pegs[Math.min(3,Math.floor(Math.max(0,count-(phase==='impact'&&hit?whole?2:1:0))/2))]
   hammer.position.set(nail.position.x+slip,nail.position.y-.32-slip*.4,nail.position.z+(hit===false?slip*.5:0)-.004)
   hammer.rotation.set(-raised,0,0)
  }

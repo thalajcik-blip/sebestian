@@ -1,5 +1,5 @@
 import {riderTitle,riderMemory,riderPictures} from './spring-pond.js'
-import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js'
+import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?clap'
 import {guest,recollection,guestPictures} from './spring-lunch.js'
 import * as T from 'three'
 import {crossDuration} from './devotion.js?felt-low'

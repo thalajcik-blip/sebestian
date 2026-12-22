@@ -1,60 +1,102 @@
+/* Fifteen cards on a wooden table, three baskets along its front edge. */
 #mysteries{
- width:min(94vw,880px);max-height:96dvh;padding:clamp(12px,3vw,30px);
- border:1px solid #8e6034;outline:1px solid #b99258;outline-offset:-7px;
- background:radial-gradient(ellipse at 60% 40%,#fff9e9,#f2e3c4 75%,#debf91);
- box-shadow:0 12px 48px #170e08a8;color:#482e1c;text-align:center;font:18px/1.35 Georgia,serif
+ width:min(96vw,1180px);height:min(95dvh,800px);max-width:none;max-height:none;box-sizing:border-box;margin:auto;overflow:hidden;
+ padding:clamp(8px,1.6vh,16px) clamp(8px,1.6vw,20px);border:1px solid #4a2c15;border-radius:10px;
+ background:
+  repeating-linear-gradient(90deg,#2c170a38 0 1px,transparent 1px 7px,#ffdfa50d 7px 9px,transparent 9px 23px),
+  linear-gradient(#0000 24.6%,#2d170a 24.6% 24.9%,#0000 24.9% 49.7%,#2d170a 49.7% 50%,#0000 50% 74.8%,#2d170a 74.8% 75.1%,#0000 75.1%),
+  radial-gradient(ellipse at 45% 30%,#a9713f,#8a5630 60%,#6a3f21);
+ box-shadow:0 12px 48px #170e08a8,inset 0 0 60px #2d170a80;color:#fff4dc;font:18px/1.35 Georgia,serif;text-align:center;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
 }
 #mysteries::backdrop{background:#180f0bbe}
-#mysteries[open]{display:grid;grid-template-columns:46% 1fr;gap:4%;align-items:center}
-dialog#mysteries figure{
- margin:0 auto;min-width:0;min-height:0;width:min(100%,270px,45dvh);aspect-ratio:3/4
+#mysteries[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:clamp(4px,1vh,10px)}
+#mysteries [hidden]{display:none!important}
+#mysteries header{display:flex;align-items:center;gap:12px;text-align:left}
+#mysteries h2{margin:0;font:italic clamp(20px,3.2vh,30px)/1.1 Georgia,serif;color:inherit;text-shadow:0 1px 4px #2d170a}
+#mysteries output{background:#ffdf9f;color:#3c2918;font:bold 15px system-ui;border-radius:18px;padding:4px 12px;white-space:nowrap}
+#mysteries button{cursor:pointer;margin:0;text-transform:none;letter-spacing:0;box-shadow:none}
+#mysteries :is(.help,footer button){font:600 14px system-ui;padding:11px 16px;color:#fff9e9;background:#475337;border:1px solid #cfc18b70;border-radius:22px}
+#mysteries .help{margin-left:auto}
+#mysteries .leave{width:44px;height:44px;flex:none;padding:0;font:26px Georgia,serif;color:#fff4dc;background:#2f1a0ecc;border:1px solid #e8c99470;border-radius:50%}
+#mysteries button:focus-visible{outline:3px solid #ffe49b;outline-offset:2px}
+
+#mysteries .desk{display:grid;grid-template-columns:repeat(var(--cols,8),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);padding:6px 0;min-height:0}
+#mysteries .card{
+ --x:0px;--y:0px;position:relative;justify-self:center;align-self:center;height:var(--size,92%);aspect-ratio:3/4;padding:3px;border:0;border-radius:3px;
+ background:linear-gradient(135deg,#fffaeb,#f1e0ba);box-shadow:0 3px 7px #2b150980;touch-action:none;cursor:grab;
+ transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) rotate(var(--turn));transition:transform .22s,box-shadow .2s
 }
-#mysteries img{mix-blend-mode:multiply;width:100%;height:100%;object-fit:contain;display:block;min-height:0;min-width:0}
-#mysteries.sorted figure{display:grid;grid-auto-flow:column;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);padding:8px;gap:2px}
-#mysteries section{min-width:0}
-#mysteries small{color:#87542b;display:flex;align-items:center;justify-content:center;gap:12px}
-#mysteries small::before,#mysteries small::after{content:"";height:1px;background:#b89059;width:13%}
-#mysteries h2{margin:8px 0 0;font:italic clamp(24px,3.3vw,36px)/1.08 Georgia,serif;text-wrap:balance;color:inherit;min-height:2.16em;display:grid;align-items:center}
-#mysteries p{margin:2px auto 10px;color:inherit;font:inherit;min-height:2.7em;display:grid;align-items:center;text-wrap:balance}
-#mysteries div{display:grid;gap:9px}
-#mysteries button{cursor:pointer;margin:0;text-transform:none;letter-spacing:0;border-radius:4px}
-#mysteries div button{
- --ribbon:#fffdf2;display:flex;gap:14px;align-items:center;background:#fffaedb3;
- color:#51341d;border:1px solid #bb9565;font:600 19px Georgia,serif;padding:8px 16px;
- box-shadow:0 2px 0 #97663133
+#mysteries img{mix-blend-mode:multiply;width:100%;height:100%;object-fit:contain;display:block;min-height:0;min-width:0;pointer-events:none}
+#mysteries .card:hover{box-shadow:0 5px 13px #2b1509b0}
+#mysteries .card.picked{z-index:900;box-shadow:0 0 0 3px #ffe49b,0 10px 22px #2b1509c0;transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(1.12)}
+#mysteries .card.held{z-index:950;cursor:grabbing;transition:box-shadow .2s;pointer-events:none}
+#mysteries .card.flying{z-index:960;opacity:0;pointer-events:none;transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) rotate(var(--turn)) scale(.4);transition:transform .38s ease-in,opacity .12s .28s}
+
+#mysteries p{margin:0 auto;padding:7px 18px;min-height:1.35em;border-radius:16px;align-content:center;background:#2a180dd9;color:#fff4dc;font:italic clamp(15px,2.1vh,19px)/1.35 Georgia,serif;text-wrap:balance}
+#mysteries p strong{font-style:normal}
+#mysteries .baskets{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,3vw,44px)}
+#mysteries .basket{
+ --ribbon:#fffdf2;position:relative;width:min(100%,270px);justify-self:center;height:clamp(88px,20vh,150px);padding:0;border:0;border-radius:14px;background:none;color:#2f1a0c;font:inherit;transition:transform .18s,filter .18s
 }
-#mysteries div button:nth-child(2){--ribbon:#ae82bc}
-#mysteries div button:nth-child(3){--ribbon:#efb334}
-#mysteries svg{width:36px;color:#75421e}
-#mysteries span{margin-left:auto;font:600 14px system-ui;color:#785334}
-#mysteries div button:enabled:is(:hover,:focus-visible){background:#fffaf0;border-color:#805223}
-#mysteries button:disabled{opacity:.6;cursor:default}
-#mysteries footer{display:flex;justify-content:space-evenly;align-items:center;margin-top:14px}
-#mysteries footer button{font:600 14px system-ui;padding:11px 9px;color:#fff9e9;background:#475337}
-#mysteries footer button:last-child{background:none;color:#654321;text-decoration:underline;text-underline-offset:4px}
-#mysteries.sorted footer button:last-child{background:#475337;color:#fff9e9;text-decoration:none;padding-inline:24px}
-@media(max-height:500px),(max-width:740px){
- #mysteries{padding:14px;font-size:16px}
- #mysteries div{grid-template-columns:repeat(3,1fr);gap:5px}
- #mysteries div button{flex-direction:column;justify-content:center;gap:3px;font-size:16px;padding:5px 1px}
- #mysteries span{margin:0;font-size:12px}
- #mysteries svg{width:30px}
- #mysteries footer{margin-top:5px}
- #mysteries footer button{font-size:13px}
-}
-@media(max-width:620px) and (orientation:portrait){
- #mysteries[open]{width:min(96vw,460px);grid-template-columns:minmax(0,1fr);gap:10px}
- dialog#mysteries figure{width:min(100%,240px,max(0px,calc(68dvh - 215px)))}
- #mysteries h2{margin-top:4px}
- #mysteries p{margin:0 0 6px}
+#mysteries .basket:nth-child(2){--ribbon:#a678b8}
+#mysteries .basket:nth-child(3){--ribbon:#f0b838}
+#mysteries .basket svg{position:absolute;left:0;bottom:0;width:100%;height:74%;filter:drop-shadow(0 5px 6px #2b150990)}
+#mysteries .basket i{position:absolute;inset:0 6% 42%;overflow:visible}
+#mysteries .basket img{position:absolute;top:0;width:auto;height:100%;aspect-ratio:3/4;mix-blend-mode:normal;background:#fff8e4;border-radius:2px;box-shadow:0 1px 4px #2b150990;left:calc(var(--n)*25%);transform:translateX(calc(var(--n)*-25%)) rotate(var(--turn));animation:tuck .3s .26s backwards}
+@keyframes tuck{from{opacity:0;transform:translateY(-30%) rotate(0)}}
+#mysteries .basket :is(strong,span){position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#mysteries .basket strong{bottom:25%;background:#fff6dd;border-radius:4px;padding:2px 12px;font:600 clamp(15px,2.3vh,20px)/1.25 Georgia,serif;box-shadow:0 1px 3px #2b150980}
+#mysteries .basket span{bottom:7%;background:#2a180dd9;color:#fff4dc;border-radius:12px;padding:1px 10px;font:600 13px/1.4 system-ui}
+#mysteries .basket:disabled{opacity:1;cursor:default}
+#mysteries .basket.full span{background:#475f2d}
+#mysteries .basket.full span::after{content:" ✓"}
+#mysteries .waiting .basket:enabled:hover,#mysteries .basket.over:enabled{transform:translateY(-5px) scale(1.03);filter:brightness(1.15)}
+#mysteries .waiting .basket:enabled svg{filter:drop-shadow(0 0 7px #ffe49b)}
+#mysteries .basket.wrong{animation:wrong .5s}
+@keyframes wrong{20%,60%{transform:translateX(-7px);filter:brightness(.72)}40%,80%{transform:translateX(7px)}}
+
+/* The copied cards: one row to a group, or one column on a narrow screen. */
+#mysteries.sorted{grid-template-rows:auto auto minmax(0,1fr) auto}
+#mysteries.sorted p{grid-row:2;min-height:0}
+#mysteries.sorted .leave{margin-left:auto}
+#mysteries .slips{position:relative;grid-row:3;display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(5px,1vh,10px);min-height:0}
+#mysteries h3{margin:0;padding:8px 5px;writing-mode:vertical-rl;transform:rotate(180deg);font:600 clamp(14px,2vh,18px)/1.1 Georgia,serif;color:#3a2310;border-radius:4px;background:#fffdf2}
+#mysteries h3.g1{background:#c9a3d6}
+#mysteries h3.g2{background:#f0c050}
+#mysteries figure{margin:0;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:5px;border-radius:3px;background:linear-gradient(135deg,#fffaeb,#f1e0ba);box-shadow:0 3px 7px #2b150980;border-bottom:4px solid #fffdf2}
+#mysteries figure.g1{border-color:#a678b8}
+#mysteries figure.g2{border-color:#f0b838}
+#mysteries figcaption{color:#33241b;font:italic clamp(12px,1.9vh,16px)/1.15 "Snell Roundhand","Segoe Script",Georgia,serif;font-weight:600;min-height:2.3em;display:grid;place-items:center;text-wrap:balance;clip-path:inset(0 100% 0 0);transition:clip-path .4s linear}
+#mysteries figure.written figcaption{clip-path:inset(0)}
+#mysteries .quill{position:absolute;left:0;top:0;width:44px;transition:transform .3s;filter:drop-shadow(0 4px 3px #2b150990);pointer-events:none}
+#mysteries .ready .quill{opacity:0}
+#mysteries footer button{padding-inline:28px}
+
+@media(max-width:740px) and (orientation:portrait){
+ #mysteries{width:100vw;height:100dvh;border:0;border-radius:0;padding:max(8px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom))}
+ #mysteries header{flex-wrap:wrap;gap:6px 10px}
+ #mysteries .leave{order:1;margin-left:auto}
+ #mysteries .help{order:2;margin:0 auto;padding:9px 16px}
+ #mysteries p{padding:6px 12px;min-height:2.7em;display:block;font-size:15px}
+ #mysteries .basket{height:104px}
+ #mysteries .basket strong{padding:2px 7px;font-size:15px}
+ #mysteries .slips{grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto repeat(5,minmax(0,1fr))}
+ #mysteries h3{writing-mode:horizontal-tb;transform:none;padding:4px}
+ #mysteries figcaption{font-size:12px}
 }
 @media(orientation:landscape) and (max-height:500px){
- #mysteries[open]{grid-template-columns:35% 1fr;gap:2%}
- #mysteries h2{margin:2px 0;font-size:22px}
- #mysteries p{margin:0 0 4px}
+ #mysteries{width:100vw;height:100dvh;border:0;border-radius:0;padding:5px max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ #mysteries .help{padding:7px 14px}
+ #mysteries .leave{width:38px;height:38px}
+ #mysteries p{padding:2px 14px;font-size:14px}
+ #mysteries .basket{height:76px}
+ #mysteries .basket strong{font-size:14px;padding:0 9px;bottom:29%}
+ #mysteries .basket span{font-size:11px;bottom:5%}
+ #mysteries figure{grid-template-rows:none;grid-template-columns:36% 1fr;align-items:center;padding:3px}
+ #mysteries figcaption{font-size:12px}
+ #mysteries footer button{padding-block:7px}
 }
-#mysteries button:focus-visible{outline:2px solid #925828;outline-offset:2px}
-@media(max-width:350px){
- #mysteries div button{font-size:14px}
- #mysteries footer button{font-size:12px;padding-inline:5px}
+@media(prefers-reduced-motion:reduce){
+ #mysteries :is(.card,.basket,.basket img,.quill,figcaption){transition:none!important;animation:none!important}
 }
