@@ -31,6 +31,7 @@ jobs:
         run: |
           mkdir -p site/node_modules/three/examples
           cp *.html *.css *.js chapel.mjs houses.mjs *.png loader-*.webp walk.webp blazovice-menu.jpg dum-30.jpg krejcar.jpg *.glb *.bin *.mp3 world.json site/
+          cp AGENTS.md CLAUDE.md site/
           cp -R minivoice journal-art site/
           cp -R node_modules/three/{LICENSE,build} site/node_modules/three/
           cp -R node_modules/three/examples/jsm site/node_modules/three/examples/

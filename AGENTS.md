@@ -1,0 +1,87 @@
+# Šebestián · S almárkou na cestách
+
+Shared working guide for Codex and Claude Code. This directory is the root of
+the standalone **thalajcik-blip/sebestian** repository. Check `git status -sb`
+and `git remote -v` here before editing, especially if your session started in
+another workspace. The game publishes to [GitHub Pages](https://thalajcik-blip.github.io/sebestian/).
+
+Keep player-facing text, subtitles and narration in Czech, including diacritics.
+Use English for code comments. The setting is an imagined Moravian village.
+Keep fictional dialogue distinct from historical claims in the journal.
+
+## Run the right chapter
+
+Use Node 22 to match CI. Run `npm ci --ignore-scripts` on a fresh checkout or
+after dependency changes. Serve this directory over HTTP:
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+| Local URL | What loads after pressing Start |
+| --- | --- |
+| [/?chapter=1](http://127.0.0.1:8080/?chapter=1) | Spring 1844, the living rosary story, via `spring.js` |
+| [/?chapter=1&touch](http://127.0.0.1:8080/?chapter=1&touch) | Same story with touch controls on desktop |
+| [/](http://127.0.0.1:8080/) | The separate farmyard and departure path via `main.js` |
+| [/?harmonika](http://127.0.0.1:8080/?harmonika) | Bench shortcut in the departure path |
+| [/postava.html](http://127.0.0.1:8080/postava.html) | Character preview |
+
+There is no bundler. `index.html` sets the chapter and maps Three.js to local
+`node_modules`. `menu.js` selects the entry module and loads `spring-home.css`
+for chapter 1. Keep pointer lock and audio activation in the Start click
+before the first await. Reuse existing import suffixes such as `menu.js?may`.
+Different URLs create separate module instances, including their shared state.
+
+## Where to edit
+
+| Area | Start here |
+| --- | --- |
+| Chapter 1 scene loop and story progression | `spring.js`, then `spring-morning.js` for interactions, prompts and transitions |
+| House, lunch and pond | `spring-room.js`, `spring-home.js`, `spring-lunch.js`, `spring-pond.js` |
+| Neighbours and the 15 cards | `visits()` and `letters()` in `spring-visits.js`, `#mysteries` in `spring-home.css` |
+| School and finale | `spring-lesson.js`, `spring-school.js`, `school-pupils.js`, `school-exterior.js`. Tavern painting lives in `folk.js` |
+| Chapter 1 sound | `spring-score.js` loads and splices `chapter-one-*.mp3`. Scene modules supply timed lines and fallback durations |
+| Shared controls and rendering | `walker.js`, `touch.js`, `view.js`, `post.js`, `village.js` |
+| Journal and history cards | `journal.js`, `history-card.js`, their CSS and `journal-art/` |
+
+Search for callers before changing a shared module. Preserve the existing
+interaction flow when adding a scene, including how prompts refresh, when
+movement is blocked and how control returns after a skip or dialog close.
+
+## Checks for common changes
+
+- **Dialogue** — When replacing a recording, check the splice points, subtitle
+  times, speaker animation and fallback duration together. Test pause/resume,
+  mute and skip. Visit the neighbours in both orders to hear both versions
+  of the man's conversation. For the finale, check that the camera moves to
+  the lit tavern on “Jenom v šenku…” between `innCue` and `replyCue`.
+- **Rosary cards** — `journal-art/mysteries/1.jpg` through `15.jpg` follow the
+  `mysteries` array, with one-based filenames. Groups of five are radostná,
+  bolestná and slavná. The zero-based `order` array only controls presentation.
+  Keep illustrations unframed with `object-fit: contain` and
+  `mix-blend-mode: multiply`. Try a wrong basket, help, all 15 placements and
+  the final grid. Close the dialog and verify the next prompt. Completion
+  requires the dialog to be closed.
+- **Models and lighting** — See [README.md](https://github.com/thalajcik-blip/sebestian/blob/main/README.md) for generation details.
+  Edit `sculpt.mjs` and run `node sculpt.mjs` to rebuild `kubinek.glb`. Preserve
+  mesh names used by `walker.js`. For baked layout or sunlight changes, run
+  `sh bake.sh` with Clang C++17 and review `world.json` and `light.bin` together.
+  Runtime decorations alone do not require a bake.
+
+## Verify and publish
+
+1. Run `node --check` on each changed JS or MJS file and `git diff --check`.
+   There is no npm test script. Exercise the affected flow in a WebGL2 browser,
+   including entry and exit. Check console errors and failed network requests.
+   Test both entry points for shared changes. For UI changes, check desktop
+   and touch layouts in portrait and landscape. Report any untested paths.
+2. Keep asset URLs relative to the game under `/sebestian/`. Check case and
+   spelling. [pages.yml](https://github.com/thalajcik-blip/sebestian/blob/main/.github/workflows/pages.yml) copies an explicit set
+   of files into `site/`. It includes `journal-art/` and `minivoice/` recursively,
+   but only selected root JPEGs and MJS files. Update the copy step when a new
+   runtime file would be omitted. Keep original exports outside the published set.
+3. Commit or push only when requested. Scope staging and commits to explicit
+   paths and leave other changes alone. A push to `main` triggers **Publish game**.
+   After a requested push, check the workflow for that commit, then verify the
+   [live chapter](https://thalajcik-blip.github.io/sebestian/?chapter=1) and
+   changed assets on Pages.
