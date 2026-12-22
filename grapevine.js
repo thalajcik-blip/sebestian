@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {homes} from './houses.mjs'
+import {barnCorner} from './barn.js'
 import {sway} from './breeze.js?canopy'
 
 const V=T.Vector3,{sin,cos,PI}=Math
@@ -27,6 +28,9 @@ export function grapevine(add){
      g.setAttribute(name,new T.Float32BufferAttribute(data,size))
     g.setIndex(indices);g.computeVertexNormals()
     add(g,mat,x,0,z)
+    // The same plant, turned a quarter, climbs the barn corner by the pond.
+    // Its short side runs up the gable, the long one follows the back wall.
+    add(g,mat,barnCorner[0],0,barnCorner[1]).rotation.y=PI/2
    }
   }
  }

@@ -5,6 +5,8 @@ import * as T from 'three'
 const {PI,tan,abs,min,atan2,hypot}=Math
 export const gates={front:-.25,back:1.7}
 const half=10.4,front=12.5,back=17.5,middle=15,wallTop=3.2,pitch=.56
+// The corner facing the pond, measured at the face of the corner posts.
+export const barnCorner=[half+.1,back+.1]
 const gateWidth=3,gateHeight=2.66
 
 // Old wood loses its brown and turns silver grey. Keep only a hint of warmth.

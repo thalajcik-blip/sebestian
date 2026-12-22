@@ -164,8 +164,8 @@ function frame(dt,elapsed=dt){
  story.update(dt,elapsed,controls,pad.x||keys.has('ArrowRight')-keys.has('ArrowLeft'))
  const levels=lighting[story.day]
  sun.color.setHex(levels[2])
- // Nothing screens the open orchard, so the sun shafts would wash it out.
- sun.userData.shafts=T.MathUtils.lerp(1,.22,T.MathUtils.smoothstep(pos.z,18,21)*(1-T.MathUtils.smoothstep(pos.x,0,5)))
+ // Nothing screens the open orchard and pond, so the sun shafts would wash it out.
+ sun.userData.shafts=T.MathUtils.lerp(1,.22,T.MathUtils.smoothstep(pos.z,17,20))
  const twilight=story.day==='VECER'?1:0
  scene.background.copy(sky).lerp(dusk,twilight)
  scene.fog.color.copy(mist).lerp(dusk,twilight)
