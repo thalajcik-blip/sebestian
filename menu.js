@@ -19,8 +19,8 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  if(spring)await import('./spring.js?levels')
-  else await import('./main.js?levels')
+  if(spring)await import('./spring.js?album')
+  else await import('./main.js?album')
  }catch(error){
   journey.cancel()
   loader.hidden=true
@@ -51,6 +51,17 @@ if(spring){
  document.querySelector('main > small').textContent='Blažovice　◆　Květen 1844'
  document.querySelector('main > em').textContent='Dům číslo 30'
  loader.querySelector('small').textContent='Kapitola I　◆　Jaro 1844'
+ // The same road three years earlier, with the orchards in bloom.
+ for(const image of loader.querySelectorAll('.landscape image')){
+  const spring={landscape:'landscape',oak:'blossom',birch:'birch',tower:'school'}[image.getAttribute('href').match(/loader-(\w+)/)[1]]
+  if(spring)image.setAttribute('href','loader-spring-'+spring+'.webp')
+  // Lift the far tree so its blossom shows above the school roof.
+  if(image.getAttribute('x')==='740')image.setAttribute('y',45)
+  // He is taking the books to school, a wider building than the bell tower.
+  if(spring==='school')for(const [key,value] of Object.entries({x:632,y:59,width:148,height:83,preserveAspectRatio:'xMidYMax meet'}))image.setAttribute(key,value)
+ }
+ // The walker is a CSS background, which would load only after Start.
+ new Image().src='loader-spring-walk.webp'
  loader.querySelector('.loading-title').textContent='Dům číslo 30'
  for(const key of document.querySelectorAll('#guide kbd')){
   if(key.textContent==='J'){

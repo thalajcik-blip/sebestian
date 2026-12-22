@@ -18,6 +18,21 @@ const talk=[
  [26.22,'Ale když už jste tady, nepomohl byste mi s těmi nejmenšími? Zrovna slabikují.',true],
  [32.4,'Tak, to jsem kdysi dělal celé tři roky.']
 ]
+const innCue=9.64,replyCue=13.05
+const closing=[
+ [0,'Vypravěč','Tak rozkvetla v Blažovicích první růže.'],
+ [3.55,'Vypravěč','Zanedlouho jich bylo dvanáct.'],
+ [5.77,'Vypravěč','Sto osmdesát lidí, mladých i starých.'],
+ [innCue,'Vypravěč','Jenom v šenku se ještě dlouho svítilo do noci…'],
+ [replyCue,'Šebestián','Inu, Pane Bože. I na to jednou dojde.']
+]
+// The album retells the closing narration under the two evening paintings.
+export const roseTitle='První růže'
+export const rosePictures=[
+ [0,'evening-school','Večerní setkání ve škole'],
+ [3,'evening-inn','V šenku se ještě svítí']
+]
+export const roseMemory=closing.map(([at,who,text])=>[at,who==='Šebestián'?`„${text}“`:text])
 export const schoolTitle='Pomocník pana učitele'
 export const schoolPictures=[
  [0,'school-start','Poprvé ve škole'],
@@ -293,14 +308,6 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  pond.place(room)
  let phase='chest',time=0,teacher,duration,interior,rose
  const lamps=tavern(scene,wood)
- const innCue=9.64,replyCue=13.05
- const closing=[
-  [0,'Vypravěč','Tak rozkvetla v Blažovicích první růže.'],
-  [3.55,'Vypravěč','Zanedlouho jich bylo dvanáct.'],
-  [5.77,'Vypravěč','Sto osmdesát lidí, mladých i starých.'],
-  [innCue,'Vypravěč','Jenom v šenku se ještě dlouho svítilo do noci…'],
-  [replyCue,'Šebestián','Inu, Pane Bože. I na to jednou dojde.']
- ]
  const walk=new T.Vector3()
  let walked=0
  const endCard=document.querySelector('#ending')

@@ -1,5 +1,6 @@
 import {riderTitle,riderMemory,riderPictures} from './spring-pond.js?levels'
-import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?levels'
+import {schoolTitle,schoolMemory,schoolPictures,roseTitle,roseMemory,rosePictures} from './spring-school.js?album'
+import {finishedBefore} from './save.js'
 import {guest,recollection,guestPictures} from './spring-lunch.js?noon'
 import * as T from 'three'
 import {scrollbar} from './scrollbar.js'
@@ -23,7 +24,7 @@ const pictures=[
  [6,'doorway','Táta se za mě modlil celý život']
 ]
 
-const photo=([,name,title])=>`<img src="journal-art/family-${name}.jpg" width="1200" height="675" alt="${title}">`
+const photo=([,name,title])=>`<img src="journal-art/${name.startsWith('evening-')?name:'family-'+name}.jpg" width="1200" height="675" alt="${title}">`
 function illustratedMemory(lines=memory,art=pictures){
  return lines.map(([,text],i)=>{
   const picture=art.find(([line])=>line===i)
@@ -35,7 +36,8 @@ const pages=[
  [null,'Uprostřed rodné světnice je na podlaze vyšlapané místo.'],
  ['1805','Podívej se na hladinu broďáku.'],
  ['1805–1811','Po vyučování se zastav u školní tabule.'],
- ['1809','Rozhlédni se při obědě u stolu ve světnici.']
+ ['1809','Rozhlédni se při obědě u stolu ve světnici.'],
+ ['1844','Večer se sejdete ve škole. Bude vás patnáct.']
 ]
 const family='Táta, máma a dvanáct dětí'
 
@@ -51,12 +53,13 @@ function album(touch,lunch,classVisit,pond){
  const [close,prev,next,back]=dialog.querySelectorAll('button')
  let page=0,unlocked=false
  function render(){
-  const [year,hint]=pages[page],found=page===0&&unlocked||page===1&&pond.remembered||page===2&&classVisit.done||page===3&&lunch.remembered
+  const [year,hint]=pages[page],found=page===0&&unlocked||page===1&&pond.remembered||page===2&&classVisit.done||page===3&&lunch.remembered||page===4&&(classVisit.ended||finishedBefore())
   dialog.querySelector('nav span').textContent=(page+1)+' / '+pages.length
   section.innerHTML=(year?'<small>Blažovice · '+year+'</small>':'')+(found?
    (page===1?'<h2>'+riderTitle+'</h2>'+illustratedMemory(riderMemory,riderPictures):
     page===2?'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,schoolPictures):
     page===3?'<h2>'+guest+'</h2>'+illustratedMemory(recollection,guestPictures):
+    page===4?'<h2>'+roseTitle+'</h2>'+illustratedMemory(roseMemory,rosePictures):
     '<h2>'+family+'</h2>'+illustratedMemory()):
    '<h2>'+(year??family)+'</h2><p>'+hint+'</p>')
   section.scrollTop=0
@@ -97,7 +100,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
  const ray=new T.Ray(),hit=new T.Vector3()
  const badge=document.createElement('button')
  badge.id='albumButton'
- badge.innerHTML='<kbd>V</kbd><span>Album<span class="full"> vzpomínek</span></span> <output>0 / 4</output>'
+ badge.innerHTML='<kbd>V</kbd><span>Album<span class="full"> vzpomínek</span></span> <output>0 / 5</output>'
  const page=document.createElement('section')
  page.id='memoryPage'
  page.hidden=true

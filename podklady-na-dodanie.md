@@ -272,9 +272,9 @@ Pri broďáku Šebestián deťom sľúbi „krásnou písničku“, večer v šk
 
 ---
 
-## Netreba nahrávať: 68 replík v Loučení
+## Netreba nahrávať: 68 replík v Loučení ✅ opravené
 
-V Loučení je dnes 67 nahrávok úplne tichých a jedna, minivoice/axe, je počuť len na začiatku. Patrí k nim aj záverečná rozlúčka farewell.mp3. Texty sú na mieste a pôvodné exporty zvuk majú, chyba vznikla pri strihu. Dajú sa vystrihnúť znova bez nového nahrávania.
+67 nahrávok v Loučení bolo úplne tichých a minivoice/axe bolo počuť len na začiatku. Pri strihu sa stíšenie konca počítalo od začiatku celého exportu, nie od začiatku repliky. Všetky sú nanovo vystrihnuté z pôvodných exportov, vrátane záverečnej rozlúčky farewell.mp3.
 
 ---
 
@@ -307,8 +307,8 @@ Formát: PNG s priehľadným pozadím, štvorec aspoň 1024 × 1024, predmet s o
 | ✅ family-reader.jpg | škola, „příběhy v druhém díle čítanky“ | chlapec pri okne ponorený do čítanky |
 | ✅ family-grooves.jpg | host, „ty rýhy tu jsou…“ | detail starej dosky stola s hlbokými ryhami, na nej Šebestiánova dlaň |
 | ✅ family-rozalie.jpg | host, „dneska tu sedí babička Rozálie“ | ten istý stôl v máji 1844, Rozálie s miskou polievky, pokojné svetlo |
-| evening-school.jpg | záver kapitoly | trieda pri sviečkach, ľudia v laviciach s lístkami, Šebestián číta, Jeník drží lampáš |
-| evening-inn.jpg | záver kapitoly | Šebestián večer na návsi, v diaľke svietia okná šenku |
+| ✅ evening-school.jpg | album, posledná strana 1844 | trieda pri sviečkach, ľudia v laviciach s lístkami, Šebestián číta, Jeník drží lampáš |
+| ✅ evening-inn.jpg | album, posledná strana 1844 | Šebestián večer na návsi, v diaľke svietia okná šenku |
 
 K vete o zomretých súrodencoch obrázok zámerne nenavrhujem. Scenár ju chce bez obrazu.
 

@@ -1,16 +1,16 @@
 import {visits} from './spring-visits.js?cards'
 import {letters} from './spring-letters.js'
 import {pond as createPond} from './spring-pond.js?levels'
-import {school} from './spring-school.js?levels'
+import {school} from './spring-school.js?album'
 import {furnish} from './spring-room.js'
 import {lunch} from './spring-lunch.js?noon'
-import {home} from './spring-home.js?levels'
+import {home} from './spring-home.js?album'
 import {articulation} from './articulation.js?lip2'
 import {facts} from './spring-history.js?prague'
 import {finds} from './spring-finds.js?painted'
 import {joy} from './spring-joy.js?dry'
 import * as T from 'three'
-import {savedProgress,saveProgress,saveFinished} from './save.js'
+import {finishedBefore,savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js?slim'
 import {villager} from './villagers.js?desk'
 import {actionPrompt} from './action-prompt.js'
@@ -258,7 +258,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   article.hidden=!running
   dialogue.hidden=!running||(!sequence&&!lineTrack)||untitled
   $('#journey output').textContent=members()+'/15'
-  house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done)+Number(pond.remembered))+' / 4'
+  house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done)+Number(pond.remembered)+Number(classVisit.ended||finishedBefore()))+' / 5'
   $('#journey strong').textContent=direction()
   status.textContent=({RANO:'Ráno',DOPOLUDNIE:'Dopoledne',POLUDNIE:'Poledne',POPOLUDNIE:'Odpoledne',VECER:'Večer'})[day]+(prayed?' · Anděl Páně ✓':'')
   const fun=[...chores.rows,

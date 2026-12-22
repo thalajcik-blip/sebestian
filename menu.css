@@ -188,18 +188,16 @@ main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidd
 }
 .loading-value { overflow: hidden; }
 
-/* In May the swallows lead the way home. */
-[data-chapter="1"] .landscape image:is([href*="oak"],[href*="birch"],[href*="landscape"]) {
-  filter: hue-rotate(43deg) saturate(.81);
+/* In May he carries the new books from the society, still without the case. */
+[data-chapter="1"] .sprite { aspect-ratio: 194/321; }
+[data-chapter="1"] .sprite::before {
+  width: 800%;
+  background-image: url('loader-spring-walk.webp');
+  animation: walking .9s steps(8) infinite;
 }
-[data-chapter="1"] .landscape image[href*="birds"] { display:none; }
-[data-chapter="1"] .sprite {
-  height: 45%;
-  bottom: 56%;
-  aspect-ratio: 1.75;
-  background: url('loader-birds.webp') center / contain no-repeat;
-}
-[data-chapter="1"] .sprite::before { content:none; }
 @media (max-aspect-ratio: 1/1) {
   [data-chapter="1"] main { background-position: center, 65% 85%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-chapter="1"] .sprite::before { animation: none; }
 }
