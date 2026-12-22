@@ -3,7 +3,7 @@ import {springScore} from './spring-score.js?voice'
 import {morning} from './spring-morning.js?slim'
 // Chapter I. Do not initialize the farewell story or its saves.
 import * as T from 'three'
-import {canvas,audioContext,loading} from './menu.js?slim'
+import {canvas,audioContext,loading} from './menu.js?open'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js'
 import {walker,freeWalkSpeed} from './walker.js?light'

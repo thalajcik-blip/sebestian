@@ -23,7 +23,7 @@ chapters.innerHTML=`<form method="dialog"><h2 id="chaptersTitle">Kapitoly</h2><b
 <nav aria-label="Kapitoly">
  <a href="?chapter=1${touch?'&touch':''}"${current(spring)}>
   <figure><img src="dum-30.jpg" alt=""></figure><span><small>Jaro 1844</small><strong>Dům číslo 30</strong><em>${status}</em></span></a>
- <a href="./?chapters${touch?'&touch':''}"${current(!spring)}>
+ <a href="./${touch?'?touch':''}"${current(!spring)}>
   <figure><img src="blazovice-menu.jpg?barefoot" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>
 </nav>`
 document.body.append(chapters)

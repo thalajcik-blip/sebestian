@@ -19,8 +19,8 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  if(spring)await import('./spring.js?slim')
-  else await import('./main.js?slim')
+  if(spring)await import('./spring.js?open')
+  else await import('./main.js?open')
  }catch(error){
   journey.cancel()
   loader.hidden=true
@@ -40,8 +40,7 @@ const loader=document.querySelector('#journeyLoader')
 const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const spring=document.documentElement.dataset.chapter==='1'
-// The public farewell page offers other chapters only with ?chapters.
-if(spring||new URLSearchParams(location.search).has('chapters'))import('./chapters.js').catch(error=>console.warn('Chapter menu unavailable',error))
+import('./chapters.js?open').catch(error=>console.warn('Chapter menu unavailable',error))
 if(spring){
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
