@@ -17,7 +17,7 @@ export function springScore(ctx){
   }catch(error){console.warn(file,error)}
  }
  const tracks={}
- const ready=Promise.all(['intro','music','marianka','family','sebestian','rozalie','guest','teacher','lesson','hint','day','pond','boat','lines','sousedka','soused','evening','letters','ending','joy','ladder','basket','kacenka','jenik','syllables','journal'].map(async name=>{
+ const ready=Promise.all(['intro','music','marianka','family','sebestian','rozalie','guest','teacher','lesson','hint','day','pond','boat','lines','sousedka','soused','evening','letters','ending','joy','ladder','basket','kacenka','jenik','syllables','journal','letter'].map(async name=>{
   tracks[name]=await load('chapter-one-'+name+'.mp3')
  })).then(()=>{
   // Rozálie was recorded more quietly than the people around her. Each line

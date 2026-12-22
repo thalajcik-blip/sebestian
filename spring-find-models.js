@@ -618,21 +618,20 @@ export function letterModel(){
   c.save();c.shadowColor='#5b3a17';c.shadowBlur=22;c.shadowOffsetY=7;c.fillStyle='#e4d2a8';c.beginPath()
   c.moveTo(0,0);c.lineTo(W*.76,H*.6);c.lineTo(W*.24,H*.6);c.moveTo(W,0);c.lineTo(W*.76,H*.6);c.lineTo(0,0);c.fill();c.restore()
   c.fillStyle='#3b2514';c.textAlign='center'
-  c.font='italic 50px "Snell Roundhand","Apple Chancery","Segoe Script",Georgia'
-  c.save();c.translate(W/2,H-96);c.rotate(-.018);c.fillText('Šebestiánovi do Blažovic',0,0)
-  c.strokeStyle='#3b2514';c.lineWidth=2.5;c.beginPath();c.moveTo(-190,30);c.bezierCurveTo(-60,8,60,46,205,20);c.stroke();c.restore()
+  c.font='italic 48px "Snell Roundhand","Apple Chancery","Segoe Script",Georgia'
+  c.save();c.translate(W/2,H-98);c.rotate(-.012);c.fillText('Panu Šebestiánu Kubínkovi',0,0);c.fillText('v Blažovicích',0,54);c.restore()
  }),(x,z)=>.0022*smoothstep(abs(x),.7,1)*smoothstep(z,.3,1))
  // The flap casts a soft line of shadow, its corners lift from the letter.
  leaf([[-1,-1],[1,-1],[.52,.2],[-.52,.2]],.0082,plain,(x,z)=>{const t=smoothstep(z,-1,.2);return .0006+.0045*sin(PI*smoothstep(z,-1.05,-.2)*.5)*.3+.006*t*smoothstep(abs(x),.2,.55)})
- // Poured wax with an uneven edge, a pressed ring and the letter V.
+ // Poured wax with an uneven edge, a pressed ring and a lily, as in the journal.
  const wax=new T.RingGeometry(.00001,1,96,30).rotateX(-PI/2),p=wax.attributes.position
  const line=(x,z,a,b,c,e)=>{const t=clamp(((x-a)*(c-a)+(z-b)*(e-b))/((c-a)**2+(e-b)**2),0,1);return hypot(x-a-t*(c-a),z-b-t*(e-b))}
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i),r=hypot(x,z),a=atan2(z,x),edge=.0225*(1+.07*sin(3*a+1)+.05*sin(5*a)+.03*sin(9*a+2))
   let y=.0058*sqrt(max(0,1-r**6))
   y-=.0026*(1-smoothstep(r,.66,.74))
-  const cut=min(line(x,z,-.32,-.36,0,.36),line(x,z,.32,-.36,0,.36))
-  y+=.0019*(1-smoothstep(cut,.055,.13))+.0009*(1-smoothstep(abs(r-.57),.02,.05))
+  const s=abs(x),cut=min(line(x,z,0,-.42,0,.36),line(s,z,.06,.1,.27,-.17),line(s,z,.27,-.17,.37,-.02),line(s,z,0,.12,.18,.12),line(s,z,.04,.16,.17,.33))
+  y+=.0019*(1-smoothstep(cut,.04,.1))+.0009*(1-smoothstep(abs(r-.57),.02,.05))
   p.setXYZ(i,x*edge,y,z*edge)
  }
  wax.computeVertexNormals()

@@ -19,8 +19,8 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  if(spring)await import('./spring.js?open')
-  else await import('./main.js?open')
+  if(spring)await import('./spring.js?painted')
+  else await import('./main.js?painted')
  }catch(error){
   journey.cancel()
   loader.hidden=true
@@ -44,7 +44,7 @@ import('./chapters.js?open').catch(error=>console.warn('Chapter menu unavailable
 if(spring){
  const sheet=document.createElement('link')
  sheet.rel='stylesheet'
- sheet.href='spring-home.css?clear'
+ sheet.href='spring-home.css?painted'
  document.head.append(sheet)
  document.title='Šebestián · Dům číslo 30'
  document.querySelector('main > small').textContent='Blažovice　◆　Květen 1844'

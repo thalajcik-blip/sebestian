@@ -218,7 +218,17 @@ Dnes sú to iba texty. Detail nálezu trvá 2 s, pri nahrávke by som ho predĺ�
 [warmly, pleased] Psaní od sestry Veroniky z Holubic. Psal ho za ni její Tomáš, ten kluk má hlavu otevřenou. Posílají pozdrav a ptají se, kdy přijdu.
 ```
 
+Posledná replika sa už nepoužíva, nahradil ju list z Prahy (S9).
+
 Súbory: find-rosary, find-notches, find-reader, find-swallows, find-button, find-hedgehog, find-stork, find-veronika.
+
+### S9 · Šebestián · list z Prahy, kapitola 1 (1) ✅ zapojené
+
+```text
+[pleased, curious] Psaní z Prahy, od Dědictví svatojánského. Ptají se, jestli letošní knížky došly v pořádku. [warmly, grateful] Došly, zaplať Pán Bůh. Děti zase budou mít co číst.
+```
+
+Súbor: chapter-one-letter.mp3.
 
 ### S8 · Šebestián · denník, Loučení (7) ✅ zapojené
 
@@ -262,9 +272,9 @@ V Loučení je dnes 67 nahrávok úplne tichých a jedna, minivoice/axe, je poč
 
 # 2. Obrázky
 
-## Priorita 1: akvarely do denníka, kapitola 1 (8)
+## Priorita 1: akvarely do denníka, kapitola 1 (8) ✅ zapojené
 
-Dnes sú tam rendery 3D modelov, kým denník v Loučení má maľované akvarely. Štýl podľa journal-art/nest.png a journal-art/mushroom.png: jeden predmet, jemné kontúry, bez textu a rámu.
+V hre sú orezané a zmenšené ako journal-art/spring-*.webp. Štýl podľa journal-art/nest.png a journal-art/mushroom.png: jeden predmet, jemné kontúry, bez textu a rámu.
 Formát: PNG s priehľadným pozadím, štvorec aspoň 1024 × 1024, predmet s okrajom asi 8 %.
 
 | Súbor | Čo má byť na obrázku |
@@ -276,7 +286,7 @@ Formát: PNG s priehľadným pozadím, štvorec aspoň 1024 × 1024, predmet s o
 | spring-button.png | mosadzný gombík s orlicou, stopy blata a zelenej patiny |
 | spring-hedgehog.png | jež v tráve pri päte plota |
 | spring-stork.png | bocian na jednej nohe na komíne |
-| spring-veronika.png | zložený list s červenou pečaťou, odlišný od obálky v Loučení (bez srdca) |
+| spring-letter.png | zložený list s červenou pečaťou, odlišný od obálky v Loučení (bez srdca) |
 
 ## Priorita 2: ilustrácie k spomienkam a záveru (7)
 

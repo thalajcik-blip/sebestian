@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {rosaryModel} from './spring-find-models.js'
+import {rosaryModel} from './spring-find-models.js?prague'
 
 // Soft outdoor silhouettes behind the small panes.
 export function daylight(){

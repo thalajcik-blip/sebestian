@@ -2,7 +2,7 @@
 // journal in journal.js; both share the look defined in journal.css.
 import * as T from 'three'
 import {glint} from './spring-props.js'
-import {notchesModel,readerModel,swallowsModel,buttonModel,bankModel,hedgehogModel,storkModel,letterModel} from './spring-find-models.js'
+import {notchesModel,readerModel,swallowsModel,buttonModel,bankModel,hedgehogModel,storkModel,letterModel} from './spring-find-models.js?prague'
 
 const {sin,cos,PI}=Math
 const entries=[
@@ -13,11 +13,12 @@ const entries=[
  ['Francouzský knoflík','Na břehu broďáku se v bahně něco leskne.','Mosazný knoflík s orlicí. Kolik let tu asi ležel? Možná od těch Francouzů…','button','Zvednout knoflík'],
  ['Ježek','Pod plotem u zahrady něco funí.','Ježek! Dupal jako malý sedláček. Nechal jsem ho, ať si jde po svém.','hedgehog','Pozorovat ježka'],
  ['Čáp na komíně','Na návsi se podívej vzhůru na komíny.','Čáp stojí na jedné noze a klape zobákem. Jako by počítal, kolik nás bude večer ve škole.','stork','Pozorovat čápa'],
- ['Psaní z Holubic','Na lavici v zápraží leží složený papír s pečetí.','Psaní od sestry Veroniky z Holubic. Psal ho za ni její Tomáš, ten kluk má hlavu otevřenou. Posílají pozdrav a ptají se, kdy přijdu.','veronika','Přečíst psaní']
+ ['Psaní z Prahy','Na lavici v zápraží leží složený papír s pečetí.','Psaní z Prahy, od Dědictví svatojánského. Ptají se, jestli letošní knížky došly v pořádku. Došly, zaplať Pán Bůh. Děti zase budou mít co číst.','letter','Přečíst psaní']
 ]
 
-// Where each story ends in chapter-one-journal.mp3, in seconds.
-const spoken=[0,6.47,13.67,20.2,26.45,32.13,37.17,43.06,51.6]
+// Where each story ends in chapter-one-journal.mp3, in seconds. The last
+// one, the letter from Prague, has its own chapter-one-letter.mp3.
+const spoken=[0,6.47,13.67,20.2,26.45,32.13,37.17,43.06],letterEnd=11.23
 
 function journal(audio){
  const found=new Set()
@@ -39,7 +40,7 @@ function journal(audio){
   selected=i
   const [name,hint,story,art]=entries[i],done=found.has(i)
   const plate=document.createElement(done?'img':'span')
-  if(done){plate.src='journal-art/spring-'+art+'.jpg';plate.alt=name}
+  if(done){plate.src='journal-art/spring-'+art+'.webp';plate.alt=name}
   else plate.textContent='?'
   el('.plates').replaceChildren(plate)
   el('h3').textContent=name
@@ -156,10 +157,10 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
    if(inspection){close();return}
    if(!current)return
    // The closeup stays as long as he talks about the find.
-   const {id}=current,from=spoken[id],to=spoken[id+1]
+   const {id}=current,prague=id===7,from=prague?0:spoken[id],to=prague?letterEnd:spoken[id+1]
    inspection={...current,remaining:to-from+.2}
    book.hush()
-   voice.say([entries[id][2],from,to,'journal'])
+   voice.say([entries[id][2],from,to,prague?'letter':'journal'])
    current=null;refresh()
   },
   restore(list){for(const id of list)if(entries[id])book.found.add(id);book.count();settle()},

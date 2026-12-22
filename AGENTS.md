@@ -43,7 +43,7 @@ Different URLs create separate module instances, including their shared state.
 | Buttons in the top right corner | `hud-stack.js` for the desktop column, order and look in `journey.css`. Touch keeps its own places |
 | Neighbours | `visits()` in `spring-visits.js` |
 | The 15 cards | `letters()` in `spring-letters.js` for sorting and the quill, `#mysteries` in `spring-mysteries.css` |
-| Chapter 1 journal and eight finds | `spring-finds.js`, their models in `spring-find-models.js`, closeups in `journal-art/spring-*.jpg`. The departure path has its own `journal.js` and `discoveries.js` |
+| Chapter 1 journal and eight finds | `spring-finds.js`, their models in `spring-find-models.js`, transparent paintings in `journal-art/spring-*.webp`. The departure path has its own `journal.js` and `discoveries.js` |
 | History cards | `history-card.js` is shared. Texts are in `chapter-2-hints.js` for the departure path, texts and places for chapter 1 in `spring-history.js`. The album in `spring-home.js` holds memories only |
 | Chapter 1 optional chores | `spring-joy.js` for flowers, eggs and grafts, `spring-water.js` for the poured water, `spring-ladder.js` for the nailing minigame, `spring-garden.js` for the orchard and props |
 | School and finale | `spring-lesson.js`, `spring-school.js`, `school-pupils.js` for the morning class, `spring-gathering.js` for the evening members and their seats, `spring-teacher.js` for his moustache and spectacles, `school-exterior.js`. Tavern painting lives in `folk.js` |

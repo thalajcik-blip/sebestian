@@ -1,9 +1,9 @@
 import {bank,outskirts} from './spring-bank.js?signless'
-import {springScore} from './spring-score.js?voice'
-import {morning} from './spring-morning.js?slim'
+import {springScore} from './spring-score.js?prague'
+import {morning} from './spring-morning.js?painted'
 // Chapter I. Do not initialize the farewell story or its saves.
 import * as T from 'three'
-import {canvas,audioContext,loading} from './menu.js?open'
+import {canvas,audioContext,loading} from './menu.js?painted'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js'
 import {walker,freeWalkSpeed} from './walker.js?light'

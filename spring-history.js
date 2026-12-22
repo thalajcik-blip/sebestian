@@ -39,7 +39,7 @@ const cards=[
   context:'Jednu růži tvořilo 15 lidí. Lístky s tajemstvími se měnily jednou za měsíc a nesměly se tisknout, psaly se ručně. Do Blažovic přišlo bratrstvo ze Zábrdovic. Hned na začátku tu vzniklo 12 růží, tedy 180 členů. Bártková uvádí rok 1844, Jančík 1845. Schůzky byly každou neděli a jednou za měsíc ve škole. Průběh prvního večera jsme pro hru domysleli.'},
  {id:'heritage',title:'Co bylo Dědictví svatojánské?',source:'Josef Jančík, Na toulkách Božích (Brno, 1941)',
   forKids:'Byl to spolek v Praze, který vydával české knížky. Kdo zaplatil podíl, dostával pak pravidelně nové knihy. Šebestián platil podíly i za školy, aby měly děti co číst.',
-  context:'Dědictví sv. Jana Nepomuckého vzniklo roku 1830. Šebestián se stal členem roku 1841. Roku 1842 zaplatil po 20 zlatých za obec Blažovice a za školy v Blažovicích, Tvarožné a Horákově. Jančík uvádí čísla podílů 1032 až 1034.'},
+  context:'Dědictví sv. Jana Nepomuckého vzniklo roku 1830. Šebestián se stal členem roku 1841. Roku 1842 zaplatil po 20 zlatých za obec Blažovice a za školy v Blažovicích, Tvarožné a Horákově. Jančík uvádí čísla podílů 1032 až 1034. Psaní z Prahy jsme pro hru domysleli.'},
  {id:'rozalie',title:'Kdo byla babička Rozálie?',source:'Jana Bártková (2016) podle Kroniky obce Blažovice III',
   forKids:'Rozálie byla stará žebračka. U Kubínků našla střechu nad hlavou a místo u stolu. Šebestián nejraději pomáhal těm, kteří se styděli žebrat.',
   context:'Podle blažovické kroniky zemřela roku 1844 v domě č. 30 žebračka Rozálie Ostřížková ve věku 92 let. U Kubínků zřejmě našla poslední útočiště. Její rozhovory ve hře jsme napsali sami.'}
