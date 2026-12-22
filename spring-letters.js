@@ -70,37 +70,41 @@ export function letters(refresh,score,audio){
   const card={id,b,x:0,y:0}
   b.onclick=e=>{if(!e.detail){pick(card);if(picked)shelf.querySelector('button:enabled').focus()}}
   b.onpointerdown=e=>{
-   if(drag||e.button||placed.has(id))return
+   if(e.button||placed.has(id))return
+   // A new first press means the previous release never arrived.
+   if(e.isPrimary)cancel()
+   if(drag)return
    e.preventDefault()
-   b.setPointerCapture(e.pointerId)
    drag={card,pointer:e.pointerId,x:e.clientX,y:e.clientY,fromX:card.x,fromY:card.y,moved:false,again:picked===card}
    pick(card,true)
    b.style.zIndex=++layer
-  }
-  b.onpointermove=e=>{
-   if(e.pointerId!==drag?.pointer)return
-   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
-   if(!drag.moved&&Math.hypot(dx,dy)<8)return
-   drag.moved=true
-   b.classList.add('held')
-   move(card,drag.fromX+dx,drag.fromY+dy)
-   const over=basketAt(e.clientX,e.clientY)
-   baskets.forEach((o,i)=>o.classList.toggle('over',i===over))
-  }
-  b.onpointerup=e=>{
-   if(e.pointerId!==drag?.pointer)return
-   const {moved,again}=drag,over=basketAt(e.clientX,e.clientY)
-   release()
-   if(!moved){if(again)pick(null)}
-   else if(over>=0)choose(over)
-   else settle(card)
-  }
-  b.onpointercancel=e=>{
-   if(e.pointerId!==drag?.pointer)return
-   move(card,drag.fromX,drag.fromY);release()
+   // The window listeners below still follow the card if capture is refused.
+   try{b.setPointerCapture(e.pointerId)}catch{}
   }
   return card
  })
+ addEventListener('pointermove',e=>{
+  if(e.pointerId!==drag?.pointer)return
+  if(e.pointerType==='mouse'&&!(e.buttons&1)){cancel();return}
+  const {card}=drag,dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!drag.moved&&Math.hypot(dx,dy)<8)return
+  drag.moved=true
+  card.b.classList.add('held')
+  move(card,drag.fromX+dx,drag.fromY+dy)
+  const over=basketAt(e.clientX,e.clientY)
+  baskets.forEach((o,i)=>o.classList.toggle('over',i===over))
+ })
+ addEventListener('pointerup',e=>{
+  if(e.pointerId!==drag?.pointer)return
+  const {card,moved,again}=drag,over=basketAt(e.clientX,e.clientY)
+  release()
+  if(!moved){if(again)pick(null)}
+  else if(over>=0)choose(over)
+  else settle(card)
+ })
+ for(const type of ['pointercancel','lostpointercapture'])addEventListener(type,e=>{if(e.pointerId===drag?.pointer)cancel()})
+ addEventListener('blur',cancel)
+ board.oncontextmenu=e=>e.preventDefault()
  const baskets=groups.map(([label],i)=>{
   const b=document.createElement('button')
   b.className='basket'
@@ -127,6 +131,11 @@ export function letters(refresh,score,audio){
   drag.card.b.classList.remove('held')
   for(const b of baskets)b.classList.remove('over')
   drag=null
+ }
+ // Put the held card back where it was picked up.
+ function cancel(){
+  if(!drag)return
+  move(drag.card,drag.fromX,drag.fromY);release()
  }
  // Use the number of columns that leaves the largest cards.
  function fit(){
@@ -236,6 +245,7 @@ export function letters(refresh,score,audio){
 
  help.onclick=()=>{
   if(placed.size===15)return
+  cancel()
   if(!picked)pick(cards.find(c=>!placed.has(c.id)))
   choose(Math.floor(picked.id/5))
  }
@@ -247,9 +257,9 @@ export function letters(refresh,score,audio){
   if(i>=0&&picked&&!drag)choose(i)
  }
  // The first Escape only puts the card down.
- board.oncancel=e=>{if(picked&&placed.size<15){e.preventDefault();const card=picked;pick(null);card.b.focus({preventScroll:true})}}
+ board.oncancel=e=>{cancel();if(picked&&placed.size<15){e.preventDefault();const card=picked;pick(null);card.b.focus({preventScroll:true})}}
  board.onclose=()=>{
-  if(drag){move(drag.card,drag.fromX,drag.fromY);release()}
+  cancel()
   if(picked)pick(null)
   stop();refresh()
  }

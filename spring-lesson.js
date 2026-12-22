@@ -39,7 +39,7 @@ export function lesson(finish,score,audio){
  board.setAttribute('aria-label','Slabikujeme')
  document.body.append(board)
  const q=s=>board.querySelector(s)
- let round=0,errors=0,chosen=[],drag=null,timers=[],clean=[]
+ let round=0,errors=0,chosen=[],drag=null,dragged=null,timers=[],clean=[]
  function later(seconds,f){timers.push(setTimeout(f,seconds*1000))}
  function next(){
   for(const id of timers)clearTimeout(id)
@@ -117,7 +117,14 @@ export function lesson(finish,score,audio){
   q('.cards').replaceChildren(onward)
   onward.focus({preventScroll:true})
  }
+ function cancel(){
+  if(dragged)dragged.style.transform=dragged.style.zIndex=''
+  drag=dragged=null
+ }
+ addEventListener('blur',cancel)
+ board.oncontextmenu=e=>e.preventDefault()
  function render(order){
+  cancel()
   const [,cards,picture,alt,question='Co je na obrázku?']=rounds[round]
   board.className=''
   board.innerHTML=`<small>Slabikujeme　✦　${round+1} / 5　<strong class="stars" aria-label="Bez chyby: ${clean.filter(Boolean).length}">${stars()}</strong></small>
@@ -132,21 +139,25 @@ export function lesson(finish,score,audio){
    const i=Number(b.dataset.card)
    b.onclick=e=>{if(!e.detail)choose(i,b)}
    b.onpointerdown=e=>{
-    if(drag||e.button!==0)return
+    if(e.button!==0)return
+    // A new first press means the previous release never arrived.
+    if(e.isPrimary)cancel()
+    if(drag)return
+    drag=e;dragged=b
     b.setPointerCapture(e.pointerId)
-    drag=e
    }
    b.onpointermove=e=>{
-    if(e.pointerId!==drag?.pointerId)return
+    if(dragged!==b||e.pointerId!==drag?.pointerId)return
+    if(e.pointerType==='mouse'&&!(e.buttons&1)){cancel();return}
     b.style.transform='translate('+(e.clientX-drag.clientX)+'px,'+(e.clientY-drag.clientY)+'px)'
     b.style.zIndex=1
    }
-   b.onpointercancel=()=>{drag=null;b.style.transform=b.style.zIndex=''}
+   b.onpointercancel=b.onlostpointercapture=e=>{if(dragged===b&&e.pointerId===drag?.pointerId)cancel()}
    b.onpointerup=e=>{
-    if(e.pointerId!==drag?.pointerId)return
+    if(dragged!==b||e.pointerId!==drag?.pointerId)return
     const tap=Math.hypot(e.clientX-drag.clientX,e.clientY-drag.clientY)<9
     const r=q('.slots').getBoundingClientRect()
-    b.onpointercancel()
+    cancel()
     if(tap||e.clientY>=r.top-20&&e.clientY<=r.bottom+20&&e.clientX>=r.left&&e.clientX<=r.right)choose(i,b)
    }
   }
