@@ -4,6 +4,8 @@ import {daylight} from './spring-room.js'
 import * as T from 'three'
 import {villager} from './villagers.js?may'
 import {lesson,memoryStart} from './spring-lesson.js'
+import {groom} from './spring-teacher.js'
+import {gathering as company} from './spring-gathering.js'
 
 const talk=[
  [0,'Á, pan Kubínek! Zase nové knížky z Dědictví?',true],
@@ -37,10 +39,6 @@ export const schoolMemory=[
  [42.02,'Večer při přástkách, když ženy předly, jsem jim z něj předčítal.'],
  [47.39,'Tak jsem poprvé poznal, jakou radost dělá lidem dobrá kniha.']
 ]
-export const schoolCard=`<h2>Jak se učilo ve škole?</h2>
-<p>Do školy se chodilo šest let. Učilo se čtení, psaní, počítání a katechismus. Když učitel neměl čas, učili starší žáci ty mladší. Šebestián tak učil celé tři roky!</p>
-<details><summary>Dobový kontext</summary><p>Učitel Adler si přivydělával psaním pro vrchnostenský úřad, který v Blažovicích sídlil. Jančík píše, že Šebestián „jsa po tři léta učitelem jiných, sám sebe nenaučil pravopisu“. V jeho tištěných spisech najdeš třeba „svátý“ místo „svatý“.</p>
-<footer>Josef Jančík, Na toulkách Božích (1941) · Jana Bártková, Šebestián Kubínek, apoštol modlitby a dobré knihy (2016)</footer></details>`
 
 function box(parent,x,y,z,w,h,d,color,map=null){
  const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,map}))
@@ -172,6 +170,13 @@ function classroom(room,template,wood,lantern){
  const plank=(...args)=>box(room,...args,oak,wood)
  box(room,0,1.8,-2.5,8,3.8,.12,0xffe6be)
  for(const x of [-4,4])box(room,x,1.8,1.75,.1,3.8,8.5,0xf5dfbc)
+ // The back wall with the door, seen when the camera faces the benches.
+ box(room,0,1.8,5.94,8,3.8,.12,0xf5dfbc)
+ plank(0,.35,5.86,8,.7,.06)
+ plank(.1,1.06,5.83,1.12,2.12,.07)
+ for(const y of [.62,1.52])plank(.1,y,5.785,.94,.09,.03)
+ for(let i=-2;i<=2;i++)box(room,.1+i*.2,1.06,5.793,.008,2.02,.006,0x3a2013)
+ box(room,.5,1.06,5.76,.035,.16,.05,0x292321)
  for(let i=0;i<30;i++)plank(0,-.045,-2.35+i*.29,8,.09,.288)
  plank(0,3.3,1.75,8,.14,8.5)
  for(let x=-3;x<=3;x+=1.5)plank(x,3.15,1.75,.16,.22,8.5)
@@ -220,9 +225,10 @@ function classroom(room,template,wood,lantern){
  bookcase(room,wood)
  firewood(room,wood)
  writingSet(room)
- const teacher=villager(room,template,-.85,false)
+ const teacher=villager(room,template,-.85,false,false,{look:{name:'Učitel',hair:0x5c5650,shaven:true,vest:0x23303f,trousers:0x2c2c31}})
  teacher.root.position.z=-1.69;teacher.root.rotation.y=.72
  teacher.root.getObjectByName('cap').visible=false
+ groom(teacher.root)
  const pupilsGroup=new T.Group()
  room.add(pupilsGroup)
  pupils(pupilsGroup,desk)
@@ -284,7 +290,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   for(const s of [-1,1])box(book,s*.132,.026,.12,.008,.048,.003,0xe3b357)
  }
  pond.place(room)
- let phase='chest',time=0,teacher,duration,interior
+ let phase='chest',time=0,teacher,duration,interior,rose
  const lamps=tavern(scene,wood)
  const innCue=9.64,replyCue=13.05
  const closing=[
@@ -329,21 +335,14 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   [25.93,'Učitel','A teď nám, pane Kubínku, něco přečtěte.'],
   [29.56,'Šebestián','Rád. Z letošní knížky od Dědictví…']
  ]
+ const handing=10.04,handed=18.14
  function evening(){
   lamps.visible=true
   phase='ready'
   pond.place(room)
-  const guest=meal.grandmother.root
-  room.add(guest);guest.position.set(-1.34,-.065,1.05);guest.rotation.y=Math.PI
+  room.add(meal.grandmother.root)
   interior.pupilsGroup.visible=false
-  pupils(room,()=>{},true)
-  // Two neighbours by the window, Marianka across the aisle from Rozálie.
-  for(const [x,z,woman,sister] of [[1.95,1.99,true,false],[1.34,1.99,false,false],[1.34,1.05,true,true]]){
-   const guest=villager(room,template,x,woman,sister,{height:.385,z})
-   guest.root.position.z=z
-   if(!woman)guest.root.position.y-=.055
-   guest.root.rotation.y=Math.PI
-  }
+  rose=company(room,template,teacher,meal.grandmother.root)
   interior.sky.color?.setHex(0x31416f)
   interior.light.intensity=4
   for(const x of [-1.34,1.34]){
@@ -458,14 +457,24 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
    teacher.pose(dt,pupil,time,speaking,0,speaking?mouth:quiet,false)
    meal.grandmother.pose(dt,pupil,group||who==='Rozálie'?mouth:quiet)
    pond.classVoices(group,who==='Kačenka',mouth.open)
+   rose.pose(dt,pupil,group?mouth:null)
    if(who==='Šebestián')jaw(mouth.open,mouth.round)
    player.root.rotation.y=-.24
    say(who,text)
    document.body.classList.add('classView')
    if(who==='Rozálie'){
-    cam.position.set(-.28,71.47,-.43);cam.lookAt(-1.34,70.92,1.05)
+    cam.position.set(-.28,71.47,-.43);cam.lookAt(-1.25,70.92,1.05)
    }else if(who==='Kačenka'){
-    cam.position.set(-.24,71.34,1.52);cam.lookAt(-.87,70.89,2.93)
+    cam.position.set(.02,71.5,2.27);cam.lookAt(-.95,70.88,2.95)
+   }else if(who==='Učitel'){
+    cam.position.set(.2,71.4,-.1);cam.lookAt(.9,70.93,1.05)
+   }else if(group){
+    cam.position.set(-.5,71.95,-1.3);cam.lookAt(cam.aspect<1?-1.2:-.1,70.78,1.7)
+   }else if(time>=handing&&time<handed){
+    // Pass along the benches while everyone receives a handwritten slip.
+    const pan=T.MathUtils.smoothstep(time,handing,handed),x=-1.75+3.5*pan
+    cam.position.set(x*.62,71.62,-.12);cam.lookAt(x,70.86,1.75)
+    rose.hand(x+.35)
    }else{
     cam.position.set(.1,72.05,4.35);cam.lookAt(-.26,71.06,-.6)
    }

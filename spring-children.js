@@ -46,9 +46,9 @@ function model(parent){
  return {oval,line,form,finish}
 }
 
-function portrait(head,girl){
+function portrait(head,girl,look){
  const {oval,line,form,finish}=model(head)
- const hair=girl?0x562e1a:0x98602d,light=girl?0x78432a:0xba813e
+ const hair=look.hair||(girl?0x562e1a:0x98602d),light=look.light||(girl?0x78432a:0xba813e)
  form(skin,[[-10,.6,1,0,5],[-9.5,3.3,3.8,0,4],[-8,5.3,6,0,2.25],[-5,7.6,8.3,0,.65],
   [-2.4,8.65,9.25],[0,8.75,9.15],[2,8.9,9.7],[5,8.86,9.55],[8,7.8,8.2],[11,4,4],[12,0,0]])
  oval(skin,0,-1.7,9.13,1.08,2.25,1.04,0,-.26)
@@ -79,7 +79,7 @@ function portrait(head,girl){
     const x=s*(8.1+cos(j*PI)*.4+j*.29)
     oval(j%3?hair:light,x,-3-j*1.78,-4.7+j*.85,1.8,2.5,1.8,j%2?.61:-.61,-.41)
    }
-   for(const k of [-1,1])oval(0x99382c,s*10.8+k*1.4,-19.8,3.2,1.87,.93,.9,k*.44)
+   for(const k of [-1,1])oval(look.ribbon||0x99382c,s*10.8+k*1.4,-19.8,3.2,1.87,.93,.9,k*.44)
    oval(hair,s*10.8,-21.6,3.9,1.24,2.1,1.12)
   }else{
    for(let j=0;j<9;j++)oval(j%3?hair:light,s*(8.2-j*.83),-.38,-4-j*.65,1.67,4+.7*sin(j),1.68,s*.26)
@@ -103,17 +103,17 @@ function portrait(head,girl){
  return lips
 }
 
-export function child(scene,girl){
+export function child(scene,girl,look={}){
  const root=new T.Group(),head=new T.Group()
  root.add(head);scene.add(root)
  root.position.set(girl?8.46:9.42,0,girl?21.5:21.56)
- root.scale.setScalar(girl?.01:.009)
+ root.scale.setScalar(look.scale||(girl?.01:.009))
  head.position.set(0,113,1.9)
  if(!girl)head.scale.setScalar(1.055)
- const lips=portrait(head,girl)
+ const lips=portrait(head,girl,look)
  const legs=model(root)
  const {oval,form}=legs
- const vest=girl?0x873832:0x38504a,pants=0x684d36
+ const vest=look.vest||(girl?0x873832:0x38504a),pants=0x684d36,skirt=look.skirt||0x374f47
  for(const s of [-1,1]){
   const x=s*(girl?6:8),z=s*(girl?1.8:3.2)
   oval(0x36231a,x,1,z+2,4.35,1.12,8.8,0,0,s*.14)
@@ -127,7 +127,7 @@ export function child(scene,girl){
   }
  }
  if(girl){
-  form(0x374f47,[[14,23,20],[18,23,20],[46,18,16],[63,14,12],[70,11,9]],.044)
+  form(skirt,[[14,23,20],[18,23,20],[46,18,16],[63,14,12],[70,11,9]],.044)
   form(0xb69560,[[17,23.36,20.36],[18,23.36,20.36]],.044)
   form(0xe4cfa7,[[21,23.5,20.6],[45,19.5,17.1],[63,15,13],[70,11.8,10]],.036,.76)
   for(const y of [23,24.4]){
@@ -137,7 +137,7 @@ export function child(scene,girl){
  const standing=legs.finish()
  const lap=model(root)
  for(const s of [-1,1]){
-  lap.oval(girl?0x374f47:pants,s*7,60,8,7.6,7,16)
+  lap.oval(girl?skirt:pants,s*7,60,8,7.6,7,16)
   lap.oval(girl?linen:pants,s*7,44,21,4.7,17,5)
   lap.oval(boot,s*7,28,24,4.2,3.8,8)
  }
@@ -190,12 +190,16 @@ export function child(scene,girl){
  }
 
  pose.speak=opening=>{lips.scale.y=.1+.76*opening}
- pose.place=(parent,seat)=>{
+ // Seated listeners breathe and follow whoever stands at the front.
+ pose.listen=(t,turn)=>{
+  head.rotation.set(.02*sin(1.3*t+root.position.x*7)-.05,turn+.05*sin(.7*t+root.position.x*4),.025*sin(.9*t+root.position.x*5))
+ }
+ pose.place=(parent,seat,row=2.93)=>{
   parent.add(root)
   standing.visible=!seat
   seated.visible=!!seat
   if(seat){
-   root.position.set(seat,.385-.53*root.scale.y*100,2.93)
+   root.position.set(seat,.385-.53*root.scale.y*100,row)
    root.rotation.y=Math.PI
    head.rotation.set(0,0,0)
    lips.scale.y=.1

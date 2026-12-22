@@ -5,6 +5,9 @@ import {furnish} from './spring-room.js'
 import {lunch} from './spring-lunch.js'
 import {home} from './spring-home.js'
 import {articulation} from './articulation.js?lip2'
+import {facts} from './spring-history.js'
+import {finds} from './spring-finds.js'
+import {joy} from './spring-joy.js'
 import * as T from 'three'
 import {savedProgress,saveProgress,saveFinished} from './save.js'
 import {roadman} from './tomas.js'
@@ -105,7 +108,7 @@ function roomSet(scene,wood){
  return room
 }
 
-export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,readMouth,bench,water,ring){
+export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,readMouth,bench,water,ring,yard){
  const template=await roadman(scene)
  scene.remove(template.root)
  articulation(template.root,false)(0)
@@ -141,9 +144,20 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal)
  const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit,pond)
  const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)+4*Number(pond.done)+3*neighbors.count
+ const search=finds(scene,room,pos,cam,player,yard.audio,refresh)
+ const history=facts(pos)
+ const keepsakes=document.createElement('div')
+ keepsakes.id='keepsakes'
+ keepsakes.append(search.book.launch,house.badge)
+ panel.append(keepsakes)
+ let turn=null
+ const chores=joy(scene,pos,cam,player,obstacles,yard,{refresh,
+  say:(text,who='Šebestián')=>playLine('silent',[0,Math.max(2.8,1.2+text.length*.062),text,who]),
+  sister:evening=>joined&&(evening?Math.hypot(pos.x-x,pos.z-z)<2.05:near()&&(day!=='POLUDNIE'||meal.carrying)),
+  go(a,b,angle){pos.set(a,0,b);player.root.rotation.y=angle+Math.PI;turn=angle}})
  let ended=false,savedState=''
  let day='RANO',bell=null,praying=false,prayed=false,prayerTime=0
- const occupied=()=>!!sequence||house.busy||meal.busy||classVisit.busy||pond.busy||neighbors.busy||praying||cards.open
+ const occupied=()=>!!sequence||house.busy||meal.busy||classVisit.busy||pond.busy||neighbors.busy||praying||cards.open||search.busy||chores.busy
  function advanceDay(){
   const next=members()===15&&cards.done?'VECER':meal.done?'POPOLUDNIE':pond.done?'POLUDNIE':classVisit.done?'DOPOLUDNIE':'RANO'
   if(next===day)return
@@ -164,13 +178,28 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   return neighbors.count<2?neighbors.next:'Napiš lístky u truhly ve světnici.'
  }
  ul.replaceChildren(...[0,1,3,4,2,5,6].map(i=>rows[i]))
+ const pastime=document.createElement('small')
+ pastime.innerHTML='Pro radost <span id="extraCount"></span>'
+ const extra=document.createElement('ul')
+ extra.setAttribute('aria-label','Pro radost')
+ const extras=['A','B','C','D','E','F'].map(mark=>{
+  const li=document.createElement('li')
+  li.innerHTML='<i></i><span></span><span></span>'
+  li.dataset.mark=mark;extra.append(li)
+  return li
+ })
  const status=document.createElement('small')
- list.append(status)
+ list.append(pastime,extra,status)
+ search.book.launch.onclick=()=>openJournal()
+ function openJournal(){
+  if(!running||occupied())return
+  expand(false);search.book.open()
+ }
  house.badge.onclick=()=>openAlbum()
- function openAlbum(info=false){
+ function openAlbum(){
   if(!running||occupied())return
   expand(false)
-  house.book.show(house.done,info)
+  house.book.show(house.done)
  }
  let lineTrack=null,lineSpeaker=null,lineDuration=0,sequence=intro,time=0,joined=false,running=false
  function expand(open){
@@ -191,30 +220,45 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   if(saved.lunch){meal.invite();meal.restore(!!saved.guest)}
   neighbors.restore(saved.visits??[])
   if(saved.letters)cards.restore()
+  search.restore(saved.finds??[])
+  if(saved.joy)chores.restore(saved.joy)
  }
  function save(){
   if(ended||!house.done)return
   if(classVisit.ended){ended=true;saveFinished();return}
   const state={joined,prayed,school:classVisit.done,pond:pond.done,rider:pond.remembered,sailed:pond.sailed,
-   lunch:meal.done,guest:meal.remembered,visits:neighbors.visited,letters:cards.done}
+   lunch:meal.done,guest:meal.remembered,visits:neighbors.visited,letters:cards.done,
+   finds:[...search.book.found],joy:chores.state}
   const text=JSON.stringify(state)
   if(text===savedState)return
   savedState=text
   saveProgress(state)
  }
  function refresh(){
+  if(!running||occupied())history.update(null)
   advanceDay()
   save()
-  panel.hidden=house.badge.hidden=!running||occupied()
+  panel.hidden=!running||occupied()
   film.hidden=!running||!sequence
   $('#view').hidden=panel.hidden
   house.setVisible(running)
   article.hidden=!running
   dialogue.hidden=!running||(!sequence&&!lineTrack)
   $('#journey output').textContent=members()+'/15'
-  house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done)+Number(pond.remembered))+'/4'
+  house.badge.querySelector('output').textContent=(Number(house.done)+Number(meal.remembered)+Number(classVisit.done)+Number(pond.remembered))+' / 4'
   $('#journey strong').textContent=direction()
   status.textContent=({RANO:'Ráno',DOPOLUDNIE:'Dopoledne',POLUDNIE:'Poledne',POPOLUDNIE:'Odpoledne',VECER:'Večer'})[day]+(prayed?' · Anděl Páně ✓':'')
+  const fun=[...chores.rows,
+   ['Pomodlit se Anděl Páně',prayed,'Když zvoní zvon'],
+   ['Pustit lodičku z kůry',pond.sailed,pond.done?'U broďáku':'Po úkolu 5']]
+  fun.forEach(([name,finished,place],i)=>{
+   const [icon,label,detail]=extras[i].children
+   icon.textContent=finished?'✓':extras[i].dataset.mark
+   label.textContent=name
+   detail.textContent=finished?'':place
+   extras[i].className=finished?'checked':''
+  })
+  list.querySelector('#extraCount').textContent=fun.filter(f=>f[1]).length+' / 6'
   const complete=[house.done,joined,meal.done,classVisit.done,pond.done,neighbors.count===2,cards.done]
   const available=[true,house.done,pond.done,joined,classVisit.done,joined,meal.done]
   rows.forEach((row,i)=>{
@@ -275,10 +319,21 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   const f=Math.min(1,prayerTime/1.6,(7-prayerTime)/1.6)
   return {prayer:true,heading:player.root.rotation.y,phase:1.55*f,sign:0,kneel:0,place:0,release:0,join:0,lean:0,bow:f}
  }
+ const laden=()=>meal.carrying||classVisit.carrying
+ const free=()=>running&&!sequence&&!occupied()
  function interact(){
   if(!running)return
   if(sequence){finish();return}
   if(classVisit.playing||cards.open||praying)return
+  if(search.busy){search.interact();return}
+  if(chores.busy)return
+  if(free()&&(search.prompt||!angelus()&&chores.prompt)){
+   if(lineTrack)endLine()
+   expand(false)
+   if(search.prompt)search.interact()
+   else chores.interact()
+   return
+  }
   if(angelus()){
    if(lineTrack)endLine()
    score?.speak('lines',12.92)
@@ -314,7 +369,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   if(house.inside&&!house.busy&&meal.prompt()){
    if(lineTrack)endLine()
    expand(false)
-   if(meal.remembered){house.book.show(house.done,false,3);return}
+   if(meal.remembered){house.book.show(house.done,3);return}
    meal.interact(hint,members())
    refresh()
    return
@@ -346,6 +401,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   player.root.rotation.y=-Math.PI/2+.07
   refresh()
  }
+ const wellReady=()=>free()&&house.done&&!house.inside&&!laden()&&chores.cranking&&!angelus()
  const saved=savedProgress()
  if(saved)resume(saved)
  article.style.cssText='pointer-events:auto;cursor:pointer'
@@ -372,12 +428,18 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   const playerMouth=(chat&&!speaking)||lineSpeaker==='Šebestián'?mouth:silent
   jaw(playerMouth.open,playerMouth.round)
   sister.pose(dt,pos,chat?time:-1,speaking,0,speaking?mouth:silent,joined)
-  const task=praying?'':angelus()?'Pomodlit se · Anděl Páně':visit()||(porch()?'Promluvit si s Rozálií':writing()?'Napsat lístky':'')||pondPrompt()||schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
+  if(chores.hauling&&(house.inside||laden()))chores.drop()
+  search.update(dt,elapsed,house.inside,free()&&!laden())
+  chores.update(dt,elapsed,free()&&house.done&&!house.inside&&!laden(),day==='VECER',!occupied()||chores.busy)
+  const crank=wellReady()?yard.well.prompt(pos):''
+  history.update(free()&&house.done?{inside:house.inside,meal,joined,sister:near,evening:day==='VECER',rider:pond.remembered}:null)
+  const task=praying||chores.busy?'':search.prompt?search.prompt:!angelus()&&chores.prompt?chores.prompt:angelus()?'Pomodlit se · Anděl Páně':visit()||(porch()?'Promluvit si s Rozálií':writing()?'Napsat lístky':'')||pondPrompt()||schoolPrompt()||house.inside&&!house.busy&&meal.prompt()||
    house.prompt()||
    (!house.inside&&!greeting&&near()&&!meal.carrying?(day==='POLUDNIE'?'Převzít oběd pro Rozálii':tasks[1]):'')
   const text=opening?'Přeskočit úvod':chat?'Přeskočit rozhovor':task
-  prompt(controls.display(text?'E　·　'+text:'',false,occupied()&&!pond.sailing,false))
+  prompt(controls.display(text?'E　·　'+text:occupied()||sequence?'':crank||chores.note(),false,occupied()&&!pond.sailing,false))
   if(!sequence&&!lineTrack&&!dialogue.hidden&&!pond.busy)dialogue.hidden=true
+  if(search.busy||chores.busy)return
   if(praying){
    prayerTime=score?score.voiceTime():prayerTime+elapsed
    const voice=readMouth()
@@ -425,5 +487,10 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    shot(progress,[-1.28,51.58,2.38],[0,52.22,2.72],[0,50.93,-.62],[0,51.04,.8])
   }
  }
- return {house,meal,classVisit,pond,cards,prayerPose,get day(){return day},get indoors(){return room.visible||(classVisit.busy&&!classVisit.outside)},openAlbum,interact,update,get busy(){return occupied()||house.book.open},toggle(){if(!occupied())button.click()},show(on){running=on;refresh()}}
+ return {house,meal,classVisit,pond,cards,prayerPose,wellReady,openJournal,history,
+  get hauling(){return chores.hauling},get pouring(){return chores.heading},
+  // A modal page or minigame releases the pointer without pausing the game.
+  get modal(){return search.book.visible||history.visible||chores.playing},get reading(){return search.book.visible||history.visible},
+  get turn(){const angle=turn;turn=null;return angle},
+  get day(){return day},get indoors(){return room.visible||(classVisit.busy&&!classVisit.outside)},openAlbum,interact,update,get busy(){return occupied()||house.book.open||search.book.visible||history.visible},toggle(){if(!occupied())button.click()},show(on){running=on;refresh()}}
 }

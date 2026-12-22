@@ -54,8 +54,10 @@ if(spring){
  loader.querySelector('.loading-title').textContent='Dům číslo 30'
  for(const key of document.querySelectorAll('#guide kbd')){
   if(key.textContent==='J'){
-   key.closest('div').querySelector('dt').textContent='Album vzpomínek'
-   key.textContent='V'
+   const row=key.closest('div').cloneNode(true)
+   row.querySelector('dt').textContent='Album vzpomínek'
+   row.querySelector('kbd').textContent='V'
+   key.closest('div').after(row)
   }else if(key.textContent==='F')key.closest('div').remove()
  }
 }

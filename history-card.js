@@ -1,6 +1,6 @@
-import {CHAPTER_2_HINTS as cards} from './chapter-2-hints.js?bell1955'
+import {CHAPTER_2_HINTS} from './chapter-2-hints.js?bell1955'
 
-const icons = {
+const farewellIcons = {
   blazovice_bell: '<path d="M17 9V7a3 3 0 0 1 6 0v2M6 29c9-7 0-20 14-20s5 13 14 20v2H6zM16 31a4 4 0 0 0 8 0M5 13l-2 5m32-5 2 5"/>',
   farewell: '<path d="M4 18 20 5l16 13M8 16v19h24V16M15 35V19h10v16M21 27h1"/>',
   harmonica: '<path d="M4 10h7v20H4zM29 10h7v20h-7zM11 12h18v16H11zM15 10v20M20 10v20M25 10v20M7 15h1m-1 5h1m-1 5h1"/>',
@@ -12,7 +12,8 @@ const icons = {
   blazovice_road: '<path d="M4 35c22-13-3-12 15-21M19 35c21-14-11-12 3-21M28 34V4m-5 4h11l4 4-4 4H23zM3 22l6-9 5 6M9 13V9"/>'
 }
 
-export function historyCard(onOpen,onClose){
+// Without a set the badge shows the cards of the farewell chapter.
+export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewellIcons,period='Blažovice · 1847–1848'}={}){
   const badge=document.createElement('button')
   badge.id='historyBadge'
   badge.hidden=true
@@ -26,7 +27,7 @@ export function historyCard(onOpen,onClose){
     <div class="paper">
       <header>
         <svg viewBox="0 0 40 40" aria-hidden="true"></svg>
-        <small>Blažovice · 1847–1848</small>
+        <small>${period}</small>
         <button type="button" aria-label="Zavřít zajímavost" autofocus>×</button>
       </header>
       <section tabindex="0" aria-label="Zajímavost">
@@ -68,6 +69,7 @@ export function historyCard(onOpen,onClose){
     const links=el('[data-links]')
     const sources=card.sources||[]
     el('[data-default]').hidden=sources.length>0
+    if(card.source)el('[data-default]').textContent='Zdroj: '+card.source
     links.hidden=!sources.length
     links.replaceChildren()
     for(const {title,url} of sources){

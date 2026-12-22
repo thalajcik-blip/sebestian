@@ -24,9 +24,6 @@ export const riderPictures=[
  [3,'shelter','Za bitvy v panském stavení'],
  [5,'repairs','Sousedé si pomáhají opravovat střechy']
 ]
-export const riderCard=`<h2>Bitva tří císařů</h2>
-<p>Druhého prosince 1805 se u Slavkova utkali tři císaři: francouzský Napoleon, rakouský František a ruský Alexandr. Bojovalo se i na polích kolem Blažovic. Lidé se schovávali, kde mohli.</p>
-<details><summary>Kdo byl šašér?</summary><p>Šašér, francouzsky chasseur, byl lehký jezdec. Jezdil napřed a zjišťoval, kde je nepřítel. Proto ho blažovští kluci uviděli dřív než celé vojsko.</p></details>`
 const invitation=[
  [0,'A ten jezdec vás nechytil?','Jeník'],
  [2.6,'Kdepak. Otočil koně a byl pryč.'],

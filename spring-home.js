@@ -1,6 +1,6 @@
-import {riderTitle,riderMemory,riderPictures,riderCard} from './spring-pond.js'
-import {schoolTitle,schoolMemory,schoolPictures,schoolCard} from './spring-school.js'
-import {guest,recollection,context,guestPictures} from './spring-lunch.js'
+import {riderTitle,riderMemory,riderPictures} from './spring-pond.js'
+import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js'
+import {guest,recollection,guestPictures} from './spring-lunch.js'
 import * as T from 'three'
 import {crossDuration} from './devotion.js?felt-low'
 const {smoothstep,clamp}=T.MathUtils
@@ -36,11 +36,6 @@ const pages=[
  ['1809','Rozhlédni se při obědě u stolu ve světnici.']
 ]
 const family='Táta, máma a dvanáct dětí'
-const card=`<h2>Kolik dětí měli Kubínkovi?</h2>
-<p>Představ si dům, ve kterém se narodilo dvanáct dětí! Šebestián byl jedenáctý. Lékaři tehdy neuměli léčit mnoho nemocí, a tak hodně malých dětí nedorostlo. Z Kubínkových dětí se dospělosti dožili tři.</p>
-<details><summary>Dobový kontext</summary>
-<p>Rodiče Tomáš a Anna Kubínkovi hospodařili v domě č. 30. Dospělosti se dožili Šebestián a sestry Veronika a Marianna (u Jančíka Marie). Veronika se provdala do Holubic za Václava Nohela. Matka zemřela roku 1826, otec 1832.</p>
-<footer>Josef Jančík, <em>Na toulkách Božích</em> (1941) · Jana Bártková, <em>Šebestián Kubínek, apoštol modlitby a dobré knihy</em> (2016)</footer></details>`
 
 function album(touch,lunch,classVisit,pond){
  const dialog=document.createElement('dialog')
@@ -51,21 +46,19 @@ function album(touch,lunch,classVisit,pond){
  document.body.append(dialog)
  const section=dialog.querySelector('section')
  const [close,prev,next,back]=dialog.querySelectorAll('button')
- let page=0,unlocked=false,history=false
+ let page=0,unlocked=false
  function render(){
   const [year,hint]=pages[page],found=page===0&&unlocked||page===1&&pond.remembered||page===2&&classVisit.done||page===3&&lunch.remembered
   dialog.querySelector('nav span').textContent=(page+1)+' / '+pages.length
   section.innerHTML=(year?'<small>Blažovice · '+year+'</small>':'')+(found?
-   '<div><button>'+(history?'Zpět ke vzpomínce':'Zajímavost')+'</button></div>'+
-   (page===1?history?riderCard:'<h2>'+riderTitle+'</h2>'+illustratedMemory(riderMemory,riderPictures):
-    page===2?history?schoolCard:'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,schoolPictures):
-    page===3?history?context:'<h2>'+guest+'</h2>'+illustratedMemory(recollection,guestPictures):
-    history?card:'<h2>'+family+'</h2>'+illustratedMemory()):
+   (page===1?'<h2>'+riderTitle+'</h2>'+illustratedMemory(riderMemory,riderPictures):
+    page===2?'<h2>'+schoolTitle+'</h2>'+illustratedMemory(schoolMemory,schoolPictures):
+    page===3?'<h2>'+guest+'</h2>'+illustratedMemory(recollection,guestPictures):
+    '<h2>'+family+'</h2>'+illustratedMemory()):
    '<h2>'+(year??family)+'</h2><p>'+hint+'</p>')
-  if(found)section.querySelector('button').onclick=()=>{history=!history;render()}
   section.scrollTop=0
  }
- function move(step){page=(page+step+pages.length)%pages.length;history=false;render()}
+ function move(step){page=(page+step+pages.length)%pages.length;render()}
  prev.onclick=()=>move(-1)
  next.onclick=()=>move(1)
  back.onclick=close.onclick=()=>dialog.close()
@@ -74,13 +67,11 @@ function album(touch,lunch,classVisit,pond){
   if(e.code==='ArrowRight')move(1)
   if(e.code==='ArrowLeft')move(-1)
   if(e.code==='KeyV'||e.code==='KeyE')dialog.close()
-  if(e.code==='KeyI'&&(unlocked&&page===0||page===1&&pond.remembered||page===2&&classVisit.done||page===3&&lunch.remembered)){history=!history;render()}
  }
- return {get open(){return dialog.open},show(done,info=false,index){
+ return {get open(){return dialog.open},show(done,index){
   if(dialog.open)return
-  unlocked=done;history=info&&done
+  unlocked=done
   if(index!==undefined)page=index
-  else if(history)page=0
   render()
   dialog.showModal()
   if(!touch&&document.pointerLockElement){
@@ -98,9 +89,7 @@ export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lu
  const ray=new T.Ray(),hit=new T.Vector3()
  const badge=document.createElement('button')
  badge.id='albumButton'
- badge.innerHTML='<kbd>V</kbd> Album <output>0/4</output>'
- badge.hidden=true
- document.body.append(badge)
+ badge.innerHTML='<kbd>V</kbd>Album <output>0 / 4</output>'
  const page=document.createElement('section')
  page.id='memoryPage'
  page.hidden=true

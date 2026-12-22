@@ -78,7 +78,7 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  renderer.setRenderTarget(frame);renderer.render(scene,camera)
  U.blend.value=old.equals(camera.matrixWorld)?(movingSubject?.12:.83):0;old.copy(camera.matrixWorld)
  const p=U.shaft.value.copy(sun.position).normalize().multiplyScalar(60).add(camera.position).project(camera)
- p.set(.5+.5*p.x,.5+.5*p.y,p.z<1?1:0)
+ p.set(.5+.5*p.x,.5+.5*p.y,p.z<1?sun.userData.shafts??1:0)
  U.clock.value+=.27;U.history.value=last.texture
  renderer.setRenderTarget(next);renderer.render(effects,ortho)
  U.history.value=next.texture;renderer.setRenderTarget(null);renderer.render(grade,ortho)

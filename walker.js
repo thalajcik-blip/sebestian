@@ -282,6 +282,12 @@ export async function walker(scene,contact,onProgress,young=false){
   staffHand.position.y+=.016*hold
   staffHand.position.z-=.009*hold
   if(pull?.reach)grip.quaternion.slerp(plantedGrip.quaternion,pull.reach)
+  if(young){
+   // Without the cane the hand sets out from the relaxed arm at the hip.
+   grip.position.set(.268,.77,.15).applyQuaternion(torso.quaternion)
+   grip.position.x+=torso.position.x
+   grip.quaternion.identity()
+  }
   devotion(pull?.prayer||pull?.music||pull?.basket?pull:null)
   if(pull?.prayer||pull?.music||pull?.basket)return
   if(pull?.shake&&pull.reach>0)return brace(pull)
@@ -430,7 +436,7 @@ export async function walker(scene,contact,onProgress,young=false){
   const bendDown=action?.bend??pull?.bend??0
   const supportWeight=rest*(1-(pull?.reach||pull?.kneel||0))
   const upright=!action&&!pull
-  const lean=young ? .017+.032*pace+.083*run:upright ? .065+.038*pace+.016*load+.048*run:
+  const lean=young ? .017+.032*pace+.083*run+(pull?.crank?.098*pull.reach:0):upright ? .065+.038*pace+.016*load+.048*run:
    .94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
   torso.rotation.set(lean,-.06*swing,-.033*shift-.082*load)
@@ -475,6 +481,13 @@ export async function walker(scene,contact,onProgress,young=false){
    devotion(pull?.prayer?pull:null)
    sleeve.visible=grip.visible=plantedGrip.visible=false
    if(!pull?.prayer)swingArms(lean,swing,pace,run,pull?.meal)
+   if(pull?.crank){
+    // Turn the well handle with the same jointed arm as in the farewell.
+    hatArm.rotation.x-=pull.reach*(.11+.06*pull.side*sin(pull.angle))
+    support(canePhase,1.14,0,0,pull,rest)
+    sleeve.visible=grip.visible=true
+    freeArm.visible=plantedGrip.visible=false
+   }
   }
   else{
    // Carry the cane higher progressively as the step length increases.

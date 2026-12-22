@@ -98,7 +98,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
   roughnessFactor=max(.28,roughnessFactor-.17*paw.r);`)
   if(i===2&&spring)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float field=max(smoothstep(16.,18.,wp.z),smoothstep(10.,11.5,wp.x)*smoothstep(0.,2.,wp.z));
-   float path=min(wp.z<20.?abs(wp.x-12.95-.4*sin(wp.z*.56)):99.,wp.x>8.?abs(wp.z-19.51):99.);
+   float path=min(wp.z<20.?abs(wp.x-12.95-.4*sin(wp.z*.56)):99.,wp.x>-13.?abs(wp.z-19.91+.4*smoothstep(-1.,3.,wp.x)):99.);
    if(wp.z<22.)path=min(path,abs(wp.x-9.));
    diffuseColor.rgb*=mix(vec3(1.),vec3(.43,.78,.26),field*smoothstep(.85,1.55,path+.19*sin(wp.z*5.+wp.x*2.)));`)
   };return m

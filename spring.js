@@ -14,6 +14,7 @@ import {advanceWind} from './breeze.js?canopy'
 import {orchard} from './orchard.js?may'
 import {springLife} from './spring-life.js'
 import {gardenBench,plainBench,doorstepSeat} from './bench.js?seat'
+import {appleTree} from './spring-garden.js'
 import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
@@ -25,6 +26,7 @@ import {songbirds} from './birds.js?voice'
 const score=springScore(audioContext)
 const {render,scene,cam,world,tree,trees,boxes,obstacles,sun,probes,add,maps,
  submit,flush,fenceSeats,glazing,meadow,passable}=await village(canvas,loading,touchDevice,true,outskirts)
+trees.push(appleTree)
 const audio=soundscape(trees,audioContext,true,score)
 loading(35)
 const player=await walker(scene,audio.contact,e=>{
@@ -41,7 +43,7 @@ plainBench(add,gardenBench(add,world))
 obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth])
 belfry(add,maps,audio)
 wellStone(add)
-const well=windlass(add,maps,audio)
+const well=windlass(add,maps,audio,false)
 const windows=glazing()
 const birds=songbirds(scene,seats,fenceSeats)
 const cat=yardCat(scene,passable,audio.meow)
@@ -52,7 +54,7 @@ const draw=post(render,scene,cam,sun,probes,touchDevice)
 const $=q=>document.querySelector(q),start=$('#startGame')
 const keys=new Set(),pos=new T.Vector3(world.bench.x+1.58,0,world.bench.z-.1),vel=new T.Vector3()
 const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
-const story=await morning(scene,cam,player,pos,maps[1],obstacles,touchDevice,score,audio.articulation,world.bench,water,audio.ring)
+const story=await morning(scene,cam,player,pos,maps[1],obstacles,touchDevice,score,audio.articulation,world.bench,water,audio.ring,{submit,flush,audio,well})
 const {house,meal,classVisit}=story
 player.root.rotation.y=-Math.PI/2+.07
 let yaw=2.28,pitch=-.04,active=false,step=0,previous=0
@@ -97,7 +99,7 @@ start.onclick=()=>{
  if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})
 }
 if(!touchDevice){
- document.onpointerlockchange=()=>{if(active&&!house.book.open&&!story.cards.open&&!classVisit.playing&&!document.pointerLockElement)play(false)}
+ document.onpointerlockchange=()=>{if(active&&!house.book.open&&!story.cards.open&&!story.modal&&!classVisit.playing&&!document.pointerLockElement)play(false)}
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
  document.onmousemove=e=>{
   if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)
@@ -107,8 +109,10 @@ canvas.addEventListener('pointerdown',e=>{
  if(active&&e.button===0)story.pond.blow()
 })
 window.onkeydown=e=>{
- if(!active||e.repeat)return
- if(e.code==='KeyV'||e.code==='KeyI'){story.openAlbum(e.code==='KeyI');return}
+ if(!active||e.repeat||story.history.visible)return
+ if(e.code==='KeyI'){story.history.open();return}
+ if(e.code==='KeyV'){story.openAlbum();return}
+ if(e.code==='KeyJ'){story.openJournal();return}
  if(e.code==='Space'&&story.pond.sailing){e.preventDefault();story.pond.blow();return}
  if(e.code==='KeyE')story.interact()
  if(e.code==='KeyQ')story.toggle()
@@ -127,7 +131,7 @@ const lighting={
 }
 const sky=scene.background.clone(),mist=scene.fog.color.clone(),dusk=new T.Color(0x584862)
 function frame(dt,elapsed=dt){
- const angle=house.orientation
+ const angle=house.orientation??story.turn
  if(angle!==null){
   yaw=angle;pitch=-.04
   vel.setScalar(0)
@@ -136,8 +140,10 @@ function frame(dt,elapsed=dt){
  const pad=controls.input
  input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
- input.applyAxisAngle(up,yaw).multiplyScalar(meal.carrying||classVisit.carrying?1.38:keys.has('ShiftLeft')||pad.run?3.7:freeWalkSpeed)
+ input.applyAxisAngle(up,yaw).multiplyScalar(meal.carrying||classVisit.carrying?1.38:story.hauling?2.1:keys.has('ShiftLeft')||pad.run?3.7:freeWalkSpeed)
  if(story.busy){vel.setScalar(0);input.setScalar(0)}
+ const crank=story.wellReady()&&(keys.has('KeyE')||controls.input.held)
+ if(well.approach(pos,dt,crank)){vel.setScalar(0);input.setScalar(0)}
  vel.lerp(input,1-Math.exp(-dt*10))
  delta.copy(pos)
  for(const a of ['x','z']){
@@ -146,24 +152,27 @@ function frame(dt,elapsed=dt){
  }
  delta.subVectors(pos,delta)
  step+=delta.length()*4.4
+ const turning=house.inside||classVisit.busy?null:well.update(dt,pos,crank)
  const prayer=house.update(elapsed)||story.prayerPose()
  const pose=meal.sitting?{sit:1,heading:-1.97,take:0,lift:0,sway:0}:
-  meal.carrying||classVisit.carrying?{meal:true,heading:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
+  turning?turning:
+  meal.carrying||classVisit.carrying||story.hauling?{meal:true,heading:story.pouring!==undefined?story.pouring:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
  player.update(classVisit.outside?classVisit.walkHome(delta):classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
  if(house.inside)house.camera(yaw,pitch,view)
  story.update(dt,elapsed,controls,pad.x||keys.has('ArrowRight')-keys.has('ArrowLeft'))
  const levels=lighting[story.day]
  sun.color.setHex(levels[2])
+ // Nothing screens the open orchard, so the sun shafts would wash it out.
+ sun.userData.shafts=T.MathUtils.lerp(1,.22,T.MathUtils.smoothstep(pos.z,18,21)*(1-T.MathUtils.smoothstep(pos.x,0,5)))
  const twilight=story.day==='VECER'?1:0
  scene.background.copy(sky).lerp(dusk,twilight)
  scene.fog.color.copy(mist).lerp(dusk,twilight)
  daylight.forEach(([light,level],i)=>{light.intensity=level*(story.indoors?.58:levels[i])})
  $('b').hidden=story.busy||!view.firstPerson
- $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z>20?'Broďák':pos.z>17?'Za humny':pos.x>8.7?'Ulička za školou':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
+ $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z>20&&pos.x<1?'Sad za stodolou':pos.z>20?'Broďák':pos.z>17?'Za humny':pos.x>8.7?'Ulička za školou':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  audio.update(pos,yaw,false)
  if(story.indoors){draw(true);return}
- well.update(dt,pos,false)
  birds(dt,pos)
  cat.update(dt,pos)
  hens(dt,pos)
@@ -175,7 +184,7 @@ function frame(dt,elapsed=dt){
 }
 function tick(now){
  const elapsed=Math.max(0,Math.min(.5,(now-previous)/1000))
- if(active&&!house.book.open)frame(Math.min(.06,elapsed),elapsed)
+ if(active&&!house.book.open&&!story.reading)frame(Math.min(.06,elapsed),elapsed)
  previous=now
  requestAnimationFrame(tick)
 }

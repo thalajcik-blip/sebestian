@@ -6,11 +6,8 @@ const {sin,cos,PI,abs}=Math
 const {damp,clamp,smoothstep}=T.MathUtils
 const bell=x=>Math.exp(-x*x)
 
-// Keep the mouth lining and the two speech targets of the shared portrait.
-function portrait(template,head){
- const face=template.getObjectByName('head').clone(),lining=face.children[0]
- face.geometry=face.geometry.clone()
- soften(face,lining,false)
+// Weather a softened face with the creases and sunken cheeks of old age.
+export function age(face){
  const {position:p,color:c}=face.geometry.attributes
  for(let i=0;i<p.count;i++){
   const u=abs(p.getX(i)),y=p.getY(i),z=p.getZ(i)
@@ -34,6 +31,14 @@ function portrait(template,head){
   p.setY(i,y-.006*tip-.008*cheek)
  }
  face.geometry.computeVertexNormals()
+}
+
+// Keep the mouth lining and the two speech targets of the shared portrait.
+function portrait(template,head){
+ const face=template.getObjectByName('head').clone(),lining=face.children[0]
+ face.geometry=face.geometry.clone()
+ soften(face,lining,false)
+ age(face)
  face.position.set(0,-1.54,0)
  head.add(face)
  return voice=>{

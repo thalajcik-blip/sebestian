@@ -26,11 +26,6 @@ export const guestPictures=[
  [4,'departure','Odchod vojska z Blažovic'],
  [5,'candles','Dušičky v Tvarožné']
 ]
-export const context=`<h2>Kdo byla babička Rozálie?</h2>
-<p>Rozálie byla stará žebračka. U Kubínků našla střechu nad hlavou a místo u stolu. Šebestián nejraději pomáhal těm, kteří se styděli žebrat.</p>
-<details><summary>Dobový kontext</summary><p>Podle blažovické kroniky zemřela roku 1844 v domě č. 30 žebračka Rozálie Ostřížková ve věku 92 let. U Kubínků zřejmě našla poslední útočiště. Její rozhovory ve hře jsme napsali sami.</p></details>
-<h2>Francouzi podruhé</h2><p>Roku 1809 se Francouzi vrátili. Tentokrát se u Blažovic nebojovalo, ale vojáci bydleli přímo v domech a lidé je museli živit. Odešli až na Dušičky.</p>
-<details><summary>Dobový kontext</summary><p>Po příměří ve Znojmě 11. července 1809 se francouzské pluky rozložily kolem Brna. Poslední odtáhly 3. listopadu 1809. Rýhy na stole jsme pro hru domysleli.</p><footer>Bártková (2016) podle Kroniky obce Blažovice III · Jančík (1941) podle Kubínkových Dějů</footer></details>`
 
 function mesh(parent,g,color,x=0,y=0,z=0){
  const m=new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.82}))

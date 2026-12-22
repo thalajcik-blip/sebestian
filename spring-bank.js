@@ -24,7 +24,8 @@ function surface(){
 export const landed=(x,z)=>z>28.9&&radius(x,z+.31)>=1
 export function outskirts(x,z){
  return ((x>8&&x<15.5&&z>-2&&z<.6)||(x>11.4&&x<15.5&&z>-.8&&z<20.8)||
-  (x>1&&x<16.7&&z>18&&z<32.45))&&radius(x,z)>1.04
+  (x>1&&x<16.7&&z>18&&z<32.45)||
+  (x>-14.9&&x<=1&&z>19.2&&z<31.5))&&radius(x,z)>1.04
 }
 
 function sign(scene,x,z,yaw){
@@ -59,8 +60,10 @@ export function bank(scene,submit,obstacles){
  for(let i=0;i<16500;i++){
   const x=rand()*22-1,z=rand()*36-1
   if(z<17.55&&x<11.15||radius(x,z)<1.01)continue
+  // Bare mud around the brass button.
+  if(Math.hypot(x-6.15,z-22.02)<.62)continue
   const path=Math.min(z<20?Math.abs(x-12.95-.4*sin(z*.56)):99,
-   z>17&&x>8?Math.abs(z-19.51):99,x<11&&z<22?Math.abs(x-9):99)
+   z>17?Math.abs(z-19.51):99,x<11&&z<22?Math.abs(x-9):99)
   if(path<1+rand()*.45)continue
   const h=.12+.34*rand()
   submit('bankGrass',grass,leaf,x,0,z,.42,h,.42,i%3?0x8db04f:0xc2cb69,0,rand()*6)

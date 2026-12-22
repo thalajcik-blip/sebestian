@@ -160,8 +160,8 @@ function templeLocks(head,mesh){
 
 // Wrap cloth from the hairline over the crown. The lower edge runs
 // behind the ears and the folds converge on a knot at the nape.
-function kerchief(head,mesh,oval,cord,sister){
- const fabric=print(sister?'#425d75':'#a13134')
+function kerchief(head,mesh,oval,cord,sister,look){
+ const fabric=print(look.scarf||(sister?'#425d75':'#a13134'))
  fabric.repeat.set(7,3)
  function wrap(hair){
   const g=new T.PlaneGeometry(1,1,192,42),p=g.attributes.position
@@ -186,7 +186,7 @@ function kerchief(head,mesh,oval,cord,sister){
   }
   g.computeVertexNormals()
   if(hair)g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  const piece=mesh(head,g,hair?0x95816e:0xffffff,hair?null:fabric)
+  const piece=mesh(head,g,hair?look.hair||0x95816e:0xffffff,hair?null:fabric)
   piece.material.vertexColors=hair
   return piece
  }
@@ -207,9 +207,9 @@ function kerchief(head,mesh,oval,cord,sister){
   loop.rotation.z=s*.51
   loop.material.map=pattern
  }
- const knot=oval(head,sister?0x374865:0x921d26,0,.043,-.152,.02,.031,.023)
+ const knot=oval(head,look.knot||(sister?0x374865:0x921d26),0,.043,-.152,.02,.031,.023)
  knot.rotation.z=-.29
- for(const y of [.034,.05])cord(head,sister?0x253951:0x7d2229,.002,[[-.017,y+.009,-.162],[0,y,-.176],[.017,y-.006,-.165]])
+ for(const y of [.034,.05])cord(head,look.knot||(sister?0x253951:0x7d2229),.002,[[-.017,y+.009,-.162],[0,y,-.176],[.017,y-.006,-.165]])
 }
 
 // The right hand rests on the crook. Leave the left free for the gate.
@@ -261,11 +261,14 @@ function walkingStick(root,body,{shoulder,elbow},mesh,oval,cord){
  }
 }
 
+// An optional seat gives the bench height, the direction it faces and the
+// clothes of a guest. Without it everyone keeps the look from the farewell.
 export function villager(scene,template,x,woman,sister=false,seat=null){
  // Share the articulated base and mouth morphs, but keep independent poses.
  const root=template.clone()
- root.name=sister?'Marianna':woman?'Sousedka':'Soused'
- const yaw=sister?PI/2:0
+ const look=seat?.look||{}
+ root.name=look.name||(sister?'Marianna':woman?'Sousedka':'Soused')
+ const yaw=seat?.yaw??(sister?PI/2:0)
  root.position.set(x,sister?0:.256,sister?8.91:-16.24)
  root.rotation.y=yaw
  root.scale.set(woman?.86:1.04,woman?.9:.96,woman?.96:1.05)
@@ -302,12 +305,12 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   g.computeVertexNormals()
   return mesh(parent,g,color,map)
  }
- const vest=sister?0x793c35:woman?0x253961:0x363b30
+ const vest=look.vest||(sister?0x793c35:woman?0x253961:0x363b30)
  const cut=woman?.048:.28
  cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
   const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
-  if(woman)fineHands(part,s,mesh,oval,!sister||s===-1)
+  if(woman)fineHands(part,s,mesh,oval,sister?s===-1:!seat)
   else{
    part('forearm'+s).visible=false
    const sleeve=mesh(elbow,new T.CylinderGeometry(.079,.045,.32,24),0xebe0c6)
@@ -316,9 +319,10 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   return {s,shoulder,elbow}
  })
  const hair=part('hair')
- hair.material=new T.MeshStandardMaterial({color:woman?0x675449:0x998e7c,roughness:1})
+ hair.material=new T.MeshStandardMaterial({color:woman?0x675449:look.hair||0x998e7c,roughness:1})
  face.geometry=face.geometry.clone()
  const {position:p,color:c}=face.geometry.attributes
+ const whiskers=new T.Color(look.beard||0xffffff)
  for(let i=0;i<p.count;i++){
   const y=p.getY(i),u=Math.abs(p.getX(i)),z=p.getZ(i)
   if(z<.005)continue
@@ -331,16 +335,17 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   }
   const cheek=Math.exp(-(((y-1.636)/.04)**2)) * smoothstep(u,.02,.055)
   p.setX(i,p.getX(i)*(1+cheek*(woman?.078:.08)*smoothstep(z,.005,.06)))
-  if(!woman&&y<1.596+.06*(u/.08)**2&&y>1.532){
+  if(!woman&&!look.shaven&&y<1.596+.06*(u/.08)**2&&y>1.532){
    const grey=.25+.06*sin(i*131)
-   c.setXYZ(i,grey,grey*.89,grey*.74)
+   if(look.beard)c.setXYZ(i,whiskers.r*(.7+grey),whiskers.g*(.7+grey),whiskers.b*(.7+grey))
+   else c.setXYZ(i,grey,grey*.89,grey*.74)
   }
  }
  if(woman){
   part('cap').visible=false
   hair.visible=false
-  soften(face,lining,sister)
-  kerchief(head,mesh,oval,cord,sister)
+  soften(face,lining,look.young??sister)
+  kerchief(head,mesh,oval,cord,sister,look)
   for(const s of [-1,1]){
    cord(body,0xb55b42,.003,[[s*.027,.06,.16],[s*.027,.26,.171],[s*.04,.35,.174],[s*.101,.423,.141],[s*.118,.487,.096]])
    for(let j=0;j<6;j++){
@@ -348,7 +353,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     cord(body,0xc49b64,.003,[[s*.022,h,d],[0,h-.014,d+.005],[-s*.022,h,d]])
    }
   }
-  const apron=print(sister?'#586450':'#35516e')
+  const apron=print(look.apron||(sister?'#586450':'#35516e'))
   apron.repeat.set(7,10)
   if(seat){
    const floor=.76-seat.height/root.scale.y
@@ -376,23 +381,24 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
      }
     })
     g.computeVertexNormals()
-    mesh(root,g,front?0xffffff:0x26232a,front?apron:null)
+    mesh(root,g,front?0xffffff:look.skirt||0x26232a,front?apron:null)
    }
   }else{
    cloth(root,[[.18,.37,.31],[.32,.366,.30],[.66,.301,.255],[.86,.267,.218],[.993,.221,.173],[1.04,.214,.164]],0x26232a,0,.045)
    cloth(root,[[.272,.39,.33],[.4,.375,.327],[.69,.325,.28],[.92,.259,.212],[1.046,.23,.181]],0xffffff,2.1,.033,apron).rotation.y=PI
   }
-  cloth(root,[[1.015,.232,.182],sister?[1.057,.219,.164]:[1.057,.23,.18]],sister?0x394638:0x2d4664)
+  cloth(root,[[1.015,.232,.182],sister?[1.057,.219,.164]:[1.057,.23,.18]],look.belt||(sister?0x394638:0x2d4664))
  }else{
   for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
-  for(const s of [-1,1]){
-   oval(head,0x9d9384,s*.021,.078,.131,.025,.008,.008).rotation.z=-s*.32
+  if(look.shaven)soften(face,lining,false)
+  else for(const s of [-1,1]){
+   oval(head,look.beard||0x9d9384,s*.021,.078,.131,.025,.008,.008).rotation.z=-s*.32
    for(let i=0;i<18;i++){
     const f=i/17
-    cord(head,i%3===0?0x91867b:0xaba091,.0025,[[s*.029,.024+.047*f,.12],[s*.051,.022+.035*f,.095],[s*.07,.047+.031*f,.052],[s*.077,.096+.024*f,.018]])
+    cord(head,look.beard?i%3?look.beard:look.hair:i%3===0?0x91867b:0xaba091,.0025,[[s*.029,.024+.047*f,.12],[s*.051,.022+.035*f,.095],[s*.07,.047+.031*f,.052],[s*.077,.096+.024*f,.018]])
    }
   }
-  oval(head,0xb8ae9a,0,.029,.095,.051,.030,.037)
+  if(!look.shaven)oval(head,look.beard||0xb8ae9a,0,.029,.095,.051,.030,.037)
  }
  if(!woman){
   const floor=.76-doorstepSeat.height/root.scale.y
@@ -420,7 +426,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     }
    })
    g.computeVertexNormals()
-   mesh(root,g,0x443b34)
+   mesh(root,g,look.trousers||0x443b34)
   }
  }
  // Bend the bodice, collar and trim along the same arc above the belt.
@@ -530,7 +536,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   const stretch=free*gesture(cycle,11,.95,1.65,1.18)
   const glance=-.18-.43*sin(clock*.69)-.15*sin(clock*1.72)
   const attention=idle?1-smoothstep(distance,3.6,8):1
-  const look=t>=0?.13:lerp(glance,turn,attention)
+  const look=seat?.yaw!==undefined?turn:t>=0?.13:lerp(glance,turn,attention)
   const focus=look*(1-.83*touch-.45*tidy)
   // Keep the pelvis and both soles planted when he turns to the visitor.
   body.rotation.x=damp(body.rotation.x,.14+.012*sin(clock*2.7)+bow*.14-.1*stretch+.055*nod,7,dt)

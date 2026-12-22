@@ -3,7 +3,9 @@ import * as T from 'three'
 const {sin,cos,PI}=Math
 const {smoothstep,clamp}=T.MathUtils
 const surface=.64,high=1.105,low=.465,radius=.113
-export function windlass(add,maps,audio){
+// The recorded line for lowering mentions the journey ahead. Only the
+// farewell uses it, the other lines at the well suit both chapters.
+export function windlass(add,maps,audio,leaving=true){
  const oak=new T.MeshStandardMaterial({map:maps[1],color:0xc29869,side:T.DoubleSide})
  const iron=new T.MeshStandardMaterial({color:0x403931,metalness:.4,roughness:.56})
  const hemp=new T.MeshStandardMaterial({color:0xaa8452})
@@ -71,7 +73,7 @@ export function windlass(add,maps,audio){
   if(!reach)effort=0
   if(moving&&reach===1&&dt){
    effort=direction<0?1:.45
-   if(progress===0)audio.say('lower','well')
+   if(progress===0&&leaving)audio.say('lower','well')
    if(progress===1)audio.say(raises++%2?'crank':'heavy','well')
    const cadence=(1-.13*cos(progress*4*PI))*(direction<0?.91:1)
    progress=clamp(progress+direction*dt*cadence/2.35,0,1)
@@ -127,6 +129,7 @@ export function windlass(add,maps,audio){
  update(0,handle.position,false)
  return {near,prompt,update,approach,pail,
   get ready(){return full&&progress===0&&!waiting},
-  releaseCrank(){waiting=true;latched=false}
+  releaseCrank(){waiting=true;latched=false},
+  empty(){full=false;waiting=true;latched=false}
  }
 }
