@@ -20,6 +20,15 @@ export function springScore(ctx){
  const ready=Promise.all(['intro','music','marianka','family','sebestian','rozalie','guest','teacher','lesson','hint','day','pond','boat','lines','sousedka','soused','evening','letters','ending','joy','ladder','basket','kacenka','jenik','syllables','journal'].map(async name=>{
   tracks[name]=await load('chapter-one-'+name+'.mp3')
  })).then(()=>{
+  // Rozálie was recorded more quietly than the people around her. Each line
+  // is raised by the given decibels, between the pauses that surround it.
+  for(const [name,from,to,db] of [
+   ['rozalie',0,7.94,2],['rozalie',13.7,21.61,2.5],['day',7.12,15.88,4],
+   ['lines',0,7.32,3.5],['hint',9.65,15.55,4],['evening',18,21.16,5]
+  ]){
+   const samples=tracks[name]?.getChannelData(0).subarray(Math.round(from*ctx.sampleRate),Math.round(to*ctx.sampleRate))
+   samples?.forEach((v,i)=>{samples[i]=v*10**(db/20)})
+  }
   // Splice mono recordings only in pauses, at the context sample rate.
   function join(parts){
    const clips=parts.map(([buffer,a,b])=>buffer.getChannelData(0).subarray(Math.round(a*ctx.sampleRate),Math.round(b*ctx.sampleRate)))
