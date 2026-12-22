@@ -295,13 +295,10 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   [replyCue,'Šebestián','Inu, Pane Bože. I na to jednou dojde.']
  ]
  const walk=new T.Vector3()
- const endCard=document.createElement('dialog')
- endCard.id='chapterEnd'
- endCard.innerHTML='<small>Konec kapitoly I · Blažovice, 1844</small><h2>S almárkou na cestách</h2><p>V Blažovicích rozkvetla první růže živého růžence. Šebestián se rozhodl, že to nebude poslední.</p><button>Hrát znovu</button><button>Zpět do hry</button>'
- document.body.append(endCard)
+ const endCard=document.querySelector('#ending')
+ endCard.querySelector('small').textContent='Konec kapitoly I　◆　Blažovice, 1844'
+ endCard.querySelector('p').textContent='V Blažovicích rozkvetla první růže živého růžence. Šebestián se rozhodl, že to nebude poslední.'
  endCard.onkeydown=e=>e.stopPropagation()
- endCard.querySelector('button').onclick=()=>location.reload()
- endCard.lastElementChild.onclick=()=>endCard.close()
  endCard.onclose=()=>{
   phase='finished'
   document.body.classList.remove('epilogue')

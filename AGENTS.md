@@ -38,7 +38,7 @@ Different URLs create separate module instances, including their shared state.
 | --- | --- |
 | Chapter 1 scene loop and story progression | `spring.js`, then `spring-morning.js` for interactions, prompts and transitions |
 | House, lunch and pond | `spring-room.js`, `spring-home.js`, `spring-lunch.js`, `spring-pond.js` |
-| Neighbours and the 15 cards | `visits()` and `letters()` in `spring-visits.js`, `#mysteries` in `spring-home.css` |
+| Neighbours and the 15 cards | `visits()` and `letters()` in `spring-visits.js`, `#mysteries` in `spring-mysteries.css` |
 | School and finale | `spring-lesson.js`, `spring-school.js`, `school-pupils.js`, `school-exterior.js`. Tavern painting lives in `folk.js` |
 | Chapter 1 sound | `spring-score.js` loads and splices `chapter-one-*.mp3`. Scene modules supply timed lines and fallback durations |
 | Shared controls and rendering | `walker.js`, `touch.js`, `view.js`, `post.js`, `village.js` |

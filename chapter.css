@@ -6,7 +6,9 @@
 #film:not([hidden])~article{bottom:3%;font:600 10px system-ui;letter-spacing:.11em;text-transform:uppercase;padding:10px 16px}
 #film:not([hidden])~#dialogue{bottom:16%;max-width:min(91vw,680px)}
 .touch #film:not([hidden])~#dialogue{bottom:max(116px,19%);font-size:clamp(14px,2.2vw,21px)}
-#ending:not([hidden]){display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(ellipse at center,#24190edb,#110e09fa);z-index:5;pointer-events:auto;padding:6vw}
+#ending{margin:0;border:0;width:100%;height:100%;max-width:none;max-height:none}
+#ending::backdrop{background:transparent}
+#ending[open]{display:grid;place-content:center;justify-items:center;text-align:center;background:radial-gradient(ellipse at center,#24190edb,#110e09fa);z-index:5;pointer-events:auto;padding:min(6vw,6dvh) 6vw}
 #ending small,#film small{color:#f6d5a0}
 #ending p{font:clamp(16px,2.2vw,23px)/1.45 Georgia;margin:12px auto;max-width:31em}
 #ending button{margin-top:4vh}

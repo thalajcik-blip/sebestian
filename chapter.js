@@ -62,9 +62,9 @@ export function chapter(audio){
   caption.hidden=film.hidden=true
   if(state==='exit'){
    state='end'
-   end.hidden=false
+   end.oncancel=e=>e.preventDefault()
+   end.showModal()
    document.exitPointerLock?.()
-   end.querySelector('button').focus()
   }else{
    state=''
    audio.say('morning')
