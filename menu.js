@@ -19,8 +19,8 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  if(spring)await import('./spring.js?painted')
-  else await import('./main.js?painted')
+  if(spring)await import('./spring.js?album')
+  else await import('./main.js?album')
  }catch(error){
   journey.cancel()
   loader.hidden=true

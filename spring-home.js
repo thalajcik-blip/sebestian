@@ -1,6 +1,6 @@
-import {riderTitle,riderMemory,riderPictures} from './spring-pond.js'
-import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?clap'
-import {guest,recollection,guestPictures} from './spring-lunch.js?porch'
+import {riderTitle,riderMemory,riderPictures} from './spring-pond.js?album'
+import {schoolTitle,schoolMemory,schoolPictures} from './spring-school.js?album'
+import {guest,recollection,guestPictures} from './spring-lunch.js?album'
 import * as T from 'three'
 import {scrollbar} from './scrollbar.js'
 import {crossDuration} from './devotion.js?felt-low'
@@ -16,6 +16,7 @@ const memory=[
 ]
 const pictures=[
  [0,'prayer','Táta při modlitbě'],
+ [1,'mocked','Někteří se tátovi posmívali'],
  [2,'bread','Maminka rozdává první chléb'],
  [3,'church','V neděli do Tvarožné'],
  [4,'siblings','Veronika, já a Marianka'],

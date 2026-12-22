@@ -22,7 +22,8 @@ export const riderPictures=[
  [0,'ice','Děti na zamrzlém broďáku'],
  [1,'rider','Francouzský jezdec u broďáku'],
  [2,'flight','Šebestián běží domů'],
- [3,'shelter','Za bitvy v panském stavení'],
+ [3,'battle','Druhý prosinec 1805'],
+ [4,'shelter','Za bitvy v panském stavení'],
  [5,'repairs','Sousedé si pomáhají opravovat střechy']
 ]
 const invitation=[

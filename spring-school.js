@@ -23,6 +23,7 @@ export const schoolPictures=[
  [0,'school-start','Poprvé ve škole'],
  [3,'adler','Pan učitel Adler při psaní listin'],
  [6,'helper','Šebestián učí děti slabikovat'],
+ [7,'reader','Šebestián nad druhým dílem čítanky'],
  [8,'apolena','Teta Apolena půjčuje Šebestiánovi Písmo svaté'],
  [9,'spinning','Večerní čtení při přástkách']
 ]

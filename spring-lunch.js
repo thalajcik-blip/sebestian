@@ -21,11 +21,15 @@ export const recollection=[
  [41.12,'Dneska tu sedí babička Rozálie. A ta tu má být jako doma.']
 ]
 export const guestPictures=[
+ [0,'grooves','Rýhy na našem stole'],
  [1,'supper','Večeře pro francouzského vojáka'],
  [3,'fist','Rána do stolu'],
  [4,'departure','Odchod vojska z Blažovic'],
- [5,'candles','Dušičky v Tvarožné']
+ [5,'candles','Dušičky v Tvarožné'],
+ [7,'rozalie','Babička Rozálie u našeho stolu']
 ]
+// The real table is seen first, then the painting of it takes over.
+const pageStart=1.6
 
 function mesh(parent,g,color,x=0,y=0,z=0){
  const m=new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.82}))
@@ -138,7 +142,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
    cam.position.set(2.14-1.03*distance,51.42,-1.78+1.19*distance)
    cam.lookAt(2.22,50.84,-1.96)
   }else if(phase==='memory'){
-   if(time<recollection[1][0])say('Šebestián',recollection[0][1])
+   if(time<pageStart)say('Šebestián',recollection[0][1])
    else showGuest(time,duration)
    cam.position.set(1.21,51.38,-.9)
    cam.lookAt(1.66,50.85,-1.36)
@@ -160,7 +164,7 @@ export function lunch(room,template,player,pos,cam,score,readMouth,scene,obstacl
   },
   grandmother,
   take(){phase='carry';tray.visible=true},
-  get showingPage(){return phase==='memory'&&time>=recollection[1][0]},
+  get showingPage(){return phase==='memory'&&time>=pageStart},
   get carrying(){return phase==='carry'},
   get sitting(){return phase==='talk'},
   get busy(){return busy()},

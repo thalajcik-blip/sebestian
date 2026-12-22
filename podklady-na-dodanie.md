@@ -283,7 +283,7 @@ Formát: PNG s priehľadným pozadím, štvorec aspoň 1024 × 1024, predmet s o
 | spring-notches.png | kus drevenej zárubne s tromi radmi zárezov, najvyšší patrí Šebestiánovi |
 | spring-reader.png | ohmataná školská čítanka, odreté rohy, uvoľnené strany, bez čitateľného nápisu |
 | spring-swallows.png | hlinené lastovičie hniezdo pod trámom, jedna lastovička v ňom, druhá prilieta |
-| spring-button.png | mosadzný gombík s orlicou, stopy blata a zelenej patiny |
+| ✅ spring-button.png | mosadzný gombík s napoleonskou orlicou, stopy blata a zelenej patiny |
 | spring-hedgehog.png | jež v tráve pri päte plota |
 | spring-stork.png | bocian na jednej nohe na komíne |
 | spring-letter.png | zložený list s červenou pečaťou, odlišný od obálky v Loučení (bez srdca) |
@@ -294,11 +294,11 @@ Formát: PNG s priehľadným pozadím, štvorec aspoň 1024 × 1024, predmet s o
 
 | Súbor | Kde | Čo má byť na obrázku |
 | --- | --- | --- |
-| family-mocked.jpg | rodina, „někteří i posmívali“ | otec ide z poľa s ružencom v ruke, dvaja susedia pri plote sa uškŕňajú |
-| family-battle.jpg | jazdec, „bitva tří císařů“ | december 1805, dedina z diaľky, dym a žiara za kopcom, bez boja a mŕtvych |
-| family-reader.jpg | škola, „příběhy v druhém díle čítanky“ | chlapec pri okne ponorený do čítanky |
-| family-grooves.jpg | host, „ty rýhy tu jsou…“ | detail starej dosky stola s hlbokými ryhami, na nej Šebestiánova dlaň |
-| family-rozalie.jpg | host, „dneska tu sedí babička Rozálie“ | ten istý stôl v máji 1844, Rozálie s miskou polievky, pokojné svetlo |
+| ✅ family-mocked.jpg | rodina, „někteří i posmívali“ | otec ide z poľa s ružencom v ruke, dvaja susedia pri plote sa uškŕňajú |
+| ✅ family-battle.jpg | jazdec, „bitva tří císařů“ | december 1805, dedina z diaľky, dym a žiara za kopcom, bez boja a mŕtvych |
+| ✅ family-reader.jpg | škola, „příběhy v druhém díle čítanky“ | chlapec pri okne ponorený do čítanky |
+| ✅ family-grooves.jpg | host, „ty rýhy tu jsou…“ | detail starej dosky stola s hlbokými ryhami, na nej Šebestiánova dlaň |
+| ✅ family-rozalie.jpg | host, „dneska tu sedí babička Rozálie“ | ten istý stôl v máji 1844, Rozálie s miskou polievky, pokojné svetlo |
 | evening-school.jpg | záver kapitoly | trieda pri sviečkach, ľudia v laviciach s lístkami, Šebestián číta, Jeník drží lampáš |
 | evening-inn.jpg | záver kapitoly | Šebestián večer na návsi, v diaľke svietia okná šenku |
 
