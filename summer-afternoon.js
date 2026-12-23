@@ -1,0 +1,502 @@
+// Afternoon of chapter II: the lads on their way to the dance, the children at
+// the old stone cross and the oak cross by the road to Tvarožná. Line times
+// follow the script until the recordings arrive.
+import * as T from 'three'
+import {me} from './summer-scenes.js'
+import {sis} from './summer-forenoon.js'
+import {answers} from './summer-answers.js'
+import {oakCross,processionCross,plumbLine,armAt} from './summer-cross.js'
+import {wreath} from './summer-wagon.js'
+import {pit} from './summer-road.js'
+import {kit} from './spring-props.js'
+import {trail} from './summer-trail.js'
+
+const {sin,cos,PI,abs,min,max,atan2,hypot}=Math,{smoothstep,lerp}=T.MathUtils
+const girl='Kačenka',boy='Jeník',carpenter='Tesař',neighbour='Soused'
+const lads=['Tonda','Matěj','Vojta','Kuba']
+const greeting=[
+ [0,'Tonda','Strýčku Šebestiáne! Jdete s námi k muzice? Hrají až do noci!'],
+ [5.28,'Matěj','Nebo nám jdete kázat? Dneska je pouť, ne půst.']
+]
+const promise=[
+ [0,'Tonda','Tak dobře, strýčku. Kořalku ne. Ale tancovat budeme!'],
+ [4.03,me,'Tancujte, hoši. Jen ať se v pondělí nemusíte stydět.'],
+ [8.48,'Matěj','A karty?'],
+ [10.02,me,'Karty nech doma, Matěji. Ty berou peníze rychleji než kořalka. Vím, o čem mluvím.'],
+ [16.55,'Kuba','Zapište nás všechny čtyři. Ať to máme za sebou.'],
+ [21,me,'Pán Bůh zaplať. A než půjdete, potřebuju osm rukou. Povezeme sem kříž.'],
+ [26.7,'Tonda','Tak to počkáme. Muzika nám neuteče.']
+]
+const found=[
+ [0,girl,'Strýčku, mamka říkala, že dospělí budou něco slibovat. Můžeme taky?'],
+ [4.87,boy,'A tenhle křížek jsme našli ve zvonici. Prý je váš.']
+]
+const prayer=[
+ [0,girl,'Strýčku, co je vám?'],
+ [2.37,me,'Nic, Kačenko. Jen jsem si na někoho vzpomněl. Pomodlíme se za ni, ano? A potom budeme zpívat.']
+]
+const children=[
+ [0,me,'Děti nemusí slibovat jako dospělí. Ale můžete slíbit něco jiného.'],
+ [4.87,me,'Že do šenku chodit nebudete. A že se každý den pomodlíte: Anděle Boží, strážce můj.'],
+ [11.82,girl,'To zvládneme. Viď, Jeníku?'],
+ [14.18,boy,'A půjdeme s křížkem jako vy kdysi? Od kříže ke kříži?'],
+ [19.47,me,'Půjdeme. A u posledního kříže uvidíte.']
+]
+const oak=[
+ [0,carpenter,'Je z dubu. Smrk by do dvaceti let shnil, dub vydrží i sto.'],
+ [6.12,me,'A pomůžete, i když je neděle?'],
+ [9.32,carpenter,'Tesat v neděli nebudu. Ale postavit kříž a pomodlit se u něj, to přece robota není.']
+]
+export const pipeMemory={
+ year:'asi 1814–1817',title:'Dýmka a muzika',hint:'Odpoledne si všimni Tondovy dýmky.',
+ lines:[
+  [0,'Koupil jsem si dýmku, abych byl jako ostatní. Ani mi nechutnala. Chtěl jsem být dospělý.'],
+  [6.95,'Táta mě káral, ale nezakázal mi to. Myslel si, že mladým se musí v něčem povolit.'],
+  [14.32,'Zpíval jsem a tancoval u muziky až dost. Na hodech jsem byl i stárkem.'],
+  [20.85,'Jednou na pouti v Tvarožné jsem prohrál spoustu peněz. Táta, který šetřil každý krejcar, se strašně rozzlobil.'],
+  [28.63,'Tehdy jsem se poprvé zastyděl. Ne za tanec. Za to, kam mě to táhlo.']
+ ],
+ art:[
+  [0,'pipe','První dýmka',true],
+  [1,'scolding','Táta mě káral',true],
+  [2,'feast','Stárek na hodech',true],
+  [3,'cards','Karty na pouti v Tvarožné',true],
+  [4,'shame','Večer v zápraží',true]
+ ]
+}
+export const aweMemory={
+ year:'1817–1821',title:'Bázeň',hint:'Zastav se s dětmi u starého kříže u zvonice.',
+ lines:[
+  [0,'Jednou při muzice, uprostřed tance, jedno děvče náhle upadlo. Přímo před mýma očima.'],
+  [6.12,'Hudba utichla. A ona už nevstala.'],
+  [9.32,'Tu noc jsem nespal. Ne že by tanec byl hřích. Ale poprvé jsem se ptal, na co ten svůj život vlastně mám.'],
+  [19.18,'Chtěl jsem žít jinak. Jenže co by řekla chasa? Že jsem svaťoušek. Ta bázeň byla horší než každé strašidlo.'],
+  [27.8,'Pomohl mi táta. Už mě nekáral. Jen klečel hodinu i dvě při modlitbě. To byla tichá výzva.'],
+  [35.58,'Tak jsem začal chodit na odpolední požehnání do Tvarožné. Za každého počasí. A jiní šli se mnou.'],
+  [43.37,'A celý svět mi najednou připadal jako v rajské ozdobě. Každý klas, každá kytka na mezi.'],
+  [50.73,'Později jsem v neděli chodil s tímhle křížkem od jednoho kříže k druhému a třetímu. A děti zpívaly se mnou.']
+ ],
+ art:[
+  [0,'lanterns','Muzika při lampáších',true],
+  [1,'silence','Hudba utichla',true],
+  [2,'ribbon','Noc v zápraží',true],
+  [4,'kneeling','Tichá výzva',true],
+  [5,'rain','Na požehnání do Tvarožné',true],
+  [7,'wayside','S křížkem a s dětmi',true]
+ ]
+}
+export const wreathMemory={
+ year:'1835',title:'Věnec pro Nevěstu',hint:'Zavěs věnec na nový kříž u cesty do Tvarožné.',
+ lines:[
+  [0,'Roku 1835, po žních, mi nádeníci upletli věnec z polního kvítí a z klasů. Pohostil jsem je, jak se patří.'],
+  [9.03,'V neděli šlo procesí z Tvarožné na kopeček ke kapli Panny Marie Sněžné.'],
+  [15.15,'Všichni muži šli s klobouky v ruce. Jen já jsem měl na hlavě ten věnec.'],
+  [22.1,'Lidé se divili, ale nesmáli se. Znali mě.'],
+  [26.13,'V kapli jsem ho položil před obraz Matky Boží a řekl: Nevěsto má, dávám ti ten věnec, který jsem dostal od svých nádeníků.'],
+  [36.42,'Lidé se ptali, proč se nežením. Já už nevěstu měl.']
+ ],
+ art:[
+  [0,'harvest','Věnec od nádeníků',true],
+  [1,'procession','Procesí na kopeček',true],
+  [4,'chapel','Před obrazem Matky Boží',true],
+  [5,'sunset','Cesta zpátky',true]
+ ]
+}
+// Where everybody stands: x, z and the direction they face.
+const waiting=[[16.75,-9.35,.08],[17.75,-9.55,-.15],[18.6,-9.05,-.6],[15.95,-8.8,.6]]
+const logAt=[20.75,-17.1],seats=[19.65,20.4,21.15,21.85]
+const pulling=[[20.62,-10.1,PI],[20.4,-9.3,PI],[20.62,-15.6,0],[20.4,-16.35,0]]
+const byBelfry=[[-5.3,-3.05,PI/2-.1],[-5.35,-4.2,PI/2+.15]]
+const byPit=[[18.5,-10.85,2.3],[19.15,-10.35,2.55]]
+const byWell=[[.7,-5.35,.5],[-.25,-5.5,.8]]
+const oakAt=[2.6,.33,19.3],loading=[10,20,PI],parked=[17.1,-20.2,-PI/2]
+// The children's tune, one number for a note of the scale and 0 for a rest.
+// It stands in for the recorded song.
+const tune=[1,3,5,5,6,5,3,0,4,2,4,6,5,3,3,0,1,3,5,5,6,5,4,3,2,4,3,2,1,0,0,0],beat=.46
+
+function pipe(parent){
+ const k=kit()
+ k.stick(0x3a2416,[0,0,0],[0,.015,.19],.009,.007)
+ k.piece(new T.CylinderGeometry(.027,.02,.075,16),0xe8dfca,0,.022,-.018)
+ k.piece(new T.CylinderGeometry(.02,.02,.006,14),0x2a1710,0,.06,-.018)
+ k.piece(new T.CylinderGeometry(.0285,.0285,.01,16),0xb99a55,0,.053,-.018)
+ return k.build(parent)
+}
+function cards(parent){
+ const k=kit()
+ for(let i=0;i<5;i++){
+  const a=(i-2)*.2
+  k.box(i%2?0xf3e6c8:0xe9d8b2,.05*sin(a),.05*cos(a),.003*i,.05,.08,.0015,0,0,-a)
+  k.box([0xa8322b,0x2d4a3a,0xa8322b,0x6a4a1c,0x2d4a3a][i],.062*sin(a),.062*cos(a),.003*i+.0015,.014,.016,.001,0,0,-a+.7)
+ }
+ const mesh=k.build(parent,.01,-.34,.1)
+ mesh.rotation.x=1.2
+ return mesh
+}
+
+export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,ground,early,after}){
+ const {scene,cam,pos,player,shot,views,scenes,places,close,tell,begin,mark,put}=play
+ const {father,boy:franta,horses,home,garland}=early
+ const [px,pz]=pit
+ const looks=[
+  {vest:0x7d2f2a,hair:0x4a2f1c,trousers:0x2e2b33},{vest:0x2f4a5c,hair:0x8a6238,trousers:0x4a3b2c},
+  {vest:0x44573a,hair:0x2b1d14,trousers:0x3a332e},{vest:0x8a6430,hair:0xa9793f,trousers:0x2f3a40}
+ ]
+ const chasa=lads.map((name,i)=>{
+  const a=play.man(name,{...looks[i],shaven:true},true)
+  a.group='Chasa'
+  return a
+ })
+ const [tonda,matej]=chasa
+ const free=a=>a.root.getObjectByName('forearm1').parent
+ const wrist=free(tonda),briar=pipe(scene),deck=cards(free(matej))
+ // Thin smoke while Tonda's pipe is lit.
+ const puff=document.createElement('canvas');puff.width=puff.height=32
+ const c=puff.getContext('2d'),soft=c.createRadialGradient(16,16,1,16,16,16)
+ soft.addColorStop(0,'#ffffffb0');soft.addColorStop(1,'#ffffff00');c.fillStyle=soft;c.fillRect(0,0,32,32)
+ const smoke=Array.from({length:4},()=>{
+  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(puff),transparent:true,depthWrite:false,opacity:0}))
+  scene.add(s);return s
+ })
+ const bowl=new T.Vector3(),mouth=new T.Vector3(),face=tonda.root.getObjectByName('head')
+ play.extras.push((dt,t)=>{
+  const lit=tonda.on&&!done.has('chasa')&&tonda.near(16)
+  briar.visible=tonda.on&&!done.has('chasa')
+  if(briar.visible){
+   // The bowl rests before the fingers and the stem points to the mouth.
+   wrist.updateWorldMatrix(true,false)
+   wrist.localToWorld(briar.position.set(-.045,-.4,-.015))
+   face.updateWorldMatrix(true,false)
+   face.localToWorld(mouth.set(0,1.6,.13))
+   briar.lookAt(mouth)
+  }
+  smoke.forEach((s,i)=>{
+   s.visible=lit
+   if(!lit)return
+   const f=(t*.32+i/4)%1
+   briar.getWorldPosition(bowl)
+   s.position.set(bowl.x+.06+(.42+.05*sin(t+i*2))*f,bowl.y+.04+.4*f,bowl.z+.12*f)
+   s.scale.setScalar(.025+.13*f)
+   s.material.opacity=.2*sin(PI*f)
+  })
+ })
+ const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{scale:.0102}),kids=[kacenka,jenik]
+ const hladik=play.man(carpenter,{vest:0x4f3f2f,hair:0x5a4a3c,beard:0x6b5745,trousers:0x57452f})
+ const soused=play.man(neighbour,{vest:0x363b30})
+ // A felled trunk by the pit where the lads wait.
+ const trunk=kit()
+ trunk.stick(0x7a5c3e,[-1.55,.22,0],[1.6,.22,.04],.22,.2)
+ for(const [x,r] of [[-1.555,.2],[1.605,.18]])trunk.piece(new T.CylinderGeometry(r,r,.012,20),0xcaa56e,x,.22,x>0?.04:0,0,0,PI/2)
+ trunk.build(scene,logAt[0],0,logAt[1]-.12)
+ obstacles.push([logAt[0],0,logAt[1]-.1,3.2,.5,.5])
+
+ const cross=oakCross(scene,wood),staff=processionCross(scene),hung=wreath(scene)
+ const lying=[0,0,0,-9,.4,-9],post=[px,0,pz,-9,3,-9]
+ obstacles.push(lying,post)
+ hung.root.scale.setScalar(1.35);hung.root.visible=false
+ const gauge=plumbLine(touch)
+ // What Šebestián carries: 'cross', 'wreath' or nothing.
+ let bearing=null,leading=false
+ const grip=new T.Vector3()
+ function hangWreath(f=1,start=grip){
+  hung.root.visible=true
+  hung.root.position.set(lerp(start.x,px-.145,f),lerp(start.y,armAt,f)+.25*sin(PI*f),lerp(start.z,pz,f))
+  hung.root.rotation.set(0,0,PI/2)
+ }
+ // The small cross stands in Kačenka's hands or in Šebestián's.
+ function hold(who){
+  const a=who.root.rotation.y
+  staff.visible=who.on
+  staff.position.set(who.root.position.x+.18*sin(a),0,who.root.position.z+.18*cos(a))
+  staff.rotation.set(0,a,0)
+ }
+ const upright=on=>{post[3]=post[5]=on?.2:-9}
+ // Puts everybody where the finished tasks leave them.
+ function stage(){
+  const noon=done.has('forman')&&done.has('sousedka'),met=done.has('chasa'),sung=done.has('deti'),stands=done.has('tesar'),over=done.has('kriz')
+  leading=false
+  for(const a of [...chasa,...kids,hladik,soused])a.away()
+  if(noon&&!over)chasa.forEach((a,i)=>{
+   a.hold(0)
+   if(met)a.stand(seats[i],logAt[1],[.12,-.05,.1,-.15][i],true)
+   else a.stand(...waiting[i])
+  })
+  tonda.raise(met?null:[.62,1.62]);matej.raise(met?null:[.3,1.25])
+  deck.visible=!met
+  if(met&&!over)kids.forEach((k,i)=>k.stand(...(sung?byPit:byBelfry)[i]))
+  staff.visible=false
+  if(kacenka.on)hold(kacenka)
+  if(sung&&!over){
+   if(stands){
+    hladik.stand(22.1,-14.7,-.7);soused.stand(19.9,-9.3,2.8)
+    hladik.hold(0);soused.hold(0)
+   }else hladik.stand(4.4,20.35,.8)
+  }
+  father.hold(0)
+  if(stands){
+   horses.harness(...parked)
+   father.stand(18.75,-18.3,1.9);franta.stand(18.5,-17.2,1.9)
+  }else home()
+  const lies=!stands
+  if(lies)cross.lie(...oakAt)
+  else cross.stand(pit)
+  lying[0]=3.9;lying[2]=19.3;lying[3]=lies?4:-9;lying[5]=lies?1.2:-9
+  cross.logs.visible=lies
+  cross.tie(null)
+  ground.fill(stands?1:0)
+  upright(stands)
+  hung.root.visible=over
+  if(over)hangWreath()
+  // The children go home over the green and play by the well.
+  if(over&&!done.has('senk'))kids.forEach((k,i)=>k.stand(...byWell[i]))
+  if(bearing!=='wreath'||over)bearing=null
+  after()
+ }
+
+ function toLad(who,t,wide){
+  const i=lads.indexOf(who)
+  if(who===me)shot([17.5,1.62,-8.85],[17.2,1.5,-7.55])
+  else if(wide||i<0)shot([18.75,1.75,-6.2],[17.15,1.15,-8.9],.004*t)
+  else{
+   const [x,z]=waiting[i]
+   shot([x+(17.2-x)*.5+.22,1.56,z+1.25],[x,1.42,z],0,1.12)
+  }
+ }
+ // On a tall screen the barn wall leaves no room to step back, so the camera
+ // looks along the road.
+ const along=(t,a=[17.5,2.4,-7.1],b=[20.5,1.35,-13.1])=>cam.aspect<1&&(shot(a,b,.006*t,1),true)
+ Object.assign(views,{
+  chasa:toLad,
+  pipe(who,t){
+   briar.getWorldPosition(bowl)
+   shot([bowl.x+.3,bowl.y+.12,bowl.z+.62],[bowl.x,bowl.y+.05,bowl.z],.04*min(6,t),1.3)
+  },
+  deti(who,t,first){
+   if(first)shot([-2.35,1.7,-1.75],[-5,1.05,-3.7],.004*t)
+   else if(who===girl)shot([-4.1,1.3,-2.3],[-5.3,1.18,-3.05],0,1.3)
+   else if(who===boy)shot([-4.1,1.25,-4.75],[-5.35,1.08,-4.2],0,1.15)
+   else shot([-5.05,1.42,-3.5],[-3.75,1.5,-3.65])
+  },
+  staff(who,t){shot([-3.95,1.62,-2.75],[-5.05,1.62,-3.1],.03*min(6,t))},
+  tesar(who,t,first){
+   if(first)shot([7.6,1.75,22.7],[4.6,.85,19.9],.006*t)
+   else if(who===carpenter)shot([5.85,1.58,21.25],[4.4,1.42,20.35])
+   else shot([4.35,1.6,20.75],[5.35,1.48,21.75])
+  },
+  krizi(who,t){
+   if(who===carpenter)shot([20.88,1.56,-12.3],[21.5,1.42,-14.1],0,1.2)
+   else if(!along(0))shot([15.75,1.95,-12.4],[20.6,1.68,-13],.01)
+  }
+ })
+
+ // Loading: the men lift the timber, slide it onto the wagon and drive off.
+ const lifters=[[hladik,4.3,PI],[soused,2.9,PI],[father,4.2,0],[franta,2.9,0]]
+ const lift={end:3.8,skip:'Přeskočit',cut:'in',
+  begin(){
+   leading=false
+   lifters.forEach(([a,x,yaw])=>{a.stand(x,yaw?19.93:18.67,yaw);a.hold?.(1)})
+   horses.harness(...loading)
+   pos.set(3.2,0,21.4);player.root.rotation.y=PI
+  },
+  act(dt,t){cross.lie(oakAt[0],oakAt[1]+.95*smoothstep(t,.6,3),oakAt[2])},
+  view(who,t){shot([7.3,1.65,21.9],[4,.95,19.2],.02*t)}
+ }
+ const slide={end:3.8,skip:'Přeskočit',
+  begin(){
+   lifters.forEach(([a,x,yaw],i)=>a.stand(i%2?5.3:6.6,yaw?20.63:19.37,yaw));lift.knock=false
+   cross.ride(horses.wagon);cross.logs.visible=false
+  },
+  act(dt,t){
+   const f=smoothstep(t,.4,3)
+   cross.root.position.x=2.2+2.3*(1-f);cross.root.position.y=1.5-.32*(1-f)**2
+   // The men at the back let go first.
+   lifters.forEach(([a],i)=>a.hold?.(i%2?1-smoothstep(f,.2,.45):1-smoothstep(f,.7,1)))
+   if(!lift.knock&&f>=1){lift.knock=true;audio.thud()}
+  },
+  view(who,t){shot([5.5,2.05,23.3],[8,1.15,19.9],.012*t)}
+ }
+ function drivers(){
+  const {x,z}=horses.wagon.position,a=horses.wagon.rotation.y,ax=-cos(a),az=sin(a)
+  father.stand(x+1.35*ax,z+1.35*az,atan2(ax,az),true,.5)
+  franta.stand(x+.75*ax+.36*az,z+.75*az-.36*ax,atan2(ax,az),false,.75)
+ }
+ const ride={end:6.2,skip:'Přeskočit',cut:'inout',
+  begin(){
+   hladik.away();soused.away()
+   horses.harness(17.15,-1.7,-PI/2)
+   cross.ride(horses.wagon);cross.root.position.x=2.2;cross.logs.visible=false
+   drivers()
+   pos.set(18.9,0,-14.5)
+   player.root.rotation.y=-.5
+  },
+  act(dt){horses.drive(1.2*dt);drivers()},
+  view(who,t){shot([19.55,1.75,-12.6],[17.35,1.25,-5.6-.5*t])}
+ }
+ // The raising: ropes on both sides, the carpenter by the pit.
+ const hands=[[[20.36,1.36,-14.3],[20.46,1.3,-16.7]],[[20.36,1.36,-11.45],[20.46,1.3,-8.95]]]
+ function crew(){
+  chasa.forEach((a,i)=>{a.stand(...pulling[i]);a.hold(1);a.raise(null)})
+  soused.stand(20.2,-10.9,PI);soused.hold(1)
+  father.stand(20.2,-14.85,0);father.hold(1)
+  hladik.stand(21.5,-14.1,-.68);hladik.hold(0)
+  franta.stand(18.2,-15.6,.75)
+  kids.forEach((k,i)=>k.stand(...byPit[i]))
+  hold(kacenka)
+  horses.harness(...parked)
+  cross.logs.visible=false
+  lying[3]=lying[5]=-9
+  player.root.rotation.y=atan2(px-18.9,pz+14.5)
+  pos.set(18.9,0,-14.5)
+ }
+ const flat=1.47
+ const rope={lines:[[0,neighbour,'Já slíbil už ráno po mši. Ale provaz ještě udržím.']],end:4.4,cut:'in',
+  begin(){crew();cross.stand(pit,flat);cross.tie(hands)},
+  view(){shot([19.05,1.62,-12],[20.25,1.45,-10.7])}
+ }
+ const raise={lines:[[0,me,'Pomalu, chlapi. Ať stojí rovně.']],end:4.6,skip:'Přeskočit',
+  begin(){crew()},
+  act(dt,t){cross.stand(pit,flat*(1-smoothstep(t,.5,4.2)));cross.tie(hands)},
+  view(who,t){along(t)||shot([16.6,1.9,-9.4],[20.1,1.55,-13.1],.008*t)}
+ }
+ // Twelve seconds of holding the plumb line while the pit is filled. Beyond
+ // the green field the men catch the cross and half of the work is lost.
+ let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0
+ const balance={end:Infinity,skip:'Přeskočit',
+  begin(){
+   crew()
+   lean=.18;speed=filled=caught=slips=shovel=wind=0
+   gauge.show(true);document.body.classList.add('balancing')
+  },
+  live:()=>caught>0?[0,me,'Držte! Ještě kousek.']:null,
+  visible(on){gauge.show(on)},
+  act(dt){
+   wind+=dt
+   if(caught>0){
+    caught-=dt
+    lean=1.15*Math.sign(lean||1)*abs(cos((2-caught)*4.2))*max(0,caught/2)
+    speed=0
+   }else{
+    // Every slip makes the next try a little easier.
+    const calm=1/(1+.35*slips)
+    speed+=(1.5*calm*lean+2.7*gauge.pull-1.1*speed+calm*(.55*sin(wind*1.3)+.4*sin(wind*2.9+1)))*dt
+    lean+=speed*dt
+    filled+=dt/12
+    if((shovel-=dt)<=0){shovel=.95;audio.thud()}
+    if(abs(lean)>1){caught=2;slips++;filled*=.5;audio.creak(true,{x:0,z:0})}
+   }
+   cross.stand(pit,0,.14*lean);cross.tie(hands)
+   ground.fill(min(.99,filled))
+   gauge.draw(lean,min(1,filled),caught>0)
+   if(filled>=1)play.next()
+  },
+  finish(){
+   gauge.show(false);document.body.classList.remove('balancing')
+   cross.stand(pit);cross.tie(null);ground.fill(1);upright(true)
+   for(const a of [...chasa,soused,father])a.hold(0)
+  },
+  view:'krizi'
+ }
+ const stands={lines:[[0,me,'Stojí. Rovně jako svíčka.'],[3.4,carpenter,'Zapiš mě taky, Šebestiáne. Kdo staví kříže, nemá sedět v šenku.']],end:8.4,view:'krizi'}
+ const then=(step,after)=>({...step,finish(){step.finish?.();after()}})
+ let clapped=0
+ Object.assign(scenes,{
+  chasa:[{lines:greeting,end:8.6,view:'chasa'},{offer:'Podívat se na dýmku',end:5,view:'pipe'},{memory:pipeMemory,end:35,music:[14.32,20.7]},
+   answers(touch,play,toLad),{lines:promise,end:29.6,view:'chasa'},{...then(mark('chasa'),()=>{stage();play.land(17.6,-12.6,1.7);play.remark('half')}),view:'chasa',cut:'out'}],
+  deti:[{lines:found,end:8.5,view:'deti'},{offer:'Podržet křížek',end:6,view:'staff',finish(){bearing='cross'}},
+   // The dance music stops in the middle of a bar, with the line that says so.
+   {memory:aweMemory,end:59.5,music:[0,6.12]},{lines:prayer,end:9.4,view:'deti'},{lines:children,end:22.8,view:'deti',finish(){lead()}}],
+  dorazili:[{end:2.6,cut:'in',skip:'Pokračovat',begin(){
+    leading=false;bearing=null
+    kids.forEach((k,i)=>k.stand(...byPit[i]));hold(kacenka)
+    play.land(18.35,-12.6,1.7)
+   },view(who,t){along(t)||shot([16.1,1.95,-9.5],[19.9,.95,-14.2],.01*t)}},
+   then(mark('deti'),stage)],
+  tesar:[{lines:oak,end:16,view:'tesar',cut:'out'},lift,slide,ride,rope,raise,balance,stands,then(mark('tesar'),()=>{stage();play.land(18.2,-12.5,1.85)})],
+  venec:[{memory:wreathMemory,end:41.5,music:[99,0],begin(){hung.root.visible=true}},
+   {end:3,skip:'Přeskočit',begin(){put(19.75,-13.05,PI/2);clapped=0},act(dt,t){bearing=t<.9?'wreath':null;if(t>=.9)hangWreath(smoothstep(t,.9,2.4))},
+    finish(){bearing=null;hangWreath()},view(who,t){along(t,[18.1,1.75,-8.9],[20.45,1.75,-13])||shot([17.9,1.85,-11.5],[20.5,1.95,-13],.02*t)}},
+   {lines:[[0,me,'Tak. Stojí. A příští neděli poprosíme pana faráře, ať ho posvětí.'],[6.4,'Tonda','Na klekání jsme zpátky, strýčku!']],end:10,cut:'out',
+    act(dt,t){if(t<2&&t>clapped*.27){clapped++;audio.clap(false)}},
+    view(who){
+     if(who==='Tonda')shot([20.6,1.35,-15.1],[19.9,1.02,-17.1])
+     else along(0)||shot([16.2,1.9,-11.6],[20.4,1.6,-13.1])
+    },finish(){play.complete('kriz');stage();play.land(18.2,-12.5,1.85)}}]
+ })
+ Object.assign(places,{chasa:[17.2,-7.55,17.2,-9.4],deti:[-3.75,-3.65,-5.3,-3.6],tesar:[5.4,21.8,4.4,20.35],venec:[18.7,-12.8,px,pz]})
+
+ // The children walk in Šebestián's footsteps.
+ const steps=trail(pos)
+ let song=0,note=-1
+ function lead(){
+  leading=true;bearing='cross';song=0;note=-1
+  steps.start(...[jenik,kacenka].map(k=>[k.root.position.x,k.root.position.z]))
+  for(const k of kids)k.loose()
+ }
+ play.extras.push(dt=>{
+  if(!leading||play.step)return
+  steps.step()
+  song+=dt
+  const n=Math.floor(song/beat)%(tune.length+8)
+  if(n!==note){note=n;if(tune[n])audio.reed(tune[n])}
+  kids.forEach((k,i)=>{
+   const p=k.root.position,[tx,tz]=steps.behind(1.15+.85*i),dx=tx-p.x,dz=tz-p.z,d=hypot(dx,dz)
+   const go=min(d,dt*min(4.2,5*d))
+   if(d>.02){
+    p.x+=dx/d*go;p.z+=dz/d*go
+    const a=atan2(dx,dz),turn=atan2(sin(a-k.root.rotation.y),cos(a-k.root.rotation.y))
+    k.face(k.root.rotation.y+turn*(1-Math.exp(-dt*8)))
+   }
+   k.pace=lerp(k.pace??0,min(1,go/dt/1.3),1-Math.exp(-dt*9))
+   k.phase=(k.phase??i)+go*2*PI/.92
+   k.walk(k.phase,k.pace)
+   k.speak(tune[note]?.35+.3*sin(PI*(song/beat%1)):0)
+  })
+  if(close(18.5,-12.4,2.5))begin('dorazili')
+ })
+ play.extras.push(()=>{
+  if(!bearing)return
+  player.bucket.getWorldPosition(grip)
+  const a=player.root.rotation.y
+  if(bearing==='cross'){
+   staff.visible=true
+   staff.position.set(grip.x,0,grip.z);staff.rotation.set(0,a,0)
+  }else{
+   hung.root.visible=true
+   hung.root.position.set(grip.x,grip.y-.2,grip.z);hung.root.rotation.set(0,a,PI/2)
+  }
+ })
+
+ const {x,z}=bench
+ play.spots.unshift(
+  {near:()=>!done.has('chasa')&&chasa.some(a=>a.near(2.7)),prompt:()=>'Zastavit chasu',act:()=>begin('chasa')},
+  {near:()=>!done.has('deti')&&!leading&&kids.some(a=>a.near(2.3)),prompt:()=>'Promluvit si s dětmi',act:()=>begin('deti')},
+  {near:()=>done.has('deti')&&!done.has('tesar')&&hladik.near(2.5),prompt:()=>'Promluvit si s tesařem',act:()=>begin('tesar')},
+  {near:()=>done.has('tesar')&&!done.has('kriz')&&bearing!=='wreath'&&close(x,z,2.05),prompt:()=>'Vzít věnec',act(){
+   bearing='wreath';garland.grow(0)
+   tell(sis,'Přes půlku archu? Vidíš, a ještě není ani večer.')
+   refresh()
+  }},
+  {near:()=>bearing==='wreath'&&close(px,pz,2.6),prompt:()=>'Pověsit věnec na kříž',act:()=>begin('venec')},
+  {near:()=>done.has('chasa')&&!leading&&chasa.some(a=>a.near(1.9)),prompt:()=>'Pozdravit',act:()=>tell('Tonda','Muzika nám neuteče.')}
+ )
+ // The wreath in Marianna's lap closes during the day.
+ let grown=-1
+ play.extras.push(()=>{
+  const f=done.has('kriz')||bearing==='wreath'?0:done.has('deti')?1:!done.has('marianka')?.25:done.has('forman')&&done.has('sousedka')?.75:.5
+  if(f!==grown)garland.grow(grown=f)
+ })
+ let noon=null
+ play.extras.push(()=>{
+  // The lads gather once the forenoon is over, out of the player's sight.
+  const now=done.has('forman')&&done.has('sousedka')
+  if(now!==noon){noon=now;if(!play.step)stage();else noon=null}
+ })
+ stage()
+ return {cast:{chasa,kacenka,jenik,hladik,soused},hung,get free(){return !bearing&&!leading},get bearing(){return bearing},staff,hold,cross,stage,
+  hint:()=>leading?'Veď děti s křížkem k jámě u cesty do Tvarožné.':
+   done.has('tesar')&&!done.has('kriz')?bearing==='wreath'?'Pověs věnec na kříž u cesty do Tvarožné.':'Marianka má v zápraží hotový věnec.':'',
+  // The free hand hangs with the wreath and rises in front with the cross.
+  carry:delta=>bearing&&{pail:true,tip:bearing==='cross'?.85:play.step?.8:0,
+   heading:!play.step&&delta.lengthSq()>1e-8?atan2(delta.x,delta.z):player.root.rotation.y}
+ }
+}

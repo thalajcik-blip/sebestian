@@ -2,8 +2,8 @@
 import * as T from 'three'
 import {garden,blooms,eggs,grafts,barn} from './spring-garden.js'
 import {ladder} from './spring-ladder.js?voice'
-import {kit,glint} from './spring-props.js'
-import {waterfall} from './spring-water.js'
+import {glint} from './spring-props.js'
+import {waterfall,handPail} from './spring-water.js'
 import {cx,cz} from './chapel.mjs'
 
 const {smoothstep}=T.MathUtils
@@ -25,17 +25,7 @@ export function joy(scene,pos,cam,player,obstacles,{submit,audio,well,flush},{sa
  const picked=new Set(),nest=new Set(),watered=new Set()
  let bound=false,basket=false,hauling=false,noticed=false,pour=null,current=null,time=0,tip=0
  const mend=ladder(scene,obstacles,player,audio,talk,refresh)
- const k=kit()
- k.piece(new T.CylinderGeometry(.15,.115,.25,20,1,true),0x9c7146)
- k.piece(new T.CylinderGeometry(.115,.115,.012,20),0x80592f,0,-.12,0)
- for(const y of [-.085,.09])k.piece(new T.CylinderGeometry(.139+y*.14,.135+y*.14,.024,20,1,true),0x47403a,0,y,0)
- k.piece(new T.TorusGeometry(.15,.008,8,28,Math.PI),0x47403a,0,.115,0)
- const pail=k.build(player.bucket,0,-.268,0)
- // The bail runs fore and aft through the closed hand.
- pail.rotation.y=Math.PI/2
- const water=new T.MeshStandardMaterial({color:0x7fb4bf,roughness:.1,transparent:true,opacity:.85})
- const pool=new T.Mesh(new T.CircleGeometry(.136,28).rotateX(-Math.PI/2),water)
- pool.position.y=.085;pail.add(pool);pail.visible=false
+ const {pail,pool}=handPail(player.bucket)
  const stream=waterfall(scene)
  const gold=glint()
  const stars=[...blooms.map(({at:[x,z]},i)=>[picked,i,x,.95,z]),...eggs.map(([x,y,z],i)=>[nest,i,x,y+(i===0||i===3?.75:.38),z])].map(([set,id,x,y,z])=>{

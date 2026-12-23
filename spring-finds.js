@@ -1,74 +1,26 @@
 // Eight finds and the travel journal of chapter I. The farewell keeps its own
 // journal in journal.js; both share the look defined in journal.css.
+// An entry is a name, a hint, a story, a painting and a prompt.
 import * as T from 'three'
 import {glint} from './spring-props.js'
+import {journal} from './find-journal.js'
 import {notchesModel,readerModel,swallowsModel,buttonModel,bankModel,hedgehogModel,storkModel,letterModel} from './spring-find-models.js?carved'
 
 const {sin,cos,PI}=Math
 const entries=[
- ['Tátův růženec','Ve světnici u okna visí na hřebíku něco dřevěného.','Tátův růženec. Korálky má ohlazené od jeho prstů. Dneska ho budu mít u sebe.','rosary','Prohlédnout růženec'],
- ['Zářezy na veřejích','Prohlédni dveře do síně. Někdo do nich kdysi dělal zářezy.','Veronika, Marianka a já. Táta nás tu každé jaro měřil. Můj zářez je nejvýš.','notches','Prohlédnout zářezy'],
- ['Stará čítanka','V truhle pod oknem leží knížka ohmataná až do roztrhání.','Druhý díl školní čítanky. Tady to všechno začalo. První příběhy, které mě chytily za srdce.','reader','Otevřít čítanku'],
- ['Vlaštovky','Pod střechou nad vraty to štěbetá.','Vlaštovky se zase vrátily. Kdo ví, jestli i já budu jednou takhle odcházet a vracet se.','swallows','Pozorovat vlaštovky'],
- ['Francouzský knoflík','Na břehu broďáku se v bahně něco leskne.','Mosazný knoflík s orlicí. Kolik let tu asi ležel? Možná od těch Francouzů…','button','Zvednout knoflík'],
- ['Ježek','Pod plotem u zahrady něco funí.','Ježek! Dupal jako malý sedláček. Nechal jsem ho, ať si jde po svém.','hedgehog','Pozorovat ježka'],
- ['Čáp na komíně','Na návsi se podívej vzhůru na komíny.','Čáp stojí na jedné noze a klape zobákem. Jako by počítal, kolik nás bude večer ve škole.','stork','Pozorovat čápa'],
- ['Psaní z Prahy','Na lavici v zápraží leží složený papír s pečetí.','Psaní z Prahy, od Dědictví svatojánského. Ptají se, jestli letošní knížky došly v pořádku. Došly, zaplať Pán Bůh. Děti zase budou mít co číst.','letter','Přečíst psaní']
+ ['Tátův růženec','Ve světnici u okna visí na hřebíku něco dřevěného.','Tátův růženec. Korálky má ohlazené od jeho prstů. Dneska ho budu mít u sebe.','spring-rosary','Prohlédnout růženec'],
+ ['Zářezy na veřejích','Prohlédni dveře do síně. Někdo do nich kdysi dělal zářezy.','Veronika, Marianka a já. Táta nás tu každé jaro měřil. Můj zářez je nejvýš.','spring-notches','Prohlédnout zářezy'],
+ ['Stará čítanka','V truhle pod oknem leží knížka ohmataná až do roztrhání.','Druhý díl školní čítanky. Tady to všechno začalo. První příběhy, které mě chytily za srdce.','spring-reader','Otevřít čítanku'],
+ ['Vlaštovky','Pod střechou nad vraty to štěbetá.','Vlaštovky se zase vrátily. Kdo ví, jestli i já budu jednou takhle odcházet a vracet se.','spring-swallows','Pozorovat vlaštovky'],
+ ['Francouzský knoflík','Na břehu broďáku se v bahně něco leskne.','Mosazný knoflík s orlicí. Kolik let tu asi ležel? Možná od těch Francouzů…','spring-button','Zvednout knoflík'],
+ ['Ježek','Pod plotem u zahrady něco funí.','Ježek! Dupal jako malý sedláček. Nechal jsem ho, ať si jde po svém.','spring-hedgehog','Pozorovat ježka'],
+ ['Čáp na komíně','Na návsi se podívej vzhůru na komíny.','Čáp stojí na jedné noze a klape zobákem. Jako by počítal, kolik nás bude večer ve škole.','spring-stork','Pozorovat čápa'],
+ ['Psaní z Prahy','Na lavici v zápraží leží složený papír s pečetí.','Psaní z Prahy, od Dědictví svatojánského. Ptají se, jestli letošní knížky došly v pořádku. Došly, zaplať Pán Bůh. Děti zase budou mít co číst.','spring-letter','Přečíst psaní']
 ]
 
 // Where each story ends in chapter-one-journal.mp3, in seconds. The last
 // one, the letter from Prague, has its own chapter-one-letter.mp3.
 const spoken=[0,6.47,13.67,20.2,26.45,32.13,37.17,43.06],letterEnd=11.23
-
-function journal(audio){
- const found=new Set()
- let selected=0,timeout
- const launch=document.createElement('button')
- launch.id='journalButton'
- launch.innerHTML='<kbd>J</kbd>Deník <output></output>'
- const notice=document.createElement('div')
- notice.id='discovery';notice.setAttribute('role','status');notice.hidden=true
- const book=document.createElement('dialog')
- book.id='journal'
- book.setAttribute('aria-label','Šebestiánův deník')
- book.innerHTML='<div class="spread"><section><small>Blažovice　✦　1844</small><h2>Šebestiánův deník</h2><div class="plates"></div><h3></h3><p></p></section><nav><button aria-label="Zavřít deník">×</button><small></small><ol></ol></nav></div>'
- document.body.append(notice,book)
- const el=q=>book.querySelector(q)
- const count=()=>{launch.querySelector('output').textContent=found.size+' / 8'}
- count()
- function select(i){
-  selected=i
-  const [name,hint,story,art]=entries[i],done=found.has(i)
-  const plate=document.createElement(done?'img':'span')
-  if(done){plate.src='journal-art/spring-'+art+'.webp';plate.alt=name}
-  else plate.textContent='?'
-  el('.plates').replaceChildren(plate)
-  el('h3').textContent=name
-  el('p').textContent=done?story:hint
-  el('nav small').textContent=found.size===8?'Deník je úplný!':'Nálezy　'+found.size+' / 8'
-  el('ol').innerHTML=entries.map(([title],n)=>`<li><button aria-pressed="${n===i}"><i>${found.has(n)?'✓':n+1}</i>${title}</button></li>`).join('')
-  el('ol').querySelectorAll('button').forEach((b,n)=>b.onclick=()=>{select(n);el('ol').children[n].firstChild.focus({preventScroll:true})})
- }
- function open(){
-  if(book.open)return
-  notice.hidden=true;select(selected);book.showModal();audio.packSound('paper')
-  const canvas=document.pointerLockElement
-  if(canvas){
-   document.exitPointerLock()
-   book.addEventListener('close',()=>canvas.requestPointerLock?.()?.catch(()=>{}),{once:true})
-  }
- }
- el('nav>button').onclick=()=>book.close()
- book.onkeydown=e=>{e.stopPropagation();if(e.code==='KeyJ'&&!e.repeat)book.close()}
- function record(id){
-  selected=id;found.add(id);count()
-  audio.discovery(true)
-  notice.textContent='✦　'+entries[id][0]+'　·　'+(found.size===8?'Deník je úplný!':'Nový zápis v deníku')
-  notice.hidden=false
-  clearTimeout(timeout);timeout=setTimeout(()=>notice.hidden=true,3200)
- }
- return {open,launch,record,found,count,hush(){notice.hidden=true},get visible(){return book.open}}
-}
 
 function stork(scene){
  const {group,bird,head,beak}=storkModel()
@@ -95,7 +47,7 @@ function hedgehog(scene,p){
 }
 
 export function finds(scene,room,pos,cam,player,audio,refresh,voice){
- const book=journal(audio),gold=glint(),V=T.Vector3
+ const book=journal(audio,'1844',entries),gold=glint(),V=T.Vector3
  const rosary=room.getObjectByName('Rosary')
  const put=(parent,mesh,x,y,z,turn=0)=>{mesh.position.set(x,y,z);mesh.rotation.y=turn;parent.add(mesh);return mesh}
  // Notches on the door jamb, one column for each child.

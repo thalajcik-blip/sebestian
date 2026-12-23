@@ -19,8 +19,9 @@ start.onclick=async()=>{
    audioContext=new AudioContext()
    audioContext.resume().catch(()=>{})
   }
-  if(spring)await import('./spring.js?album')
-  else await import('./main.js?album')
+  if(spring)await import('./spring.js?three')
+  else if(summer)await import('./summer.js')
+  else await import('./main.js?three')
  }catch(error){
   journey.cancel()
   loader.hidden=true
@@ -39,8 +40,14 @@ start.onclick=async()=>{
 const loader=document.querySelector('#journeyLoader')
 const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
-const spring=document.documentElement.dataset.chapter==='1'
-import('./chapters.js?levels').catch(error=>console.warn('Chapter menu unavailable',error))
+const chapter=document.documentElement.dataset.chapter
+const spring=chapter==='1',summer=chapter==='2'
+// Chapter II is in development. Only its own address and ?preview show it, and
+// only there is the farewell already called chapter III.
+const preview=summer||new URLSearchParams(location.search).has('preview')
+if(preview&&!chapter)for(const line of document.querySelectorAll('#journeyLoader small,#film small,#ending small'))
+ line.textContent=line.textContent.replace(/(kapitol[ay]) II(?!I)/i,'$1 III')
+import('./chapters.js?three').catch(error=>console.warn('Chapter menu unavailable',error))
 import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',error))
 if(spring){
  const sheet=document.createElement('link')
@@ -72,7 +79,37 @@ if(spring){
   }else if(key.textContent==='F')key.closest('div').remove()
  }
 }
-const stages=spring?[
+if(summer){
+ // The album and its memory page look the same as in chapter I.
+ for(const file of ['spring-home.css?board','summer.css']){
+  const sheet=document.createElement('link')
+  sheet.rel='stylesheet'
+  sheet.href=file
+  document.head.append(sheet)
+ }
+ document.title='Šebestián · Tři dubové kříže'
+ document.querySelector('main > small').textContent='Blažovice　◆　Srpen 1845'
+ document.querySelector('main > em').textContent='Tři dubové kříže'
+ loader.querySelector('small').textContent='Kapitola II　◆　Léto 1845'
+ loader.querySelector('.loading-title').textContent='Tři dubové kříže'
+ // Borrowed pictures until this chapter has its own: golden fields, green trees.
+ for(const image of loader.querySelectorAll('.landscape image'))
+  if(/loader-(oak|birch)/.test(image.getAttribute('href')))image.setAttribute('href','loader-spring-birch.webp')
+ new Image().src='loader-spring-walk.webp'
+ for(const key of document.querySelectorAll('#guide kbd')){
+  const row=key.closest('div')
+  // The journal, history cards and accordion are not part of this chapter yet.
+  if(key.textContent==='F')row.remove()
+  else if(key.textContent==='J'){row.querySelector('dt').textContent='Album vzpomínek';key.textContent='V'}
+  else if(key.textContent==='I'){row.querySelector('dt').textContent='Arch se jmény';key.textContent='R'}
+ }
+}
+const stages=summer?[
+ [0,'Na strništích se zlatí klasy…'],
+ [35,'V Tvarožné chystají pouť…'],
+ [75,'Vlaštovky se sbírají na hřebeni…'],
+ [95,'Tesař dotesal dubový kříž…']
+]:spring?[
  [0,'Kvetou sady…'],
  [35,'Marianka peče chleba…'],
  [75,'Vlaštovky se vracejí…'],

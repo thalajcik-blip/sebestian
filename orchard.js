@@ -64,7 +64,7 @@ function grow(h,near,seed,spring){
   }
   return path
  }
- const colors=(spring?[0x4e862e,0x86b737,0xb6d55e,0x68a449,0x538638,0x99c445,0x749e32]:[0x566728,0x829330,0x879336,0xa0a33d,0xc0ad40,0xc7902d,0x617c32]).map(c=>new T.Color(c))
+ const colors=(spring==='summer'?[0x47702c,0x6d9236,0x88a547,0x587f35,0x436a30,0x7a963c,0x95a04a]:spring?[0x4e862e,0x86b737,0xb6d55e,0x68a449,0x538638,0x99c445,0x749e32]:[0x566728,0x829330,0x879336,0xa0a33d,0xc0ad40,0xc7902d,0x617c32]).map(c=>new T.Color(c))
  const tint=new T.Color()
  function leaf(p,a,size,light){
   const dir=radial(a,1,rand()*1.25-.77).normalize().multiplyScalar(size)
@@ -165,24 +165,27 @@ function leafMap(){
  return texture
 }
 
-export function orchard(trees,tree,add,overview,submit,appleTree){
+export function orchard(trees,tree,add,overview,submit,appleTree,summer=null){
+ // Chapter II passes its share of dusk, a uniform that also marks the summer.
  const bark=new T.MeshStandardMaterial({map:tree,bumpMap:tree,bumpScale:.028,roughness:1,vertexColors:true})
  const foliage=new T.MeshLambertMaterial({map:leafMap(),alphaTest:.39,vertexColors:true,side:T.DoubleSide})
+ foliage.name='foliage'
  const fruit=new T.SphereGeometry(1,10,8)
  const skin=new T.MeshStandardMaterial({roughness:.48})
  const nestDepth={value:0}
  for(const mat of [bark,foliage]){
   mat.onBeforeCompile=shader=>{
    shader.uniforms.overview=overview
+   if(summer)shader.uniforms.dusk=summer
    shader.uniforms.nestDepth=nestDepth
    if(mat===foliage)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
     #include <lights_fragment_end>
     // Warm transmitted light on the shaded side of the leaf.
     vec3 sunDirection=mat3(viewMatrix)*normalize(vec3(-25.2,26.,-16.4));
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.65,.56,.25)*max(0.,-dot(normal,sunDirection));
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.65,.56,.25)*max(0.,-dot(normal,sunDirection))${summer?'*(1.-.9*dusk)':''};
    `)
    shader.vertexShader='varying vec3 eyeSpace;\n'+shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n eyeSpace=mvPosition.xyz;')
-   shader.fragmentShader='varying vec3 eyeSpace;uniform bool overview;uniform float nestDepth;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+   shader.fragmentShader=(summer?'uniform float dusk;':'')+'varying vec3 eyeSpace;uniform bool overview;uniform float nestDepth;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
     #include <alphatest_fragment>
     // Clear only the camera side of the fork while inspecting the eggs.
     if(nestDepth>0. && -eyeSpace.z<nestDepth && length(eyeSpace.xy)<.225)discard;
@@ -197,7 +200,7 @@ export function orchard(trees,tree,add,overview,submit,appleTree){
  let nest
  for(const [i,[x,z,h]] of trees.entries()){
   const near=Math.hypot(x,z+3)<16&&Math.abs(x)<9
-  const treeData=grow(h,near,1597+i*317,!appleTree)
+  const treeData=grow(h,near,1597+i*317,summer?'summer':!appleTree)
   const trunk=add(treeData.wood,bark,x,0,z)
   const canopy=add(treeData.leaves,foliage,x,0,z)
   if(near){

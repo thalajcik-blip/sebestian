@@ -265,14 +265,15 @@ function walkingStick(root,body,{shoulder,elbow},mesh,oval,cord){
 // clothes of a guest. Without it everyone keeps the look from the farewell.
 // With a table both hands lie on its top and Marianna puts her stick aside.
 // Its value is 1, or more for someone shorter who has to reach higher.
+// With standing set the villager keeps the legs straight and stands at x, z.
 export function villager(scene,template,x,woman,sister=false,seat=null){
  // Share the articulated base and mouth morphs, but keep independent poses.
  const root=template.clone()
  const look=seat?.look||{}
  let table=seat?.table||0
- const stick=sister&&!table
+ const stick=sister&&!table,seated=seat&&!seat.standing
  root.name=look.name||(sister?'Marianna':woman?'Sousedka':'Soused')
- const yaw=seat?.yaw??(sister?PI/2:0)
+ let yaw=seat?.yaw??(sister?PI/2:0)
  root.position.set(x,sister?0:.256,sister?8.91:-16.24)
  root.rotation.y=yaw
  root.scale.set(woman?.86:1.04,woman?.9:.96,woman?.96:1.05)
@@ -359,7 +360,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   }
   const apron=print(look.apron||(sister?'#586450':'#35516e'))
   apron.repeat.set(7,10)
-  if(seat){
+  if(seated){
    const floor=.76-seat.height/root.scale.y
    root.position.set(x,-floor*root.scale.y,seat.z)
    for(const s of [-1,1]){
@@ -388,7 +389,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     mesh(root,g,front?0xffffff:look.skirt||0x26232a,front?apron:null)
    }
   }else{
-   cloth(root,[[.18,.37,.31],[.32,.366,.30],[.66,.301,.255],[.86,.267,.218],[.993,.221,.173],[1.04,.214,.164]],0x26232a,0,.045)
+   cloth(root,[[.18,.37,.31],[.32,.366,.30],[.66,.301,.255],[.86,.267,.218],[.993,.221,.173],[1.04,.214,.164]],look.skirt||0x26232a,0,.045)
    cloth(root,[[.272,.39,.33],[.4,.375,.327],[.69,.325,.28],[.92,.259,.212],[1.046,.23,.181]],0xffffff,2.1,.033,apron).rotation.y=PI
   }
   cloth(root,[[1.015,.232,.182],sister?[1.057,.219,.164]:[1.057,.23,.18]],look.belt||(sister?0x394638:0x2d4664))
@@ -404,16 +405,13 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   }
   if(!look.shaven)oval(head,look.beard||0xb8ae9a,0,.029,.095,.051,.030,.037)
  }
- if(!woman){
+ // Both ways to use the shared legs: upright, or folded over a seat. Returns
+ // a switch between the two.
+ function folding(){
   const floor=.76-doorstepSeat.height/root.scale.y
-  root.position.set(x,-floor*root.scale.y,doorstepSeat.z)
   // Follow the folded trouser leg from the seat over the knee to the boot.
-  for(const s of [-1,1]){
-   part('leg'+s).visible=false
-   const boot=part('boot'+s).parent
-   boot.position.y+=floor
-   boot.position.x+=s*.047
-   boot.position.z+=.38
+  const parts=[-1,1].map(s=>{
+   const boot=part('boot'+s).parent,up=boot.position.clone()
    const rows=[
     [.096,.884,-.12,.025,.034,0],[.103,.88,-.062,.108,.12,0],
     [.109,.88,.04,.113,.124,0],[.126,.878,.16,.11,.118,0],
@@ -430,9 +428,26 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     }
    })
    g.computeVertexNormals()
-   mesh(root,g,look.trousers||0x443b34)
+   return {leg:part('leg'+s),boot,up,down:up.clone().add(new T.Vector3(s*.047,floor,.38)),lap:mesh(root,g,look.trousers||0x443b34)}
+  })
+  return on=>{
+   for(const {leg,boot,up,down,lap} of parts){
+    leg.visible=!on;lap.visible=on
+    boot.position.copy(on?down:up)
+   }
+   return on?-floor*root.scale.y:0
   }
  }
+ let fold=null,resting=false
+ if(seat?.standing)root.position.set(x,0,seat.z)
+ if(!woman&&seat?.standing){
+  // Only the trousers of the shared model need a colour of their own.
+  for(const s of [-1,1]){
+   const leg=part('leg'+s)
+   leg.material=new T.MeshStandardMaterial({color:look.trousers||0x443b34,roughness:.95})
+  }
+  if(seat.sits){fold=folding();fold(false)}
+ }else if(!woman)root.position.set(x,folding()(true),doorstepSeat.z)
  // Bend the bodice, collar and trim along the same arc above the belt.
  // Only Marianna owns the modified shirt. The other villagers share the original.
  const lean=.095
@@ -485,7 +500,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  }
  const support=stick?walkingStick(root,body,arms[0],mesh,oval,cord):null
  const sweep=woman&&!sister&&!seat?sweeping(root,body,head,arms,mesh,oval,cord):null
- let clock=0,noticed=false,greeting=10,departing=false
+ const limbs=seat?.standing&&!woman?[-1,1].map(s=>({s,leg:part('leg'+s).parent,foot:part('boot'+s).parent})):[]
+ let clock=0,noticed=false,greeting=10,departing=false,strain=0,raised=null,grip=null,pace=0,phase=0
  const {damp,lerp}=T.MathUtils
  function gesture(time,start,rise,hold,fall){
   return smoothstep(time,start,start+rise)-smoothstep(time,start+rise+hold,start+rise+hold+fall)
@@ -511,12 +527,12 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   if(sweep)sweep(dt,clock,distance,t>=0,turn,nod,talking)
   else if(sister){
    const look=t>=0?.12:turn
-   root.rotation.y=damp(root.rotation.y,yaw+(seat?0:look*.6),5,dt)
+   root.rotation.y=damp(root.rotation.y,yaw+(seated?0:look*.6),5,dt)
    const attention=t>=0?1:1-smoothstep(distance,1.3,3.8)
    body.rotation.x=lean+.009*sin(clock*2.7)
    body.rotation.z=.022+.006*sin(clock*1.3)
    const nod=.018*sin(clock*2.1)+(talking?.032*sin(t*4):0)
-   head.rotation.x=damp(head.rotation.x,.12-(seat?.56:.34)*attention+nod,5,dt)
+   head.rotation.x=damp(head.rotation.x,.12-(seated?.56:.34)*attention+nod,5,dt)
    head.rotation.y=damp(head.rotation.y,look*.4,5,dt)
    head.rotation.z=.018*sin(clock)
    if(table){
@@ -527,17 +543,63 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    }else{
     support()
     const {shoulder,elbow}=arms[1]
-    shoulder.rotation.x=seat?.02:-lean-.045
-    shoulder.rotation.y=seat?-.49:0
-    shoulder.rotation.z=seat?.14:.065
-    elbow.rotation.x=damp(elbow.rotation.x,(seat?-1.26:-.17)-(talking?.4+.2*sin(t*2.2):0),5,dt)
+    shoulder.rotation.x=seated?.02:-lean-.045
+    shoulder.rotation.y=seated?-.49:0
+    shoulder.rotation.z=seated?.14:.065
+    elbow.rotation.x=damp(elbow.rotation.x,(seated?-1.26:-.17)-(talking?.4+.2*sin(t*2.2):0),5,dt)
    }
-  }else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
+  }else if(seat?.standing&&!resting)poseStanding(dt,t,talking,bow,turn,hello,nod,distance)
+  else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
   for(const m of [face,lining]){
    m.morphTargetInfluences[0]=voice.open
    if(m.morphTargetInfluences.length>1)m.morphTargetInfluences[1]=voice.round
   }
   lining.visible=voice.open>.025
+ }
+ // Weight on both feet, one hand free for talking, the other on the belt.
+ function poseStanding(dt,t,talking,bow,turn,hello,nod,distance){
+  const attention=t>=0?1:1-smoothstep(distance,3,6)
+  root.rotation.y=damp(root.rotation.y,yaw,5,dt)
+  body.rotation.x=damp(body.rotation.x,.02+.011*sin(clock*2.7)+.05*nod,7,dt)
+  body.rotation.y=damp(body.rotation.y,.24*turn*attention+.03*sin(clock*.5),5,dt)
+  body.rotation.z=damp(body.rotation.z,.016*sin(clock*.7),5,dt)
+  head.rotation.x=damp(head.rotation.x,.04+.02*sin(clock*1.9)+(talking?.04*sin(t*4):0)+.2*nod+.42*bow,8,dt)
+  head.rotation.y=damp(head.rotation.y,(1-bow)*(.72*turn*attention+.12*sin(clock*.6)*(1-attention)),6,dt)
+  head.rotation.z=damp(head.rotation.z,.02*sin(clock),6,dt)
+  for(const {s,shoulder,elbow} of arms){
+   const free=s===1,lift=talking&&free?.62+.2*sin(t*2.2):0,wave=free?hello:0
+   shoulder.rotation.x=damp(shoulder.rotation.x,lerp(free?.08-.3*lift:.3,-1.2,wave),8,dt)
+   shoulder.rotation.y=damp(shoulder.rotation.y,free?-.12*lift:.5,8,dt)
+   shoulder.rotation.z=damp(shoulder.rotation.z,lerp(s*(free?.07:.42),.3,wave),8,dt)
+   elbow.rotation.x=damp(elbow.rotation.x,lerp(free?-.2-1.25*lift:-1.35,-1.5+.2*sin(clock*9),wave),7,dt)
+   // Something small held up in the free hand, such as a pipe or cards.
+   if(free&&raised){
+    shoulder.rotation.set(-raised[0]-.08*lift,-(raised[2]??.32),.1)
+    elbow.rotation.x=-raised[1]-.12*lift+.03*sin(clock*.8)
+   }
+   // Both hands on a rope or a beam in front, or lower on a broom handle.
+   if(grip){
+    shoulder.rotation.set(-grip[0],-s*grip[2],s*.12)
+    elbow.rotation.x=-grip[1]
+   }else if(strain){
+    shoulder.rotation.set(lerp(shoulder.rotation.x,-1.02+.05*sin(clock*3),strain),lerp(shoulder.rotation.y,.3,strain),lerp(shoulder.rotation.z,s*.02,strain))
+    elbow.rotation.x=lerp(elbow.rotation.x,-.62,strain)
+   }
+  }
+  if(strain)body.rotation.x=lerp(body.rotation.x,-.12+.03*sin(clock*3),strain)
+  if(woman)return
+  // Steps of someone who is being moved. The boots hang from the legs.
+  const step=pace*sin(phase)
+  for(const {s,leg,foot} of limbs){
+   const up=pace*Math.max(0,s*cos(phase))
+   leg.rotation.x=-s*.36*step
+   leg.position.y=.91+.03*up
+   foot.rotation.x=-leg.rotation.x+.25*up
+  }
+  if(pace)for(const {s,shoulder,elbow} of arms){
+   shoulder.rotation.set(lerp(shoulder.rotation.x,.06+s*.3*step,pace),lerp(shoulder.rotation.y,0,pace),lerp(shoulder.rotation.z,s*.05,pace))
+   elbow.rotation.x=lerp(elbow.rotation.x,-.26,pace)
+  }
  }
  function poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance){
   const cycle=(clock+4.7)%19.3
@@ -613,5 +675,11 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   face.morphTargetInfluences[0]=0
   lining.visible=false
  }
- return {root,pose,goInside,atTable(){table=1}}
+ // Moves a standing villager elsewhere, or seats one built with seat.sits.
+ function place(x,z,turn,sit=false,y=0){
+  yaw=turn;resting=sit
+  root.position.set(x,y+(fold?.(sit)??0),z)
+  root.rotation.y=yaw
+ }
+ return {root,pose,goInside,place,hold(f){strain=f},raise(angles){raised=angles},grasp(angles){grip=angles},walk(p,amount){phase=p;pace=amount},atTable(){table=1}}
 }

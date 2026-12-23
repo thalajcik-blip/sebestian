@@ -75,7 +75,8 @@ function graft(scene,x,z,i){
  return {x,z,wet(f=1){soil.material.color.lerpColors(dry,damp,f);soil.material.roughness=1-.58*f}}
 }
 
-export function garden(scene,submit,obstacles){
+// In summer only the lasting parts remain: the fence, hen house, cart and grafts.
+export function garden(scene,submit,obstacles,summer=false){
  let seed=1846
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const blade=tuft(),leaf=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
@@ -88,7 +89,7 @@ export function garden(scene,submit,obstacles){
   if(z>30.95&&x>-10.3&&x<-8.1&&i%9)continue
   const strip=x>-14.6&&x<-1.6&&Math.abs(z-29.5)<1
   const h=(strip?.2:.1)+.24*rand()
-  submit('bankGrass',blade,leaf,x,0,z,.42,h,.42,i%3?0x8db04f:0xc2cb69,0,rand()*6)
+  submit('bankGrass',blade,leaf,x,0,z,.42,h,.42,(summer?[0xc6bc66,0x8a9f4a,0xa5a552]:[0xc2cb69,0x8db04f,0x8db04f])[i%3],0,rand()*6)
   if(strip?i%2===0:i%19===0)submit('daisy',dot,petal,x,h*.9,z,.03,.02,.03,[0xfffada,0xffbc22,0x8f86d8,0xf08fae][Math.floor(rand()*4)])
  }
  const wood=kit()
@@ -150,6 +151,10 @@ export function garden(scene,submit,obstacles){
  obstacles.push([cx,0,cz,.8,.9,.95],[wx,0,wz,1.05,1,1.75],[sx,0,sz,.4,.3,.4],[nx,0,nz,.32,.6,.3],
   ...grafts.map(([x,z])=>[x,0,z,.12,1.4,.12]))
 
+ if(summer){
+  grafts.forEach(([x,z],i)=>graft(scene,x,z,i))
+  return
+ }
  const flowers=blooms.map(({at:[x,z]},i)=>{
   const k=kit();flower(k,i)
   return k.build(scene,x,0,z)

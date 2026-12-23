@@ -1,19 +1,22 @@
-// Chapter dialog for both title pages, plus the restart link for chapter I.
-import {savedProgress,finishedBefore,startOver} from './save.js'
+// Chapter dialog for both title pages, plus the restart link for chapters with saves.
+import {slot} from './save.js?slots'
 
 const sheet=document.createElement('link')
 sheet.rel='stylesheet'
-sheet.href='chapters.css?settings'
+sheet.href='chapters.css?three'
 await new Promise(done=>{
  sheet.onload=sheet.onerror=done
  document.head.append(sheet)
 })
 const start=document.querySelector('#startGame')
-const spring=document.documentElement.dataset.chapter==='1'
+const chapter=document.documentElement.dataset.chapter
 const links=document.querySelector('.menu-links')
-const touch=new URLSearchParams(location.search).has('touch')
-const saved=savedProgress()
-const status=saved?'Rozehráno':finishedBefore()?'✓ Dohráno':''
+const params=new URLSearchParams(location.search),touch=params.has('touch')
+// The unfinished chapter II is listed only on its own page and with ?preview.
+const preview=chapter==='2'||params.has('preview')
+const extra=(touch?'&touch':'')+(preview?'&preview':'')
+const status=number=>slot(number).savedProgress()?'Rozehráno':slot(number).finishedBefore()?'✓ Dohráno':''
+const here=chapter?slot(Number(chapter)):null,saved=here?.savedProgress()
 
 const current=on=>on?' aria-current="page" autofocus':''
 const chapters=document.createElement('dialog')
@@ -21,11 +24,14 @@ chapters.id='chapters'
 chapters.setAttribute('aria-labelledby','chaptersTitle')
 chapters.innerHTML=`<form method="dialog"><h2 id="chaptersTitle">Kapitoly</h2><button aria-label="Zavřít">×</button></form>
 <nav aria-label="Kapitoly">
- <a href="?chapter=1${touch?'&touch':''}"${current(spring)}>
-  <figure><img src="dum-30.jpg" alt=""></figure><span><small>Jaro 1844</small><strong>Dům číslo 30</strong><em>${status}</em></span></a>
- <a href="./${touch?'?touch':''}"${current(!spring)}>
+ <a href="?chapter=1${extra}"${current(chapter==='1')}>
+  <figure><img src="dum-30.jpg" alt=""></figure><span><small>Jaro 1844</small><strong>Dům číslo 30</strong><em>${status(1)}</em></span></a>
+ ${preview?`<a href="?chapter=2${extra}"${current(chapter==='2')}>
+  <figure><img src="dum-30.jpg" alt=""></figure><span><small>Léto 1845</small><strong>Tři dubové kříže</strong><em>${status(2)||'Ve vývoji'}</em></span></a>`:''}
+ <a href="./${extra.replace('&','?')}"${current(!chapter)}>
   <figure><img src="blazovice-menu.jpg?barefoot" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>
 </nav>`
+chapters.classList.toggle('three',preview)
 document.body.append(chapters)
 // The current chapter is already loaded behind the dialog.
 chapters.querySelector('[aria-current]').onclick=event=>{event.preventDefault();chapters.close()}
@@ -42,11 +48,11 @@ open.setAttribute('aria-haspopup','dialog')
 open.setAttribute('aria-controls','chapters')
 open.onclick=()=>chapters.showModal()
 links.prepend(open)
-if(spring&&saved&&!start.disabled){
+if(saved&&!start.disabled){
  const again=document.createElement('button')
  again.id='startOver'
  again.textContent='Začít od začátku'
- again.onclick=()=>{startOver();start.click()}
+ again.onclick=()=>{here.startOver();start.click()}
  links.append(again)
  start.textContent='Pokračovat　 →'
 }

@@ -1,0 +1,164 @@
+// Morning and forenoon of chapter II: Marianna weaving the wreath, the carter
+// and his son by the well and the neighbour on her bench. Line times follow
+// the script until the recordings arrive.
+import {Vector3} from 'three'
+import {villager} from './villagers.js?standing'
+import {plainBench,doorstepSeat} from './bench.js?seat'
+import {me} from './summer-scenes.js'
+import {carterMap} from './summer-map.js'
+import {pit} from './summer-road.js'
+import {team,wreath,wheelAt} from './summer-wagon.js'
+
+export const sis='Marianna',carter='Forman',son='Franta'
+const wife='Sousedka'
+const greeting=[
+ [0,sis,'Tak co povídal pan kaplan? Celá Tvarožná o tom mluví.'],
+ [4.87,me,'Že kořalka je mor. Bere lidem peníze, zdraví i grunty. A kdo chce, může slíbit, že ji už nevezme do úst.'],
+ [14.32,sis,'A ty chceš, aby slíbili i Blažovice.'],
+ [17.93,me,'Chci. Příští neděli bych je rád vzal s sebou do Tvarožné. Tak si sepíšu, kdo půjde.'],
+ [25.3,sis,'Tak mě napiš první. Kořalku sice nepiju, ale ať lidi vidí, že náš dům jde napřed.'],
+ [32.67,me,'Podepíšeš se?'],
+ [34.2,sis,'Třemi křížky, jako se podepisoval dědeček. Psát jsem se nikdy nenaučila.']
+]
+const advice=[
+ [0,sis,'A ještě něco. Dneska je pouť. Chasa půjde odpoledne do Tvarožné k muzice.'],
+ [6.12,sis,'Nehubuj je, Šebestiáne. Pamatuj, jaký jsi byl sám.'],
+ [10.15,me,'Pamatuju, Marianko. Až moc dobře.'],
+ [12.93,sis,'A ten věnec ti do večera upletu. Na kříž, až bude stát.']
+]
+const errand=[
+ [0,carter,'Pozdrav Pán Bůh, Šebestiáne. Neboj, v neděli nejedu. Jen se dívám, jestli kola vydrží do zítřka.'],
+ [7.37,me,'A kam to zítra bude?'],
+ [10.15,carter,'Do palírny pro sudy a s nimi do Brna. Platí slušně.'],
+ [15.43,me,'A Franta jede s tebou?'],
+ [18.22,carter,'Jede. Je mu čtrnáct, už je to chlap.']
+]
+const offer=[
+ [0,me,'Víš, Vávro, já taky jezdil ve čtrnácti. A taky jsem chtěl být chlap. Dýmku jsem měl dřív než rozum.'],
+ [8.62,carter,'A co mi tím chceš říct?'],
+ [11.82,me,'Že ty sudy z palírny tvého kluka nic dobrého nenaučí. Mám pro tebe jinou fůru. Dubový kříž od tesaře, na cestu do Tvarožné.'],
+ [22.1,carter,'V neděli?'],
+ [23.63,me,'Postavit kříž není robota. A do Brna se vozí i obilí, nejen kořalka.'],
+ [29.75,son,'Táto, já bych radši vezl něco, na co se lidi rádi dívají.'],
+ [35.45,carter,'Ty jeden… Tak dobře. Kříž odvezu zadarmo. A tu kořalku… zapiš mě. I Frantu.'],
+ [41.98,me,'Pán Bůh zaplať, Vávro.']
+]
+const sorrow=[
+ [0,wife,'Šebestiáne… slyšela jsem, co se v Tvarožné slibovalo. Kdyby tak i ten můj.'],
+ [6.12,me,'Jakub zase seděl v šenku?'],
+ [8.9,wife,'Do bílého rána. A zase dlužíme. Bojím se, že nám jednou prodají grunt, jako jiným.'],
+ [15.85,me,'Pamatujete, co jsem vám loni na jaře slíbil? Že i na šenk jednou dojde.'],
+ [22.38,me,'Dneska je ten den, sousedko.'],
+ [25.17,wife,'Tak mě zapiš. A večer… zkus to s ním. Mě už neposlouchá.']
+]
+export const carterMemory={
+ year:'1813',title:'Formanem ve čtrnácti',hint:'Prohlédni si kola formanova vozu u studny.',
+ lines:[
+  [0,'Bylo mi čtrnáct, když našeho čeledína odvedli k vojsku. Bojovalo se tenkrát až u Lipska.'],
+  [6.95,'Tak jsem na jeho místo nastoupil já. S koňmi a s vozem plným obilí pro vojsko.'],
+  [14.32,'Jezdili jsme do Mikulova, do Jihlavy, do Čáslavi a až do Kolína. Ve dne v noci, podzimním blátem.'],
+  [22.52,'Na noc jsme stávali v zájezdních hospodách. Formani tam kouřili dýmky a pili kořalku, prý aby se zahřáli.'],
+  [30.72,'A já chtěl být jako oni. Čtrnáctiletý kluk, a chtěl být chlap.']
+ ],
+ // The fourth value marks a painting that is still to come.
+ art:[
+  [0,'recruits','Čeledín odchází s regruty',true],
+  [1,'grain','S obilím pro vojsko',true],
+  [2,'gate','Vozy před městskou bránou',true],
+  [3,'inn','Noc v zájezdní hospodě',true]
+ ]
+}
+// Said once each, when the player happens to do the right thing.
+const remarks={
+ here:'Tady. Tady bude dneska stát.',
+ morning:'Tak, s Pánem Bohem. Dneska to bude dlouhý den.',
+ next:'Ještě tamhle zaskočím.',
+ run:'No tak, Šebestiáne, v neděli se neběhá.',
+ rest:'V Tvarožné už jistě ladí muziku.',
+ sheet:'Arch se plní. Pomalu, ale plní.',
+ noon:'Poledne. Chasa se už chystá k muzice.',
+ half:'Přes půlku archu. Ještě kousek.'
+}
+const boyAt=[-5.5,-10.05]
+const dadAt=[-2.35,-7.72,.1]
+
+export function forenoon({play,template,bench,obstacles,audio,add,wood,done,reopened,openAlbum,bell}){
+ const {scene,pos,shot,views,spots,close,tell,begin,mark}=play
+ const {x,z}=bench
+ Object.assign(play.remarks,remarks)
+ const sister=villager(scene,template,x,true,true,{z,height:.474,table:1})
+ obstacles.push([x+.25,0,z,.79,1.4,.88])
+ const garland=wreath(sister.root)
+ garland.root.position.set(0,.93,.4);garland.root.rotation.x=.3
+ const marianna=play.seated(sis,sister)
+ // The carter can also sit on the wagon and hold the reins.
+ const father=play.man(carter,{vest:0x5b4630,hair:0x6b4a30,beard:0x7a5636,trousers:0x4a3d33},true)
+ const boy=play.kid(son,false,{scale:.0119,hair:0x6d4526,light:0x8f6238,vest:0x5a3a2a})
+ const horses=team(scene,obstacles,new Vector3(boyAt[0]-.04,.87,boyAt[1]+.2))
+ play.extras.push(horses.update)
+ function home(){
+  horses.well()
+  father.stand(...dadAt)
+  boy.stand(...boyAt,0)
+ }
+ home()
+ const seat=doorstepSeat,seatX=-seat.x
+ plainBench((g,m,x,y,z)=>add(g,m,seatX,y,z),wood)
+ obstacles.push([seatX,0,seat.z,seat.width,seat.height,seat.depth])
+ const neighbour=play.seated(wife,villager(scene,template,seatX,true,false,{z:seat.z,height:seat.height,yaw:0,
+  look:{name:wife,scarf:'#7a2f35',knot:0x6b262c,hair:0x675449,vest:0x2b2f45,apron:'#d9cdb4',skirt:0x2a2733,belt:0x5c2a30}}))
+ const chart=carterMap(audio,()=>{reopened();if(play.step?.game===chart)play.next()})
+
+ Object.assign(views,{
+  marianka(who,t,first){
+   if(first)shot([x+.86,1.44,z+1.85],[x+.88,1.08,z])
+   else if(who===sis)shot([x+.95,1.5,z+.75],[x+.18,1.1,z])
+   else shot([x+.65,1.27,z+.75],[x+1.42,1.42,z])
+  },
+  forman(who,t,first){
+   if(first)shot([-.1,1.75,-4.9],[-2.9,1.15,-7.6],.004*t)
+   else if(who===carter)shot([-1.15,1.6,-6.05],[-2.4,1.42,-7.72])
+   else if(who===son)shot([-4.15,1.45,-8.05],[-5.42,1.2,-10.1])
+   else shot([-1.65,1.6,-6.5],[-2.98,1.42,-6.38])
+  },
+  wheel(who,t){shot([.05,1.15,-6.75],wheelAt,.05*Math.min(6,t))},
+  sousedka(who,t,first){
+   if(first)shot([-7.3,1.7,-13.3],[-4.95,1.05,-15.2])
+   else if(who===wife)shot([-6.15,1.36,-14.2],[seatX,1.02,-15.72])
+   else shot([-5.95,1.3,-15.35],[-4.5,1.42,-14.3])
+  }
+ })
+ // The noon bell offers the prayer. Whoever misses it may still pray by the
+ // belfry in the evening, before the tavern.
+ let prayed=false
+ const vespers=()=>done.has('kriz')&&!done.has('senk')&&close(-7,-8,2.3)
+ Object.assign(play.scenes,{
+  marianka:[{lines:greeting,end:39,view:'marianka'},mark('marianka'),{lines:advice,end:17.2,view:'marianka'}],
+  forman:[{lines:errand,end:22.6,view:'forman'},{offer:'Podívat se na kolo',end:5,view:'wheel'},{memory:carterMemory,end:36.6},{game:chart},
+   {lines:offer,end:44.2,view:'forman'},mark('forman')],
+  sousedka:[{lines:sorrow,end:30.6,view:'sousedka'},mark('sousedka')],
+  // The Angelus while the noon bell rings. The camera stays with the player.
+  angelus:[{pray:'Anděl Páně zvěstoval Panně Marii…',end:7,begin(){prayed=true},finish(){play.stored?.()}}]
+ })
+ Object.assign(play.places,{marianka:[x+1.58,z-.1,x,z],forman:[-3.1,-6.35,-2.35,-7.72],sousedka:[-4.5,-14.3,seatX,seat.z]})
+ const person=(id,first,again,near,label)=>({
+  near,
+  prompt:()=>done.has(id)?'Pozdravit':label,
+  act(){
+   if(done.has(id))tell(first,again())
+   else if(id!=='marianka'&&!done.has('marianka'))tell(first,'Ráno, Šebestiáne.')
+   else begin(id)
+  }
+ })
+ spots.push(
+  {near:()=>!prayed&&(bell()<14.18||vespers()),prompt:()=>'Pomodlit se · Anděl Páně',act:()=>begin('angelus')},
+  {near:()=>done.has('forman')&&!horses.away&&close(wheelAt[0],wheelAt[2]+.7,1),prompt:()=>'Podívat se na kolo',act:()=>openAlbum(5)},
+  person('marianka',sis,()=>done.has('tesar')?'Přes půlku archu? Vidíš, a ještě není ani večer.':'Věnec roste. Ještě pár klasů.',()=>marianna.on&&close(x,z,2.05),'Promluvit si s Mariankou'),
+  person('forman',carter,()=>'Kola vydrží. Teď už jen ten kříž.',()=>!horses.away&&father.near(2.1),'Navštívit formana'),
+  person('sousedka',wife,()=>done.has('kriz')?'A večer… zkus to s ním. Mě už neposlouchá.':'Jakub spí. Až se probudí, bude zas mrzutý.',()=>neighbour.on&&close(seatX,seat.z,2.2),'Promluvit si se sousedkou'),
+  {near:()=>!done.has('kriz')&&close(0,-15.9,1.5),prompt:()=>'Vejít do šenku',
+   act:()=>tell(me,done.has('sousedka')?'Ještě ne. Nejdřív ať stojí kříž.':'Nejdřív si poslechnu sousedku.')},
+  {near:()=>!done.has('tesar')&&close(pit[0]+1.4,pit[1]+.6,1.75),prompt:()=>'Vzít rýč',act:()=>tell(me,'V neděli ne. To počká do pondělka.')}
+ )
+ return {father,boy,horses,home,garland,marianna,neighbour,sisterAt:[x,z],neighbourAt:[seatX,seat.z],get prayed(){return prayed},set prayed(v){prayed=v}}
+}

@@ -95,7 +95,7 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  async function warm(...lamps){
  for(const count of lamps){
  const lights=Array.from({length:count},()=>new T.PointLight(0,0))
- scene.add(...lights)
+ if(count)scene.add(...lights)
  renderer.setRenderTarget(frame)
  try{renderer.compile(scene,camera)}finally{renderer.setRenderTarget(null);scene.remove(...lights)}
  await new Promise(done=>setTimeout(done))

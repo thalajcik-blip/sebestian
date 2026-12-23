@@ -1,9 +1,9 @@
 import {bank,outskirts} from './spring-bank.js?levels'
 import {springScore} from './spring-score.js?levels'
-import {morning} from './spring-morning.js?album'
+import {morning} from './spring-morning.js?three'
 // Chapter I. Do not initialize the farewell story or its saves.
 import * as T from 'three'
-import {canvas,audioContext,loading} from './menu.js?album'
+import {canvas,audioContext,loading} from './menu.js?three'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js?levels'
 import {walker,freeWalkSpeed} from './walker.js?levels'

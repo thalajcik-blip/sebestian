@@ -1,0 +1,207 @@
+// Runs the scenes of chapter II. A scene is a list of steps: spoken lines, a
+// memory from the album, a minigame, a signature on the sheet or a short film.
+// The modules for each part of the day add their people, places and steps.
+import * as T from 'three'
+import {articulation} from './articulation.js?lip2'
+import {villager} from './villagers.js?standing'
+import {child} from './spring-children.js'
+import {memoryPage} from './album.js'
+
+const {sin,hypot,atan2,PI}=Math
+const quiet={open:0,round:0}
+export const me='Šebestián',everyone='Všichni'
+// How long a short line stays up until its recording arrives.
+export const reading=text=>1.1+text.split(' ').length/2.4
+
+export function director({scene,template,cam,pos,player,obstacles,audio,sheet,complete,refresh,say}){
+ const jaw=articulation(player.root,true)
+ const page=memoryPage('',[])
+ const curtain=document.createElement('div')
+ curtain.id='curtain'
+ document.body.append(curtain)
+
+ // A camera placed for a wide window steps back on a narrow one.
+ const from=new T.Vector3(),at=new T.Vector3()
+ // A tall screen steps back to keep the width, at most `reach` times as far
+ // where a wall or Šebestián stands behind the camera.
+ function shot(a,b,push=0,reach=9){
+  at.set(...b);from.set(...a).sub(at)
+  const k=Math.min(reach,Math.max(1,1.12/cam.aspect))*(1-push)
+  cam.position.copy(at).addScaledVector(from,k)
+  cam.lookAt(at)
+ }
+
+ // People. Those out of sight are not posed, so their shadows stay cached.
+ const people=[]
+ function actor(name,root,pose,move,size){
+  const block=[0,0,0,-9,1.7,-9]
+  obstacles.push(block)
+  const a={name,root,on:true,
+   stand(x,z,yaw,sit=false,y=0){
+    a.on=root.visible=true
+    move(x,z,yaw,sit,y)
+    block[0]=x;block[2]=z;block[3]=block[5]=y?-9:size
+    return a
+   },
+   loose(){block[3]=block[5]=-9},
+   away(){a.on=root.visible=false;block[3]=block[5]=-9},
+   near:r=>a.on&&hypot(pos.x-root.position.x,pos.z-root.position.z)<r,
+   pose
+  }
+  people.push(a)
+  return a
+ }
+ function man(name,look,sits=false){
+  const v=villager(scene,template,0,false,false,{standing:true,sits,z:0,yaw:0,look:{name,...look}})
+  const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>v.pose(dt,pos,time,talking,bow,mouth,false),v.place,.42)
+  a.hold=v.hold;a.raise=v.raise;a.grasp=v.grasp;a.walk=v.walk;a.atTable=v.atTable
+  return a
+ }
+ // The sister leans on her stick, other women keep one hand on the belt.
+ function woman(name,look,sister=false){
+  const v=villager(scene,template,0,true,sister,{standing:true,z:0,yaw:0,look:{name,...look}})
+  const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>v.pose(dt,pos,time,talking,bow,mouth,false),v.place,.42)
+  a.raise=v.raise
+  return a
+ }
+ // Seated villagers keep the place they were built for.
+ function seated(name,v){
+  const a={name,root:v.root,on:true,near:r=>a.on&&hypot(pos.x-v.root.position.x,pos.z-v.root.position.z)<r,
+   pose:(dt,time,talking,mouth)=>v.pose(dt,pos,time,talking,0,mouth,false),
+   show(on){a.on=v.root.visible=on}}
+  people.push(a)
+  return a
+ }
+ // The shared child model stands at the pond, so it gets a frame of its own.
+ function kid(name,girl,look){
+  const frame=new T.Group();scene.add(frame)
+  const c=child(frame,girl,look)
+  frame.children[0].position.set(0,0,0);frame.children[0].rotation.y=0
+  let yaw=0
+  const a=actor(name,frame,(dt,time,talking,mouth)=>{
+   const turn=T.MathUtils.clamp(atan2(sin(atan2(pos.x-frame.position.x,pos.z-frame.position.z)-yaw),Math.cos(atan2(pos.x-frame.position.x,pos.z-frame.position.z)-yaw)),-1,1)
+   c.listen(clock,a.near(5)?turn:.3)
+   c.speak(mouth.open*2.4)
+  },(x,z,r,_,y)=>{yaw=r;frame.position.set(x,y,z);frame.rotation.set(0,r,0);c.walk(0,0)},.34)
+  a.walk=c.walk;a.speak=c.speak
+  a.face=r=>{yaw=r;frame.rotation.y=r}
+  return a
+ }
+
+ const views={},scenes={},places={},spots=[],remarks={},extras=[]
+ let steps=null,index=0,step=null,time=0,tune=null,clock=0,on=false
+ const mark=id=>({sign:true,end:3.5,begin(){complete(id);sheet.sign(true)},finish(){sheet.sign(false)}})
+ function put(x,z,towards,z2){
+  pos.set(x,0,z)
+  player.root.rotation.y=z2===undefined?towards:atan2(towards-x,z2-z)
+ }
+ // After a film the camera also turns, so the player looks where Šebestián does.
+ let ahead=null
+ function land(x,z,facing){put(x,z,facing);ahead=facing-Math.PI}
+ function begin(id){
+  if(places[id])put(...places[id])
+  comment=null;queue.length=0
+  steps=scenes[id];index=-1
+  next()
+ }
+ function silence(){tune?.stop();tune=null}
+ function next(){
+  const old=step
+  old?.finish?.()
+  if(old?.memory){page.hidden=true;document.body.classList.remove('remembering');silence()}
+  step=steps[++index]??null
+  time=0
+  if(!step){steps=null;curtain.style.opacity=0}
+  step?.begin?.()
+  if(step?.memory){
+   page.select(step.memory.title,step.memory.art)
+   page.hidden=false;document.body.classList.add('remembering')
+  }
+  if(step?.game){document.exitPointerLock?.();step.game.show()}
+  refresh()
+ }
+
+ // Short lines that leave the player free to walk.
+ const queue=[],said=new Set()
+ let comment=null
+ function tell(who,text){comment={who,text,time:0,end:reading(text)}}
+ function remark(id,heard=false){
+  if(said.has(id))return
+  said.add(id)
+  if(!heard)queue.push(remarks[id])
+ }
+ const close=(a,b,r)=>hypot(pos.x-a,pos.z-b)<r
+ // The parlour lies fifty metres above the yard, so distances on the ground
+ // alone would offer him the yard's prompts through its floor.
+ const indoors=()=>pos.y>40&&pos.y<60
+ const spot=()=>spots.find(s=>!!s.inside===indoors()&&s.near())
+ function prompt(){
+  if(step)return step.offer??step.skip??(step.memory?'Přeskočit vzpomínku':step.lines?'Přeskočit rozhovor':step.sign?'Pokračovat':'')
+  return spot()?.prompt()??''
+ }
+ function interact(){
+  if(step){if(!step.game&&!step.pray)next();return}
+  spot()?.act()
+ }
+ let still=0,running=0
+ function update(dt,moved){
+  clock+=dt
+  if(step&&!step.game){
+   time+=dt
+   step.act?.(dt,time)
+   if(step&&time>=step.end)next()
+  }
+  if(!step&&!comment&&queue.length)tell(me,queue.shift())
+  if(!step){
+   still=moved?0:still+dt
+   running=moved>3*dt?running+dt:0
+   if(running>1.6)remark('run')
+   if(still>25)remark('rest')
+  }
+  if(comment&&(comment.time+=dt)>=comment.end)comment=null
+  const cue=step?(step.live?step.live():step.lines?.findLast(([t])=>time>=t)):comment&&[0,comment.who,comment.text]
+  const who=cue?cue[1]:null
+  const mouth=who?{open:.19+.12*sin(16*clock),round:0}:quiet
+  jaw(who===me||who===everyone?mouth.open:0,0)
+  const bow=step?.bow?bowed():0
+  const inScene=a=>step?.live||step?.crowd||step?.lines?.some(l=>l[1]===a.name)
+  for(const a of people){
+   if(!a.on||!step&&!a.near(24))continue
+   const talking=who===a.name||who===a.group||who===everyone&&a.near(7)
+   a.pose(dt,step&&inScene(a)?time:-1,talking,talking?mouth:quiet,bow)
+  }
+  for(const f of extras)f(dt,clock)
+  if(step?.pray)say(time<3.93?me:null,step.pray)
+  else if(cue)say(who,cue[2])
+  else say(null)
+  if(step?.memory){
+   const {lines}=step.memory,[start,stop]=step.music??[Infinity,0]
+   page.show(time,lines,step.end)
+   if(!tune&&time>=start&&time<stop)tune=audio.music(0)
+   if(tune&&time>=stop)silence()
+  }
+  if(!step)return
+  const {cut=''}=step,ease=.45
+  curtain.style.opacity=Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
+  if(step.pray)return
+  const view=step.view??steps.slice(0,index).findLast(s=>s.view)?.view
+  ;(typeof view==='function'?view:views[view])?.(who,time,index===0&&cue===step.lines?.[0])
+ }
+ const bowed=()=>Math.max(0,Math.min(1,time/1.6,(step.end-time)/1.6))
+ return {scene,pos,player,cam,audio,shot,people,man,woman,kid,seated,views,scenes,places,spots,remarks,extras,mark,complete,put,land,turned(){const a=ahead;ahead=null;return a},begin,next,tell,remark,close,
+  prompt,interact,update,
+  prayer(){
+   if(!step?.pray&&!step?.bow)return
+   const f=bowed()
+   return {prayer:true,heading:player.root.rotation.y,phase:1.55*f,sign:0,kneel:0,place:0,release:0,join:0,lean:0,bow:f}
+  },
+  get step(){return step},get time(){return time},
+  get busy(){return !!step},get light(){return step?.light},get filming(){return !!step?.film},get lit(){return !!step?.lit},
+  // Films move Šebestián themselves, delta is his step in this frame.
+  walk(dt,delta){step?.walk?.(dt,delta)},
+  get staged(){return !!step&&!step.pray},get reading(){return !!step?.game?.open},
+  get hush(){return !!step?.music},
+  // People close to the camera move, so the picture must not keep old frames.
+  get lively(){return !!step||people.some(a=>a.near(9))},
+  show(v){on=v;step?.visible?.(on);page.hidden=!on||!step?.memory;document.body.classList.toggle('remembering',!page.hidden)}}
+}

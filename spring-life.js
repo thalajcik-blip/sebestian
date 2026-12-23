@@ -70,7 +70,7 @@ export function springLife(scene,crowns,submit){
 }
 
 // Forked tails and swept, hinged wings above the lane.
-function swallows(scene){
+export function swallows(scene){
  const mat=new T.MeshBasicMaterial({color:0x263346,side:T.DoubleSide})
  function shape(points){
   const g=new T.BufferGeometry()

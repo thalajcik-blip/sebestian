@@ -1,8 +1,8 @@
 import {visits} from './spring-visits.js?cards'
 import {letters} from './spring-letters.js'
 import {pond as createPond} from './spring-pond.js?levels'
-import {school} from './spring-school.js?album'
-import {furnish} from './spring-room.js'
+import {school} from './spring-school.js?three'
+import {roomSet} from './spring-room.js'
 import {lunch} from './spring-lunch.js?noon'
 import {home} from './spring-home.js?album'
 import {articulation} from './articulation.js?lip2'
@@ -10,7 +10,7 @@ import {facts} from './spring-history.js?prague'
 import {finds} from './spring-finds.js?painted'
 import {joy} from './spring-joy.js?dry'
 import * as T from 'three'
-import {finishedBefore,savedProgress,saveProgress,saveFinished} from './save.js'
+import {finishedBefore,savedProgress,saveProgress,saveFinished} from './save.js?slots'
 import {roadman} from './tomas.js?slim'
 import {villager} from './villagers.js?desk'
 import {actionPrompt} from './action-prompt.js'
@@ -59,56 +59,6 @@ const remarks={
  return:[8.99,13.4,'Tak. A teď za Mariankou, ta už je jistě na nohou.']
 }
 const tasks=['Pomodlit se na tátově místě','Promluvit si s Mariankou','Zanést oběd babičce Rozálii','Odnést knihy do školy','Pozvat děti od broďáku','Získat sousedku a souseda','Napsat lístky s tajemstvími']
-
-// A separate set above the village keeps the exterior collision mesh intact.
-function roomSet(scene,wood){
- const room=new T.Group()
- room.position.y=50
- scene.add(room)
- // Worn grain follows the floorboards, fading out around each knee.
- const wear=document.createElement('canvas')
- wear.width=512;wear.height=256
- const brush=wear.getContext('2d')
- for(let i=0;i<2400;i++){
-  const x=256+114*Math.sin(i*17.73)+76*Math.sin(i*3.1)
-  const y=128+56*Math.sin(i*4.77)+43*Math.sin(i*2.013)
-  const grain=brush.createLinearGradient(x-52,y,x+52,y)
-  grain.addColorStop(0,'#ffe0ab00')
-  grain.addColorStop(.5,'#ffdea52a')
-  grain.addColorStop(1,'#ffdea500')
-  brush.fillStyle=grain
-  brush.fillRect(x-52,y,104,1+i%3)
- }
- const worn=new T.Mesh(new T.PlaneGeometry(1.48,.96),new T.MeshBasicMaterial({
-  map:new T.CanvasTexture(wear),transparent:true,color:0xc0834e,opacity:.18,depthWrite:false}))
- worn.rotation.x=-Math.PI/2;worn.position.y=.003;room.add(worn)
- const shade=document.createElement('canvas')
- shade.width=shade.height=128
- const ctx=shade.getContext('2d')
- const shadow=ctx.createRadialGradient(64,64,0,64,64,64)
- shadow.addColorStop(0,'#1f0b04e0')
- shadow.addColorStop(.64,'#1f0b0470')
- shadow.addColorStop(1,'#1f0b0400')
- ctx.fillStyle=shadow
- ctx.fillRect(0,0,128,128)
- const shadeMap=new T.CanvasTexture(shade)
- function contact(x,z,w,d){
-  const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({
-   map:shadeMap,transparent:true,opacity:.92,depthWrite:false}))
-  mesh.rotation.x=-Math.PI/2
-  mesh.position.set(x,.006,z)
-  mesh.renderOrder=2
-  room.add(mesh)
-  return mesh
- }
- furnish(room,wood,contact)
- room.userData.shadow=contact(0,0,1.35,.96)
- room.userData.shadow.visible=false
- const light=new T.PointLight(0xffedce,1.85,7)
- light.position.set(.36,2.32,-1.93);room.add(light)
- room.visible=false
- return room
-}
 
 export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,readMouth,bench,water,ring,yard){
  const template=await roadman(scene)
@@ -211,7 +161,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  function openAlbum(){
   if(!running||occupied())return
   expand(false)
-  house.book.show(house.done)
+  house.book.show()
  }
  let untitled=false,lineTrack=null,lineSpeaker=null,lineDuration=0,sequence=intro,time=0,joined=false,running=false
  function expand(open){
@@ -379,7 +329,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
   if(house.inside&&!house.busy&&meal.prompt()){
    if(lineTrack)endLine()
    expand(false)
-   if(meal.remembered){house.book.show(house.done,3);return}
+   if(meal.remembered){house.book.show(3);return}
    meal.interact(members())
    refresh()
    return

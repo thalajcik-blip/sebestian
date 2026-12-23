@@ -1,6 +1,6 @@
 /* The title and pause screens share the same illustrated page. */
 main { --cover: url('blazovice-menu.jpg?barefoot'); }
-[data-chapter="1"] main { --cover: url('dum-30.jpg'); }
+[data-chapter] main { --cover: url('dum-30.jpg'); }
 main {
   z-index: 6;
   color: #382015;
@@ -188,16 +188,16 @@ main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidd
 }
 .loading-value { overflow: hidden; }
 
-/* In May he carries the new books from the society, still without the case. */
-[data-chapter="1"] .sprite { aspect-ratio: 194/321; }
-[data-chapter="1"] .sprite::before {
+/* Before the farewell he walks without the case, in May with new books. */
+[data-chapter] .sprite { aspect-ratio: 194/321; }
+[data-chapter] .sprite::before {
   width: 800%;
   background-image: url('loader-spring-walk.webp');
   animation: walking .9s steps(8) infinite;
 }
 @media (max-aspect-ratio: 1/1) {
-  [data-chapter="1"] main { background-position: center, 65% 85%; }
+  [data-chapter] main { background-position: center, 65% 85%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-chapter="1"] .sprite::before { animation: none; }
+  [data-chapter] .sprite::before { animation: none; }
 }

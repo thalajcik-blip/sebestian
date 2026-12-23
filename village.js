@@ -3,7 +3,7 @@ import {grapevine} from './grapevine.js'
 import {thatch} from './thatch.js?seated'
 import {timberBarn,weathered} from './barn.js'
 import {pawTexture} from './nature.js'
-import {countryside} from './countryside.js'
+import {countryside} from './countryside.js?summer'
 import {passage} from './passage.js'
 import {fence} from './fence.js'
 import {windows} from './windows.js?levels'
@@ -16,7 +16,9 @@ import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
 import {onQuality} from './settings.js'
 import {doorstepSeat} from './bench.js?seat'
+// The season is false for the farewell's autumn, true for spring or 'summer'.
 export async function village(canvas,loading,touchDevice,spring=false,extension=()=>false){
+ const summer=spring==='summer'
  loading(5)
  const render=new T.WebGLRenderer({canvas,antialias:false})
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
@@ -49,8 +51,8 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:.5,far:74})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.0002
  render.shadowMap.enabled=true;render.shadowMap.type=T.PCFShadowMap
- scene.add(sun,new T.HemisphereLight(0xfffaff,spring?0xb7c996:0xe5bd8c,spring?.66:.43))
- scene.background=new T.Color(0xc9dcef);scene.fog=new T.FogExp2(spring?0xd7e9e9:0xe6d7bd,spring?.019:.026)
+ scene.add(sun,new T.HemisphereLight(0xfffaff,summer?0xcdc68c:spring?0xb7c996:0xe5bd8c,spring?.66:.43))
+ scene.background=new T.Color(0xc9dcef);scene.fog=new T.FogExp2(summer?0xe2e4d6:spring?0xd7e9e9:0xe6d7bd,spring?.019:.026)
  function add(g,m,x,y,z){
   const o=new T.Mesh(g,m);o.position.set(x,y,z);windShadows(o);o.receiveShadow=o.castShadow=true;scene.add(o);return o
  }
@@ -102,7 +104,15 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
    float field=max(smoothstep(16.,18.,wp.z),smoothstep(10.,11.5,wp.x)*smoothstep(0.,2.,wp.z));
    float path=min(wp.z<20.?abs(wp.x-12.95-.4*sin(wp.z*.56)):99.,wp.x>-13.?abs(wp.z-19.91+.4*smoothstep(-1.,3.,wp.x)):99.);
    if(wp.z<22.)path=min(path,abs(wp.x-9.));
-   diffuseColor.rgb*=mix(vec3(1.),vec3(.43,.78,.26),field*smoothstep(.85,1.55,path+.19*sin(wp.z*5.+wp.x*2.)));`)
+   ${summer?`// The road to Tvarožná leaves the lane behind the school between stubble fields.
+   if(wp.z<1.){
+    path=min(path,abs(wp.x-17.2-.35*sin(wp.z*.31)));
+    if(wp.x>12.)path=min(path,wp.x<17.2?abs(wp.z+.7):99.);
+    field=max(field,smoothstep(14.6,15.6,wp.x));
+   }
+   float stubble=smoothstep(18.9,19.7,wp.x+.2*sin(wp.z*2.3))*(1.-smoothstep(.2,1.2,wp.z));
+   float drill=.5+.5*sin(wp.x*17.95);
+   `:''}   diffuseColor.rgb*=mix(vec3(1.),${summer?'mix(vec3(.6,.78,.32),vec3(1.72,1.5,.8)*(.8+.28*drill),stubble)':'vec3(.43,.78,.26)'},field*smoothstep(.85,1.55,path+.19*sin(wp.z*5.+wp.x*2.)));`)
   };return m
  })
  const batch=new Map(),tmp=new T.Object3D()
@@ -172,7 +182,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
   const meadow=sway(new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}),'grass')
   if(location.search.includes('stats'))console.info('Grass blades',data.filter(v=>v[2]).length*7)
   let blade=tuft(),rock=new T.IcosahedronGeometry(.5,0),m=new T.MeshStandardMaterial({side:T.DoubleSide})
-  const grass=spring?[0x73a744,0x98bd50,0xb4ca6b,0x518735]:[0x82923b,0x989d48,0xb5ab60,0x697d37]
+  const grass=summer?[0x7d9a41,0xa2ab50,0xbdb45c,0x5f8339]:spring?[0x73a744,0x98bd50,0xb4ca6b,0x518735]:[0x82923b,0x989d48,0xb5ab60,0x697d37]
   for(let [x,z,b,r,s,t] of data){
    if(Math.abs(x-doorstepSeat.x)<1.02+.1*r&&Math.abs(z-doorstepSeat.z-.22)<.7+.1*r)continue
    if(clearFind(x,z,r)||gate.clear(x,z))continue

@@ -24,7 +24,9 @@ export function daylight(){
  }
  const map=new T.CanvasTexture(sky)
  map.colorSpace=T.SRGBColorSpace
- return new T.MeshBasicMaterial({map})
+ const pane=new T.MeshBasicMaterial({map})
+ pane.userData.outside=true
+ return pane
 }
 
 // One continuous light map across the floor keeps the window bars aligned.
@@ -444,4 +446,89 @@ export function furnish(room,wood,contact){
  add(new T.SphereGeometry(1,18,12).scale(.047,.079,.014).rotateY(-.33),spoon,-.532,shelf+.724,-.047,.36)
  // Keep static geometry batched by finish.
  assemble(room)
+}
+
+// A separate set above the village keeps the exterior collision mesh intact.
+export function roomSet(scene,wood){
+ const room=new T.Group()
+ room.position.y=50
+ scene.add(room)
+ // Worn grain follows the floorboards, fading out around each knee.
+ const wear=document.createElement('canvas')
+ wear.width=512;wear.height=256
+ const brush=wear.getContext('2d')
+ for(let i=0;i<2400;i++){
+  const x=256+114*Math.sin(i*17.73)+76*Math.sin(i*3.1)
+  const y=128+56*Math.sin(i*4.77)+43*Math.sin(i*2.013)
+  const grain=brush.createLinearGradient(x-52,y,x+52,y)
+  grain.addColorStop(0,'#ffe0ab00')
+  grain.addColorStop(.5,'#ffdea52a')
+  grain.addColorStop(1,'#ffdea500')
+  brush.fillStyle=grain
+  brush.fillRect(x-52,y,104,1+i%3)
+ }
+ const worn=new T.Mesh(new T.PlaneGeometry(1.48,.96),new T.MeshBasicMaterial({
+  map:new T.CanvasTexture(wear),transparent:true,color:0xc0834e,opacity:.18,depthWrite:false}))
+ worn.rotation.x=-Math.PI/2;worn.position.y=.003;room.add(worn)
+ const shade=document.createElement('canvas')
+ shade.width=shade.height=128
+ const ctx=shade.getContext('2d')
+ const shadow=ctx.createRadialGradient(64,64,0,64,64,64)
+ shadow.addColorStop(0,'#1f0b04e0')
+ shadow.addColorStop(.64,'#1f0b0470')
+ shadow.addColorStop(1,'#1f0b0400')
+ ctx.fillStyle=shadow
+ ctx.fillRect(0,0,128,128)
+ const shadeMap=new T.CanvasTexture(shade)
+ function contact(x,z,w,d){
+  const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({
+   map:shadeMap,transparent:true,opacity:.92,depthWrite:false}))
+  mesh.rotation.x=-Math.PI/2
+  mesh.position.set(x,.006,z)
+  mesh.renderOrder=2
+  room.add(mesh)
+  return mesh
+ }
+ furnish(room,wood,contact)
+ room.userData.shadow=contact(0,0,1.35,.96)
+ room.userData.shadow.visible=false
+ const light=new T.PointLight(0xffedce,1.85,7)
+ light.position.set(.36,2.32,-1.93);room.add(light)
+ room.visible=false
+ return room
+}
+
+// Where the player can walk in the room.
+export function roomFloor(x,z){
+ return Math.abs(x)<3.05&&Math.abs(z)<2.57
+  &&!(x< -1.48&&z< -.04) // Oven and hearth
+  &&!(x>.98&&z< -.71) // Table
+  &&!(x>.2&&z< -2.02)&&!(x>2.48&&z< -.13) // Corner benches
+  &&!(x>2.3&&z>1.21) // Chest
+}
+// Follows the player between the walls and around the oven.
+export function roomCamera(pos,cam){
+ const {clamp}=T.MathUtils
+ // Only the oven and its overhead platform reach the follow camera.
+ const oven=new T.Box3(new T.Vector3(-3.5,50,-3),new T.Vector3(-1.6,53,-.59))
+ const ray=new T.Ray(),hit=new T.Vector3()
+ return (yaw,pitch,view)=>{
+  if(view.firstPerson){
+   cam.position.copy(pos);cam.position.y+=1.61
+   cam.rotation.set(pitch,yaw,0,'YXZ')
+  }else{
+   const high=view.overview.value
+   cam.position.set(Math.sin(yaw),0,Math.cos(yaw)).multiplyScalar(high?.75:2.33).add(pos)
+   cam.position.x=clamp(cam.position.x,-3.18,3.18)
+   cam.position.z=clamp(cam.position.z,-2.61,2.72)
+   cam.position.y=high?52.8:clamp(52.18-pitch,51.45,52.74)
+   ray.origin.copy(pos)
+   ray.origin.y+=1.35
+   ray.direction.subVectors(cam.position,ray.origin).normalize()
+   if(ray.intersectBox(oven,hit)&&hit.distanceToSquared(ray.origin)<cam.position.distanceToSquared(ray.origin)){
+    cam.position.copy(hit).addScaledVector(ray.direction,-.08)
+   }
+   cam.lookAt(pos.x-.72*Math.sin(yaw),51.04,pos.z-.72*Math.cos(yaw))
+  }
+ }
 }

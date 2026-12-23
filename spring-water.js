@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {kit} from './spring-props.js'
 
 const {sin,cos,PI,sqrt,max,min}=Math
 const {smoothstep,clamp,lerp}=T.MathUtils
@@ -97,4 +98,20 @@ export function waterfall(scene){
   })
  }
  return {update,hide(){root.visible=false}}
+}
+
+// The pail Šebestián carries from the well, with the water in it.
+export function handPail(hand){
+ const k=kit()
+ k.piece(new T.CylinderGeometry(.15,.115,.25,20,1,true),0x9c7146)
+ k.piece(new T.CylinderGeometry(.115,.115,.012,20),0x80592f,0,-.12,0)
+ for(const y of [-.085,.09])k.piece(new T.CylinderGeometry(.139+y*.14,.135+y*.14,.024,20,1,true),0x47403a,0,y,0)
+ k.piece(new T.TorusGeometry(.15,.008,8,28,PI),0x47403a,0,.115,0)
+ const pail=k.build(hand,0,-.268,0)
+ // The bail runs fore and aft through the closed hand.
+ pail.rotation.y=PI/2
+ const water=new T.MeshStandardMaterial({color:0x7fb4bf,roughness:.1,transparent:true,opacity:.85})
+ const pool=new T.Mesh(new T.CircleGeometry(.136,28).rotateX(-PI/2),water)
+ pool.position.y=.085;pail.add(pool);pail.visible=false
+ return {pail,pool}
 }

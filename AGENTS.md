@@ -22,6 +22,9 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | --- | --- |
 | [/?chapter=1](http://127.0.0.1:8080/?chapter=1) | Spring 1844, the living rosary story, via `spring.js` |
 | [/?chapter=1&touch](http://127.0.0.1:8080/?chapter=1&touch) | Same story with touch controls on desktop |
+| [/?chapter=2](http://127.0.0.1:8080/?chapter=2) | Summer 1845, the three oak crosses, via `summer.js`. In development behind a flag: only this address and `?preview` lead to it |
+| [/?chapter=2&ukol=3](http://127.0.0.1:8080/?chapter=2&ukol=3) | Same chapter with the first three tasks done (0 to 8). Leaves the save alone |
+| [/?preview](http://127.0.0.1:8080/?preview) | The departure path with all three chapters in the dialog, where it is chapter III |
 | [/](http://127.0.0.1:8080/) | The separate farmyard and departure path via `main.js` |
 | [/?harmonika](http://127.0.0.1:8080/?harmonika) | Bench shortcut in the departure path |
 | [/postava.html](http://127.0.0.1:8080/postava.html) | Character preview |
@@ -37,20 +40,23 @@ Different URLs create separate module instances, including their shared state.
 | Area | Start here |
 | --- | --- |
 | Chapter 1 scene loop and story progression | `spring.js`, then `spring-morning.js` for interactions, prompts and transitions |
-| Timber barn (both chapters) | `barn.js` for the planks, gates and weathered wood. Its core, eaves and thatch slabs come from `world.mjs`, which needs a bake |
+| Chapter 2, in development | `summer.js` for the scene loop and the light of each part of the day, `summer-day.js` for tasks, phases, panel and progress, `summer-road.js` for the road to Tvarožná, the field, the pit and the old cross, `summer-pledge.js` for the sheet with twelve names. `summer-forenoon.js` holds the morning and forenoon scenes with their lines and script times, `summer-wagon.js` the wagon, horses and wreath, `summer-map.js` the map minigame. `summer-scenes.js` is the engine for dialogue, films, camera and people in this chapter. `summer-afternoon.js` holds the lads, the children and the raising of the oak cross, with `summer-answers.js` for the two-answer talk and `summer-cross.js` for the cross, its ropes and the plumb line. `summer-evening.js` holds the tavern talk with Jakub and the prayer by the cross, `summer-inn.js` the tavern room at y=70, `summer-films.js` the opening and closing film with the two small landscapes and the ending card, `summer-trail.js` the footsteps for those who follow Šebestián. A film is one step whose shots bring their own light. In the evening exactly two point lights are visible: hide the tavern's before showing others. The step `tesar` is saved but not shown in the panel: the cross stands and waits for its wreath. `village()`, `countryside()`, `orchard()` and `spring-garden.js` take a summer variant |
+| Chapter 2 finds, pastimes and cards | `summer-finds.js` with models in `summer-find-models.js`, `summer-joy.js` for the six pastimes, `summer-swallows.js` for the row on the ridge, `summer-history.js` for the nine history cards. `summer-house.js` puts the parlour at y=50 and the empty classroom at y=90, reusing `roomSet()` from `spring-room.js` and `classroom()` from `spring-school.js`. A spot in the parlour needs `inside:true`, others are ignored there. `summer-choice.js` shows a question with buttons, `summer-steering.js` the two arrows shared by the plumb line and the horse game |
+| Tavern front with lit windows | `tavern.js`, used by chapters 1 and 2. The departure path paints its own through `folk.js` |
+| Timber barn (all chapters) | `barn.js` for the planks, gates and weathered wood. Its core, eaves and thatch slabs come from `world.mjs`, which needs a bake |
 | House, lunch and pond | `spring-room.js`, `spring-home.js`, `spring-lunch.js`, `spring-pond.js`, `spring-regatta.js` for the boat race, `spring-shore.js` for the reflecting water, bank and shoreline plants |
 | On-screen pill to a place | `road-pin.js`, used by `journey.js` for the road out and by `guide()` in `spring-morning.js` for the way to the children after school |
 | Buttons in the top right corner | `hud-stack.js` for the desktop column, order and look in `journey.css`. Touch keeps its own places |
 | Neighbours | `visits()` in `spring-visits.js` |
 | The 15 cards | `letters()` in `spring-letters.js` for sorting and the quill, `#mysteries` in `spring-mysteries.css` |
-| Chapter 1 journal and eight finds | `spring-finds.js`, their models in `spring-find-models.js`, transparent paintings in `journal-art/spring-*.webp`. The departure path has its own `journal.js` and `discoveries.js` |
-| History cards | `history-card.js` is shared. Texts are in `chapter-2-hints.js` for the departure path, texts and places for chapter 1 in `spring-history.js`. The album in `spring-home.js` holds memories only |
+| Chapter 1 journal and eight finds | `find-journal.js` is the book itself, shared with chapter 2, where an entry without a painting shows its name. `spring-finds.js`, their models in `spring-find-models.js`, transparent paintings in `journal-art/spring-*.webp`. The departure path has its own `journal.js` and `discoveries.js` |
+| History cards | `history-card.js` is shared. Texts are in `chapter-2-hints.js` for the departure path, texts and places for chapter 1 in `spring-history.js`. The album (`album.js`, shared with chapter 2) holds memories only, chapter 1's pages are in `spring-home.js`. A picture marked `true` in `summer-forenoon.js` or `summer-afternoon.js` shows its caption until the painting is in `journal-art/` |
 | Chapter 1 optional chores | `spring-joy.js` for flowers, eggs and grafts, `spring-water.js` for the poured water, `spring-ladder.js` for the nailing minigame, `spring-garden.js` for the orchard and props |
 | School and finale | `spring-lesson.js`, `spring-school.js`, `school-pupils.js` for the morning class, `spring-gathering.js` for the evening members and their seats, `spring-teacher.js` for his moustache and spectacles, `school-exterior.js`. Tavern painting lives in `folk.js` |
 | Chapter 1 sound | `spring-score.js` loads and splices `chapter-one-*.mp3`. Scene modules supply timed lines and fallback durations |
 | Chapter dialog on the title page | `chapters.js` and `chapters.css`, loaded by `menu.js` for both chapters |
 | Settings: detail levels and volumes | `settings.js` holds the levels, automatic choice and gain nodes, always imported without a suffix. `settings-panel.js` is the dialog. `shadows.js` caches the shadows of whatever stands still, `strands.js` thins hair. Connect new sounds to a `volume()` bus, not to the master |
-| Chapter 1 progress | `save.js`. When a task gains state, extend `save()` and `resume()` in `spring-morning.js` together |
+| Progress | `save.js` keeps one slot per chapter. When a chapter 1 task gains state, extend `save()` and `resume()` in `spring-morning.js` together |
 | Shared controls and rendering | `walker.js`, `touch.js`, `view.js`, `post.js`, `village.js` |
 | Journal and history cards | `journal.js`, `history-card.js`, their CSS and `journal-art/` |
 

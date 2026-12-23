@@ -1,5 +1,5 @@
 <!doctype html><html lang="cs"><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Šebestián · S almárkou na cestách</title>
-<link rel="stylesheet" href="touch.css?clear">
+<link rel="stylesheet" href="touch.css?three">
 <link rel="stylesheet" href="chapter.css">
 <link rel="stylesheet" href="packing.css?lift">
 <link rel="stylesheet" href="chopping.css?knot">
@@ -13,15 +13,15 @@
 .touch #dialogue{bottom:6%;max-width:min(68vw,660px)}
 </style>
 <script>
-  if(new URLSearchParams(location.search).get('chapter')==='1')
-    document.documentElement.dataset.chapter='1'
+  const chapter=new URLSearchParams(location.search).get('chapter')
+  if(chapter==='1'||chapter==='2')document.documentElement.dataset.chapter=chapter
 </script>
 <link rel="stylesheet" href="spring-mysteries.css?desk">
-<link rel="stylesheet" href="menu.css?spring">
-<link rel="stylesheet" href="journey.css?clear">
+<link rel="stylesheet" href="menu.css?three">
+<link rel="stylesheet" href="journey.css?three">
 <link rel="stylesheet" href="journal.css?stable-pages">
 <link rel="stylesheet" href="history-card.css?bell">
-<link rel="stylesheet" href="keycaps.css?stack">
+<link rel="stylesheet" href="keycaps.css?three">
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 <body><main><small>Blažovice　◆　Morava, 19. století</small><h1>Šebestián</h1><em>Loučení s Blažovicemi</em><button id="startGame">Začít příběh　 →</button>
 <nav class="menu-links">
@@ -105,4 +105,4 @@
 <button id="action" hidden>Použít</button>
 </div>
 </div>
-<script type="module" src="./menu.js?album"></script></body></html>
+<script type="module" src="./menu.js?three"></script></body></html>

@@ -1,0 +1,33 @@
+// A question with two or three answers under it, in the look of #answers.
+export function choice(touch,label){
+ const ui=document.createElement('section')
+ ui.className='choice';ui.hidden=true
+ ui.setAttribute('aria-label',label)
+ document.body.append(ui)
+ let buttons=[],visible=true,asking=false
+ const press=i=>{const b=buttons[i];if(asking&&visible&&b&&!b.disabled)b.onclick()}
+ addEventListener('keydown',e=>{
+  const i=['Digit1','Digit2','Digit3'].indexOf(e.code.replace('Numpad','Digit'))
+  if(i>=0&&!e.repeat)press(i)
+ })
+ return {
+  ask(question,options,answer,row=false,ruled=new Set()){
+   asking=true;ui.hidden=!visible
+   ui.classList.toggle('row',row)
+   ui.style.setProperty('--n',options.length)
+   const p=document.createElement('p')
+   p.textContent=question
+   buttons=options.map((text,i)=>{
+    const b=document.createElement('button')
+    if(!touch){const k=document.createElement('kbd');k.textContent=i+1;b.append(k)}
+    const s=document.createElement('span');s.textContent=text;b.append(s)
+    b.disabled=ruled.has(i)
+    b.onclick=()=>answer(i)
+    return b
+   })
+   ui.replaceChildren(p,...buttons)
+  },
+  hide(){asking=false;ui.hidden=true},
+  visible(on){visible=on;ui.hidden=!on||!asking}
+ }
+}

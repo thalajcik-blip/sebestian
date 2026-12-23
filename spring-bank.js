@@ -30,7 +30,7 @@ export function outskirts(x,z){
 
 export const reeds=[[9,24],[7.55,26],[10.45,26.8],[9,28.25]]
 const button=[6.15,22.02]
-export function bank(scene,submit,obstacles,cam,sun,touch){
+export function bank(scene,submit,obstacles,cam,sun,touch,summer=false){
  let seed=1805
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const grass=tuft(),white=daisy(0xf2b52a,0xfffaf0),yellow=daisy(0xd99a12,0xffcf2e)
@@ -47,7 +47,7 @@ export function bank(scene,submit,obstacles,cam,sun,touch){
   const h=.12+.34*rand()
   // Carts keep the ground bare in front of the barn gate.
   if(z<19&&Math.abs(x-gates.back)<1.35)continue
-  submit('bankGrass',grass,leaf,x,0,z,.42,h,.42,i%3?0x8db04f:0xc2cb69,0,rand()*6)
+  submit('bankGrass',grass,leaf,x,0,z,.42,h,.42,(summer?[0xc6bc66,0x8a9f4a,0xa5a552]:[0xc2cb69,0x8db04f,0x8db04f])[i%3],0,rand()*6)
   if(i%11===0){
    const s=.85+.5*(i%7)/7
    submit(i%4?'daisy':'buttercup',i%4?white:yellow,mat,x,h*.72,z,s,s,s,0xffffff,.3*sin(i),i,.3*cos(i))

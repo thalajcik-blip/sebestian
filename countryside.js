@@ -16,15 +16,21 @@ const lane=x=>-11.65+smoothstep(-x,17,52)*(6*sin((-x-19)*.089)+.13*(x+20))
 // Noise is mipmapped so plough lines and distant foliage soften with distance.
 const atmosphere=`
  uniform sampler2D grain;
+ uniform float dusk,haze;
+ // Evening darkens the unlit land and trees and cools them down.
+ vec3 evening(vec3 c){return c*mix(vec3(1.),vec3(.2,.17,.26),dusk);}
  float n(vec2 p){return texture2D(grain,p/256.).r;}
  vec3 mist(vec3 c,vec3 p){
   float d=distance(p,cameraPosition);
-  float veil=1.-exp(-.0046*max(0.,d-14.));
+  float veil=1.-exp(-(.0046+.04*haze)*max(0.,d-14.+6.*haze));
   vec3 air=mix(vec3(.56,.46,.32),vec3(.38,.47,.56),smoothstep(20.,155.,d));
+  // Morning fog of a film shot hides the distance.
+  air=mix(air,vec3(.74,.76,.72),haze);
   return mix(c,air,veil);
  }
 `
-const land=`
+// Chapter II adds the road north to Tvarožná and ripe, half harvested fields.
+const land=summer=>`
  varying vec3 world,normalW;
  uniform sampler2D earth,shade;
  float band(float u,float width){
@@ -44,6 +50,7 @@ const land=`
   vec3 crop=mix(vec3(.127,.151,.039),vec3(.33,.216,.063),seed);
   if(seed<.28)crop=vec3(.135,.076,.035);
   if(seed>.72)crop=vec3(.39,.284,.094);
+  ${summer?'crop=mix(crop,vec3(.42,.305,.1),.62*step(.28,seed));':''}
   float rows=sin(u*12.)*(1.-smoothstep(.05,.4,fwidth(u)));
   float verge=max(band(mod(q.y+6.5,13.)-6.5,.28),band((fract(cell+.5)-.5)*44.,.37));
   crop=mix(crop*(.93+.14*rows),vec3(.092,.115,.029),verge);
@@ -54,13 +61,17 @@ const land=`
   float lane=abs(p.y+11.65-bend+.09*(fine-.5)+.12*(mottle-.5));
   vec3 dirt=texture2D(earth,p/3.8).rgb*vec3(.82,.66,.47);
   float path=band(lane,1.04)*smoothstep(13.,18.,-p.x)*(1.-smoothstep(82.,106.,-p.x));
+  ${summer?`float north=p.x-17.2-.35*sin(p.y*.31)-5.*smoothstep(30.,75.,-p.y);
+  float onward=smoothstep(20.,27.,-p.y)*(1.-smoothstep(82.,112.,-p.y))*step(0.,p.x);
+  lane=mix(lane,abs(north),step(.01,onward));
+  path=max(path,band(abs(north),1.04)*onward);`:''}
   float rut=band(lane-.65,.107);
   c=mix(c,dirt*(1.-rut*.33),path*(1.-.44*band(lane,.32)*smoothstep(20.,31.,r)));
   c=mix(dirt,c,smoothstep(18.,23.,r));
   float light=dot(normalize(normalW),normalize(vec3(-25.,26.,-16.)));
   c*= (.48+.87*light)*(.58+.43*fine+.29*mottle+.15*large);
   c*=1.-.52*texture2D(shade,.5+p/192.).a;
-  gl_FragColor=vec4(mist(c,world),1.);
+  gl_FragColor=vec4(evening(mist(c,world)),1.);
  }`
 const sky=`
  varying vec3 world;
@@ -72,9 +83,16 @@ const sky=`
   float f=.48*n(p)+.28*n(p*2.35)+.16*n(p*5.1)+.08*n(p*13.);
   c=mix(c,vec3(1.12,1.03,.89),smoothstep(.52,.77,f)*smoothstep(.06,.29,h)*.82);
   float sun=max(0.,dot(d,normalize(vec3(-25.,26.,-16.))));
-  gl_FragColor=vec4(c+vec3(1.,.79,.44)*(.61*pow(sun,9.)+5.*pow(sun,450.)),1.);
+  c+=vec3(1.,.79,.44)*(.61*pow(sun,9.)+5.*pow(sun,450.));
+  // After sunset a warm band stays low above the hills.
+  float glow=pow(max(0.,dot(normalize(vec3(d.x,0.,d.z)),vec3(-.84,0.,-.54))),2.);
+  vec3 late=mix(mix(vec3(.17,.12,.17),vec3(.72,.3,.12),glow*.8+.1),vec3(.035,.045,.1),smoothstep(0.,.34,h));
+  late+=.05*smoothstep(.52,.77,f)*smoothstep(.06,.29,h);
+  c=mix(c,vec3(.74,.76,.72),haze*(1.-smoothstep(.02,.42,h)));
+  gl_FragColor=vec4(mix(c,late,dusk),1.);
  }`
 export function countryside(scene,earth,mobile,spring=false){
+ const summer=spring==='summer'
  let state=1847
  const rand=()=> (state=state*16807%2147483647)/2147483647
  const grain=new T.DataTexture(Uint8Array.from({length:65536},()=>rand()*256),256,256,T.RedFormat)
@@ -104,7 +122,8 @@ export function countryside(scene,earth,mobile,spring=false){
   ctx.fillRect(-1,-1,2,2)
   ctx.restore()
  }
- const uniforms={grain:{value:grain},earth:{value:earth},shade:{value:shade}}
+ // Scenes set the share of dusk through scene.userData.dusk.
+ const uniforms={dusk:scene.userData.dusk={value:0},haze:scene.userData.haze={value:0},grain:{value:grain},earth:{value:earth},shade:{value:shade}}
  const vertexShader=`
  varying vec3 world,normalW;
  void main(){
@@ -115,6 +134,7 @@ export function countryside(scene,earth,mobile,spring=false){
  const dome=new T.Mesh(new T.SphereGeometry(290,48,24),new T.ShaderMaterial({
   uniforms,vertexShader,fragmentShader:atmosphere+sky,side:T.BackSide,depthWrite:false
  }))
+ dome.name='sky'
  dome.renderOrder=10
  scene.add(dome)
  // Concentric rings concentrate vertices near the village and share the seam.
@@ -126,7 +146,9 @@ export function countryside(scene,earth,mobile,spring=false){
    const a=2*PI*i/segments,x=r*cos(a),z=r*sin(a)
    // The playable spring lane and pond share the village floor at y = 0.
    const edge=Math.min(Math.max(Math.abs(x-10)-12,Math.abs(z-16)-19),
-    Math.max(Math.abs(x+8)-10,Math.abs(z-26)-9))
+    Math.max(Math.abs(x+8)-10,Math.abs(z-26)-9),
+    // The fields by the first oak cross.
+    summer?Math.max(Math.abs(x-20)-8,Math.abs(z+14)-19):99)
    vertices.push(x,spring?T.MathUtils.lerp(-.06,elevation(x,z),smoothstep(edge,0,5)):elevation(x,z),z)
    const k=j*segments+i,l=j*segments+(i+1)%segments
    if(j)indices.push(k-segments,l-segments,k,k,l-segments,l)
@@ -136,14 +158,15 @@ export function countryside(scene,earth,mobile,spring=false){
  terrain.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
  terrain.setIndex(indices)
  terrain.computeVertexNormals()
- scene.add(new T.Mesh(terrain,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:atmosphere+land})))
+ scene.add(new T.Mesh(terrain,new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:atmosphere+land(summer)})))
 
  const crowns=[],nearby=[],wood=[]
  function tree(x,z,h){
   if(spring&&(x>-2&&x<22&&z>0&&z<35||x>-18&&x<0&&z>17&&z<35))return
+  if(summer&&(x>9&&x<33&&z<6&&z>-38||x>12&&x<30&&z<=-38&&z>-90))return
   if(x<0&&Math.abs(z-lane(x))<2.8)return
   const y=elevation(x,z)
-  const tint=(spring?[0x658845,0x538432,0x809747,0x8aac48,0x52722b,0x72923e]:[0xa86a23,0x676829,0x95602a,0x77752e,0x585f23,0xb4842f])[Math.floor(rand()*6)]
+  const tint=(summer?[0x5c7a3a,0x4b6f2e,0x74853f,0x7d8f42,0x4d672b,0x687f38]:spring?[0x658845,0x538432,0x809747,0x8aac48,0x52722b,0x72923e]:[0xa86a23,0x676829,0x95602a,0x77752e,0x585f23,0xb4842f])[Math.floor(rand()*6)]
   const tall=rand()<.13
   const w=h*(tall?.17:.35)
   shadow(x+.34*h,z+.24*h,w+.42*h,w)
@@ -190,7 +213,7 @@ export function countryside(scene,earth,mobile,spring=false){
     #ifdef LEAVES
      if(fleck<.19)discard;
     #endif
-    gl_FragColor=vec4(mist(paint*(.32+.78*fleck+.49*n(uv*2.7)),world),1.);
+    gl_FragColor=vec4(evening(mist(paint*(.32+.78*fleck+.49*n(uv*2.7)),world)),1.);
    }`})
   if(list===nearby)material.defines.LEAVES=1
   const obj=new T.InstancedMesh(g,material,list.length),m=new T.Matrix4(),color=new T.Color()

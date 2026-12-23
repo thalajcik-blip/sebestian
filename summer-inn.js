@@ -1,0 +1,157 @@
+// The low smoky room of the tavern. It stands high above the village and is
+// visible only during the scene with Jakub.
+import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {kit} from './spring-props.js'
+
+const {sin,cos,PI}=Math
+export const level=70
+const top=.77,low=2.3
+// Centre of each table. Jakub sits alone behind the last one.
+const tables=[[-2.25,.4],[2.2,1.75],[2.35,-1]]
+export const jakubSeat=[2.35,-1.64,0],jakubUp=[1.45,-1.35,.9]
+export const elderSeats=[[-2.55,-.24,.1],[-1.95,1.04,PI-.1],[2.3,1.11,.1]]
+export const keeperAt=[-.15,-2.05,0]
+
+function debts(){
+ const c=document.createElement('canvas');c.width=512;c.height=640
+ const b=c.getContext('2d')
+ b.fillStyle='#22261f';b.fillRect(0,0,512,640)
+ for(let i=0;i<40;i++){b.fillStyle='#e8e0cc08';b.fillRect((i*137)%512,(i*211)%640,150,26)}
+ b.fillStyle=b.strokeStyle='#efe8d6';b.globalAlpha=.86;b.textAlign='center'
+ b.font='italic 62px Georgia';b.fillText('Dluhy',256,82)
+ b.lineWidth=3;b.beginPath();b.moveTo(130,103);b.lineTo(380,99);b.stroke()
+ b.textAlign='left';b.font='italic 43px Georgia'
+ ;[['Jakub',18],['Matouš',7],['Vincenc',11],['Kašpar',4],['Tomek',9]].forEach(([name,n],row)=>{
+  const y=180+row*92
+  b.fillText(name,34,y)
+  // Every fifth stroke crosses the four before it.
+  b.lineWidth=4
+  for(let i=0;i<n;i++){
+   const g=Math.floor(i/5),x=210+(g%4)*70+(i%5)*12
+   b.beginPath()
+   if(i%5===4){b.moveTo(x-58,y+2);b.lineTo(x+2,y-32)}
+   else{b.moveTo(x+2*sin(i*3),y+4);b.lineTo(x+2*sin(i*5),y-34)}
+   b.stroke()
+  }
+ })
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ return map
+}
+
+export function inn(scene,wood){
+ const root=new T.Group();root.position.y=level;root.visible=false;scene.add(root)
+ const timber=[],k=kit()
+ // A board with the grain along its longest side.
+ function plank(x,y,z,w,h,d,tint=1,rz=0){
+  const g=new T.BoxGeometry(w,h,d),uv=g.attributes.uv,p=g.attributes.position,n=uv.count
+  const c=new T.Color(tint>4?tint:0xffffff).multiplyScalar(tint>4?1:tint),colors=new Float32Array(3*n)
+  const seed=timber.length*.173
+  for(let i=0;i<n;i++){
+   const [a,b,e]=[p.getX(i),p.getY(i),p.getZ(i)]
+   const [long,side]=w>=h&&w>=d?[a,b+e]:h>=d?[b,a+e]:[e,a+b]
+   uv.setXY(i,.5*long+seed,.6*side+seed*3)
+   c.toArray(colors,3*i)
+  }
+  g.setAttribute('color',new T.BufferAttribute(colors,3))
+  timber.push(g.rotateZ(rz).translate(x,y,z).toNonIndexed())
+ }
+ const wall=0xc6ab7d,soot=0xa5875c
+ for(let i=0;i<22;i++)plank(0,-.03,-2.65+i*.28,7.4,.06,.272,.62+.09*sin(i*4))
+ k.box(soot,0,low+.06,.3,7.4,.1,6.2)
+ for(let i=-1;i<=1;i++)plank(i*2.35,low-.07,.3,.19,.21,6.1,.5)
+ k.box(wall,0,1.15,-2.8,7.4,2.4,.12);k.box(wall,0,1.15,3.4,7.4,2.4,.12)
+ for(const s of [-1,1])k.box(wall,s*3.68,1.15,.3,.12,2.4,6.3)
+ // Panelling behind the wall benches, dark in the gaps.
+ const gap=0x2a1a10
+ k.box(gap,0,.45,-2.735,7.2,.9,.012);k.box(gap,0,.45,3.335,7.2,.9,.012)
+ for(const s of [-1,1])k.box(gap,s*3.615,.45,.3,.012,.9,6)
+ for(let i=0;i<26;i++){
+  const x=-3.5+i*.28,t=.6+.1*sin(i*5)
+  plank(x,.45,-2.72,.272,.9,.04,t)
+  if(Math.abs(x)>.62)plank(x,.45,3.32,.272,.9,.04,t)
+ }
+ for(let i=0;i<22;i++)for(const s of [-1,1])plank(s*3.6,.45,-2.6+i*.28,.04,.9,.272,.6+.1*sin(i*3+s))
+ for(const z of [-2.69,3.29])plank(0,.92,z,7.2,.05,.08,.5)
+ for(const s of [-1,1])plank(s*3.57,.92,.3,.08,.05,6,.5)
+ // The door and two windows towards the green.
+ for(let i=0;i<5;i++)plank(-.4+i*.2,1,3.3,.192,2,.06,.72+.1*sin(i*3))
+ for(const y of [.45,1.55])plank(0,y,3.25,.94,.1,.04,.5)
+ for(const s of [-1,1])plank(s*.56,1.03,3.3,.13,2.1,.12,.5)
+ plank(0,2.09,3.3,1.25,.12,.12,.5)
+ k.box(0x2b2620,.33,1.02,3.24,.03,.18,.04)
+ for(const s of [-1,1]){
+  const pane=new T.Mesh(new T.PlaneGeometry(.86,.9).rotateY(PI),new T.MeshBasicMaterial({color:0x2b3350}))
+  pane.position.set(s*1.85,1.45,3.33);root.add(pane)
+  for(const a of [-.46,0,.46])plank(s*1.85+a,1.45,3.31,a?.08:.035,.98,.05,.5)
+  for(const a of [-.48,.08,.48])plank(s*1.85,1.45+a,3.31,.96,a===.08?.03:.08,.05,.5)
+ }
+ // Counter, shelf and jugs.
+ for(let i=0;i<11;i++)plank(-1.5+i*.28,.46,-1.28,.27,.92,.05,.8+.1*sin(i*7))
+ plank(-.1,.95,-1.42,3.25,.07,.62,.95)
+ for(const y of [1.3,1.7])plank(-.2,y,-2.6,2.5,.045,.26,.7)
+ for(let i=0;i<17;i++){
+  const x=-1.32+i*.14,y=i%2?1.322:1.722,c=[0x36502f,0x8a5a35,0x5e6b4a,0xa8744a][i%4]
+  if(i%5===3)continue
+  if(i%3){k.piece(new T.CylinderGeometry(.036,.04,.17,12),c,x,y+.085,-2.6);k.piece(new T.CylinderGeometry(.013,.026,.08,10),c,x,y+.205,-2.6)}
+  else{k.ball(c,x,y+.075,-2.6,.062,.078,.062);k.piece(new T.CylinderGeometry(.036,.03,.06,12),c,x,y+.165,-2.6)}
+ }
+ // Casks on trestles, one lying on top with a tap.
+ function cask(x,y,z,lying){
+  const profile=[[0,-.4],[.24,-.4],[.29,-.2],[.31,0],[.29,.2],[.24,.4],[0,.4]].map(p=>new T.Vector2(...p))
+  const rx=lying?PI/2:0,at=(g,c,o=0)=>k.piece(g,c,x,y+(lying?0:o),z+(lying?o:0),rx)
+  at(new T.LatheGeometry(profile,22),0x8a5c33)
+  for(const [o,r] of [[-.33,.262],[-.13,.305],[.13,.305],[.33,.262]])at(new T.CylinderGeometry(r,r,.045,22,1,true),0x35302b,o)
+  if(lying){k.stick(0xc2924e,[x,y-.12,z+.4],[x,y-.12,z+.53],.018);k.stick(0xc2924e,[x,y-.05,z+.49],[x,y-.17,z+.49],.012)}
+ }
+ cask(-2.95,.4,-2.3);cask(-2.25,.4,-2.3);cask(-2.6,1.1,-2.3,true)
+ // Tables with a bench on both long sides.
+ for(const [x,z] of tables){
+  for(let i=0;i<3;i++)plank(x,top-.03,z-.24+i*.24,1.2,.055,.235,.92+.1*sin(i*4+x))
+  for(const s of [-1,1]){
+   plank(x+s*.45,.36,z,.07,.7,.5,.7)
+   plank(x,.415,z+s*.67,1.2,.05,.32,.8)
+   for(const e of [-1,1])plank(x+e*.45,.2,z+s*.67,.06,.4,.26,.65)
+  }
+  plank(x,.2,z,.9,.07,.05,.65)
+ }
+ const board=new T.Mesh(new T.PlaneGeometry(.62,.775),new T.MeshStandardMaterial({map:debts(),roughness:.95}))
+ board.position.set(1.62,1.52,-2.735);root.add(board)
+ for(const s of [-1,1]){plank(1.62+s*.33,1.52,-2.72,.05,.86,.05,.55);plank(1.62,1.52+s*.41,-2.72,.7,.05,.05,.55)}
+ // Lamp over the counter and candles on the tables.
+ k.stick(0x2f2a24,[-.1,low,-.85],[-.1,2.06,-.85],.006)
+ k.piece(new T.ConeGeometry(.17,.1,18,1,true),0x3c352c,-.1,2.03,-.85)
+ k.piece(new T.CylinderGeometry(.05,.06,.07,14),0x8c6a34,-.1,1.86,-.85)
+ const flame=new T.MeshBasicMaterial({color:new T.Color(3.2,1.9,.8)}),drop=new T.SphereGeometry(1,10,8)
+ const flames=[[-.1,1.94,-.85],[-2.2,.96,.42],[2.68,.96,-1.05],[1.85,.96,1.75]].map(([x,y,z],i)=>{
+  if(i){
+   k.piece(new T.CylinderGeometry(.055,.06,.018,14),0x6b5a3c,x,top+.01,z)
+   k.piece(new T.CylinderGeometry(.016,.018,.14,10),0xeadfbe,x,top+.08,z)
+  }
+  const f=new T.Mesh(drop,flame);f.position.set(x,y,z);root.add(f)
+  return f
+ })
+ const mesh=new T.Mesh(mergeGeometries(timber),wood)
+ mesh.receiveShadow=true;root.add(mesh)
+ k.build(root).castShadow=false
+ // Pewter cups that people move.
+ function cup(x,z){
+  const c=kit()
+  c.piece(new T.CylinderGeometry(.034,.027,.085,16,1,true),0xbdb8aa,0,.043)
+  c.piece(new T.CylinderGeometry(.03,.03,.006,16),0x7d7a70,0,.004)
+  c.piece(new T.CylinderGeometry(.031,.031,.003,16),0xd8c9a0,0,.062)
+  const m=c.build(root,x,top,z);m.castShadow=false
+  return m
+ }
+ const cups=[cup(2.06,-.9),cup(-2.12,.16),cup(-2.06,.62),cup(2.33,1.6)]
+ // Pipe smoke hangs under the ceiling.
+ const puff=document.createElement('canvas');puff.width=puff.height=64
+ const c=puff.getContext('2d'),soft=c.createRadialGradient(32,32,1,32,32,32)
+ soft.addColorStop(0,'#fff0d880');soft.addColorStop(1,'#fff0d800');c.fillStyle=soft;c.fillRect(0,0,64,64)
+ const haze=new T.SpriteMaterial({map:new T.CanvasTexture(puff),transparent:true,depthWrite:false,opacity:.065})
+ const clouds=[0,1,2,3,4,5,6].map(i=>{const s=new T.Sprite(haze);s.scale.set(2.3,.9,1);root.add(s);return s})
+ return {root,cups,top,update(time){
+  flames.forEach((f,i)=>{const b=1+.14*sin(time*11+i*2)*sin(time*7.3+i);f.scale.set(.012,.026*b,.012)})
+  clouds.forEach((s,i)=>s.position.set(-2.6+i*.9+.3*sin(time*.13+i),1.75+.12*sin(i*2.6+time*.1),-1.1+((i*1.7)%3.6)+.2*cos(time*.11+i)))
+ }}
+}

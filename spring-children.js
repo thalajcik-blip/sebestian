@@ -203,6 +203,21 @@ export function child(scene,girl,look={}){
  pose.listen=(t,turn)=>{
   head.rotation.set(.02*sin(1.3*t+root.position.x*7)-.05,turn+.05*sin(.7*t+root.position.x*4),.025*sin(.9*t+root.position.x*5))
  }
+ // Steps for a child whose frame is being moved. The legs swing from the hip
+ // and the skirt follows them, since the whole lower body is one mesh.
+ let upright=null
+ pose.walk=(phase,amount)=>{
+  const p=standing.geometry.attributes.position
+  upright??=p.array.slice()
+  for(let i=0;i<p.count;i++){
+   const x=upright[3*i],y=upright[3*i+1],z=upright[3*i+2]
+   if(y>62)continue
+   const side=Math.max(-1,Math.min(1,x/5)),swing=side*amount*sin(phase),drop=62-y
+   const lift=Math.max(0,side*cos(phase))*amount*9*Math.max(0,1-y/40)
+   p.setXYZ(i,x,y+lift+drop*(1-cos(swing*.5)),z+drop*sin(swing*.5))
+  }
+  p.needsUpdate=true
+ }
  pose.place=(parent,seat,row=2.93)=>{
   parent.add(root)
   standing.visible=!seat
