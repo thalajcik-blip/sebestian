@@ -11,6 +11,11 @@ import {ridge,yardSpot,total} from './summer-swallows.js'
 
 const {sin,cos,PI,hypot,atan2,min,max}=Math,{smoothstep,clamp,lerp}=T.MathUtils
 const boy='Jeník'
+// His lines in chapter-two-lines-sebestian-4.mp3: start, end and decibels that
+// even out their loudness.
+const line=(from,to,db)=>['lines-sebestian-4',from,to,db]
+const said={flower:line(0,2.6,0),wreath:line(2.65,4.55,.5),thirst:line(4.55,7.65,-4),rest:line(7.7,10.6,2.5),
+ worm:line(10.62,12.2,-3.5),singers:line(12.2,13.9,-5.5),old:line(13.95,19.15,-2),gather:line(19.2,22.8,4.5),count:line(22.88,27.4,6)}
 // Little haze behind the swallows, see lighting in summer.js.
 const clear=[1,1.05,0xffecc8,0,.35]
 // Three cornflowers and two poppies in the stubble by the road.
@@ -120,13 +125,15 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
    trough.pool.visible=true
    pos.set(m.x+side*.22*cos(r)+.74*sin(r),0,m.z-side*.22*sin(r)+.74*cos(r))
    player.root.rotation.y=atan2(m.x-pos.x,m.z-pos.z)
-   this.from=[r,side];this.sip=0
+   this.from=[r,side];this.sip=0;this.heard=false;this.gulps=null
   },
   act(dt,t){
    horses.pair[drinking].drink(smoothstep(t,.4,1.3)*(1-smoothstep(t,3.7,4.6)))
    const left=1-smoothstep(t,1.3,3.7)
    trough.pool.position.y=.085-.17*(1-left);trough.pool.scale.setScalar(1-.18*(1-left));trough.pool.visible=left>.04
-   if(t>1.3+.8*this.sip&&this.sip<3){this.sip++;audio.pour(.35)}
+   // The recording holds the gulps and the snort as the head comes up.
+   if(t>1.25&&!this.heard){this.heard=true;this.gulps=audio.voices?.effects.start('horse-drink')}
+   if(t>1.3+.8*this.sip&&this.sip<3){this.sip++;if(!this.gulps)audio.pour(.35)}
   },
   view(who,t){
    const [r,side]=this.from??[0,1],{x,z}=ground.position
@@ -134,9 +141,10 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
    shot([x+side*2.5*cos(r)-.75*sin(r),1.4,z-side*2.5*sin(r)-.75*cos(r)],[x-.05*sin(r),.8,z-.05*cos(r)],.012*t,1.2)
   },
   finish(){
+   this.gulps?.()
    horses.pair[drinking].drink(0);ground.visible=false
    hauling=false;drunk[drinking]++;pos.copy(back)
-   if(!thirsty()){audio.discovery(true);tell(me,'Tak. Teď si odpočiňte, vy dva.')}
+   if(!thirsty()){audio.discovery(true);tell(me,'Tak. Teď si odpočiňte, vy dva.',said.rest)}
    store()
   }}]
  // The engine calls a view without its step.
@@ -162,7 +170,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
     audio.rustle()
     play.next()
     fallen[i].visible=!keep
-    if(bad)tell(me,'Tuhle si nechá ježek.')
+    if(bad)tell(me,'Tuhle si nechá ježek.',said.worm)
     if(good()===4)audio.discovery(true)
     basket.fill(good());store()
    },true)
@@ -219,9 +227,10 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   shot([x,2.55-.55*tree,z],[u,.45,v],0,1.12)
  }
  function park(){reins.show(false);cart.visible=pools.visible=false;parts.stage()}
+ let laughter=null
  scenes.formani=[
-  {lines:[[0,boy,'Hyjé, koníčku!']],end:2.6,cut:'in',begin:harness,view(){chase()}},
-  {end:Infinity,skip:'Přeskočit hru',begin(){reins.show(true)},visible:on=>reins.show(on),
+  {lines:[[0,boy,'Hyjé, koníčku!']],voice:['lines-jenik-4',0,2.12],end:2.6,cut:'in',begin:harness,view(){chase()}},
+  {end:Infinity,skip:'Přeskočit hru',begin(){reins.show(true);laughter=audio.voices?.effects.start('horse-game',.3)},visible:on=>reins.show(on),
    walk(dt,delta){
     radius=clamp(radius+reins.pull()*dt*1.25,middle-reach,middle+reach)
     slow=max(0,slow-dt)
@@ -239,31 +248,34 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
     lapText.textContent=min(laps,lap+1)+' / '+laps
     if(lap>=laps)play.next()
    },
-   view(){chase()},finish(){reins.show(false)}},
-  {lines:[[0,me,'Ten kůň je už starý, děti. Musí si odpočinout.']],end:4.8,cut:'out',
+   view(){chase()},finish(){reins.show(false);laughter?.(.8);laughter=null}},
+  {lines:[[0,me,'Ten kůň je už starý, děti. Musí si odpočinout.']],voice:said.old,end:audio.voices?.length(said.old,4.8)??4.8,cut:'out',
    begin(){follow(0)},view(){chase()},
    finish(){park();land(1.1,-5,-1.9);if(!played){played=true;audio.discovery(true);store()}}}
  ]
 
  // F: fourteen swallows on the ridge.
- let counted=false,stage='',clock=0
+ let counted=false,stage='',clock=0,twitter=null
  const guess=choice(touch,'Spočítat vlaštovky'),numbers=[12,14,16],wrong=new Set()
- const said=()=>stage==='watch'&&clock<3.6&&!wrong.size?[0,me,'Už se sbírají. Za pár týdnů budou pryč.']:
+ const caption=()=>stage==='watch'&&clock<3.6&&!wrong.size?[0,me,'Už se sbírají. Za pár týdnů budou pryč.']:
   stage==='right'?[0,me,'Čtrnáct. Kolik jich asi doletí až tam, kam letí?']:undefined
  function enter(next){
   stage=next;clock=0
+  // Counting again after a wrong guess stays quiet.
+  if(next==='right')audio.voices?.say(...said.count)
+  else if(next==='watch'&&!wrong.size)audio.voices?.say(...said.gather)
   if(next==='pick')guess.ask('Kolik vlaštovek zůstalo na hřebeni?',numbers.map(String),i=>{
    if(numbers[i]===total)enter('right')
    else{wrong.add(i);enter('watch')}
   },true,wrong)
   else guess.hide()
  }
- scenes.vlastovky=[{end:Infinity,skip:'Zpět do hry',cut:'in',live:said,light:clear,
-  begin(){wrong.clear();pos.set(yardSpot[0],0,yardSpot[1]);player.root.rotation.y=atan2(ridge.x-pos.x,ridge.z-pos.z);enter('watch')},
+ scenes.vlastovky=[{end:Infinity,skip:'Zpět do hry',cut:'in',live:caption,light:clear,
+  begin(){twitter=audio.voices?.effects.start('swallows',.8);wrong.clear();pos.set(yardSpot[0],0,yardSpot[1]);player.root.rotation.y=atan2(ridge.x-pos.x,ridge.z-pos.z);enter('watch')},
   act(dt){
    clock+=dt
    if(stage==='watch'){swallows.draw(clock);if(clock>=10){swallows.rest();enter('pick')}}
-   if(stage==='right'&&clock>4.6){
+   if(stage==='right'&&clock>4.9){
     if(!counted){counted=true;audio.discovery(true)}
     play.next()
    }
@@ -280,11 +292,12 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
    }
   },
   visible:on=>guess.visible(on),
-  finish(){stage='';guess.hide();swallows.rest();store()}}]
+  finish(){twitter?.(.6);twitter=null;audio.voices?.stop();stage='';guess.hide();swallows.rest();store()}}]
 
  const pick=i=>{
   picked.add(i);plants[i].visible=false;audio.rustle()
-  if(picked.size===1)tell(me,'Chrpa. Ta se do věnce hodí.')
+  // A poppy may come first, the line waits for a cornflower.
+  if(!blooms[i][2]&&[...picked].filter(n=>!blooms[n][2]).length===1)tell(me,'Chrpa. Ta se do věnce hodí.',said.flower)
   if(picked.size===5)audio.discovery(true)
   store()
  }
@@ -298,10 +311,10 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
  spots.unshift(
   {near:()=>free()&&hauling&&horseNear()>=0,prompt:()=>'Napojit koně',act(){drinking=horseNear();play.begin('napojit')}},
   {near:()=>free()&&!bouquet&&picked.size===5&&marianna.on&&marianna.near(2.05),prompt:()=>'Dát Mariance květiny',act(){
-   bouquet=true;adorn();audio.discovery(true);tell(me,'Tady máš ještě trochu barvy.');store()
+   bouquet=true;adorn();audio.discovery(true);tell(me,'Tady máš ještě trochu barvy.',said.wreath);store()
   }},
   {near:()=>parts.free&&!house.inside&&!given&&good()===4&&kids.some(k=>k.near(2.4)),prompt:()=>'Dát dětem hrušky',act(){
-   given=true;audio.discovery(true);tell(me,'Pro dobré zpěváky.');store()
+   given=true;audio.discovery(true);tell(me,'Pro dobré zpěváky.',said.singers);store()
   }},
   {near:()=>free()&&done.has('kriz')&&kids.some(k=>k.near(2.4)),prompt:()=>played?'Hrát si znovu na formany':'Hrát si na formany',act:()=>play.begin('formani')}
  )
@@ -311,7 +324,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   {near:()=>free()&&!hauling&&thirsty()&&done.has('marianka')&&well.ready&&well.near(pos),prompt:()=>'Nabrat vodu do vědra',act(){
    const first=thirsty()&&!drunk[0]&&!drunk[1]
    hauling=true;well.empty();audio.pour(.6)
-   if(first)tell(me,'Neděle, neneděle, koně mají žízeň.')
+   if(first)tell(me,'Neděle, neneděle, koně mají žízeň.',said.thirst)
    refresh()
   }},
   {near:()=>free()&&house.birds()&&!counted&&close(...yardSpot,1.9),prompt:()=>'Spočítat vlaštovky',act:()=>play.begin('vlastovky')}

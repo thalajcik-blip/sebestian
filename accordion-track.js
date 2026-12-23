@@ -26,24 +26,25 @@ export function fingering(time){
  return {key,press,extension:.072*(1-Math.cos(phase*Math.PI))}
 }
 
-export function playAccordion(ctx,master,buffer,offset){
+export function playAccordion(ctx,master,buffer,offset,level=.8){
  const source=ctx.createBufferSource(),gain=ctx.createGain()
  source.buffer=buffer
  source.connect(gain).connect(master)
  const now=ctx.currentTime,remaining=songLength-offset
  gain.gain.setValueAtTime(0,now)
- gain.gain.linearRampToValueAtTime(.8,now+Math.min(.01,remaining/2))
- gain.gain.setValueAtTime(.8,now+Math.max(remaining/2,remaining-.22))
+ gain.gain.linearRampToValueAtTime(level,now+Math.min(.01,remaining/2))
+ gain.gain.setValueAtTime(level,now+Math.max(remaining/2,remaining-.22))
  gain.gain.linearRampToValueAtTime(0,now+remaining)
  source.onended=()=>gain.disconnect()
  source.start(now,offset,remaining)
  return {
   time:()=>offset+ctx.currentTime-now,
-  stop(){
-   const t=ctx.currentTime
+  stop(fade=.01){
+   const t=ctx.currentTime,now=gain.gain.value
    gain.gain.cancelScheduledValues(t)
-   gain.gain.setTargetAtTime(0,t,.01)
-   source.stop(t+.06)
+   gain.gain.setValueAtTime(now,t)
+   gain.gain.setTargetAtTime(0,t,fade)
+   source.stop(t+fade*6)
   }
  }
 }

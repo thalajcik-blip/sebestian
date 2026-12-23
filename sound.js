@@ -10,7 +10,7 @@ import {grassMargin} from './terrain.js?houses'
 const random=(a,b)=>a+Math.random()*(b-a)
 const clamp=x=>Math.min(1,Math.max(0,x))
 
-export function soundscape(trees,audioContext,spring=false,chapterScore=null){
+export function soundscape(trees,audioContext,spring=false,chapterScore=null,voices=null){
  let accordionBuffer, yard,catCall,chime,channel,decoded
  // One-second slots: meow, six calm clucks, four startled calls.
  // Sources: meow, freesound_community-chicken-clucking-shortened-34245,
@@ -63,7 +63,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   animalData.then(data=>data&&ctx.decodeAudioData(data)).then(buffer=>{
    animals.buffer=buffer
   }).catch(err=>console.warn('Animal audio decode failed',err))
-  if(!spring)fetch('accordion.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
+  // Chapter II hears the dance music in Šebestián's memories.
+  if(!spring||voices)fetch('accordion.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
    .then(buffer=>{accordionBuffer=buffer})
    .catch(err=>console.error('Accordion recording unavailable',err))
   decoded=recording.then(data=>ctx.decodeAudioData(data)).then(buffer=>{chime=buffer})
@@ -78,6 +79,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   score=chapterScore??pastoral(ctx,sounds,tunes)
   chapterScore?.output.connect(master)
   if(chapterScore)monitorVoice(chapterScore.meter)
+  if(voices){voices.output.connect(master);monitorVoice(voices.meter)}
   if(location.search.includes('stats')){
    meter=ctx.createAnalyser()
    meter.fftSize=2048
@@ -106,6 +108,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   if(!ctx)return
   const audible=playing&&enabled&&!document.hidden
   chapterScore?.play(playing&&!document.hidden)
+  voices?.play(playing&&!document.hidden)
   speech.play(audible)
   if(audible)ctx.resume().catch(()=>{})
   master.gain.setTargetAtTime(audible?.76:0,ctx.currentTime,audible?.12:.018)
@@ -139,7 +142,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
  }
  function update(pos,yaw,solo){
   speech?.update()
-  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15,!!dialogueTrack||speech.speaking)
+  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15,!!dialogueTrack||speech.speaking||voices?.time!=null)
   if(channel){
    const dx=cx-pos.x,dz=cz-pos.z,d=Math.hypot(dx,dz,7)
    if(channel.analyser&&pos.z>1){
@@ -315,7 +318,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
  function reed(n){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime,frequency=[261.63,293.66,329.63,349.23,392,440][n-1]
-  if(!accordionBuffer){
+  if(!accordionBuffer||voices){
    note(t,frequency,frequency,frequency,.42,.14,0,.03)
    note(t,frequency*2,frequency*2,frequency*2,.4,.055,0,.03)
    return
@@ -466,8 +469,9 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null){
   return false
  }
  return {
+  voices,
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:offset=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

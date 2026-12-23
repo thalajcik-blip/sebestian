@@ -54,7 +54,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  function man(name,look,sits=false){
   const v=villager(scene,template,0,false,false,{standing:true,sits,z:0,yaw:0,look:{name,...look}})
   const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>v.pose(dt,pos,time,talking,bow,mouth,false),v.place,.42)
-  a.hold=v.hold;a.raise=v.raise;a.grasp=v.grasp;a.walk=v.walk;a.atTable=v.atTable
+  a.hold=v.hold;a.raise=v.raise;a.grasp=v.grasp;a.reach=v.reach;a.walk=v.walk;a.atTable=v.atTable
   return a
  }
  // The sister leans on her stick, other women keep one hand on the belt.
@@ -100,19 +100,23 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  function land(x,z,facing){put(x,z,facing);ahead=facing-Math.PI}
  function begin(id){
   if(places[id])put(...places[id])
+  if(comment?.voice)audio.voices?.stop()
   comment=null;queue.length=0
   steps=scenes[id];index=-1
   next()
  }
- function silence(){tune?.stop();tune=null}
+ function silence(fade){tune?.stop(fade);tune=null}
  function next(){
   const old=step
+  if(old?.voice||step&&uttered)audio.voices?.stop()
+  uttered=null
   old?.finish?.()
   if(old?.memory){page.hidden=true;document.body.classList.remove('remembering');silence()}
   step=steps[++index]??null
   time=0
   if(!step){steps=null;curtain.style.opacity=0}
   step?.begin?.()
+  if(step?.voice)audio.voices?.say(...step.voice)
   if(step?.memory){
    page.select(step.memory.title,step.memory.art)
    page.hidden=false;document.body.classList.add('remembering')
@@ -123,8 +127,15 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
 
  // Short lines that leave the player free to walk.
  const queue=[],said=new Set()
- let comment=null
- function tell(who,text){comment={who,text,time:0,end:reading(text)}}
+ // Remarks hold a text, or a text with its recording. A line of a step may
+ // bring a recording of its own as its fourth value. A line without words,
+ // such as a laugh, moves the mouths and shows no subtitle.
+ let comment=null,uttered=null
+ function tell(who,text,voice){
+  if(comment?.voice)audio.voices?.stop()
+  comment={who,text,voice,time:0,end:voice&&audio.voices?.length(voice,0,.25)||reading(text)}
+  if(voice)audio.voices?.say(...voice)
+ }
  function remark(id,heard=false){
   if(said.has(id))return
   said.add(id)
@@ -147,11 +158,15 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  function update(dt,moved){
   clock+=dt
   if(step&&!step.game){
+   // The recording leads the subtitles as long as it lasts, until a line
+   // with a recording of its own takes over.
+   const spoken=step.voice&&!uttered?audio.voices?.time:null
    time+=dt
+   if(spoken!=null)time=Math.abs(spoken-time)>.25?spoken:time+(spoken-time)*.2
    step.act?.(dt,time)
    if(step&&time>=step.end)next()
   }
-  if(!step&&!comment&&queue.length)tell(me,queue.shift())
+  if(!step&&!comment&&queue.length)tell(me,...[].concat(queue.shift()))
   if(!step){
    still=moved?0:still+dt
    running=moved>3*dt?running+dt:0
@@ -161,7 +176,10 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   if(comment&&(comment.time+=dt)>=comment.end)comment=null
   const cue=step?(step.live?step.live():step.lines?.findLast(([t])=>time>=t)):comment&&[0,comment.who,comment.text]
   const who=cue?cue[1]:null
-  const mouth=who?{open:.19+.12*sin(16*clock),round:0}:quiet
+  const own=cue?.[3],voice=own??(step??comment)?.voice
+  if(!cue)uttered=null
+  else if(own&&uttered!==cue){uttered=cue;audio.voices?.say(...own)}
+  const mouth=who&&voice&&audio.voices?.has(voice[0])&&(own||cue[0]<voice[2]-voice[1])?audio.articulation():who?{open:.19+.12*sin(16*clock),round:0}:quiet
   jaw(who===me||who===everyone?mouth.open:0,0)
   const bow=step?.bow?bowed():0
   const inScene=a=>step?.live||step?.crowd||step?.lines?.some(l=>l[1]===a.name)
@@ -172,13 +190,13 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   }
   for(const f of extras)f(dt,clock)
   if(step?.pray)say(time<3.93?me:null,step.pray)
-  else if(cue)say(who,cue[2])
+  else if(cue?.[2])say(who,cue[2])
   else say(null)
   if(step?.memory){
-   const {lines}=step.memory,[start,stop]=step.music??[Infinity,0]
+   const {lines}=step.memory,[start,stop,fade]=step.music??[Infinity,0]
    page.show(time,lines,step.end)
-   if(!tune&&time>=start&&time<stop)tune=audio.music(0)
-   if(tune&&time>=stop)silence()
+   if(!tune&&time>=start&&time<stop)tune=audio.music(0,.3)
+   if(tune&&time>=stop)silence(fade)
   }
   if(!step)return
   const {cut=''}=step,ease=.45
@@ -188,9 +206,10 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   ;(typeof view==='function'?view:views[view])?.(who,time,index===0&&cue===step.lines?.[0])
  }
  const bowed=()=>Math.max(0,Math.min(1,time/1.6,(step.end-time)/1.6))
- return {scene,pos,player,cam,audio,shot,people,man,woman,kid,seated,views,scenes,places,spots,remarks,extras,mark,complete,put,land,turned(){const a=ahead;ahead=null;return a},begin,next,tell,remark,close,
+ return {scene,pos,player,cam,audio,shot,people,man,woman,kid,seated,views,scenes,places,spots,remarks,extras,mark,complete,put,land,turned(){const a=ahead;ahead=null;return a},begin,next,tell,remark,close,get speaking(){return !!comment||queue.length>0},
   prompt,interact,update,
   prayer(){
+   if(step?.pose)return step.pose(time)
    if(!step?.pray&&!step?.bow)return
    const f=bowed()
    return {prayer:true,heading:player.root.rotation.y,phase:1.55*f,sign:0,kneel:0,place:0,release:0,join:0,lean:0,bow:f}

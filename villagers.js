@@ -501,7 +501,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  const support=stick?walkingStick(root,body,arms[0],mesh,oval,cord):null
  const sweep=woman&&!sister&&!seat?sweeping(root,body,head,arms,mesh,oval,cord):null
  const limbs=seat?.standing&&!woman?[-1,1].map(s=>({s,leg:part('leg'+s).parent,foot:part('boot'+s).parent})):[]
- let clock=0,noticed=false,greeting=10,departing=false,strain=0,raised=null,grip=null,pace=0,phase=0
+ let clock=0,noticed=false,greeting=10,departing=false,strain=0,raised=null,grip=null,palm=null,pace=0,phase=0
  const {damp,lerp}=T.MathUtils
  function gesture(time,start,rise,hold,fall){
   return smoothstep(time,start,start+rise)-smoothstep(time,start+rise+hold,start+rise+hold+fall)
@@ -635,6 +635,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    turnArm=lerp(turnArm,wave?.32+.27*sin(greeting*10):-.46,raise)
    spread=lerp(spread,wave?.28:.18,raise)
    bend=lerp(bend,wave?-1.53:-1.89,raise)
+   // One hand on something that stands on the table, such as a cup.
+   if(s<0&&palm)[pitch,turnArm,spread,bend]=palm
    shoulder.rotation.x=damp(shoulder.rotation.x,pitch,8,dt)
    shoulder.rotation.y=damp(shoulder.rotation.y,s*turnArm,8,dt)
    shoulder.rotation.z=damp(shoulder.rotation.z,s*spread,8,dt)
@@ -681,5 +683,5 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   root.position.set(x,y+(fold?.(sit)??0),z)
   root.rotation.y=yaw
  }
- return {root,pose,goInside,place,hold(f){strain=f},raise(angles){raised=angles},grasp(angles){grip=angles},walk(p,amount){phase=p;pace=amount},atTable(){table=1}}
+ return {root,pose,goInside,place,hold(f){strain=f},raise(angles){raised=angles},grasp(angles){grip=angles},reach(angles){palm=angles},walk(p,amount){phase=p;pace=amount},atTable(){table=1}}
 }

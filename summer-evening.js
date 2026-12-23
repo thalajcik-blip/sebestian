@@ -1,5 +1,5 @@
 // Evening of chapter II: the tavern with Jakub and the prayer by the new cross.
-// Line times follow the script until the recordings arrive.
+// Lines without a recording follow the times of the script.
 import * as T from 'three'
 import {me,everyone} from './summer-scenes.js'
 import {sis} from './summer-forenoon.js'
@@ -13,37 +13,43 @@ const {sin,cos,PI,atan2,hypot,min}=Math,{smoothstep,lerp}=T.MathUtils
 const keeper='Šenkýř',jakub='Jakub',wife='Sousedka',carter='Forman',boy='Jeník'
 const plea=[
  [0,keeper,'Ale, pan Kubínek. Kořalku vám nenaleju, to vím. Copak si dáte?'],
- [5.28,me,'Vodu, jestli máte. A chvilku s Jakubem.'],
- [8.9,jakub,'Přišel jsi mi kázat, Šebestiáne? Žena tě poslala.'],
- [12.93,me,'Prosila mě, to je pravda. Ale přišel bych i sám. Jsi můj soused.'],
- [19.05,jakub,'Kořalka mi pomáhá zapomenout. Na dluhy, na všechno.'],
- [23.08,me,'A ráno si je zase připomeneš. I s úroky.'],
- [27.53,jakub,'Snadno se ti mluví. Ty nepiješ.'],
- [30.73,me,'To ne. Ale v mládí jsem prohrál spoustu peněz. Vím, jaké je stydět se domů. Táta se za mě nepřestal modlit.'],
- [40.18,me,'Pojď se podívat ven. U cesty do Tvarožné stojí nový kříž. Dneska ho postavili sousedé. I tvoje žena tam bude.'],
- [49.22,jakub,'A kdybych slíbil a nevydržel?'],
- [52,me,'Tak vstaneš a půjdeš znovu. Proto ten kříž stojí u cesty. Abys měl o co se opřít.']
+ [5.75,me,'Vodu, jestli máte. A chvilku s Jakubem.'],
+ [9.65,jakub,'Přišel jsi mi kázat, Šebestiáne? Žena tě poslala.'],
+ [13.58,me,'Prosila mě, to je pravda. Ale přišel bych i sám. Jsi můj soused.'],
+ [18.75,jakub,'Kořalka mi pomáhá zapomenout. Na dluhy, na všechno.'],
+ [22.98,me,'Dluhy ti ráno připomene šenkýř. Ale ty zapomínáš i na ženu, Jakube. A ona na tebe nezapomněla.'],
+ [30.41,jakub,'Můžu přestat, kdy budu chtít.'],
+ [32.4,me,'To si myslí každý. Jenže koho kořalka opanuje, toho už sama nepustí. Nejdřív jsi pil ty ji. Teď pije ona tebe.'],
+ [44.72,jakub,'Snadno se ti mluví. Ty nepiješ.'],
+ [47.73,me,'To ne. Ale v mládí jsem prohrál spoustu peněz. Vím, jaké je stydět se domů. Táta se za mě nepřestal modlit.'],
+ [57.15,me,'Pojď se podívat ven. U cesty do Tvarožné stojí nový kříž. Dneska ho postavili sousedé. I tvoje žena tam bude.'],
+ [64.6,jakub,'A kdybych slíbil a nevydržel?'],
+ [66.98,me,'Tak vstaneš a půjdeš znovu. Proto ten kříž stojí u cesty. Abys měl o co se opřít.']
 ]
-const silent=59.5
+// The board with the debts is seen up to `board`. After `struck` nobody speaks
+// for two seconds and Jakub takes his hand off the cup.
+const board=25.65,struck=42.8,invited=57.15,silent=73.3
+// Angles of his arm with the cup in hand and with the cup pushed away.
+const onCup=[-.66,-.34,.12,-.8],pushed=[-.97,.32,.12,-.4]
 const decision=[
  [0,jakub,'Šenkýři, tuhle už dopijte sám.'],
- [2.78,keeper,'Inu… ať je ti to k užitku, Jakube.']
+ [2.8,keeper,'Inu… ať je ti to k užitku, Jakube.']
 ]
 const signing=[
  [0,me,'Pochválen buď Ježíš Kristus.'],
- [2.37,everyone,'Až na věky. Amen.'],
- [4.73,wife,'Jakube…'],
- [5.85,jakub,'Zapiš mě, Šebestiáne. Třemi křížky, ať to drží.']
+ [2.95,everyone,'Až na věky. Amen.'],
+ [5.35,wife,'Jakube…'],
+ [6.85,jakub,'Zapiš mě, Šebestiáne. Třemi křížky, ať to drží.']
 ]
 const twelve=[
  [0,carter,'Tak to je nás dvanáct. Jako apoštolů.'],
- [3.62,me,'Příští neděli půjdeme spolu do Tvarožné a slíbíme to nahlas. A tenhle kříž ať nám to připomíná, kdykoli půjdeme kolem.'],
- [12.65,boy,'Strýčku, a budou i další kříže?'],
- [15.85,me,'Když Pán Bůh dá, budou, Jeníku.']
+ [3.5,me,'Příští neděli půjdeme spolu do Tvarožné a slíbíme to nahlas. A tenhle kříž ať nám to připomíná, kdykoli půjdeme kolem.'],
+ [13.65,boy,'Strýčku, a budou i další kříže?'],
+ [17.25,me,'Když Pán Bůh dá, budou, Jeníku.']
 ]
 const prayer=[
  [0,me,'Pod ochranu tvou se utíkáme, svatá Boží Rodičko…'],
- [4.6,everyone,'Neodmítej naše prosby v našich potřebách, ale od všeho nebezpečí nás vždycky vysvoboď.']
+ [4.95,everyone,'Neodmítej naše prosby v našich potřebách, ale od všeho nebezpečí nás vždycky vysvoboď.']
 ]
 // Light for a room lit by its own lamps, see lighting in summer.js.
 const indoors=[0,.34,0xffffff,1]
@@ -126,7 +132,9 @@ export function evening({play,done,early,late,lamps,wood}){
  })
  function byCross(t){
   const f=1+.05*sin(t*9)*sin(t*5.3)
-  shine([held.position.x+.12,held.position.y+.3,held.position.z,2.1*f,8],[laid.position.x-.12,.42,laid.position.z+.12,3*f,8])
+  // In front of the lantern, or the flame would bleach Jeník's face.
+  const y=held.rotation.y
+  shine([held.position.x+.42*sin(y),held.position.y+.2,held.position.z+.42*cos(y),1.9*f,8],[laid.position.x-.12,.42,laid.position.z+.12,3*f,8])
  }
  // Jakub walks with Šebestián to the cross.
  play.extras.push(dt=>{
@@ -152,12 +160,15 @@ export function evening({play,done,early,late,lamps,wood}){
  const world=films({play,lamps,late,host,drunkard,marianna,neighbour,garland:early.garland,horses,wood,crowd:[drunkard,sister,woman,...places12.map(p=>p[0]),jenik,kacenka],extras:[late.staff,held,laid],gather,done})
  const [cup,elderCup]=room.cups,home=room.cups.map(c=>c.position.clone())
  const entering=route([[0,0,2.75],[2,0,1.05],[8.9,0,1.05],[11.2,1.72,.02]])
+ // The murmur of the room lasts until they are outside.
+ let murmur=null
  function enter(){
+  murmur??=play.audio.voices?.effects.start('inn',1.2)
   world.solo(room.root,[player.root,drunkard.root,host.root,...elders.map(a=>a.root)])
   room.cups.forEach((c,i)=>c.position.copy(home[i]))
   host.stand(...keeperAt,false,level)
   elders.forEach((a,i)=>a.stand(...elderSeats[i],true,level))
-  drunkard.stand(...jakubSeat,true,level);drunkard.walk(0,0)
+  drunkard.stand(...jakubSeat,true,level);drunkard.walk(0,0);drunkard.reach(null)
  }
  const ofRoom={light:indoors,lit:true,lamps(t){
   const f=1+.05*sin(t*8.3)*sin(t*5.1)
@@ -165,27 +176,32 @@ export function evening({play,done,early,late,lamps,wood}){
  }}
  const turn=(a,dt,k=6)=>{const r=player.root.rotation;r.y+=atan2(sin(a-r.y),cos(a-r.y))*(1-Math.exp(-dt*k))}
  const facing=(x,z)=>atan2(x-pos.x,z-pos.z)
- const talk={...ofRoom,lines:plea,crowd:true,end:silent+3,cut:'in',
+ const talk={...ofRoom,lines:plea,voice:['jakub-1',0,73.22],crowd:true,end:silent+3,cut:'in',
   begin(){enter();pos.set(0,level,2.75);player.root.rotation.y=PI},
   walk(dt,delta){entering(play.time,delta,pos,level)},
-  act(dt,t){if(t>2.2&&t<8.8)turn(facing(-.15,-2.05),dt);if(t>11)turn(facing(2.35,-1.64),dt)},
+  act(dt,t){if(t>2.2&&t<7.6)turn(facing(-.15,-2.05),dt);if(t>=7.6)turn(facing(2.35,-1.64),dt);drunkard.reach(t<struck+.3?onCup:null)},
   view(who,t){
    if(t<3.1)inside([-3.2,1.85,2.95],[.35,1.05,-.7],.02*t,1.05)
    else if(t>silent)inside([2.62,1.34,-.42],[2.12,.9,-1.15],.05*(t-silent))
    else if(who===keeper)inside([.3,1.55,-.35],[-.13,1.42,-2.05])
    else if(who===jakub)inside([2.86,1.42,-.42],[2.35,1.14,-1.62],0,1.1)
-   else if(t<8.9)inside([-.55,1.62,-.45],[.04,1.45,1.05])
-   else if(t>40.18&&t<46)inside([.15,1.68,1.35],[2.1,1.12,-1.15],.02*(t-40),1.1)
+   else if(t<9.65)inside([-.55,1.62,-.45],[.04,1.45,1.05])
+   else if(t>22.98&&t<board)inside([1.35,1.62,-1.25],[1.6,1.53,-2.7],.02*(t-22.98),1.1)
+   else if(t>struck-1.7&&t<44.72)inside([2.62,1.34,-.42],[2.12,.9,-1.15],.03*(t-struck+1.7))
+   else if(t>invited&&t<invited+5.8)inside([.15,1.68,1.35],[2.1,1.12,-1.15],.02*(t-invited),1.1)
    else inside([2.85,1.42,-1.35],[1.72,1.5,.02],0,1.1)
   }}
- const leave={...ofRoom,lines:decision,crowd:true,end:6,
+ const leave={...ofRoom,lines:decision,voice:['jakub-2',0,6.11],crowd:true,end:6.6,
   begin(){enter();pos.set(1.72,level,.02);player.root.rotation.y=facing(2.35,-1.64)},
   act(dt,t){
-   const f=smoothstep(t,.4,1.3);cup.position.set(2.06-.2*f,cup.position.y,-.9+.2*f)
-   if(t>2.7)drunkard.stand(...jakubUp,false,level)
+   // The arm needs a moment to follow, so the cup starts later.
+   const f=smoothstep(t,1.1,2),g=smoothstep(t,1.22,2.12)
+   drunkard.reach(t<2.65?onCup.map((a,i)=>lerp(a,pushed[i],f)):null)
+   cup.position.x=lerp(2.143,1.953,g);cup.position.z=lerp(-.973,-.996,g)
+   if(t>2.8)drunkard.stand(...jakubUp,false,level)
   },
   view(who,t){
-   if(t<2.78)inside([2.7,1.5,-.2],[2.1,1,-1.4],0,1.1)
+   if(t<2.8)inside([2.7,1.5,-.2],[2.1,1,-1.4],0,1.1)
    else inside([.3,1.55,-.35],[-.13,1.42,-2.05],.01*t)
   }}
  const goodbye=route([[0,1.2,.3],[1,.6,.9],[3.6,0,2.7]]),after=route([[0,1.35,-.5],[1,1.05,.25],[4.4,.05,2.3]]),place=new T.Vector3(),stride=new T.Vector3()
@@ -204,6 +220,7 @@ export function evening({play,done,early,late,lamps,wood}){
   },
   view(who,t){inside([-1.05,1.85,-.75],[-.75,1.05,1.7],.012*t,1.12)},
   finish(){
+   murmur?.(.5);murmur=null
    world.solo(null)
    drunkard.walk(0,0);following=true
    play.complete('senk');late.stage()
@@ -228,21 +245,23 @@ export function evening({play,done,early,late,lamps,wood}){
   pos.set(front[0],0,front[1]);player.root.rotation.y=front[2]
  }
  const hush={crowd:true,view:'vecer'}
- const pray={home:()=>play.time>=10.5,lines:prayer,crowd:true,bow:true,end:15.5,skip:'Přeskočit modlitbu',cut:'out',
+ // After the prayer the last lit window of the tavern goes dark.
+ const amen=13.7
+ const pray={home:()=>play.time>=amen,lines:prayer,voice:['evening-prayer',0,13.6],crowd:true,bow:true,end:amen+5,skip:'Přeskočit modlitbu',cut:'out',
   begin:meet,
   view(who,t){
-   if(t<10.5){
+   if(t<amen){
     // From the cross back over the field, with the dark village behind.
-    const f=smoothstep(t,.5,10.5)
+    const f=smoothstep(t,.5,amen)
     shot([lerp(23.6,27.3,f),lerp(1.9,4.6,f),lerp(-11.4,-9.4,f)],[lerp(19.8,17.5,f),lerp(1.3,1.7,f),-13.3],0,1.2)
-   }else world.window(t-10.5,2.4)
+   }else world.window(t-amen,2.4)
   },
   finish(){world.relight()}}
  Object.assign(scenes,{
-  senk:[{lines:[[0,me,'Pane Bože, dej mi správná slova.']],end:4,cut:'out',view:'prah'},talk,leave,out],
-  vecer:[{...hush,lines:signing,end:9.7,cut:'in',begin:meet,act(dt,t){woman.raise(t>4.5?[.95,2.2,.85]:null)}},
+  senk:[{lines:[[0,me,'Pane Bože, dej mi správná slova.']],voice:['lines-sebestian-3',0,3.2],end:4,cut:'out',view:'prah'},talk,leave,out],
+  vecer:[{...hush,lines:signing,voice:['evening-1',0,10.75],end:11.2,cut:'in',begin:meet,act(dt,t){woman.raise(t>5.1?[.95,2.2,.85]:null)}},
    {...mark('vecer'),crowd:true,view(){closeTo(drunkard.root.position,1.44,1.3,.3)}},
-   {...hush,lines:twelve,end:19,begin(){woman.raise(null)}},pray,world.closing],
+   {...hush,lines:twelve,voice:['evening-2',0,20.77],end:21.4,begin(){woman.raise(null)}},pray,world.closing],
   zaver:[pray,world.closing],
   uvod:[world.opening]
  })

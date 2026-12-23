@@ -13,20 +13,22 @@ import {doorstepSeat} from './bench.js?seat'
 
 const {sin,cos,PI,atan2,min,max,sqrt}=Math,{smoothstep,lerp}=T.MathUtils
 const narrator='Vypravěč'
+// Times follow chapter-two-opening.mp3, so do the shots below.
 const prologue=[
  [0,narrator,'Uplynul rok. V Blažovicích se modlilo dvanáct růží živého růžence.'],
- [4.87,narrator,'Babička Rozálie už odešla na věčnost. Její růženec si nechala Marianka.'],
- [10.15,narrator,'Jenže v šenku se svítilo dál. Kořalka z panské palírny byla levná, a nejeden hospodář kvůli ní přišel o grunt.'],
- [19.18,narrator,'Roku 1845 začali v Tvarožné kázat proti kořalce pan farář a pan kaplan. Mnoho farníků slíbilo, že ji už nevezme do úst.'],
- [29.05,narrator,'Té srpnové neděle se Šebestián vracel z ranní mše. Byla pouť a on si umínil, že dnes se rozhodnou i Blažovice.'],
- [38.4,me,'Tady. Tady bude dneska stát.']
+ [6,narrator,'Babička Rozálie už odešla na věčnost. Její růženec si nechala Marianka.'],
+ [11.95,narrator,'Jenže v šenku se svítilo dál. Kořalka z panské palírny byla levná, a nejeden hospodář kvůli ní přišel o grunt.'],
+ [20.4,narrator,'Roku 1845 začali v Tvarožné kázat proti kořalce pan farář a pan kaplan. Mnoho farníků slíbilo, že ji už nevezme do úst.'],
+ [30.8,narrator,'Té srpnové neděle se Šebestián vracel z ranní mše. Byla pouť a on si umínil, že dnes se rozhodnou i Blažovice.'],
+ [40.2,me,'Tady bude dneska stát kříž. Mistr Hladík už ho má hotový.',['lines-sebestian',0,4.55]]
 ]
+// Times follow chapter-two-ending.mp3.
 const epilogue=[
  [0,narrator,'Za týden šli do Tvarožné a slíbili to nahlas. A po nich další a další.'],
- [6.95,narrator,'Do dvou let se k slibu přidala skoro celá obec. Na památku stály kolem Blažovic tři dubové kříže.'],
- [15.15,narrator,'Šenk utichl. Panská palírna časem zanikla a v její budově se jednou začaly učit děti.'],
- [22.1,narrator,'A Šebestián si pomyslel: když se to podařilo tady, proti vší naději, proč by se to nemohlo podařit i jinde?'],
- [31.6,me,'Kdo ví, kam ještě ta cesta povede.']
+ [6.4,narrator,'Do dvou let se k slibu přidala skoro celá obec. Na památku stály kolem Blažovic tři dubové kříže.'],
+ [13.65,narrator,'Šenk utichl. Panská palírna časem zanikla a v její budově se jednou začaly učit děti.'],
+ [20.15,narrator,'A Šebestián si pomyslel: když se to podařilo tady, proti vší naději, proč by se to nemohlo podařit i jinde?'],
+ [29.4,me,'Kdo ví, kam ještě ta cesta povede.',['lines-sebestian-3',3.35,6.3]]
 ]
 // The painting of the distillery that became a school. Until it arrives in
 // journal-art/ its caption stands in.
@@ -189,10 +191,12 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  const {x:bx,z:bz}=marianna.root.position
  let gone=0
  const homeward=route([[0,0,-15.55],[2,.45,-14.4],[9.2,6.6,-13.75]]),spotAt=new T.Vector3(),step=new T.Vector3()
- const fromMass=route([[0,roadAt(-31.5),-31.5],[10,roadAt(-20.4),-20.4]]),toPit=route([[0,roadAt(-20.6),-20.6],[2.9,17.3,-17.3]])
+ const fromMass=route([[0,roadAt(-31.5),-31.5],[10.5,roadAt(-20.4),-20.4]]),toPit=route([[0,roadAt(-20.6),-20.6],[2.9,17.3,-17.3]])
+ let sweeping=null
  const opening=film([
-  {at:0,light:dawn,enter(){host.stand(.1,-16.32,0,false,.256);host.grasp([.42,1.02,.52]);sweeper.visible=shards.visible=true;drunkard.away();pos.set(0,0,-30)},
+  {at:0,light:dawn,enter(){host.stand(.1,-16.32,0,false,.256);host.grasp([.42,1.02,.52]);sweeper.visible=shards.visible=true;drunkard.away();pos.set(0,0,-30);sweeping=play.audio.voices?.effects.start('sweep')},
    act(dt,t){
+    // Each swing has its stroke in chapter-two-sweep.mp3.
     const s=sin(t*2.6)
     sweeper.position.set(.1+.16*s,.256,-15.92);sweeper.rotation.set(-.2,0,.2*s)
     shards.position.x=-.22+.05*smoothstep(s,-.2,-1)
@@ -200,20 +204,20 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
    view(t){
     pane(0,false);front(t,2)
     if(t>2.8)shot([.55,.85,-15.05],[-.08,.36,-16.05],.03*(t-2.8),1.05)
-   },leave(){host.away();host.grasp(null);sweeper.visible=shards.visible=false;relight()}},
-  {at:4.87,light:early,enter(){beads.visible=true;garland.root.visible=false},
+   },leave(){sweeping?.();host.away();host.grasp(null);sweeper.visible=shards.visible=false;relight()}},
+  {at:6,light:early,enter(){beads.visible=true;garland.root.visible=false},
    act(dt,t){
     // The empty bench first, then Marianna with the rosary in her hand.
-    const alone=t<2.3
+    const alone=t<3.5
     marianna.show(!alone)
     if(alone){beads.position.set(bx-.02,.52,bz+.05);beads.rotation.set(-PI/2,0,.5)}
     else{beads.position.set(bx+.3,.98,bz+.16);beads.rotation.set(0,PI/2,0)}
    },
    view(t){
-    if(t<2.3)shot([bx+.95,1.15,bz+.75],[bx,.5,bz],.03*t)
-    else shot([bx+1.25,1.32,bz+.8],[bx+.12,1,bz+.03],.02*(t-2.3))
+    if(t<3.5)shot([bx+.95,1.15,bz+.75],[bx,.5,bz],.03*t)
+    else shot([bx+1.25,1.32,bz+.8],[bx+.12,1,bz+.03],.02*(t-3.5))
    },leave(){marianna.show(true);beads.visible=false;garland.root.visible=true}},
-  {at:10.15,light:dawn,enter(){gone=0;drunkard.yaw=0;pane(0,false)},
+  {at:11.95,light:dawn,enter(){gone=0;drunkard.yaw=0;pane(0,false)},
    act(dt,t){
     homeward(t,step,spotAt)
     if(t>.1&&step.lengthSq()>1e-8){const a=atan2(step.x,step.z);drunkard.yaw+=atan2(sin(a-drunkard.yaw),cos(a-drunkard.yaw))*(1-Math.exp(-dt*3));gone+=step.length()}
@@ -222,10 +226,10 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
    },
    view(t){const f=smoothstep(t,0,9);shot([-1.35,1.75,-15.95+.5*f],[spotAt.x*.92,1.2,spotAt.z],0,1.05)},
    leave(){drunkard.away();drunkard.walk(0,0);relight()}},
-  {at:19.18,light:misty,enter(){pos.set(roadAt(-31.5),0,-31.5);player.root.rotation.y=0},
+  {at:20.4,light:misty,enter(){pos.set(roadAt(-31.5),0,-31.5);player.root.rotation.y=0},
    walk(t,delta){fromMass(t,delta,pos)},
    view(t){shot([18.9,1.7,-19.2],[17.1,1.35,-31+1.05*t],0,1.1)}},
-  {at:29.05,light:early,enter(){pos.set(roadAt(-20.6),0,-20.6);player.root.rotation.y=0},
+  {at:30.8,light:early,enter(){pos.set(roadAt(-20.6),0,-20.6);player.root.rotation.y=0},
    walk(t,delta){toPit(t,delta,pos)},
    act(dt,t){
     // He looks at the tavern first, then at the pit.
@@ -238,7 +242,7 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
     else if(t<8.6)shot([16.2,2.05,-19.2],[19.3,.75,-14.6],.012*(t-5.8),1.3)
     else shot([19.7,1.3,-14.7],[17.35,1.42,-17.25],.02*(t-8.6),1.15)
    }}
- ],{lines:prologue,end:41.6,skip:'Přeskočit úvod',
+ ],{lines:prologue,voice:['opening',0,39.2],end:45.6,skip:'Přeskočit úvod',
   always(dt,t){title(1-smoothstep(t,7,9.5));shade(1-smoothstep(t,0,1.4))},
   finish(){
    title(0);relight();late.stage();land(17.3,-17.2,.65)
@@ -272,17 +276,17 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
   leave(){solo(null);place.root.visible=false}})
  const closing=film([
   {at:0,light:autumn,enter(){clear();leaves.visible=true;foliage?.color.setRGB(2.6,1.02,.4)},view(t){shot([17.3,1.5,-10.2+.08*t],[20.4,1.75,-13.1],.012*t,1.3)},leave(){leaves.visible=false;foliage?.color.setRGB(1,1,1)}},
-  vista(snowy,winter,5,[1.7,1.35,4.6],[-.35,1.65,0]),
-  vista(green,spring,10.05,[1.9,1.2,4.5],[-.3,1.6,0]),
-  {at:15.15,light:sunset,enter(){picture.hidden=false},act(dt,t){picture.style.opacity=smoothstep(t,0,.7);picture.firstElementChild.style.scale=1+.005*t},
+  vista(snowy,winter,4.6,[1.7,1.35,4.6],[-.35,1.65,0]),
+  vista(green,spring,9.7,[1.9,1.2,4.5],[-.3,1.6,0]),
+  {at:13.65,light:sunset,enter(){picture.hidden=false},act(dt,t){picture.style.opacity=smoothstep(t,0,.7);picture.firstElementChild.style.scale=1+.005*t},
    view(){shot([19.4,1.9,-10.2],[17.8,1.6,-17])},leave(){picture.hidden=true}},
-  {at:22.1,light:sunset,enter(){pos.set(18.75,0,-14.1);player.root.rotation.y=PI+.14},
+  {at:20.15,light:sunset,enter(){pos.set(18.75,0,-14.1);player.root.rotation.y=PI+.14},
    view(t,all){
-    if(all<31.6)shot([20.1,1.95,-9.4],[18.4,1.45,-16.5],.02*t,1.25)
-    else shot([17.75,1.62,-15.75],[18.75,1.5,-14.1],.02*(all-31.6),1.15)
+    if(all<29.4)shot([20.1,1.95,-9.4],[18.4,1.45,-16.5],.02*t,1.25)
+    else shot([17.75,1.62,-15.75],[18.75,1.5,-14.1],.02*(all-29.4),1.15)
    }}
- ],{lines:epilogue,end:36,skip:'Přeskočit závěr',
-  always(dt,t){title(0);shade(max(1-smoothstep(t,0,.6),smoothstep(t,34.8,36)))},
+ ],{lines:epilogue,voice:['ending',0,28.19],end:33.8,skip:'Přeskočit závěr',
+  always(dt,t){title(0);shade(max(1-smoothstep(t,0,.6),smoothstep(t,32.6,33.8)))},
   finish(){
    shade(0);solo(null);gather();land(17.2,-12.7,PI*.52)
    play.finished();card.open()

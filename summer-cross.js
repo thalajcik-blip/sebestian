@@ -119,3 +119,37 @@ export function plumbLine(touch){
   }
  }
 }
+
+// The canvas the carpenter spreads over the finished cross. pull(0) covers all
+// of it, pull(1) leaves the cloth in a heap by the foot.
+export function cover(scene,[left,,middle]){
+ const across=72,along=30,g=new T.PlaneGeometry(1,1,across,along),p=g.attributes.position,uv=g.attributes.uv
+ const cloth=new T.Mesh(g,new T.MeshStandardMaterial({color:0xb9aa8b,roughness:1,side:T.DoubleSide}))
+ cloth.castShadow=cloth.receiveShadow=true
+ scene.add(cloth)
+ const near=(v,a,b)=>Math.max(a-v,0,v-b)
+ // Height over the timber and over the two logs below it.
+ function drape(x,z){
+  const side=abs(z-middle)
+  const beam=Math.min(Math.hypot(side,near(x,left-.7,left+3.25)),Math.hypot(near(side,0,.86),x-left-armAt))
+  const log=Math.min(...[2.77,4.33].map(l=>Math.hypot(x-l,near(side,0,.62))))
+  const fall=(d,flat,width)=>Math.exp(-((Math.max(0,d-flat)/width)**2))
+  return Math.max(.05+.41*fall(beam,.1,.2),.05+.22*fall(log,.12,.16))
+ }
+ return {
+  cloth,
+  pull(f){
+   for(let i=0;i<p.count;i++){
+    const u=uv.getX(i),v=uv.getY(i)*2-1
+    // The hem by the head comes last, the rest gathers in front of it.
+    const gather=Math.min(1,Math.max(0,f*1.25-.25*u)),edge=1-.42*gather
+    const x=(left-.95)*(1-gather)+(left-1.42)*gather+u*(4.45*(1-gather)+.5*gather)+.03*sin(v*7+u*3)
+    const z=middle+v*edge*(1.02+.035*sin(u*23))
+    const fold=(.5+.5*sin(u*46+v*2.2))*(.02+.17*gather*(1-v*v*.8))+.012*sin(u*31+v*9)
+    p.setXYZ(i,x,drape(x,z)*(1-gather*(x<left-.72?.75:0))+fold,z)
+   }
+   p.needsUpdate=true
+   g.computeVertexNormals();g.computeBoundingSphere()
+  }
+ }
+}

@@ -134,7 +134,7 @@ export function inn(scene,wood){
  const mesh=new T.Mesh(mergeGeometries(timber),wood)
  mesh.receiveShadow=true;root.add(mesh)
  k.build(root).castShadow=false
- // Pewter cups that people move.
+ // Pewter cups that people move. The first stands in Jakub's hand.
  function cup(x,z){
   const c=kit()
   c.piece(new T.CylinderGeometry(.034,.027,.085,16,1,true),0xbdb8aa,0,.043)
@@ -143,7 +143,7 @@ export function inn(scene,wood){
   const m=c.build(root,x,top,z);m.castShadow=false
   return m
  }
- const cups=[cup(2.06,-.9),cup(-2.12,.16),cup(-2.06,.62),cup(2.33,1.6)]
+ const cups=[cup(2.143,-.973),cup(-2.12,.16),cup(-2.06,.62),cup(2.33,1.6)]
  // Pipe smoke hangs under the ceiling.
  const puff=document.createElement('canvas');puff.width=puff.height=64
  const c=puff.getContext('2d'),soft=c.createRadialGradient(32,32,1,32,32,32)

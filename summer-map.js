@@ -1,14 +1,16 @@
 // "Formanská cesta": an old map of Moravia and Bohemia. Sacks of grain go from
 // Blažovice to four unnamed towns in the order Šebestián drove there.
 const home=[748,504]
+// said is heard in chapter-two-lines-sebestian.mp3 from and to these seconds.
+const later=[39.5,42.18]
 const towns=[
- {name:'Mikulov',clue:'Na jihu Moravy, zámek na kopci.',said:'Mikulov. Zámek bylo vidět z dálky.',at:[706,660],bend:[770,590],
+ {name:'Mikulov',clue:'Na jihu Moravy, zámek na kopci.',said:'Mikulov. Zámek bylo vidět z dálky.',heard:[28.32,31.05],at:[706,660],bend:[770,590],
   art:'<path d="M4 58Q22 34 50 32Q78 34 96 58Z" class="hill"/><path d="M30 38V22H44V14L50 6L56 14V22H70V38Z"/><path d="M28 22H46M54 22H72M36 38V30H40V38M60 38V30H64V38M48 20H52"/>'},
- {name:'Jihlava',clue:'Na západě, na hranici Moravy a Čech.',said:'Jihlava. Tam už byla zima.',at:[414,412],bend:[590,410],
+ {name:'Jihlava',clue:'Na západě, na hranici Moravy a Čech.',said:'Jihlava. Tam už byla zima.',heard:[31.07,33.42],at:[414,412],bend:[590,410],
   art:'<path d="M12 56V34L24 24L36 34V56M36 56V18L42 4L48 18V56M52 56V18L58 4L64 18V56M64 56V36L76 26L88 36V56Z"/><path d="M8 56H92M20 14V20M17 17H23M74 10V16M71 13H77M88 18V24M85 21H91M8 28V34M5 31H11"/>'},
- {name:'Čáslav',clue:'V Čechách, kus cesty za Jihlavou.',said:'Čáslav. Skoro týden cesty od domova.',at:[372,216],bend:[360,310],
+ {name:'Čáslav',clue:'V Čechách, kus cesty za Jihlavou.',said:'Čáslav. Skoro týden cesty od domova.',heard:[33.45,36.52],at:[372,216],bend:[360,310],
   art:'<path d="M14 56V38L28 28L42 38V56M42 56V22L51 2L60 22V56M60 56V36H86V56Z"/><path d="M8 56H92M47 32H55M66 44H70M76 44H80M22 46H32"/>'},
- {name:'Kolín',clue:'Nejdál ze všech, u řeky Labe.',said:'Kolín. Tak daleko jsem do té doby nebyl.',at:[268,112],bend:[290,180],
+ {name:'Kolín',clue:'Nejdál ze všech, u řeky Labe.',said:'Kolín. Tak daleko jsem do té doby nebyl.',heard:[36.55,39.5],at:[268,112],bend:[290,180],
   art:'<path d="M20 48V22L26 6L32 22V48M36 48V22L42 6L48 22V48M48 48V26Q66 14 82 28V48Z"/><path d="M4 54Q16 48 28 54T52 54T76 54T98 54M10 61Q22 56 34 61T58 61T82 61M56 48V34M64 48V32M72 48V34"/>'}
 ]
 const river=(d,w=5)=>`<path d="${d}" class="river" style="stroke-width:${w}"/>`
@@ -65,6 +67,7 @@ export function carterMap(audio,closed){
   strong.textContent=title
   note.replaceChildren(strong,' '+text)
  }
+ const speak=times=>audio.voices?.say('lines-sebestian',...times)
  const ask=()=>tell((step?'Potom ':'Nejdřív ')+towns[step].name+'.',towns[step].clue)
  function render(){
   q('output').textContent=step+' / '+towns.length
@@ -95,6 +98,7 @@ export function carterMap(audio,closed){
    audio.packSound('place')
    const b=spots[i]
    b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong')
+   speak(later)
    tell('Tam jsme jeli až potom. Kam dřív?',towns[step].name+': '+towns[step].clue)
    render()
    return
@@ -103,6 +107,7 @@ export function carterMap(audio,closed){
   audio.packSound('paper')
   render()
   const last=step===towns.length
+  speak(towns[i].heard)
   tell(towns[i].said,last?'A pak zase domů, blátem a deštěm.':'Teď '+towns[step].name+'. '+towns[step].clue)
   if(last)back.focus({preventScroll:true})
  }
@@ -139,7 +144,7 @@ export function carterMap(audio,closed){
  board.oncontextmenu=e=>e.preventDefault()
  board.onkeydown=e=>e.stopPropagation()
  q('.leave').onclick=back.onclick=()=>board.close()
- board.onclose=()=>{release();closed()}
+ board.onclose=()=>{release();audio.voices?.stop();closed()}
  return {get open(){return board.open},show(){
   step=misses=0
   render();ask()

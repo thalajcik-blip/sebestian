@@ -5,6 +5,7 @@ import {touchControls,touchDevice} from './touch.js?keycaps'
 import {village} from './village.js?summer'
 import {walker,freeWalkSpeed} from './walker.js?levels'
 import {soundscape} from './sound.js?levels'
+import {voices} from './summer-voice.js'
 import {views} from './view.js?hud'
 import {post} from './post.js?levels'
 import {advanceWind} from './breeze.js?canopy'
@@ -32,7 +33,8 @@ trees.push(appleTree,pearTree)
 // The village sunlight ends behind the school. Reach over the fields as well.
 Object.assign(sun.shadow.camera,{left:-19,right:28,top:25,bottom:-19})
 sun.shadow.camera.updateProjectionMatrix()
-const audio=soundscape(trees,audioContext,true)
+const recordings=voices(audioContext)
+const audio=soundscape(trees,audioContext,true,null,recordings)
 loading(35)
 const player=await walker(scene,audio.contact,e=>{
  if(e.total>0)loading(35+32*e.loaded/e.total)
@@ -64,6 +66,8 @@ const $=q=>document.querySelector(q),start=$('#startGame'),keys=new Set()
 // A new day begins on the way back from the morning mass, by the pit for the
 // cross. A returning player starts in the yard.
 const pos=new T.Vector3(17.2,0,-17),vel=new T.Vector3()
+// Scenes take their length from the recordings.
+await recordings?.ready
 const story=await day({scene,cam,pos,player,bench:world.bench,obstacles,touch:touchDevice,audio,add,wood:ash,ground,lamps,well,submit,grain:maps[1]})
 if(story.resumed)pos.set(world.bench.x+1.58,0,world.bench.z-.1)
 let yaw=story.resumed?2.28:Math.PI,pitch=-.04,active=false,step=0,previous=0
@@ -211,7 +215,13 @@ loading(95)
 frame(0)
 // The day needs what the first frame did not show, such as the pond. The
 // tavern lights up in the evening and one lamp shines in the parlour.
+// A game resumed in the evening already has lamps on, which would add to the
+// counts, so they wait in the dark.
+const shining=[]
+scene.traverseVisible(o=>{if(o.isPointLight)shining.push(o)})
+for(const o of shining)o.visible=false
 await draw.warm(0,1,2)
+for(const o of shining)o.visible=true
 await loading(100)
 play(true)
 requestAnimationFrame(tick)

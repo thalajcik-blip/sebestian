@@ -9,7 +9,7 @@ const names=[
  {after:'chasa',name:'Tonda',signs:true},
  {after:'chasa',name:'Matěj',signs:true},
  {after:'chasa',name:'Vojta'},
- {after:'chasa',name:'Kuba'},
+ {after:'chasa',name:'Jirka'},
  {after:'tesar',name:'Tesař Hladík',signs:true},
  {after:'vecer',name:'Jakub'},
  // The children sign in the bottom corner.

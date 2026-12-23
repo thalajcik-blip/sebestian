@@ -3,9 +3,9 @@
 // follow the script until the recordings arrive.
 import * as T from 'three'
 import {me} from './summer-scenes.js'
-import {sis} from './summer-forenoon.js'
+import {sis,praise} from './summer-forenoon.js'
 import {answers} from './summer-answers.js'
-import {oakCross,processionCross,plumbLine,armAt} from './summer-cross.js'
+import {oakCross,processionCross,plumbLine,cover,armAt} from './summer-cross.js'
 import {wreath} from './summer-wagon.js'
 import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
@@ -13,48 +13,54 @@ import {trail} from './summer-trail.js'
 
 const {sin,cos,PI,abs,min,max,atan2,hypot}=Math,{smoothstep,lerp}=T.MathUtils
 const girl='Kačenka',boy='Jeník',carpenter='Tesař',neighbour='Soused'
-const lads=['Tonda','Matěj','Vojta','Kuba']
+const lads=['Tonda','Matěj','Vojta','Jirka']
 const greeting=[
- [0,'Tonda','Strýčku Šebestiáne! Jdete s námi k muzice? Hrají až do noci!'],
- [5.28,'Matěj','Nebo nám jdete kázat? Dneska je pouť, ne půst.']
+ [0,'Chasa','',['laugh',0,1.55]],
+ [1.6,'Tonda','Strýčku Šebestiáne! Jdete s námi k muzice? Hrají až do noci!',['chasa-1',0,4.87]],
+ [6.52,'Matěj','Nebo nám jdete kázat? Dneska je pouť, ne půst.',['chasa-1',4.87,9.2]]
 ]
 const promise=[
  [0,'Tonda','Tak dobře, strýčku. Kořalku ne. Ale tancovat budeme!'],
- [4.03,me,'Tancujte, hoši. Jen ať se v pondělí nemusíte stydět.'],
- [8.48,'Matěj','A karty?'],
- [10.02,me,'Karty nech doma, Matěji. Ty berou peníze rychleji než kořalka. Vím, o čem mluvím.'],
- [16.55,'Kuba','Zapište nás všechny čtyři. Ať to máme za sebou.'],
- [21,me,'Pán Bůh zaplať. A než půjdete, potřebuju osm rukou. Povezeme sem kříž.'],
- [26.7,'Tonda','Tak to počkáme. Muzika nám neuteče.']
+ [4.68,me,'Tancujte, hoši. Jen ať se v pondělí nemusíte stydět.'],
+ [9.88,'Matěj','A karty?'],
+ [10.98,me,'Karty nech doma, Matěji. Ty berou peníze rychleji než kořalka. Vím, o čem mluvím.'],
+ [17.13,'Jirka','Zapište nás všechny čtyři. Ať to máme za sebou.'],
+ [20.17,me,'Pán Bůh zaplať. A než půjdete, potřebuju osm rukou. Povezeme sem kříž.'],
+ [26.1,'Tonda','Tak to počkáme. Muzika nám neuteče.']
 ]
 const found=[
  [0,girl,'Strýčku, mamka říkala, že dospělí budou něco slibovat. Můžeme taky?'],
- [4.87,boy,'A tenhle křížek jsme našli ve zvonici. Prý je váš.']
+ [5.93,boy,'A tenhle křížek jsme našli ve zvonici. Prý je váš.']
 ]
 const prayer=[
  [0,girl,'Strýčku, co je vám?'],
- [2.37,me,'Nic, Kačenko. Jen jsem si na někoho vzpomněl. Pomodlíme se za ni, ano? A potom budeme zpívat.']
+ [2.72,me,'Nic, Kačenko. Jen jsem si na někoho vzpomněl. Pomodlíme se za ni, ano? A potom budeme zpívat.']
 ]
 const children=[
  [0,me,'Děti nemusí slibovat jako dospělí. Ale můžete slíbit něco jiného.'],
- [4.87,me,'Že do šenku chodit nebudete. A že se každý den pomodlíte: Anděle Boží, strážce můj.'],
- [11.82,girl,'To zvládneme. Viď, Jeníku?'],
- [14.18,boy,'A půjdeme s křížkem jako vy kdysi? Od kříže ke kříži?'],
- [19.47,me,'Půjdeme. A u posledního kříže uvidíte.']
+ [5.95,me,'Že do šenku chodit nebudete. A že se každý den pomodlíte: Anděle Boží, strážce můj.'],
+ [14.5,girl,'To zvládneme. Viď, Jeníku?'],
+ [17.2,boy,'A půjdeme s křížkem jako vy kdysi? Od kříže ke kříži?'],
+ [21.95,me,'Půjdeme. A u posledního kříže uvidíte.']
+]
+const master=[
+ [0,me,'Pozdrav Pán Bůh, mistře Hladíku.'],
+ [2.85,carpenter,'Dejž to Pán Bůh, Šebestiáne. Už tě vyhlížím. Pojď, něco ti ukážu.']
 ]
 const oak=[
- [0,carpenter,'Je z dubu. Smrk by do dvaceti let shnil, dub vydrží i sto.'],
- [6.12,me,'A pomůžete, i když je neděle?'],
- [9.32,carpenter,'Tesat v neděli nebudu. Ale postavit kříž a pomodlit se u něj, to přece robota není.']
+ [0,me,'Ten se vám povedl. Když jsem vás o něj prosil, takový krásný jsem nečekal.'],
+ [6.6,carpenter,'Celý týden jsem na něm dělal. Je z dubu. Smrk by do dvaceti let shnil, dub vydrží i sto.'],
+ [15.75,me,'Tak ať lidem i za sto let připomíná, co slíbili. Pomůžete nám ho postavit, i když je neděle?'],
+ [23.1,carpenter,'Tesat v neděli nebudu. Ale postavit kříž a pomodlit se u něj, to přece robota není.']
 ]
 export const pipeMemory={
  year:'asi 1814–1817',title:'Dýmka a muzika',hint:'Odpoledne si všimni Tondovy dýmky.',
  lines:[
   [0,'Koupil jsem si dýmku, abych byl jako ostatní. Ani mi nechutnala. Chtěl jsem být dospělý.'],
-  [6.95,'Táta mě káral, ale nezakázal mi to. Myslel si, že mladým se musí v něčem povolit.'],
-  [14.32,'Zpíval jsem a tancoval u muziky až dost. Na hodech jsem byl i stárkem.'],
-  [20.85,'Jednou na pouti v Tvarožné jsem prohrál spoustu peněz. Táta, který šetřil každý krejcar, se strašně rozzlobil.'],
-  [28.63,'Tehdy jsem se poprvé zastyděl. Ne za tanec. Za to, kam mě to táhlo.']
+  [7.75,'Táta mě káral, ale nezakázal mi to. Myslel si, že mladým se musí v něčem povolit.'],
+  [14.3,'Zpíval jsem a tancoval u muziky až dost. Na hodech jsem byl i stárkem.'],
+  [20.1,'Jednou na pouti v Tvarožné jsem prohrál spoustu peněz. Táta, který šetřil každý krejcar, se strašně rozzlobil.'],
+  [28.3,'Tehdy jsem se poprvé zastyděl. Ne za tanec. Za to, kam mě to táhlo.']
  ],
  art:[
   [0,'pipe','První dýmka',true],
@@ -68,13 +74,13 @@ export const aweMemory={
  year:'1817–1821',title:'Bázeň',hint:'Zastav se s dětmi u starého kříže u zvonice.',
  lines:[
   [0,'Jednou při muzice, uprostřed tance, jedno děvče náhle upadlo. Přímo před mýma očima.'],
-  [6.12,'Hudba utichla. A ona už nevstala.'],
-  [9.32,'Tu noc jsem nespal. Ne že by tanec byl hřích. Ale poprvé jsem se ptal, na co ten svůj život vlastně mám.'],
-  [19.18,'Chtěl jsem žít jinak. Jenže co by řekla chasa? Že jsem svaťoušek. Ta bázeň byla horší než každé strašidlo.'],
-  [27.8,'Pomohl mi táta. Už mě nekáral. Jen klečel hodinu i dvě při modlitbě. To byla tichá výzva.'],
-  [35.58,'Tak jsem začal chodit na odpolední požehnání do Tvarožné. Za každého počasí. A jiní šli se mnou.'],
-  [43.37,'A celý svět mi najednou připadal jako v rajské ozdobě. Každý klas, každá kytka na mezi.'],
-  [50.73,'Později jsem v neděli chodil s tímhle křížkem od jednoho kříže k druhému a třetímu. A děti zpívaly se mnou.']
+  [8.45,'Hudba utichla. A ona už nevstala.'],
+  [13.3,'Tu noc jsem nespal. Ne že by tanec byl hřích. Ale poprvé jsem se ptal, na co ten svůj život vlastně mám.'],
+  [22.4,'Chtěl jsem žít jinak. Jenže co by řekla chasa? Že jsem svaťoušek. Ta bázeň byla horší než každé strašidlo.'],
+  [32.3,'Pomohl mi táta. Už mě nekáral. Jen klečel hodinu i dvě při modlitbě. To byla tichá výzva.'],
+  [40.85,'Tak jsem začal chodit na odpolední požehnání do Tvarožné. Za každého počasí. A jiní šli se mnou.'],
+  [47.7,'A celý svět mi najednou připadal jako v rajské ozdobě. Každý klas, každá kytka na mezi.'],
+  [55.6,'Později jsem v neděli chodil s tímhle křížkem od jednoho kříže k druhému a třetímu. A děti zpívaly se mnou.']
  ],
  art:[
   [0,'lanterns','Muzika při lampáších',true],
@@ -89,11 +95,11 @@ export const wreathMemory={
  year:'1835',title:'Věnec pro Nevěstu',hint:'Zavěs věnec na nový kříž u cesty do Tvarožné.',
  lines:[
   [0,'Roku 1835, po žních, mi nádeníci upletli věnec z polního kvítí a z klasů. Pohostil jsem je, jak se patří.'],
-  [9.03,'V neděli šlo procesí z Tvarožné na kopeček ke kapli Panny Marie Sněžné.'],
-  [15.15,'Všichni muži šli s klobouky v ruce. Jen já jsem měl na hlavě ten věnec.'],
-  [22.1,'Lidé se divili, ale nesmáli se. Znali mě.'],
-  [26.13,'V kapli jsem ho položil před obraz Matky Boží a řekl: Nevěsto má, dávám ti ten věnec, který jsem dostal od svých nádeníků.'],
-  [36.42,'Lidé se ptali, proč se nežením. Já už nevěstu měl.']
+  [10.2,'V neděli šlo procesí z Tvarožné na kopeček ke kapli Panny Marie Sněžné.'],
+  [15.12,'Všichni muži šli s klobouky v ruce. Jen já jsem měl na hlavě ten věnec.'],
+  [20.1,'Lidé se divili, ale nesmáli se. Znali mě.'],
+  [23.7,'V kapli jsem ho položil před obraz Matky Boží a řekl: Nevěsto má, dávám ti ten věnec, který jsem dostal od svých nádeníků.'],
+  [32.3,'Lidé se ptali, proč se nežením. Já už nevěstu měl.']
  ],
  art:[
   [0,'harvest','Věnec od nádeníků',true],
@@ -109,10 +115,15 @@ const pulling=[[20.62,-10.1,PI],[20.4,-9.3,PI],[20.62,-15.6,0],[20.4,-16.35,0]]
 const byBelfry=[[-5.3,-3.05,PI/2-.1],[-5.35,-4.2,PI/2+.15]]
 const byPit=[[18.5,-10.85,2.3],[19.15,-10.35,2.55]]
 const byWell=[[.7,-5.35,.5],[-.25,-5.5,.8]]
+// Behind the barn: the carpenter's log and where he sits, rises and uncovers.
+const blockAt=[3.45,21],rest=[3.5,21.12,.55],risen=[3.95,21.55,1.35],byFoot=[1.02,20.05,1.95]
 const oakAt=[2.6,.33,19.3],loading=[10,20,PI],parked=[17.1,-20.2,-PI/2]
-// The children's tune, one number for a note of the scale and 0 for a rest.
-// It stands in for the recorded song.
-const tune=[1,3,5,5,6,5,3,0,4,2,4,6,5,3,3,0,1,3,5,5,6,5,4,3,2,4,3,2,1,0,0,0],beat=.46
+// The song of the children: four phrases of sixteen beats. In the third one
+// the flute plays alone, and they take a breath after every fourth beat.
+const beat=.8,singing=t=>{
+ const n=t/beat%64,b=n%16
+ return n>=32&&n<48||b>14||b<8&&b%4>3.75?0:.32+.3*sin(PI*(b%1))
+}
 
 function pipe(parent){
  const k=kit()
@@ -181,7 +192,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   })
  })
  const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{scale:.0102}),kids=[kacenka,jenik]
- const hladik=play.man(carpenter,{vest:0x4f3f2f,hair:0x5a4a3c,beard:0x6b5745,trousers:0x57452f})
+ const hladik=play.man(carpenter,{vest:0x4f3f2f,hair:0x5a4a3c,beard:0x6b5745,trousers:0x57452f},true)
  const soused=play.man(neighbour,{vest:0x363b30})
  // A felled trunk by the pit where the lads wait.
  const trunk=kit()
@@ -190,6 +201,14 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  trunk.build(scene,logAt[0],0,logAt[1]-.12)
  obstacles.push([logAt[0],0,logAt[1]-.1,3.2,.5,.5])
 
+ // The log behind the barn where the carpenter waits.
+ const block=kit()
+ block.stick(0x7a5c3e,[-.85,.22,0],[.8,.22,.03],.22,.21)
+ for(const [x,r] of [[-.855,.2],[.805,.19]])block.piece(new T.CylinderGeometry(r,r,.012,20),0xcaa56e,x,.22,x>0?.03:0,0,0,PI/2)
+ block.build(scene,blockAt[0],0,blockAt[1])
+ obstacles.push([blockAt[0],0,blockAt[1],1.65,.5,.46])
+
+ const canvas=cover(scene,oakAt)
  const cross=oakCross(scene,wood),staff=processionCross(scene),hung=wreath(scene)
  const lying=[0,0,0,-9,.4,-9],post=[px,0,pz,-9,3,-9]
  obstacles.push(lying,post)
@@ -230,7 +249,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    if(stands){
     hladik.stand(22.1,-14.7,-.7);soused.stand(19.9,-9.3,2.8)
     hladik.hold(0);soused.hold(0)
-   }else hladik.stand(4.4,20.35,.8)
+   }else hladik.stand(...rest,true)
   }
   father.hold(0)
   if(stands){
@@ -241,7 +260,9 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   if(lies)cross.lie(...oakAt)
   else cross.stand(pit)
   lying[0]=3.9;lying[2]=19.3;lying[3]=lies?4:-9;lying[5]=lies?1.2:-9
-  cross.logs.visible=lies
+  cross.logs.visible=canvas.cloth.visible=lies
+  if(lies)canvas.pull(0)
+  wear()
   cross.tie(null)
   ground.fill(stands?1:0)
   upright(stands)
@@ -279,15 +300,61 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   },
   staff(who,t){shot([-3.95,1.62,-2.75],[-5.05,1.62,-3.1],.03*min(6,t))},
   tesar(who,t,first){
-   if(first)shot([7.6,1.75,22.7],[4.6,.85,19.9],.006*t)
-   else if(who===carpenter)shot([5.85,1.58,21.25],[4.4,1.42,20.35])
-   else shot([4.35,1.6,20.75],[5.35,1.48,21.75])
+   if(first)shot([2.35,1.7,23.6],[4.35,.85,20.9],.006*t,1.25)
+   else shot([5.75,1.58,20.95],[3.95,1.42,21.55],0,1.2)
+  },
+  dub(who){
+   if(who===carpenter)shot([2.35,1.6,21.15],[1.02,1.45,20.05],0,1.3)
+   else shot([2.1,1.5,19.25],[3.45,1.42,20.1],0,1.3)
   },
   krizi(who,t){
    if(who===carpenter)shot([20.88,1.56,-12.3],[21.5,1.42,-14.1],0,1.2)
    else if(!along(0))shot([15.75,1.95,-12.4],[20.6,1.68,-13],.01)
   }
  })
+
+ // The carpenter rises, takes his cap off and later pulls the canvas away.
+ const cap=hladik.root.getObjectByName('cap'),brow=cap.parent,crown=[cap.position.clone(),cap.quaternion.clone(),cap.scale.clone()]
+ const palm=hladik.root.getObjectByName('forearm1').parent
+ function wear(){
+  brow.add(cap)
+  cap.position.copy(crown[0]);cap.quaternion.copy(crown[1]);cap.scale.copy(crown[2])
+  hladik.raise(null);hladik.grasp(null)
+ }
+ const rises=2.85
+ let greeted=false
+ const welcome={lines:master,voice:['tesar',0,9.75],end:10.2,view:'tesar',cut:'out',
+  begin(){greeted=false;hladik.stand(...rest,true)},
+  act(dt,t){
+   if(t<rises)return
+   if(!greeted){greeted=true;hladik.stand(...risen)}
+   const up=smoothstep(t,rises+.1,rises+.75),down=smoothstep(t,rises+.95,rises+1.8)
+   hladik.raise([lerp(lerp(.1,2.05,up),.42,down),lerp(lerp(.3,1.75,up),1.45,down),lerp(.32,.5,down)])
+   if(down>0&&cap.parent===brow)palm.attach(cap)
+  }
+ }
+ const uncover={end:8.2,skip:'Přeskočit',cut:'in',
+  begin(){
+   wear();hladik.stand(...byFoot)
+   pos.set(4.45,0,20.6);player.root.rotation.y=PI
+  },
+  act(dt,t){
+   const f=smoothstep(t,.9,3.1)
+   canvas.pull(f)
+   hladik.grasp(t<3.5?[.75-.2*f,.75+.35*f,.3]:null)
+   // His palm follows the grain.
+   if(t>=3.7)pos.set(3.9-.42*smoothstep(t,5,7),0,20.02)
+  },
+  pose(t){
+   const f=smoothstep(t,3.6,4.7)*(1-smoothstep(t,7.2,8.1))
+   return {pail:true,tip:.5*f,bend:.66*f,reach:1,heading:PI}
+  },
+  view(who,t){
+   if(t<3.7)shot([6.9,2.15,22],[3.3,.45,19.4],.012*t)
+   else shot([5.05,1.35,20.75],[3.85,.75,19.6],.012*(t-3.7),1.25)
+  },
+  finish(){canvas.pull(1);hladik.grasp(null);pos.set(3.48,0,20.1);player.root.rotation.y=-PI/2-.2}
+ }
 
  // Loading: the men lift the timber, slide it onto the wagon and drive off.
  const lifters=[[hladik,4.3,PI],[soused,2.9,PI],[father,4.2,0],[franta,2.9,0]]
@@ -296,7 +363,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    leading=false
    lifters.forEach(([a,x,yaw])=>{a.stand(x,yaw?19.93:18.67,yaw);a.hold?.(1)})
    horses.harness(...loading)
-   pos.set(3.2,0,21.4);player.root.rotation.y=PI
+   pos.set(2.6,0,21.75);player.root.rotation.y=PI
   },
   act(dt,t){cross.lie(oakAt[0],oakAt[1]+.95*smoothstep(t,.6,3),oakAt[2])},
   view(who,t){shot([7.3,1.65,21.9],[4,.95,19.2],.02*t)}
@@ -324,7 +391,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   begin(){
    hladik.away();soused.away()
    horses.harness(17.15,-1.7,-PI/2)
-   cross.ride(horses.wagon);cross.root.position.x=2.2;cross.logs.visible=false
+   cross.ride(horses.wagon);cross.root.position.x=2.2;cross.logs.visible=canvas.cloth.visible=false
    drivers()
    pos.set(18.9,0,-14.5)
    player.root.rotation.y=-.5
@@ -349,17 +416,18 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   pos.set(18.9,0,-14.5)
  }
  const flat=1.47
- const rope={lines:[[0,neighbour,'Já slíbil už ráno po mši. Ale provaz ještě udržím.']],end:4.4,cut:'in',
+ const rope={lines:[[0,neighbour,'Já slíbil už ráno po mši. Ale provaz ještě udržím.']],voice:['lines-tesar',6.4,12.2],end:6.2,cut:'in',
   begin(){crew();cross.stand(pit,flat);cross.tie(hands)},
   view(){shot([19.05,1.62,-12],[20.25,1.45,-10.7])}
  }
- const raise={lines:[[0,me,'Pomalu, chlapi. Ať stojí rovně.']],end:4.6,skip:'Přeskočit',
+ const raise={lines:[[0,me,'Pomalu, chlapi. Ať stojí rovně.',['lines-sebestian-2',25.42,27.6]]],end:4.6,skip:'Přeskočit',
   begin(){crew()},
   act(dt,t){cross.stand(pit,flat*(1-smoothstep(t,.5,4.2)));cross.tie(hands)},
   view(who,t){along(t)||shot([16.6,1.9,-9.4],[20.1,1.55,-13.1],.008*t)}
  }
  // Twelve seconds of holding the plumb line while the pit is filled. Beyond
  // the green field the men catch the cross and half of the work is lost.
+ const steady=[0,me,'Držte! Ještě kousek.',['lines-sebestian-2',27.7,29.45]]
  let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0
  const balance={end:Infinity,skip:'Přeskočit',
   begin(){
@@ -367,7 +435,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    lean=.18;speed=filled=caught=slips=shovel=wind=0
    gauge.show(true);document.body.classList.add('balancing')
   },
-  live:()=>caught>0?[0,me,'Držte! Ještě kousek.']:null,
+  live:()=>caught>0?steady:null,
   visible(on){gauge.show(on)},
   act(dt){
    wind+=dt
@@ -396,48 +464,47 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   },
   view:'krizi'
  }
- const stands={lines:[[0,me,'Stojí. Rovně jako svíčka.'],[3.4,carpenter,'Zapiš mě taky, Šebestiáne. Kdo staví kříže, nemá sedět v šenku.']],end:8.4,view:'krizi'}
+ const stands={lines:[[0,me,'Stojí. Rovně jako svíčka.',['lines-sebestian-2',29.52,32.05]],[3.1,carpenter,'Zapiš mě taky, Šebestiáne. Kdo staví kříže, nemá sedět v šenku.',['lines-tesar',0,6.3]]],end:9.8,view:'krizi'}
  const then=(step,after)=>({...step,finish(){step.finish?.();after()}})
  let clapped=0
  Object.assign(scenes,{
-  chasa:[{lines:greeting,end:8.6,view:'chasa'},{offer:'Podívat se na dýmku',end:5,view:'pipe'},{memory:pipeMemory,end:35,music:[14.32,20.7]},
-   answers(touch,play,toLad),{lines:promise,end:29.6,view:'chasa'},{...then(mark('chasa'),()=>{stage();play.land(17.6,-12.6,1.7);play.remark('half')}),view:'chasa',cut:'out'}],
-  deti:[{lines:found,end:8.5,view:'deti'},{offer:'Podržet křížek',end:6,view:'staff',finish(){bearing='cross'}},
+  chasa:[{lines:greeting,crowd:true,end:11.1,view:'chasa'},{offer:'Podívat se na dýmku',end:5,view:'pipe'},{memory:pipeMemory,voice:['memory-pipe',0,34.05],end:35.3,music:[14.3,19.2,.3]},
+   answers(touch,play,toLad),{lines:promise,voice:['chasa-2',0,29.1],end:29.6,view:'chasa'},{...then(mark('chasa'),()=>{stage();play.land(17.6,-12.6,1.7);play.remark('half')}),view:'chasa',cut:'out'}],
+  deti:[{lines:found,voice:['deti-1',0,10.19],end:10.6,view:'deti'},{offer:'Podržet křížek',end:6,view:'staff',finish(){bearing='cross'}},
    // The dance music stops in the middle of a bar, with the line that says so.
-   {memory:aweMemory,end:59.5,music:[0,6.12]},{lines:prayer,end:9.4,view:'deti'},{lines:children,end:22.8,view:'deti',finish(){lead()}}],
+   {memory:aweMemory,voice:['memory-awe',0,63.71],end:65.2,music:[0,8.45]},{lines:prayer,voice:['deti-2',0,11.5],end:11.9,view:'deti'},{lines:children,voice:['deti-3',0,26.75],end:27.2,view:'deti',finish(){lead()}}],
   dorazili:[{end:2.6,cut:'in',skip:'Pokračovat',begin(){
     leading=false;bearing=null
     kids.forEach((k,i)=>k.stand(...byPit[i]));hold(kacenka)
     play.land(18.35,-12.6,1.7)
    },view(who,t){along(t)||shot([16.1,1.95,-9.5],[19.9,.95,-14.2],.01*t)}},
    then(mark('deti'),stage)],
-  tesar:[{lines:oak,end:16,view:'tesar',cut:'out'},lift,slide,ride,rope,raise,balance,stands,then(mark('tesar'),()=>{stage();play.land(18.2,-12.5,1.85)})],
-  venec:[{memory:wreathMemory,end:41.5,music:[99,0],begin(){hung.root.visible=true}},
+  tesar:[welcome,uncover,{lines:oak,voice:['tesar',9.9,41.25],end:31.9,view:'dub',cut:'out'},lift,slide,ride,rope,raise,balance,stands,then(mark('tesar'),()=>{stage();play.land(18.2,-12.5,1.85)})],
+  venec:[{memory:wreathMemory,voice:['memory-wreath',0,36.52],end:38,music:[99,0],begin(){hung.root.visible=true}},
    {end:3,skip:'Přeskočit',begin(){put(19.75,-13.05,PI/2);clapped=0},act(dt,t){bearing=t<.9?'wreath':null;if(t>=.9)hangWreath(smoothstep(t,.9,2.4))},
     finish(){bearing=null;hangWreath()},view(who,t){along(t,[18.1,1.75,-8.9],[20.45,1.75,-13])||shot([17.9,1.85,-11.5],[20.5,1.95,-13],.02*t)}},
-   {lines:[[0,me,'Tak. Stojí. A příští neděli poprosíme pana faráře, ať ho posvětí.'],[6.4,'Tonda','Na klekání jsme zpátky, strýčku!']],end:10,cut:'out',
+   {lines:[[0,me,'Tak. Stojí. A příští neděli poprosíme pana faráře, ať ho posvětí.',['lines-sebestian-2',32.15,36.95]],[5.3,'Tonda','Na klekání jsme zpátky, strýčku!',['lines-chasa',9.28,11.45]]],end:8.6,cut:'out',
     act(dt,t){if(t<2&&t>clapped*.27){clapped++;audio.clap(false)}},
     view(who){
      if(who==='Tonda')shot([20.6,1.35,-15.1],[19.9,1.02,-17.1])
      else along(0)||shot([16.2,1.9,-11.6],[20.4,1.6,-13.1])
     },finish(){play.complete('kriz');stage();play.land(18.2,-12.5,1.85)}}]
  })
- Object.assign(places,{chasa:[17.2,-7.55,17.2,-9.4],deti:[-3.75,-3.65,-5.3,-3.6],tesar:[5.4,21.8,4.4,20.35],venec:[18.7,-12.8,px,pz]})
+ Object.assign(places,{chasa:[17.2,-7.55,17.2,-9.4],deti:[-3.75,-3.65,-5.3,-3.6],tesar:[5.45,21.8,3.95,21.55],venec:[18.7,-12.8,px,pz]})
 
  // The children walk in Šebestián's footsteps.
  const steps=trail(pos)
- let song=0,note=-1
+ let song=null
  function lead(){
-  leading=true;bearing='cross';song=0;note=-1
+  leading=true;bearing='cross'
   steps.start(...[jenik,kacenka].map(k=>[k.root.position.x,k.root.position.z]))
   for(const k of kids)k.loose()
  }
  play.extras.push(dt=>{
-  if(!leading||play.step)return
+  if(!leading||play.step){song?.(1.6);song=null;return}
   steps.step()
-  song+=dt
-  const n=Math.floor(song/beat)%(tune.length+8)
-  if(n!==note){note=n;if(tune[n])audio.reed(tune[n])}
+  song??=audio.voices?.effects.start('children-song',.2)
+  const open=song?singing(song.at()):0
   kids.forEach((k,i)=>{
    const p=k.root.position,[tx,tz]=steps.behind(1.15+.85*i),dx=tx-p.x,dz=tz-p.z,d=hypot(dx,dz)
    const go=min(d,dt*min(4.2,5*d))
@@ -449,7 +516,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    k.pace=lerp(k.pace??0,min(1,go/dt/1.3),1-Math.exp(-dt*9))
    k.phase=(k.phase??i)+go*2*PI/.92
    k.walk(k.phase,k.pace)
-   k.speak(tune[note]?.35+.3*sin(PI*(song/beat%1)):0)
+   k.speak(open)
   })
   if(close(18.5,-12.4,2.5))begin('dorazili')
  })
@@ -473,11 +540,11 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   {near:()=>done.has('deti')&&!done.has('tesar')&&hladik.near(2.5),prompt:()=>'Promluvit si s tesařem',act:()=>begin('tesar')},
   {near:()=>done.has('tesar')&&!done.has('kriz')&&bearing!=='wreath'&&close(x,z,2.05),prompt:()=>'Vzít věnec',act(){
    bearing='wreath';garland.grow(0)
-   tell(sis,'Přes půlku archu? Vidíš, a ještě není ani večer.')
+   tell(sis,...praise)
    refresh()
   }},
   {near:()=>bearing==='wreath'&&close(px,pz,2.6),prompt:()=>'Pověsit věnec na kříž',act:()=>begin('venec')},
-  {near:()=>done.has('chasa')&&!leading&&chasa.some(a=>a.near(1.9)),prompt:()=>'Pozdravit',act:()=>tell('Tonda','Muzika nám neuteče.')}
+  {near:()=>done.has('chasa')&&!leading&&chasa.some(a=>a.near(1.9)),prompt:()=>'Pozdravit',act:()=>tell('Tonda','Muzika nám neuteče.',['chasa-2',27.42,29.1])}
  )
  // The wreath in Marianna's lap closes during the day.
  let grown=-1

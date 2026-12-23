@@ -26,7 +26,7 @@ const tasks=[
  {id:'chasa',text:'Zastavit chasu',needs:beforeNoon,when:'Odpoledne',hint:'Chasa se schází u cesty do Tvarožné.'},
  {id:'deti',text:'Zpívat s dětmi u křížů',needs:['chasa'],when:'Odpoledne',hint:'Děti čekají u starého kříže u zvonice.'},
  // The first half of the next task: the cross stands and the carpenter signs.
- {id:'tesar',needs:['deti'],hint:'Tesař Hladík čeká za stodolou u dubového kříže.'},
+ {id:'tesar',needs:['deti'],hint:'Tesař Hladík čeká za stodolou.'},
  {id:'kriz',text:'Postavit dubový kříž',needs:['deti'],when:'Odpoledne',hint:'Marianka má v zápraží hotový věnec.'},
  {id:'senk',text:'Zajít do šenku',needs:['kriz'],when:'Večer',hint:'Jakub sedí v šenku na návsi.'},
  // Not on the panel. Jakub signs only here, by the cross.
