@@ -13,7 +13,7 @@ import {trail} from './summer-trail.js'
 import {digging} from './summer-labour.js'
 import {groom} from './summer-carpenter.js'
 
-const {sin,cos,PI,abs,min,max,atan2,hypot}=Math,{smoothstep,lerp}=T.MathUtils
+const {sin,cos,PI,abs,min,max,atan2,hypot}=Math,{smoothstep,lerp,clamp}=T.MathUtils
 const girl='Kačenka',boy='Jeník',carpenter='Tesař',neighbour='Soused'
 const lads=['Tonda','Matěj','Vojta','Jirka']
 const greeting=[
@@ -346,9 +346,14 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  // A point on the cross, in the world.
  const on=(x,y,z)=>{cross.root.updateWorldMatrix(true,false);return cross.root.localToWorld(v(x,y,z))}
  const hem=v(0,0,0),hemFrom=oakAt[0]-.95,hemTo=oakAt[0]-heapAt,dropped=4.15
- const uncover={end:9,skip:'Přeskočit',cut:'in',
+ // Then Šebestián walks up to the timber, bends down, strokes the grain there
+ // and back, pats it and turns to the carpenter.
+ const comes=4.7,stops=6.6,bends=6.9,touches=7.9,leaves=10.3,risesBy=11.2
+ const enters=[4.9,20.8],beside=[3.5,20.05],top=oakAt[1]+.09
+ const grain=v(0,0,0),stance=v(0,0,0)
+ const uncover={end:12,skip:'Přeskočit',cut:'in',
   begin(){
-   wear();idle();hladik.stand(hemFrom-.42,19.42,PI/2)
+   greeted=true;wear();idle();hladik.stand(hemFrom-.42,19.42,PI/2)
    pos.set(5.75,0,20.75);player.root.rotation.y=PI+.9
   },
   act(dt,t){
@@ -363,18 +368,29 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
     hladik.work({...crouch(low),drop:.4*low+.09*tug,stoop:1.08*low-.13*tug,walked:x,stride:smoothstep(f,0,.08)*(1-smoothstep(f,.92,1)),
      hands:[v(hem.x,hem.y,hem.z+.13),v(hem.x,hem.y,hem.z-.13)],grip:smoothstep(t,.1,.7)*(1-smoothstep(t,dropped,4.6)),at:t<4.2?v(x+.9,.4,19.35):null})
    }else{hladik.work(null);hladik.stand(...byFoot)}
-   // His palm follows the grain.
-   if(t>=4.7)pos.set(3.9-.42*smoothstep(t,5.9,7.9),0,20.02)
+   if(t<stops)return
+   const r=player.root.rotation,to=t<leaves+.5?PI:-PI/2-.2
+   if(t<bends||t>risesBy-.1)r.y+=atan2(sin(to-r.y),cos(to-r.y))*(1-Math.exp(-7*dt))
+   if(t<bends||t>=risesBy)return
+   const bent=smoothstep(t,bends,touches)*(1-smoothstep(t,leaves,risesBy)),pat=t>9.8?abs(sin(PI*(t-9.8)/.25))*(1-smoothstep(t,10.2,10.3)):0
+   const along=clamp((t-touches)/1.8,0,1)
+   grain.set(lerp(pos.x+.27,pos.x+.08+.24*cos(2*PI*along),bent),lerp(.8,top+.07+.05*pat,bent),lerp(pos.z-.14,oakAt[2]+.02,bent))
+   player.reach(stance.copy(pos),grain,.85*bent,-.3,r.y)
   },
-  pose(t){
-   const f=smoothstep(t,4.5,5.6)*(1-smoothstep(t,8,8.9))
-   return {pail:true,tip:.5*f,bend:.66*f,reach:1,heading:PI}
+  // The step has to reach the walk cycle, or he would glide.
+  walk(dt,delta){
+   const t=play.time
+   if(t<comes)return
+   const f=1-(1-min(1,(t-comes)/(stops-comes)))**1.5,x=lerp(enters[0],beside[0],f),z=lerp(enters[1],beside[1],f)
+   if(pos.x>enters[0]+.5)player.root.rotation.y=atan2(beside[0]-enters[0],beside[1]-enters[1])
+   else delta.set(x-pos.x,0,z-pos.z)
+   pos.set(x,0,z)
   },
   view(who,t){
-   if(t<4.7)shot([3.7,1.95,23.3],[2.65,.62,19.5],.012*t)
-   else shot([5.05,1.35,20.75],[3.85,.75,19.6],.012*(t-4.7),1.25)
+   if(t<comes)shot([3.7,1.95,23.3],[2.65,.62,19.5],.012*t)
+   else shot([5.85,1.52,20.15],[3.55,.82,19.85],.008*(t-comes),1.25)
   },
-  finish(){canvas.pull(1);idle();hladik.stand(...byFoot);pos.set(3.48,0,20.1);player.root.rotation.y=-PI/2-.2}
+  finish(){canvas.pull(1);idle();hladik.stand(...byFoot);pos.set(beside[0],0,beside[1]);player.root.rotation.y=-PI/2-.2}
  }
 
  // Loading: two men take the arms and one the foot. They bend down, lift from
