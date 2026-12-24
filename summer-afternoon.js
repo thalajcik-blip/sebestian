@@ -89,12 +89,12 @@ export const aweMemory={
   [55.6,'Později jsem v neděli chodil s tímhle křížkem od jednoho kříže k druhému a třetímu. A děti zpívaly se mnou.']
  ],
  art:[
-  [0,'lanterns','Muzika při lampáších',true],
-  [1,'silence','Hudba utichla',true],
-  [2,'ribbon','Noc v zápraží',true],
-  [4,'kneeling','Tichá výzva',true],
-  [5,'rain','Na požehnání do Tvarožné',true],
-  [7,'wayside','S křížkem a s dětmi',true]
+  [0,'lanterns','Muzika při lampáších'],
+  [1,'silence','Hudba utichla'],
+  [2,'ribbon','Noc v zápraží'],
+  [4,'kneeling','Tichá výzva'],
+  [5,'rain','Na požehnání do Tvarožné'],
+  [7,'wayside','S křížkem a s dětmi']
  ]
 }
 export const wreathMemory={
