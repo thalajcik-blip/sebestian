@@ -251,24 +251,24 @@ export function furnish(room,wood,contact){
  }
  wall(0,-2.92,0);bench(1.91,2.79)
  wall(3.375,0,-Math.PI/2);bench(-1.39,1.87)
- // Reuse the painted devotional portraits as UV details inside real wood frames.
- const art=new T.TextureLoader().load('journal-art/family-prayer.jpg')
- art.colorSpace=T.SRGBColorSpace
- const print=new T.MeshBasicMaterial({map:art,color:0xffedd7})
- function portrait(x,y,h,u,v,w,d){
-  const width=h*w/d
+ // Folk paintings on glass: one strip with five saints, each in a wood frame.
+ const art=new T.TextureLoader().load('journal-art/holy-pictures.jpg')
+ art.colorSpace=T.SRGBColorSpace;art.anisotropy=4
+ const print=material(0xffffff,art)
+ function portrait(x,y,h,i){
+  const width=h*2/3
   box(x,y,.04,width+.069,h+.069,.072,trim,.009)
   box(x,y,.08,width+.021,h+.021,.021,brass)
   const g=new T.PlaneGeometry(width,h),uv=g.attributes.uv
-  for(let i=0;i<uv.count;i++)uv.setXY(i,(u+uv.getX(i)*w)/2688,1-(v+(1-uv.getY(i))*d)/1512)
+  for(let j=0;j<uv.count;j++)uv.setX(j,(i+uv.getX(j))/5)
   add(g,print,x,y,.093)
  }
- portrait(-1.61,1.99,.53,1290,430,77,114)
- portrait(-2.16,1.8,.33,1176,513,43,69)
- portrait(-1.16,1.74,.26,1404,545,29,44)
- portrait(-.75,1.85,.35,1478,501,46,87)
+ portrait(-2.16,1.8,.33,0)
+ portrait(-1.61,1.99,.53,1)
+ portrait(-1.16,1.74,.26,2)
+ portrait(-.75,1.85,.35,3)
  wall(0,-2.92,0)
- portrait(2.74,1.87,.37,1695,497,49,89)
+ portrait(2.74,1.87,.37,4)
  // Cross on the window wall, opposite the door.
  const crucifix=crucifixModel()
  crucifix.name='Crucifix'
