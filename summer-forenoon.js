@@ -62,10 +62,10 @@ export const carterMemory={
  ],
  // The fourth value marks a painting that is still to come.
  art:[
-  [0,'recruits','Čeledín odchází s regruty',true],
-  [1,'grain','S obilím pro vojsko',true],
-  [2,'gate','Vozy před městskou bránou',true],
-  [3,'inn','Noc v zájezdní hospodě',true]
+  [0,'recruits','Čeledín odchází s regruty'],
+  [1,'grain','S obilím pro vojsko'],
+  [2,'gate','Vozy před městskou bránou'],
+  [3,'inn','Noc v zájezdní hospodě']
  ]
 }
 // Said once each, when the player happens to do the right thing.

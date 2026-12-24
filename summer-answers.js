@@ -1,9 +1,7 @@
 // "Jak na chasu": the lads ask, the player picks one of two answers. A sermon
-// only makes them laugh and the player may try the other one.
+// only makes one of them scoff and the player may try the other one.
 import {me,reading} from './summer-scenes.js'
 
-// They laugh first, longer at the first sermon than at the next ones.
-const burst=[['laugh',0,1.5],['laugh',1.8,2.86],['laugh',1.8,2.86]]
 // heard holds the recordings of each stage of the talk.
 export const rounds=[
  {who:'Tonda',ask:'Vy nám chcete zakázat muziku?',
@@ -32,7 +30,7 @@ export function answers(touch,play,view){
  const honest=()=>[1,0,1][round]
  function enter(next){
   stage=next;time=0
-  voice=stage==='burst'?burst[round]:rounds[round].heard[stage]
+  voice=rounds[round].heard[stage]
   if(voice)play.audio.voices?.say(...voice)
   const picking=stage==='pick'
   ui.hidden=!picking||!visible
@@ -60,7 +58,7 @@ export function answers(touch,play,view){
  })
  const said=()=>{
   const {who,ask,wrong,laugh,right}=rounds[round]
-  return {ask:[0,who,ask],right:[0,me,right],wrong:[0,me,wrong],burst:[0,'Chasa',''],laugh:[0,'Chasa',laugh]}[stage]
+  return {ask:[0,who,ask],right:[0,me,right],wrong:[0,me,wrong],laugh:[0,who,laugh]}[stage]
  }
  return {
   end:Infinity,skip:'Přeskočit rozhovor',live:said,
@@ -71,9 +69,8 @@ export function answers(touch,play,view){
   act(dt){
    time+=dt
    const line=said()
-   if(!line||time<(voice&&play.audio.voices?.length(voice,0,stage==='burst'?.05:.4)||reading(line[2])))return
-   if(stage==='wrong')enter(play.audio.voices?.has('laugh')?'burst':'laugh')
-   else if(stage==='burst')enter('laugh')
+   if(!line||time<(voice&&play.audio.voices?.length(voice,0,.4)||reading(line[2])))return
+   if(stage==='wrong')enter('laugh')
    else if(stage!=='right')enter('pick')
    else if(++round<rounds.length){tried=false;enter('ask')}
    else{round--;play.next()}

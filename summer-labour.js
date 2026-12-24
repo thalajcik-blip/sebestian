@@ -27,6 +27,8 @@ function point(out,e,p,angle,target,pole){
  return out.premultiply(swing.setFromAxisAngle(aim,atan2(aim.dot(cross.crossVectors(side,pull)),side.dot(pull))))
 }
 
+// Other hands than those of the shared model say in userData.palms where they
+// hold things, below the elbow.
 export function labour(root){
  const part=name=>root.getObjectByName(name)
  const body=part('shirt').parent,head=part('head').parent,waist=part('waist').parent
@@ -84,6 +86,7 @@ export function labour(root){
  function apply(){
   if(!pose)return
   worn=true
+  const palms=root.userData.palms
   const {drop=0,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,hands,grip=1,at}=pose
   spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
   for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
@@ -111,7 +114,7 @@ export function labour(root){
   root.updateWorldMatrix(true,false);body.updateMatrixWorld(true)
   if(hands)arms.forEach((a,i)=>{
    if(!hands[i])return
-   const {shoulder,elbow,upper,palm}=a
+   const {shoulder,elbow,upper}=a,palm=palms?.[i]??a.palm
    target.copy(body.worldToLocal(socket.copy(hands[i]))).sub(shoulder.position)
    const angle=hinge(upper,palm,target.length(),true)
    shoulder.quaternion.slerp(point(turned,upper,palm,angle,target,a.pole),grip)

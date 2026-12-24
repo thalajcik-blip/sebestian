@@ -431,7 +431,9 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     }
    })
    g.computeVertexNormals()
-   return {leg:part('leg'+s),boot,up,down:up.clone().add(new T.Vector3(s*.047,floor,.38)),lap:mesh(root,g,look.trousers||0x443b34)}
+   const lap=mesh(root,g,look.trousers||0x443b34)
+   lap.name='lap'+s
+   return {leg:part('leg'+s),boot,up,down:up.clone().add(new T.Vector3(s*.047,floor,.38)),lap}
   })
   return on=>{
    for(const {leg,boot,up,down,lap} of parts){

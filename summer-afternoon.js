@@ -12,6 +12,9 @@ import {kit} from './spring-props.js'
 import {trail} from './summer-trail.js'
 import {digging} from './summer-labour.js'
 import {groom} from './summer-carpenter.js'
+import {costume,dress,taller} from './summer-lads.js'
+import {hands as jointed} from './summer-hands.js'
+import {doorstepSeat} from './bench.js?seat'
 
 const {sin,cos,PI,abs,min,max,atan2,hypot}=Math,{smoothstep,lerp,clamp}=T.MathUtils
 const girl='Kačenka',boy='Jeník',carpenter='Tesař',neighbour='Soused'
@@ -65,11 +68,11 @@ export const pipeMemory={
   [28.3,'Tehdy jsem se poprvé zastyděl. Ne za tanec. Za to, kam mě to táhlo.']
  ],
  art:[
-  [0,'pipe','První dýmka',true],
-  [1,'scolding','Táta mě káral',true],
-  [2,'feast','Stárek na hodech',true],
-  [3,'cards','Karty na pouti v Tvarožné',true],
-  [4,'shame','Večer v zápraží',true]
+  [0,'pipe','První dýmka'],
+  [1,'scolding','Táta mě káral'],
+  [2,'feast','Stárek na hodech'],
+  [3,'cards','Karty na pouti v Tvarožné'],
+  [4,'shame','Večer v zápraží']
  ]
 }
 export const aweMemory={
@@ -135,34 +138,38 @@ function pipe(parent){
  k.piece(new T.CylinderGeometry(.0285,.0285,.01,16),0xb99a55,0,.053,-.018)
  return k.build(parent)
 }
-function cards(parent){
- const k=kit()
- for(let i=0;i<5;i++){
-  const a=(i-2)*.2
-  k.box(i%2?0xf3e6c8:0xe9d8b2,.05*sin(a),.05*cos(a),.003*i,.05,.08,.0015,0,0,-a)
-  k.box([0xa8322b,0x2d4a3a,0xa8322b,0x6a4a1c,0x2d4a3a][i],.062*sin(a),.062*cos(a),.003*i+.0015,.014,.016,.001,0,0,-a+.7)
- }
- const mesh=k.build(parent,.01,-.34,.1)
- mesh.rotation.x=1.2
- return mesh
-}
-
 export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,ground,early,after}){
  const {scene,cam,pos,player,shot,views,scenes,places,close,tell,begin,mark,put}=play
  const {father,boy:franta,horses,home,garland}=early
  const [px,pz]=pit
- const looks=[
-  {vest:0x7d2f2a,hair:0x4a2f1c,trousers:0x2e2b33},{vest:0x2f4a5c,hair:0x8a6238,trousers:0x4a3b2c},
-  {vest:0x44573a,hair:0x2b1d14,trousers:0x3a332e},{vest:0x8a6430,hair:0xa9793f,trousers:0x2f3a40}
- ]
- const chasa=lads.map((name,i)=>{
-  const a=play.man(name,{...looks[i],shaven:true},true)
+ const v=(x,y,z)=>new T.Vector3(x,y,z),up=v(0,1,0)
+ const chasa=lads.map(name=>{
+  const a=play.man(name,costume(name),true)
+  const hand=a.hand=dress(a.root,name,doorstepSeat.height),work=a.work
+  // At the rope the fists close, a pipe is cupped in one hand.
+  a.root.userData.palms=[-1,1].map(s=>v(.008*s,-.295,.061))
+  const fists=[-1,1].map(s=>({s,fingers:v(0,0,0),thumb:v(0,0,0),palm:v(0,0,0)}))
+  let hauling=false
+  a.work=pose=>{
+   hauling=!!pose?.hands&&!pose.pipe
+   if(pose?.pipe)hand.hold('bowl',1)
+   else hand.hold(hauling?'rope':'loose')
+   if(!hauling){work(pose);return}
+   // The rope runs through the fists towards the man's front, so the wrists
+   // stay below it with the thumbs ahead.
+   const yaw=a.root.rotation.y
+   work({...pose,hands:fists.map(({s,fingers,thumb,palm},i)=>{
+    fingers.set(-.78*s,.36,.4).applyAxisAngle(up,yaw).normalize()
+    thumb.set(0,0,1).applyAxisAngle(up,yaw);thumb.addScaledVector(fingers,-thumb.dot(fingers)).normalize()
+    palm.crossVectors(fingers,thumb).multiplyScalar(s)
+    return pose.hands[i].clone().addScaledVector(fingers,-.085).addScaledVector(palm,-.026)
+   })})
+  }
+  play.extras.push(()=>{if(hauling&&a.on)for(const f of fists)hand.turn(f.fingers,f.thumb,f.s)})
   a.group='Chasa'
   return a
  })
- const [tonda,matej]=chasa
- const free=a=>a.root.getObjectByName('forearm1').parent
- const wrist=free(tonda),briar=pipe(scene),deck=cards(free(matej))
+ const [tonda]=chasa,briar=pipe(scene)
  // Thin smoke while Tonda's pipe is lit.
  const puff=document.createElement('canvas');puff.width=puff.height=32
  const c=puff.getContext('2d'),soft=c.createRadialGradient(16,16,1,16,16,16)
@@ -171,28 +178,54 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(puff),transparent:true,depthWrite:false,opacity:0}))
   scene.add(s);return s
  })
- const bowl=new T.Vector3(),mouth=new T.Vector3(),face=tonda.root.getObjectByName('head')
- play.extras.push((dt,t)=>{
-  const lit=tonda.on&&!done.has('chasa')&&tonda.near(16)
-  briar.visible=tonda.on&&!done.has('chasa')
-  if(briar.visible){
-   // The bowl rests before the fingers and the stem points to the mouth.
-   wrist.updateWorldMatrix(true,false)
-   wrist.localToWorld(briar.position.set(-.045,-.4,-.015))
-   face.updateWorldMatrix(true,false)
-   face.localToWorld(mouth.set(0,1.6,.13))
-   briar.lookAt(mouth)
-  }
-  smoke.forEach((s,i)=>{
-   s.visible=lit
-   if(!lit)return
-   const f=(t*.32+i/4)%1
-   briar.getWorldPosition(bowl)
-   s.position.set(bowl.x+.06+(.42+.05*sin(t+i*2))*f,bowl.y+.04+.4*f,bowl.z+.12*f)
-   s.scale.setScalar(.025+.13*f)
-   s.material.opacity=.2*sin(PI*f)
+ {
+  const bowl=v(0,0,0),lips=v(0,0,0),low=v(0,0,0),held=v(0,0,0),pointing=v(0,0,0),thumb=v(0,0,0),inward=v(0,0,0)
+  const face=tonda.root.getObjectByName('head'),chewing=face.morphTargetInfluences
+  // He draws on the pipe for a while and takes it out of his mouth to speak.
+  let drawn=1,quiet=9,smoking=false
+  play.extras.push((dt,t)=>{
+   const lit=tonda.on&&!done.has('chasa')&&tonda.near(16)
+   briar.visible=tonda.on&&!done.has('chasa')
+   if(!briar.visible){
+    if(smoking){smoking=false;tonda.work(null)}
+   }else{
+    smoking=true
+    quiet=chewing[0]>.05?0:quiet+dt
+    const want=play.step&&play.step.offer||quiet>1.6&&t%13<8?1:0
+    drawn+=(want-drawn)*(1-Math.exp(-4.5*dt))
+    face.parent.updateWorldMatrix(true,false)
+    face.parent.localToWorld(lips.set(.004,.0535,.136))
+    const a=tonda.root.rotation.y,turned=p=>p.applyAxisAngle(up,a)
+    // From the lips to the bowl, in the mouth and before the chest.
+    turned(held.set(.045,-.075,.165)).add(lips)
+    turned(low.set(.13,-.25,.2)).add(lips)
+    briar.position.lerpVectors(low,held,drawn)
+    // The bowl rests in the curled fingers with its rim above them.
+    turned(pointing.set(-.52,.34,.72)).normalize()
+    turned(thumb.set(.12,.95,-.1));thumb.addScaledVector(pointing,-thumb.dot(pointing)).normalize()
+    inward.crossVectors(pointing,thumb)
+    const cup=p=>p.addScaledVector(pointing,.083).addScaledVector(inward,.046).addScaledVector(thumb,.03)
+    briar.lookAt(lips);briar.updateMatrixWorld()
+    briar.localToWorld(bowl.set(0,.022,-.018)).sub(briar.position)
+    const reach=cup(low.set(0,0,0)).negate().add(briar.position).add(bowl)
+    tonda.work({pipe:true,hands:[null,reach.clone()]})
+    tonda.hand.turn(pointing,thumb)
+    // It goes where the hand really is.
+    tonda.hand.wrist.getWorldPosition(briar.position)
+    cup(briar.position).sub(bowl)
+    briar.lookAt(lips)
+   }
+   smoke.forEach((s,i)=>{
+    s.visible=lit
+    if(!lit)return
+    const f=(t*.32+i/4)%1
+    briar.getWorldPosition(bowl)
+    s.position.set(bowl.x+.06+(.42+.05*sin(t+i*2))*f,bowl.y+.04+.4*f,bowl.z+.12*f)
+    s.scale.setScalar(.025+.13*f)
+    s.material.opacity=.2*sin(PI*f)
+   })
   })
- })
+ }
  const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{scale:.0102}),kids=[kacenka,jenik]
  const hladik=play.man(carpenter,{vest:false,shaven:true,trousers:0x57452f,size:[1.17,1.01,1.17]},true),curls=groom(hladik.root)
  const soused=play.man(neighbour,{vest:0x363b30})
@@ -241,8 +274,6 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    if(met)a.stand(seats[i],logAt[1],[.12,-.05,.1,-.15][i],true)
    else a.stand(...waiting[i])
   })
-  tonda.raise(met?null:[.62,1.62]);matej.raise(met?null:[.3,1.25])
-  deck.visible=!met
   if(met&&!over)kids.forEach((k,i)=>k.stand(...(sung?byPit:byBelfry)[i]))
   staff.visible=false
   if(kacenka.on)hold(kacenka)
@@ -279,7 +310,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   else if(wide||i<0)shot([18.75,1.75,-6.2],[17.15,1.15,-8.9],.004*t)
   else{
    const [x,z]=waiting[i]
-   shot([x+(17.2-x)*.5+.22,1.56,z+1.25],[x,1.42,z],0,1.12)
+   const y=taller(who)
+   shot([x+(17.2-x)*.5+.22,1.56+y,z+1.25],[x,1.42+y,z],0,1.12)
   }
  }
  // On a tall screen the barn wall leaves no room to step back, so the camera
@@ -288,8 +320,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  Object.assign(views,{
   chasa:toLad,
   pipe(who,t){
-   briar.getWorldPosition(bowl)
-   shot([bowl.x+.3,bowl.y+.12,bowl.z+.62],[bowl.x,bowl.y+.05,bowl.z],.04*min(6,t),1.3)
+   const {x,y,z}=briar.position
+   shot([x+.3,y+.12,z+.62],[x,y+.05,z],.04*min(6,t),1.3)
   },
   deti(who,t,first){
    if(first)shot([-2.35,1.7,-1.75],[-5,1.05,-3.7],.004*t)
@@ -314,33 +346,77 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
 
  // The carpenter rises, takes his cap off and from then on works bareheaded.
  const cap=hladik.root.getObjectByName('cap'),brow=cap.parent,crown=[cap.position.clone(),cap.quaternion.clone(),cap.scale.clone()]
- const palm=hladik.root.getObjectByName('forearm1').parent
+ const cupped=jointed(hladik.root,0xe6b294,{kinds:['loose','brim'],bare:true})
+ cupped.show(false)
  function wear(){
   brow.add(cap)
   cap.position.copy(crown[0]);cap.quaternion.copy(crown[1]);cap.scale.copy(crown[2])
   hladik.raise(null);hladik.grasp(null)
+  if(taking){taking=false;hladik.work(null);hladik.root.userData.palms=null;cupped.show(false)}
   curls.cover(!greeted&&!done.has('tesar'))
  }
+ // The hand on the cap, in the space of the head: from the front and a little
+ // from his left, fingers over the crown and the thumb below the peak.
+ const tilt=.49,from=.42,peak=v(.15*sin(from),.199,.022+.155*cos(from))
+ const gripAlong=v(-sin(from)*cos(tilt),sin(tilt),-cos(from)*cos(tilt)),gripUp=v(cos(from),0,-sin(from))
+ // Then before the belly, fingers across and the thumb on top.
+ const restAlong=v(-.88,-.12,.36).normalize(),restUp=v(-.1,1,.05)
+ // An orientation of the hand from its fingers and its index finger's side.
+ const frame=(along,up)=>{
+  const y=along.clone().normalize().negate(),z=up.clone().addScaledVector(y,-up.dot(y)).normalize()
+  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(v(0,0,0).crossVectors(y,z),y,z))
+ }
+ const size=1.12,palmOf=q=>v(-1,0,0).applyQuaternion(q)
+ const gripped=frame(gripAlong,gripUp),resting=frame(restAlong,restUp)
+ // From the peak of the cap to the wrist, still in the space of the head.
+ const toWrist=v(0,0,0).addScaledVector(gripAlong,-.055*size).addScaledVector(palmOf(gripped),-.052*size)
+ const headSize=hladik.root.scale.clone(),toCap=crown[0].clone().sub(peak).multiply(headSize).sub(toWrist).applyQuaternion(gripped.clone().invert())
+ const capTurn=gripped.clone().invert().multiply(crown[1])
+ const takes={up:0,down:0},wristAt=v(0,0,0),facing=new T.Quaternion(),hold1=new T.Quaternion(),point=v(0,0,0),ahead=v(0,0,0),above=v(0,0,0)
+ let taking=false
  const rises=2.85
  let greeted=false
  const welcome={lines:master,voice:['tesar',0,9.75],end:10.2,view:'tesar',cut:'out',
-  begin(){greeted=false;wear();hladik.stand(...rest,true)},
+  begin(){greeted=false;wear();hladik.stand(...rest,true);taking=true;cupped.show(true);cupped.hold('loose')},
   act(dt,t){
    if(t<rises)return
-   if(!greeted){greeted=true;hladik.stand(...risen)}
-   const up=smoothstep(t,rises+.1,rises+.75),down=smoothstep(t,rises+.95,rises+1.8)
-   hladik.raise([lerp(lerp(.1,2.05,up),.42,down),lerp(lerp(.3,1.75,up),1.45,down),lerp(.32,.5,down)])
-   if(down>0&&cap.parent===brow){
-    // Always the same grip, even when a slow frame skips the moment.
-    curls.cover(false);cap.visible=true;palm.add(cap)
-    cap.position.set(-.497,.69,1.375);cap.quaternion.set(.889,.134,-.06,-.434).normalize()
+   if(!greeted){greeted=true;hladik.stand(...risen);hladik.root.userData.palms=[null,v(.008,-.295,.061)]}
+   const up=takes.up=smoothstep(t,rises+.05,rises+.8),down=takes.down=clamp((t-rises-1)/1.35,0,1)
+   const f=smoothstep(down,0,1),yaw=hladik.root.rotation.y
+   facing.setFromAxisAngle(v(0,1,0),yaw)
+   if(up>.35)cupped.hold('brim',1)
+   if(!down){
+    // The hand follows the head until it has the cap.
+    brow.getWorldQuaternion(hold1)
+    wristAt.copy(brow.localToWorld(point.copy(peak))).add(point.copy(toWrist).applyQuaternion(hold1))
+    from0.copy(wristAt);turn0.copy(hold1).multiply(gripped)
+    hold1.copy(turn0)
+   }else{
+    // Up from the head first, then forward and down in an arc.
+    const p=k=>point.set(...k).applyQuaternion(facing),g=1-f
+    const end=ahead.set(.2,1.19+.006*sin(t*1.9),.41).applyQuaternion(facing).add(hladik.root.position)
+    wristAt.copy(from0).multiplyScalar(g*g*g)
+     .addScaledVector(above.copy(from0).add(p([0,.24,.05])),3*g*g*f)
+     .addScaledVector(above.copy(end).add(p([.05,.38,.2])),3*g*f*f)
+     .addScaledVector(end,f*f*f)
+    hold1.copy(turn0).slerp(turn1.copy(facing).multiply(resting),smoothstep(f,.2,1))
    }
+   hladik.work({hands:[null,wristAt.clone()],grip:up})
   }
  }
+ const from0=v(0,0,0),turn0=new T.Quaternion(),turn1=new T.Quaternion()
+ // After the pose: the wrist turns and the cap goes where the hand really is.
+ play.extras.push(()=>{
+  if(!taking||!greeted)return
+  cupped.turn(ahead.set(0,-1,0).applyQuaternion(hold1),above.set(0,0,1).applyQuaternion(hold1),1,takes.up)
+  if(!takes.down)return
+  if(cap.parent===brow){curls.cover(false);cap.visible=true;scene.add(cap);cap.scale.copy(crown[2]).multiply(headSize)}
+  cupped.wrist.getWorldPosition(cap.position).add(point.copy(toCap).applyQuaternion(hold1))
+  cap.quaternion.copy(hold1).multiply(capTurn)
+ })
  // Everybody at work gives up his pose when the scene moves on.
  const crewmen=[...chasa,hladik,soused,father]
  const idle=()=>{for(const a of crewmen)a.work(null);spade.show(false)}
- const v=(x,y,z)=>new T.Vector3(x,y,z)
  // Knees and back of a man who reaches down for something on the ground.
  const crouch=(legs,back=legs)=>({drop:.4*legs,stoop:1.08*back,shift:-.13*max(legs,back)})
  // A point on the cross, in the world.
