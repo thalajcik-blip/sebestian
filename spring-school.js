@@ -254,7 +254,7 @@ export function classroom(room,template,wood,lantern){
  pupils(pupilsGroup,desk)
  const light=new T.PointLight(0xffebce,13,9)
  light.position.set(-1.7,2.85,.54);room.add(light)
- return {teacher,pupilsGroup,sky,light}
+ return {teacher,pupilsGroup,sky,light,lamp}
 }
 
 export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern,pond,meal,audio){
@@ -324,6 +324,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   rose=company(room,template,teacher,meal.grandmother.root)
   interior.sky.color?.setHex(0x31416f)
   interior.light.intensity=4
+  interior.lamp.getObjectByName('flame').visible=true
   for(const x of [-1.34,1.34]){
    box(room,x,.726,1.56,.04,.14,.04,0xffebae)
    const flame=new T.Mesh(new T.SphereGeometry(.021),new T.MeshBasicMaterial({color:0xffe6a3}))

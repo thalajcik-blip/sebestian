@@ -297,40 +297,56 @@ export function furnish(room,wood,contact){
   }
  }
  box(2.06,.18,-1.58,1.27,.065,.067,walnut)
- // Unlit hurricane lantern. The clear globe and wire guard share the same axis.
+ // Tin lantern with four panes and a tallow candle. Paraffin lamps came to
+ // the villages only after 1853. The flame stays hidden until it is lit.
  const lantern=new T.Group()
- lantern.name='Hurricane lantern'
+ lantern.name='Candle lantern'
  lantern.position.set(2.39,.847,-1.96)
  batches=new Map()
  wall(0,0,0)
- const steel=new T.MeshStandardMaterial({color:0x433b32,roughness:.48,metalness:.27})
- const globe=new T.MeshStandardMaterial({color:0xfff8df,transparent:true,opacity:.22,
+ const tin=new T.MeshStandardMaterial({color:0x433b32,roughness:.48,metalness:.27})
+ const pane=new T.MeshStandardMaterial({color:0xfff8df,transparent:true,opacity:.16,
   depthWrite:false,roughness:.16,side:T.DoubleSide})
- function turned(profile,m){
-  add(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),32),m,0,0,0)
+ const tallow=material(0xf0e2bd)
+ // Four flat sides of a roof, wide at the bottom.
+ function hipped(top,bottom,h,y){
+  const g=new T.CylinderGeometry(top*Math.SQRT2,bottom*Math.SQRT2,h,4).rotateY(Math.PI/4).toNonIndexed()
+  g.computeVertexNormals()
+  add(g,tin,0,y,0)
  }
- turned([[0,0],[.083,0],[.088,.009],[.085,.019],[.073,.025],[.066,.066],
-  [.071,.078],[.069,.086],[.041,.092],[.038,.106],[0,.106]],steel)
- turned([[.041,.096],[.061,.11],[.075,.135],[.077,.163],[.069,.197],
-  [.056,.243],[.052,.286]],globe)
- turned([[0,.275],[.074,.275],[.076,.282],[.061,.296],[.06,.332],[.051,.34],
-  [.05,.355],[.064,.359],[.064,.366],[.022,.377],[0,.377]],steel)
- round(0,.114,0,.017,.027,.02,brass)
- round(0,.13,0,.006,.006,.018,black)
- add(new T.CylinderGeometry(.016,.017,.021,16).rotateX(Math.PI/2),brass,0,.054,.072)
- function wire(points,r,m=steel){
-  const path=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z)))
-  add(new T.TubeGeometry(path,24,r,8),m,0,0,0)
+ box(0,.008,0,.176,.016,.176,tin)
+ box(0,.024,0,.158,.018,.158,tin)
+ box(0,.302,0,.162,.014,.162,tin)
+ hipped(.036,.09,.066,.342)
+ round(0,.388,0,.034,.034,.028,tin)
+ for(let i=0;i<8;i++){
+  const u=i*Math.PI/4
+  round(.0335*Math.cos(u),.389,.0335*Math.sin(u),.0042,.0042,.013,black)
  }
+ round(0,.409,0,.012,.05,.018,tin)
  for(const s of [-1,1]){
-  wire([[s*.048,.078,0],[s*.093,.091,0],[s*.092,.192,0],[s*.085,.31,0],[s*.05,.324,0]],.013)
-  wire([[-.09,.11,0],[-.045,.14,s*.067],[.043,.18,s*.067],[.09,.209,0]],.0026)
-  wire([[-.09,.209,0],[-.043,.18,s*.067],[.045,.14,s*.067],[.09,.11,0]],.0026)
-  for(let i=-1;i<=1;i++)box(.033*i,.344,s*(.051-.011*Math.abs(i)),.022,.008,.005,black)
+  for(const u of [-1,1])box(s*.0695,.164,u*.0695,.013,.264,.013,tin)
+  box(s*.071,.164,0,.0022,.262,.128,pane);box(0,.164,s*.071,.128,.262,.0022,pane)
+  // Thin bars hold the panes and guard the glass.
+  box(s*.074,.17,0,.004,.005,.13,tin);box(0,.17,s*.074,.13,.005,.004,tin)
  }
- wire([[-.089,.306,0],[-.113,.454,0],[-.078,.523,0],[0,.551,0],
-  [.078,.523,0],[.113,.454,0],[.089,.306,0]],.0036)
- wire([[-.014,.375,0],[-.018,.393,0],[.016,.393,0],[.013,.375,0]],.003)
+ // The front pane opens as a door.
+ for(const y of [.075,.255])round(-.0765,y,.0765,.0045,.0045,.026,brass)
+ box(.071,.165,.079,.009,.024,.006,brass)
+ round(0,.037,0,.034,.03,.008,brass)
+ round(0,.051,0,.0165,.0165,.02,brass)
+ round(0,.108,0,.0118,.0128,.106,tallow)
+ round(0,.058,0,.0155,.018,.01,tallow)
+ for(const [x,z,h] of [[.0115,.004,.04],[-.006,.0105,.026],[-.009,-.008,.054]])round(x,.158-h/2,z,.0028,.0036,h,tallow)
+ round(0,.167,0,.0011,.0011,.014,black)
+ function wire(points,r){
+  const path=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x,y,z)))
+  add(new T.TubeGeometry(path,24,r,8),tin,0,0,0)
+ }
+ wire([[-.084,.303,0],[-.101,.42,0],[-.07,.518,0],[0,.551,0],[.07,.518,0],[.101,.42,0],[.084,.303,0]],.0036)
+ const flame=new T.Mesh(new T.SphereGeometry(.0085,10,8),new T.MeshBasicMaterial({color:0xffe6a3}))
+ flame.name='flame';flame.position.y=.189;flame.scale.y=2;flame.visible=false
+ lantern.add(flame)
  assemble(lantern)
  room.add(lantern)
  batches=furnishings

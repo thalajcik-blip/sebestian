@@ -13,7 +13,7 @@ export function house({play,scene,wood,allowed}){
  const room=roomSet(scene,wood),follow=roomCamera(pos,cam)
  const school=new T.Group()
  school.position.y=classFloor;school.visible=false;scene.add(school)
- const set=classroom(school,null,wood,room.getObjectByName('Hurricane lantern'))
+ const set=classroom(school,null,wood,room.getObjectByName('Candle lantern'))
  set.pupilsGroup.visible=false
  const panes=[],lit=new T.Color(0xffffff),low=new T.Color(0xffb27a)
  room.traverse(o=>{if(o.isMesh&&o.material.userData.outside)panes.push(o.material)})

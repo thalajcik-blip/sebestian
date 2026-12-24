@@ -93,7 +93,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  const neighbors=visits(scene,template.root,pos,cam,player,refresh,score,readMouth,jaw)
  const cards=letters(refresh,score,yard.audio)
  const pond=createPond(scene,cam,pos,player,water,touch,refresh,obstacles,score,readMouth,jaw,yard.audio)
- const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Hurricane lantern'),pond,meal,yard.audio)
+ const classVisit=school(scene,template.root,wood,player,pos,cam,score,readMouth,refresh,room.getObjectByName('Candle lantern'),pond,meal,yard.audio)
  const house=home(room,pos,cam,player,touch,refresh,remark,score,()=>!!lineTrack,meal,classVisit,pond)
  const members=()=>Number(joined)+Number(house.done)+Number(meal.done)+2*Number(classVisit.done)+4*Number(pond.done)+3*neighbors.count
  const search=finds(scene,room,pos,cam,player,yard.audio,refresh,{
