@@ -344,27 +344,62 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
    finish(){outcome.hide();if(!again){park();land(1.1,-5,-1.9)}}}
  ]
 
- // F: fourteen swallows on the ridge.
- let counted=false,stage='',clock=0,twitter=null
- const guess=choice(touch,'Spočítat vlaštovky'),numbers=[12,14,16],wrong=new Set()
- const caption=()=>stage==='watch'&&clock<3.6&&!wrong.size?[0,me,'Už se sbírají. Za pár týdnů budou pryč.']:
+ // F: swallows on the ridge. Three rounds say how many sit there, then some
+ // land, some leave and some only fly by. The last round always ends with 14.
+ let counted=false,stage='',clock=0,twitter=null,round=0,part=null,quiet=0,retry=false,clean=0
+ const guess=choice(touch,'Spočítat vlaštovky'),wrong=new Set()
+ const board=document.createElement('section')
+ board.className='flock';board.hidden=true;board.setAttribute('role','status')
+ document.body.append(board)
+ const inform=(title,text)=>{
+  const dots=document.createElement('i'),b=document.createElement('strong')
+  dots.textContent=[0,1,2].map(i=>i<round||stage==='right'?'●':i===round?'◉':'○').join(' ')
+  b.textContent=title;board.replaceChildren(dots,b,' '+text)
+ }
+ // Half of what the camera sees along the ridge, from as far as the yard allows.
+ const reach=()=>4.6*Math.tan(cam.fov*PI/360)*cam.aspect
+ const caption=()=>stage==='watch'&&!round&&clock<3.6&&!retry?[0,me,'Už se sbírají. Za pár týdnů budou pryč.']:
   stage==='right'?[0,me,'Čtrnáct. Kolik jich asi doletí až tam, kam letí?']:undefined
+ function prepare(){
+  const any=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),from=part?.to??any(4,5)
+  part=[{leave:1,to:from+1,start:3.8,every:1.9,by:0},{leave:2,to:from+any(2,3),start:2.8,every:1.35,by:1},{leave:any(2,3),to:total,start:2.6,every:1,by:2}][round]
+  part.from=from;part.low=part.to-any(0,2)
+  wrong.clear();retry=false
+ }
  function enter(next){
   stage=next;clock=0
-  // Counting again after a wrong guess stays quiet.
   if(next==='right')audio.voices?.say(...said.count)
-  else if(next==='watch'&&!wrong.size)audio.voices?.say(...said.gather)
-  if(next==='pick')guess.ask('Kolik vlaštovek zůstalo na hřebeni?',numbers.map(String),i=>{
-   if(numbers[i]===total)enter('right')
-   else{wrong.add(i);enter('watch')}
-  },true,wrong)
-  else guess.hide()
+  if(next==='watch'){
+   quiet=swallows.plan(part)
+   // Counting again after a wrong guess stays quiet.
+   if(!round&&!retry)audio.voices?.say(...said.gather)
+   inform(`Sedí jich ${part.from}.`,retry?'Ještě jednou a pomaleji: kdo přiletí a kdo odletí?':round?'Počítej dál. Kdo jen proletí, toho nepočítej.':'Počítej, kdo přiletí a kdo odletí.')
+  }
+  if(next==='good')inform(`Správně, ${part.to}!`,round?'Teď jich poletí nejvíc.':'A další už se blíží.')
+  if(next==='right')inform('Správně, 14!',clean===3?'Všechna tři kola napoprvé.':'Spočítal jsi celou řadu.')
+  if(next==='pick'){
+   inform(`Na začátku jich sedělo ${part.from}.`,'')
+   const numbers=[0,1,2].map(i=>part.low+i)
+   guess.ask('Kolik vlaštovek sedí na hřebeni teď?',numbers.map(String),i=>{
+    if(numbers[i]!==part.to){wrong.add(i);retry=true;enter('watch');return}
+    if(!retry)clean++
+    if(round===2)enter('right')
+    else enter('good')
+   },true,wrong)
+  }else guess.hide()
  }
  scenes.vlastovky=[{end:Infinity,skip:'Zpět do hry',cut:'in',live:caption,light:clear,
-  begin(){twitter=audio.voices?.effects.start('swallows',.8);wrong.clear();pos.set(yardSpot[0],0,yardSpot[1]);player.root.rotation.y=atan2(ridge.x-pos.x,ridge.z-pos.z);enter('watch')},
+  begin(){
+   twitter=audio.voices?.effects.start('swallows',.8)
+   pos.set(yardSpot[0],0,yardSpot[1]);player.root.rotation.y=atan2(ridge.x-pos.x,ridge.z-pos.z)
+   round=clean=0;part=null;prepare();enter('watch');board.hidden=false
+  },
   act(dt){
-   clock+=dt
-   if(stage==='watch'){swallows.draw(clock);if(clock>=10){swallows.rest();enter('pick')}}
+   clock+=dt*(stage==='watch'&&retry?.7:1)
+   swallows.narrow(reach()<2.6)
+   if(stage==='right')swallows.draw(quiet+clock)
+   if(stage==='watch'){swallows.draw(clock);if(clock>=quiet)enter('pick')}
+   if(stage==='good'){swallows.draw(quiet+clock);if(clock>2.2){round++;prepare();enter('watch')}}
    if(stage==='right'&&clock>4.9){
     if(!counted){counted=true;audio.discovery(true)}
     play.next()
@@ -373,16 +408,14 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   view(){
    if(stage==='pick')shot([pos.x-1.15,1.72,pos.z+.75],[pos.x,1.52,pos.z],0,1.4)
    else{
-    // The whole row fits a wide screen. A tall one would step back into the
-    // tree in the yard, so there the look travels along the row and back.
-    const half=Math.tan(cam.fov*PI/360)*cam.aspect,d=clamp(2.75/half,3.6,4.6)
-    const z=ridge.z-max(0,2.75-d*half)*cos(clock*PI/5)
+    const d=clamp(4.6*2.75/reach(),3.6,4.6)
     player.root.visible=false
-    cam.position.set(ridge.x+d,ridge.y+.35-.24*d,z+.1);cam.lookAt(ridge.x,ridge.y+.3,z)
+    if(reach()<2.6){cam.position.set(ridge.x+4.9,ridge.y+.25,ridge.z);cam.lookAt(ridge.x,ridge.y+.1,ridge.z)}
+    else{cam.position.set(ridge.x+d,ridge.y+.35-.24*d,ridge.z+.1);cam.lookAt(ridge.x,ridge.y+.3,ridge.z)}
    }
   },
-  visible:on=>guess.visible(on),
-  finish(){twitter?.(.6);twitter=null;audio.voices?.stop();stage='';guess.hide();swallows.rest();store()}}]
+  visible:on=>{guess.visible(on);board.hidden=!on||!stage},
+  finish(){twitter?.(.6);twitter=null;audio.voices?.stop();stage='';guess.hide();board.hidden=true;swallows.narrow(false);swallows.rest();store()}}]
 
  const pick=i=>{
   picked.add(i);plants[i].visible=false;audio.rustle()
@@ -417,7 +450,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
    if(first)tell(me,'Neděle, neneděle, koně mají žízeň.',said.thirst)
    refresh()
   }},
-  {near:()=>free()&&house.birds()&&!counted&&close(...yardSpot,1.9),prompt:()=>'Spočítat vlaštovky',act:()=>play.begin('vlastovky')}
+  {near:()=>free()&&house.birds()&&close(...yardSpot,1.9),prompt:()=>counted?'Znovu spočítat vlaštovky':'Spočítat vlaštovky',act:()=>play.begin('vlastovky')}
  )
  let time=0
  play.extras.push(dt=>{
