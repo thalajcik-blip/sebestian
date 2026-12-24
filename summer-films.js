@@ -297,7 +297,7 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  dialog.querySelector('p').textContent='Blažovice slíbily střídmost. Šebestián se poprvé zahleděl za obzor.'
  const onward=document.createElement('button')
  onward.textContent='Další kapitola　→'
- onward.onclick=()=>{location.href='./?preview'+(new URLSearchParams(location.search).has('touch')?'&touch':'')}
+ onward.onclick=()=>{location.href='./'+(new URLSearchParams(location.search).has('touch')?'?touch':'')}
  again.after(onward)
  // The card about the distillery belongs to the closing narration.
  const fact=document.createElement('button')

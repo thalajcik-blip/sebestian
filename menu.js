@@ -42,11 +42,6 @@ const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const chapter=document.documentElement.dataset.chapter
 const spring=chapter==='1',summer=chapter==='2'
-// Chapter II is in development. Only its own address and ?preview show it, and
-// only there is the farewell already called chapter III.
-const preview=summer||new URLSearchParams(location.search).has('preview')
-if(preview&&!chapter)for(const line of document.querySelectorAll('#journeyLoader small,#film small,#ending small'))
- line.textContent=line.textContent.replace(/(kapitol[ay]) II(?!I)/i,'$1 III')
 import('./chapters.js?three').catch(error=>console.warn('Chapter menu unavailable',error))
 import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',error))
 if(spring){

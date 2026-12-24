@@ -1,4 +1,4 @@
-// Chapter II, August 1845. In development behind ?chapter=2, see menu.js.
+// Chapter II, August 1845. Loaded by menu.js for ?chapter=2.
 import * as T from 'three'
 import {canvas,audioContext,loading} from './menu.js?three'
 import {touchControls,touchDevice} from './touch.js?keycaps'

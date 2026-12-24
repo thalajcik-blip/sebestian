@@ -278,7 +278,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  const nextChapter=document.createElement('button')
  nextChapter.textContent='Další kapitola　→'
  nextChapter.onclick=()=>{
-  location.href='./'+(new URLSearchParams(location.search).has('touch')?'?touch':'')
+  location.href='?chapter=2'+(new URLSearchParams(location.search).has('touch')?'&touch':'')
  }
  endCard.append(nextChapter)
  endCard.querySelector('small').textContent='Konec kapitoly I　◆　Blažovice, 1844'
