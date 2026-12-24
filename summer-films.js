@@ -32,9 +32,9 @@ const epilogue=[
  [20.15,narrator,'A Šebestián si pomyslel: když se to podařilo tady, proti vší naději, proč by se to nemohlo podařit i jinde?'],
  [29.4,me,'Kdo ví, kam ještě ta cesta povede.',['lines-sebestian-3',3.35,6.3]]
 ]
-// The painting of the distillery that became a school. Until it arrives in
-// journal-art/ its caption stands in.
-const painting={file:'distillery-school.jpg',title:'Z palírny škola',awaited:true}
+// The distillery and the school it became, painted from the same spot. One
+// dissolves into the other as the narrator gets to the children.
+const paintings=[['distillery','Panská palírna'],['distillery-school','Škola v budově palírny']],turned=[2.9,4.4]
 // Sun, sky light, sun colour, dusk, density of the haze and a plain sky.
 const dawn=[.3,.6,0xffc08a,.5],early=[.75,.85,0xffd6a0,.05],misty=[.62,.9,0xffd9a8,0,3.4],
  autumn=[.95,.85,0xffb469,0,1.15],winter=[.75,1.9,0xe6eeff,0,1.5,0xe3e9f0],spring=[1,1.1,0xfff1cf,0,.55],
@@ -241,7 +241,7 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  $('#film small').textContent='Kapitola II　◆　Léto 1845'
  $('#film h2').textContent='Tři dubové kříže'
 
- // Closing: the three crosses, the painting and the road into the world.
+ // Closing: the three crosses, the two paintings and the road into the world.
  const snowy=landscape(scene,wood,true),green=landscape(scene,wood,false)
  const fallen=kit()
  for(let i=0;i<150;i++){
@@ -251,8 +251,8 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  const leaves=fallen.build(scene,px,0,pz);leaves.visible=false;leaves.castShadow=false
  const picture=document.createElement('figure')
  picture.id='filmPicture';picture.hidden=true
- picture.innerHTML=painting.awaited?`<div class="awaited" role="img" aria-label="${painting.title}"><span>${painting.title}</span></div>`:
-  `<img src="journal-art/${painting.file}" width="1200" height="675" alt="${painting.title}">`
+ picture.innerHTML=paintings.map(([file,title])=>`<img src="journal-art/${file}.jpg" width="1600" height="900" alt="${title}">`).join('')
+ const [before,after]=picture.children
  $('#film').prepend(picture)
  // The leaves of the village trees turn yellow for one shot.
  let foliage=null
@@ -266,7 +266,9 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
   {at:0,light:autumn,enter(){clear();leaves.visible=true;foliage?.color.setRGB(2.6,1.02,.4)},view(t){shot([17.3,1.5,-10.2+.08*t],[20.4,1.75,-13.1],.012*t,1.3)},leave(){leaves.visible=false;foliage?.color.setRGB(1,1,1)}},
   vista(snowy,winter,4.6,[1.7,1.35,4.6],[-.35,1.65,0]),
   vista(green,spring,9.7,[1.9,1.2,4.5],[-.3,1.6,0]),
-  {at:13.65,light:sunset,enter(){picture.hidden=false},act(dt,t){picture.style.opacity=smoothstep(t,0,.7);picture.firstElementChild.style.scale=1+.005*t},
+  {at:13.65,light:sunset,enter(){picture.hidden=false},act(dt,t){
+    picture.style.opacity=smoothstep(t,0,.7);after.style.opacity=smoothstep(t,...turned)
+    before.style.scale=after.style.scale=1+.005*t},
    view(){shot([19.4,1.9,-10.2],[17.8,1.6,-17])},leave(){picture.hidden=true}},
   {at:20.15,light:sunset,enter(){pos.set(18.75,0,-14.1);player.root.rotation.y=PI+.14},
    view(t,all){

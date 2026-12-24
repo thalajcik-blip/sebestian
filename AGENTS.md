@@ -22,7 +22,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 | --- | --- |
 | [/?chapter=1](http://127.0.0.1:8080/?chapter=1) | Spring 1844, the living rosary story, via `spring.js` |
 | [/?chapter=1&touch](http://127.0.0.1:8080/?chapter=1&touch) | Same story with touch controls on desktop |
-| [/?chapter=2](http://127.0.0.1:8080/?chapter=2) | Summer 1845, the three oak crosses, via `summer.js`. Five paintings are still to come, captions stand in for them |
+| [/?chapter=2](http://127.0.0.1:8080/?chapter=2) | Summer 1845, the three oak crosses, via `summer.js` |
 | [/?chapter=2&ukol=3](http://127.0.0.1:8080/?chapter=2&ukol=3) | Same chapter with the first three tasks done (0 to 8). Leaves the save alone |
 | [/](http://127.0.0.1:8080/) | Chapter 3, autumn 1847, the farmyard and departure path via `main.js` |
 | [/?harmonika](http://127.0.0.1:8080/?harmonika) | Bench shortcut in the departure path |

@@ -109,10 +109,10 @@ export const wreathMemory={
   [32.3,'Lidé se ptali, proč se nežením. Já už nevěstu měl.']
  ],
  art:[
-  [0,'harvest','Věnec od nádeníků',true],
-  [1,'procession','Procesí na kopeček',true],
-  [4,'chapel','Před obrazem Matky Boží',true],
-  [5,'sunset','Cesta zpátky',true]
+  [0,'harvest','Věnec od nádeníků'],
+  [1,'procession','Procesí na kopeček'],
+  [4,'chapel','Před obrazem Matky Boží'],
+  [5,'sunset','Cesta zpátky']
  ]
 }
 // Where everybody stands: x, z and the direction they face.
