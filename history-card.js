@@ -20,7 +20,7 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
   badge.hidden=true
   badge.setAttribute('aria-haspopup','dialog')
   badge.setAttribute('aria-keyshortcuts','I')
-  badge.innerHTML='<kbd>I</kbd><span aria-hidden="true">?</span><span>Zajímavosti</span>'
+  badge.innerHTML='<kbd>I</kbd><span aria-hidden="true">?</span><em aria-hidden="true"></em><span>Zajímavosti</span>'
   const dialog=document.createElement('dialog')
   dialog.id='historyCard'
   dialog.setAttribute('aria-labelledby','historyTitle')
@@ -50,7 +50,21 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
   dock(badge)
   const el=q=>dialog.querySelector(q)
   const section=el('section'),details=el('details')
-  let topic=null,page=0
+  const seen=new Set()
+  let topic=null,page=0,timers=[]
+  // A card nobody has read yet unrolls its title under the badge for a while.
+  // Walking past quickly does not count, so it unrolls again next time.
+  function announce(card){
+    timers.forEach(clearTimeout);timers=[]
+    badge.classList.remove('fresh')
+    if(!card||seen.has(card.triggerKey))return
+    badge.querySelector('em').textContent=card.title
+    timers=[
+      setTimeout(()=>badge.classList.add('fresh'),350),
+      setTimeout(()=>seen.add(card.triggerKey),1800),
+      setTimeout(()=>badge.classList.remove('fresh'),4800)
+    ]
+  }
   function update(key){
     if(key===topic)return
     topic=key
@@ -60,10 +74,12 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
       badge.title=card.title
       badge.setAttribute('aria-label','Zajímavosti – '+card.title)
     }
+    announce(card)
   }
   function show(index){
     page=(index+cards.length)%cards.length
     const card=cards[page]
+    seen.add(card.triggerKey)
     el('svg').innerHTML=icons[card.id]
     el('h2').textContent=card.title
     el('section>p').textContent=card.forKids
@@ -88,6 +104,7 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
   function open(){
     if(badge.hidden||dialog.open)return
     details.open=false
+    announce(null)
     show(cards.findIndex(c=>c.triggerKey===topic))
     dialog.showModal()
     onOpen()

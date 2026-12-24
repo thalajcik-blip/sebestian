@@ -196,6 +196,8 @@ function frame(dt){
  $('aside').textContent=story.busy?'':place()
  audio.ambience('stove',story.indoors?.5:0)
  audio.ambience('room-day',story.indoors&&now[2]<.3?.8:0)
+ // The water steps back behind voices, as in chapter I.
+ audio.pond(9,26,pos,pos.y>1||story.elsewhere?0:story.busy?.5:1)
  audio.update(pos,yaw,pos.y>1?'room':story.hush)
  birds(dt,pos)
  flock(previous/1000)

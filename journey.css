@@ -42,7 +42,7 @@
 /* One column in the top right corner of a desktop, filled by hud-stack.js. */
 #hudStack{position:fixed;right:var(--hud-edge);top:var(--hud-top);z-index:2;display:flex;flex-direction:column;align-items:stretch;gap:8px;pointer-events:none}
 #hudStack>*{position:static;pointer-events:auto}
-#hudStack #historyBadge{position:static;order:1}
+#hudStack #historyBadge{position:relative;order:1}
 #hudStack :is(#albumButton,#pledgeButton){order:2}
 #hudStack #journalButton{position:static;order:3}
 #hudStack #houseKeys{position:static;order:4;align-self:flex-end;pointer-events:none}

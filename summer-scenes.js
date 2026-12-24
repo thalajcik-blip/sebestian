@@ -220,6 +220,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   walk(dt,delta){step?.walk?.(dt,delta)},
   get staged(){return !!step&&!step.pray},get reading(){return !!step?.game?.open},
   get hush(){return !!step?.music},
+  // A film or a painted memory takes the player away from the village.
+  get elsewhere(){return !!step?.film||!!step?.memory},
   // People close to the camera move, so the picture must not keep old frames.
   get lively(){return !!step||people.some(a=>a.near(9))},
   show(v){on=v;step?.visible?.(on);page.hidden=!on||!step?.memory;document.body.classList.toggle('remembering',!page.hidden)}}

@@ -1,4 +1,19 @@
 #discovery{position:fixed;left:50%;transform:translateX(-50%);bottom:22%;text-align:center;pointer-events:none;background:#2b311eee;color:#ffe4a3;border:1px solid #d6bd7f;border-radius:6px;padding:12px 18px;font:17px Georgia;width:max-content;max-width:84vw;z-index:3}
+/* A find on its slip of paper: the name is written, ticked off, then it flies. */
+#discovery.slip{left:0;right:0;margin-inline:auto;transform:none;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 18px 10px 12px;color:#462e1c;background:radial-gradient(ellipse at 40% 40%,#fffae4,#f2dfb6);border:0;border-radius:3px;box-shadow:0 8px 26px #110c0788,inset 0 0 0 1px #9c743d52;animation:slip .5s cubic-bezier(.2,1.2,.4,1) both}
+#discovery.slip[hidden]{display:none}
+#discovery.slip>:is(img,span){width:62px;height:62px;object-fit:contain;flex:none;animation:soak .9s .15s ease-out both}
+#discovery.slip>span{display:grid;place-items:center;font-size:30px;color:#a7854e}
+#discovery.slip small{display:block;color:#85572e;font:11px Georgia;letter-spacing:.06em;margin-bottom:3px}
+#discovery.slip strong{display:block;font:italic 600 clamp(20px,2.4vw,26px)/1.25 "Snell Roundhand","Segoe Script",Georgia,serif;color:#33241b;padding-right:.2em;animation:written .95s .42s linear both}
+#discovery.slip i{flex:none;color:#50663d;font:italic bold 30px/1 Georgia;animation:tick .42s 1.5s cubic-bezier(.2,1.6,.4,1) both}
+#discovery.whole{box-shadow:0 8px 26px #110c0788,inset 0 0 0 2px #c39a45}
+#journal .fresh{animation:soak 1.5s .25s ease-out both}
+@keyframes slip{from{opacity:0;transform:translateY(26px) rotate(-3deg)}}
+@keyframes soak{from{opacity:0;filter:blur(5px) saturate(.2)}}
+@keyframes written{from{clip-path:inset(-10% 100% -10% 0)}to{clip-path:inset(-10% 0 -10% 0)}}
+@keyframes tick{from{opacity:0;transform:scale(2.3) rotate(-16deg)}}
+@media(prefers-reduced-motion:reduce){#discovery.slip,#discovery.slip *,#journal .fresh{animation:none}}
 #journal{border:6px solid #56371e;border-radius:13px;background:#785336;padding:3px;box-shadow:0 12px 50px #110c07a8;color:#462e1c;width:min(790px,94vw);max-width:96vw;max-height:94dvh;touch-action:pan-y}
 #journal::backdrop{background:#18160ec4;backdrop-filter:blur(4px)}
 #journal .spread{display:grid;grid-template-columns:1fr 1fr}

@@ -1,8 +1,10 @@
 // The journal with eight finds, shared by chapters I and II. Each chapter
 // brings its own entries: name, hint, story, painting and prompt.
+import {journalNote} from './journal-note.js'
+
 export function journal(audio,year,entries){
- const found=new Set()
- let selected=0,timeout
+ const found=new Set(),fresh=new Set()
+ let selected=0
  const launch=document.createElement('button')
  launch.id='journalButton'
  launch.innerHTML='<kbd>J</kbd>Deník <output></output>'
@@ -13,6 +15,7 @@ export function journal(audio,year,entries){
  book.setAttribute('aria-label','Šebestiánův deník')
  book.innerHTML='<div class="spread"><section><small>Blažovice　✦　'+year+'</small><h2>Šebestiánův deník</h2><div class="plates"></div><h3></h3><p></p></section><nav><button aria-label="Zavřít deník">×</button><small></small><ol></ol></nav></div>'
  document.body.append(notice,book)
+ const note=journalNote(notice,launch,audio)
  const el=q=>book.querySelector(q)
  const count=()=>{launch.querySelector('output').textContent=found.size+' / 8'}
  count()
@@ -25,6 +28,8 @@ export function journal(audio,year,entries){
   if(awaited){plate.className='awaited';plate.textContent=name}
   else if(done){plate.src='journal-art/'+art+'.webp';plate.alt=name}
   else plate.textContent='?'
+  // The first look at a new find lets its picture soak into the paper.
+  if(fresh.delete(i))plate.classList.add('fresh')
   el('.plates').replaceChildren(plate)
   el('h3').textContent=name
   el('p').textContent=done?story:hint
@@ -34,7 +39,7 @@ export function journal(audio,year,entries){
  }
  function open(){
   if(book.open)return
-  notice.hidden=true;select(selected);book.showModal();audio.packSound('page')
+  note.clear();select(selected);book.showModal();audio.packSound('page')
   const canvas=document.pointerLockElement
   if(canvas){
    document.exitPointerLock()
@@ -44,11 +49,9 @@ export function journal(audio,year,entries){
  el('nav>button').onclick=()=>book.close()
  book.onkeydown=e=>{e.stopPropagation();if(e.code==='KeyJ'&&!e.repeat)book.close()}
  function record(id){
-  selected=id;found.add(id);count()
-  audio.discovery(true)
-  notice.textContent='✦　'+entries[id][0]+'　·　'+(found.size===8?'Deník je úplný!':'Nový zápis v deníku')
-  notice.hidden=false
-  clearTimeout(timeout);timeout=setTimeout(()=>notice.hidden=true,3200)
+  const [name,,,art]=entries[id]
+  selected=id;found.add(id);fresh.add(id)
+  note.show({name,picture:art&&'journal-art/'+art+'.webp',whole:found.size===8,count})
  }
- return {open,launch,record,found,count,hush(){notice.hidden=true},get visible(){return book.open}}
+ return {open,launch,record,found,count,hush:note.clear,get visible(){return book.open}}
 }

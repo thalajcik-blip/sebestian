@@ -1,4 +1,5 @@
 import {dock} from './hud-stack.js'
+import {journalNote} from './journal-note.js'
 const entries=[
  ['Čtyřlístek','Prohledej trávu na dvoře naproti pytli se zrním.','Jeden, dva, tři… a čtvrtý lístek! Ten si vylisuji mezi stránkami pro štěstí.','clover'],
  ['Ptačí hnízdo','Podívej se do větví stromu mezi kapličkou a plotem.','Tři modrá vajíčka v kolébce z proutí. Jen jsem nakoukl a tiše šel dál.','nest'],
@@ -12,8 +13,8 @@ const entries=[
 export const species=['Babočka','Bělásek','Modrásek']
 export function journal(finish,audio){
  // A playthrough lasts until reload. Pausing reuses this journal.
- const found=new Set(),seen=new Set()
- let tracks=0,selected=0,timeout
+ const found=new Set(),seen=new Set(),fresh=new Set()
+ let tracks=0,selected=0
  const launch=document.createElement('button')
  launch.id='journalButton'
  launch.innerHTML='<kbd>J</kbd>Deník <output></output>'
@@ -25,6 +26,7 @@ export function journal(finish,audio){
  book.setAttribute('aria-label','Šebestiánův cestovní deník')
  book.innerHTML=`<div class="spread"><section><small>Blažovice　✦　1847</small><h2>Cestovní deník</h2><div class="plates"></div><h3></h3><p></p></section><nav><button aria-label="Zavřít deník">×</button><small></small><ol></ol></nav></div>`
  document.body.append(notice,book)
+ const note=journalNote(notice,launch,audio)
  const el=q=>book.querySelector(q)
  function count(){launch.querySelector('output').textContent=found.size+' / 8'}
  count()
@@ -36,6 +38,8 @@ export function journal(finish,audio){
    plate.src='journal-art/'+art+'.png'
    plate.alt=name
   }else plate.textContent='?'
+  // The first look at a new find lets its picture soak into the paper.
+  if(fresh.delete(i))plate.classList.add('fresh')
   el('.plates').replaceChildren(plate)
   el('h3').textContent=name
   el('p').textContent=done?story:hint
@@ -45,7 +49,7 @@ export function journal(finish,audio){
   el('ol').innerHTML=entries.map(([title],n)=>`<li><button aria-pressed="${n===i}"><i>${found.has(n)?'✓':n+1}</i>${title}${n===2?' · '+seen.size+'/3':''}</button></li>`).join('')
   el('ol').querySelectorAll('button').forEach((b,n)=>b.onclick=()=>{select(n);el('ol').children[n].firstChild.focus({preventScroll:true})})
  }
- function open(){notice.hidden=true;select(selected);book.showModal();audio.packSound('page')}
+ function open(){note.clear();select(selected);book.showModal();audio.packSound('page')}
  el('nav>button').onclick=()=>book.close()
  book.onclose=()=>{audio.stopCues();finish(false)}
  book.onkeydown=e=>{if(e.code==='KeyJ'&&!e.repeat)book.close()}
@@ -55,12 +59,13 @@ export function journal(finish,audio){
   if(id===2)seen.add(kind)
   if(id===7)tracks++
   const partial=id===2&&seen.size<3||id===7&&tracks<3
-  if(!partial)found.add(id)
-  count()
-  audio.discovery(!partial)
-  notice.textContent=partial?(id===2?species[kind]+' · '+seen.size+'/3 motýlů':'Stopy · '+tracks+'/3　–　Pokračuj ke studni'):'✦　'+entries[id][0]+'　·　'+(found.size===8?'Deník je úplný!':'Nová ilustrace v deníku')
-  notice.hidden=false
-  clearTimeout(timeout);timeout=setTimeout(()=>notice.hidden=true,3200)
+  if(partial){
+   audio.discovery(false)
+   note.text(id===2?species[kind]+' · '+seen.size+'/3 motýlů':'Stopy · '+tracks+'/3　–　Pokračuj ke studni')
+   return
+  }
+  found.add(id);fresh.add(id)
+  note.show({name:entries[id][0],picture:'journal-art/'+entries[id][3]+'.png',whole:found.size===8,count})
  }
  return {open,launch,record,found,seen,get tracks(){return tracks}}
 }

@@ -221,7 +221,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
   resumed,complete,interact,openPledge,openAlbum,onclose(){},
   get phase(){return phase},
   pose:delta=>scenes.prayer()??(parts.carry(delta)||chores.carry(delta)),
-  turned:scenes.turned,walk:scenes.walk,get light(){return scenes.light??home.light},get lit(){return late.glowing},get hush(){return scenes.hush},get lively(){return scenes.lively},
+  turned:scenes.turned,walk:scenes.walk,get light(){return scenes.light??home.light},get lit(){return late.glowing},get hush(){return scenes.hush},get elsewhere(){return scenes.elsewhere},get lively(){return scenes.lively},
   get busy(){return scenes.busy},
   get indoors(){return home.inside},house:home,openJournal:()=>search.open(),openCard:()=>cards.open(),
   // Holding E turns the windlass while there is somebody to water.

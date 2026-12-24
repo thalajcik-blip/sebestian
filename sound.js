@@ -23,11 +23,11 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // Short recorded sounds. Each function below keeps its synthesized version
  // for a file that is missing or still loading.
  const recorded={}
- const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page']
+ const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page','quill']
  // The farewell never steps inside.
- if(spring)names.push('steps-wood','clap','stove','room-day')
- // Only chapter I goes down to the pond and to school.
- if(spring&&!voices)names.push('pond','blow','ducks','classroom','hammer','quill','gathering')
+ if(spring)names.push('steps-wood','clap','stove','room-day','pond')
+ // Only chapter I races boats and goes to school.
+ if(spring&&!voices)names.push('blow','ducks','classroom','hammer','gathering')
  // Firewood, apples, the house keys and the tomcat belong to the farewell.
  if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3').then(r=>{
