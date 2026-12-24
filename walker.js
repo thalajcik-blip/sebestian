@@ -543,11 +543,25 @@ export async function walker(scene,contact,onProgress,young=false){
    palm.position.set(0,.085,.009).applyQuaternion(sideGrip).add(bucket.position)
    handling.solve(torso,1,0,0,1)
   }
+  // Both fists around the shafts of a cart: a point in the world for each hand
+  // and the slope of the wood, which runs through the closed fingers.
+  if(pull?.shafts&&railing){
+   hatArm.visible=freeArm.visible=false
+   for(const [arm,point] of [[handling,pull.shafts[0]],[railing,pull.shafts[1]]]){
+    arm.show(true)
+    arm.palm.quaternion.setFromAxisAngle(axis.set(1,0,0),pull.slope)
+    axis.set(0,-1,0)
+    wrist.set(0,.085,.009).applyQuaternion(arm.palm.quaternion)
+    arm.palm.position.copy(point)
+    root.worldToLocal(arm.palm.position).add(wrist)
+    arm.solve(torso,1,0,0,null,.7)
+   }
+  }
   // climb holds how far each foot is above and ahead of the body's place on
   // the ladder, and the point on its side for the left hand.
   const climb=action?.climb
   if(railing){
-   railing.show(!!climb)
+   if(!pull?.shafts)railing.show(!!climb)
    if(climb){
     freeArm.visible=false
     railing.palm.position.copy(climb.rail)

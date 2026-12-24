@@ -24,9 +24,18 @@ const blooms=[[20.4,-2.2,0],[23.4,-4.4,1],[21.8,-7.4,0],[24.2,-14.6,1],[21.6,-23
 export const pearTree=[-9.9,22.6,7.2]
 const pears=[[-8.5,23.1],[-11.3,23.4],[-9.4,24.2],[-10.9,21.3],[-8.6,21.4],[-11.6,22.2]],wormy=[2,5]
 const ring=[2,-8],middle=2.6,reach=.55,laps=3
-// Puddles by angle and radius, all on the bare half of the track. One side
-// of it is always dry.
-const puddles=[[3.45,2.28],[4.4,2.95],[5.35,2.26],[6.2,2.93]]
+// Puddles by angle and side of the track, all on its bare half. They change
+// sides every lap and the other side is always dry. An ear of wheat lies there
+// and shows the way, two more lie where nothing is in it.
+const puddles=[[3.45,-1],[4.4,1],[5.35,-1],[6.2,1]],loose=[[1,1],[2.25,-1]]
+const beside=.33,paces=[2.25,2.75,3.25]
+const ears=n=>n===1?'klas':n>1&&n<5?'klasy':'klasů'
+// What the player is and does, told before the first lap.
+const rules=[
+ ['<path d="M7 25V15q0-5 5-5h9l5-7 4 3-1 4 4 4-3 3-4-2-2 10M12 25v-8M20 25v-8" fill="none" stroke="#6a4824" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>','Ty jsi koník. Táhneš Jeníka na vozíku, třikrát kolem studny.'],
+ ['<path d="M19 28V9M19 9q-5-2-3-8 5 3 3 8M19 15q-7 0-7-6 7 0 7 6M19 15q7 0 7-6-7 0-7 6M19 22q-7 0-7-6 7 0 7 6M19 22q7 0 7-6-7 0-7 6" fill="#e0b13c" stroke="#8a6218" stroke-width="1.3"/>','Zatáčej a sbírej klasy.'],
+ ['<ellipse cx="19" cy="18" rx="16" ry="8" fill="#6d8790" stroke="#4a3422" stroke-width="2.4"/><path d="M11 17q4-3 9-2M20 21q4 0 7-2" fill="none" stroke="#dcebee" stroke-width="1.7" stroke-linecap="round"/>','Kalužím se vyhni, vozík v nich uvázne.']
+]
 
 function flower(k,poppy){
  for(const [x,h,z] of [[0,.47,0],[.1,.36,.05],[-.09,.4,-.05]]){
@@ -69,14 +78,16 @@ function basketModel(parent){
  g.visible=false;parent.add(g)
  return {root:g,fill(n){fruit.forEach((m,i)=>{m.visible=i<n})}}
 }
-// The children's cart faces +z, its shafts reach the horse's hips.
+// The children's cart faces +z. Its shafts level off where the horse holds them.
 function cartModel(scene){
  const g=new T.Group(),k=kit()
  k.box(0x9b6f41,0,.27,0,.5,.035,.62)
  for(const s of [-1,1]){
   k.box(0x84592f,s*.25,.36,0,.03,.16,.62)
   k.box(0x84592f,0,.36,s*.31,.5,.16,.03)
-  k.stick(0x7a5230,[s*.2,.29,.28],[s*.23,.82,1.12],.018,.014)
+  k.stick(0x7a5230,[s*.2,.29,.28],[s*.275,.8,.98],.019,.017)
+  k.stick(0x7a5230,[s*.275,.8,.98],[s*.28,.845,1.36],.017,.015)
+  k.ball(0x7a5230,s*.28,.846,1.365,.019,.019,.019)
   k.piece(new T.TorusGeometry(.17,.022,8,24),0x5a3d28,s*.32,.19,-.04,0,PI/2)
   for(let i=0;i<6;i++){const a=i*PI/3;k.stick(0x84592f,[s*.32,.19,-.04],[s*.32,.19+.16*cos(a),-.04+.16*sin(a)],.011)}
  }
@@ -159,7 +170,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   star(x,.42,z,()=>!sorted.has(i)&&!given)
   return m
  })
- const lay=i=>{const m=fallen[i];m.position.set(pears[i][0],.05,pears[i][1]);m.rotation.set(1.35,i*1.9,.2);m.scale.setScalar(1.3)}
+ const settle=i=>{const m=fallen[i];m.position.set(pears[i][0],.05,pears[i][1]);m.rotation.set(1.35,i*1.9,.2);m.scale.setScalar(1.3)}
  const basket=basketModel(player.bucket),ask=choice(touch,'Nasbírat padané hrušky')
  scenes.hruska=[{end:Infinity,skip:'Zpět do hry',
   begin(){
@@ -185,27 +196,69 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
    shot([x+.1,1.2,z-.62],[x,1.06-.1*Number(cam.aspect<1),z],0,1.25)
   },
   visible:on=>ask.visible(on),
-  finish(){ask.hide();lay(looking)}}]
+  finish(){ask.hide();settle(looking)}}]
 
  // D: Šebestián as the horse, three laps around the well.
  let played=false
  const cart=cartModel(scene),water=new T.MeshStandardMaterial({color:0x6d8790,roughness:.08})
  const rim=new T.MeshStandardMaterial({color:0x4a3422,roughness:.6})
  const pools=new T.Group();pools.visible=false;scene.add(pools)
- puddles.forEach(([a,r],i)=>{
-  for(const [m,k,y] of [[rim,1.16,.012],[water,1,.017]]){
+ const start=-.46,finish=start+laps*2*PI
+ let angle=0,radius=middle,slow=0,pace=0,gained=0,splashes=0,offered=0,again=false
+ const onRing=(a,r)=>[ring[0]+r*sin(a),ring[1]+r*cos(a)]
+ // Everything on the track knows the lap it lies in and moves on once passed.
+ const course=[]
+ function lay(o){
+  o.at=o.angle+2*PI*o.lap
+  o.radius=middle+beside*o.side*(o.lap%2?-1:1)
+  const [x,z]=onRing(o.at,o.radius)
+  for(const m of o.meshes)m.position.set(x,m.position.y,z)
+  o.met=false;reveal(o)
+ }
+ // A thing of the next lap stays hidden while its old place is still near.
+ function reveal(o){
+  const on=o.at<finish-.35&&o.at-angle<4.9&&!(o.met&&(o.ear||angle<start+.9))
+  for(const m of o.meshes)m.visible=on
+ }
+ const item=(angle,side,ear,meshes)=>course.push({angle,side,ear,meshes,lap:0,at:0,radius:0,met:false})
+ puddles.forEach(([a,side],i)=>{
+  const meshes=[[rim,1.16,.012],[water,1,.017]].map(([m,k,y])=>{
    const g=new T.CircleGeometry(.4*k,30).rotateX(-PI/2),p=g.attributes.position
    for(let j=1;j<p.count;j++){const b=atan2(p.getZ(j),p.getX(j)),q=1+.1*sin(3*b+i)+.06*sin(5*b+2*i);p.setX(j,p.getX(j)*q);p.setZ(j,p.getZ(j)*q)}
-   const o=new T.Mesh(g,m);o.receiveShadow=true;o.position.set(ring[0]+r*sin(a),y,ring[1]+r*cos(a));pools.add(o)
-  }
+   const o=new T.Mesh(g,m);o.receiveShadow=true;o.position.y=y;pools.add(o)
+   return o
+  })
+  item(a,side,false,meshes)
  })
- const reins=steering(touch,'horses','Hrát si na formany',['Ke studni','Od studny'],'<p>Kolo <strong></strong></p>')
- const lapText=reins.ui.querySelector('strong'),path=trail(pos)
- const start=-.46;let angle=0,radius=middle,slow=0,wet=-1,pace=0
- const onRing=(a,r)=>[ring[0]+r*sin(a),ring[1]+r*cos(a)]
- function follow(dt){
-  const [cx,cz]=path.behind(1.18),[nx,nz]=path.behind(.5),yaw=atan2(nx-cx,nz-cz)
+ for(const [a,side] of [...puddles.map(([a,side])=>[a,-side]),...loose]){
+  const k=kit()
+  for(let i=0;i<5;i++){
+   const b=i*1.257,x=.055*sin(b),z=.055*cos(b)
+   k.stick(0xd9b04c,[x*.3,0,z*.3],[x,.3,z],.007,.005)
+   for(let j=0;j<4;j++)k.ball(j%2?0xf0c955:0xdfae38,x*(1+.12*j),.3+.035*j,z*(1+.12*j),.02,.028,.02)
+  }
+  k.stick(0xb0402c,[0,.13,0],[0,.165,0],.034,.034)
+  const m=k.build(pools,0,.04,0);m.scale.setScalar(1.7);m.castShadow=false;m.traverse(o=>{o.castShadow=false})
+  item(a,side,true,[m])
+ }
+ const reins=steering(touch,'horses','Hrát si na formany',['Ke studni','Od studny'],'<p role="status"></p><p>Kolo <strong></strong><strong></strong></p>')
+ const [lapText,earText]=reins.ui.querySelectorAll('strong'),order=reins.ui.querySelector('[role=status]'),turns=reins.ui.querySelectorAll('button'),path=trail(pos)
+ const card=document.createElement('section')
+ card.className='rules';card.hidden=true;card.setAttribute('aria-label','Hra na formany')
+ card.innerHTML=`<h2>Hra na formany</h2><ul>${rules.map(([art,text])=>`<li><svg viewBox="0 0 38 30" aria-hidden="true">${art}</svg><span>${text}</span></li>`).join('')}</ul>`
+ document.body.append(card)
+ const outcome=choice(touch,'Jak dopadla jízda')
+ // The cart hangs on his hands, so it moves in step with him.
+ const fists=[new T.Vector3(),new T.Vector3()]
+ function draw(){
+  const [cx,cz]=path.behind(1.18),yaw=atan2(pos.x-cx,pos.z-cz)
   cart.position.set(cx,0,cz);cart.rotation.y=yaw
+  fists.forEach((p,i)=>{const s=i?1:-1;p.set(cx+1.2*sin(yaw)+s*.277*cos(yaw),.826,cz+1.2*cos(yaw)-s*.277*sin(yaw))})
+  return [cx,cz,yaw]
+ }
+ const pulling=()=>({shafts:fists,slope:-.12,reach:0,bend:.07,heading:angle+PI/2+.05})
+ function follow(dt){
+  const [cx,cz,yaw]=draw()
   jenik.root.position.set(cx-.06*sin(yaw),.28+.012*sin(pace*2),cz-.06*cos(yaw));jenik.face(yaw)
   const [kx,kz]=path.behind(2.05),[hx,hz]=path.behind(1.6)
   kacenka.root.position.set(kx,0,kz);kacenka.face(atan2(hx-kx,hz-kz))
@@ -214,7 +267,10 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
  }
  function harness(){
   for(const k of kids){k.stand(0,0,0);k.loose()}
-  angle=start;radius=middle;slow=0;wet=-1
+  angle=start;radius=middle;slow=gained=splashes=offered=0
+  // What lies before the first steps is left out, so the player has time.
+  for(const o of course){o.lap=0;lay(o);o.met=o.at<start+.9;reveal(o);if(o.ear&&!o.met)offered++}
+  for(const o of course)if(o.ear)for(let n=1;n<=laps;n++)if(o.angle+2*PI*n<finish-.35)offered++
   ;[pos.x,pos.z]=onRing(angle,radius);player.root.rotation.y=angle+PI/2
   path.start(...Array.from({length:22},(_,i)=>onRing(start-(22-i)*.05,middle)))
   cart.visible=pools.visible=true
@@ -223,35 +279,69 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
  const chase=()=>{
   // Behind and above the team, below the leaves of the tree by the well.
   const a=angle-1.05,tree=max(0,cos(a-2.95))**10
-  const [x,z]=onRing(a,3.15-.55*tree),[u,v]=onRing(angle+.45,2.6)
+  const [x,z]=onRing(a,3.15-.55*tree),[u,v]=onRing(angle+.6,2.6)
   shot([x,2.55-.55*tree,z],[u,.45,v],0,1.12)
  }
+ // The whole team from the outside, so everyone sees who pulls whom.
+ const team=()=>{const [x,z]=onRing(angle-.42,5.6),[u,v]=onRing(angle-.42,2.4);shot([x,1.5,z],[u,.35,v],0,1.35)}
  function park(){reins.show(false);cart.visible=pools.visible=false;parts.stage()}
- let laughter=null
+ // The way out of a puddle ahead, -1 to the well, 1 from it, 0 when it is dry.
+ function way(){
+  const o=course.find(o=>!o.ear&&!o.met&&o.at>angle-.05&&o.at-angle<1.05&&o.at<finish-.35)
+  return o&&Math.abs(radius-o.radius)<.5?-Math.sign(o.radius-middle):0
+ }
+ let laughter=null,note='',noted=0
+ const giddy=[...Array(laps)].map(()=>[0,boy,'Hyjé, koníčku!',['lines-jenik-4',0,2.12]])
+ const lapOf=()=>min(laps-1,Math.max(0,Math.floor((angle-start)/(2*PI))))
  scenes.formani=[
-  {lines:[[0,boy,'Hyjé, koníčku!']],voice:['lines-jenik-4',0,2.12],end:2.6,cut:'in',begin:harness,view(){chase()}},
-  {end:Infinity,skip:'Přeskočit hru',begin(){reins.show(true);laughter=audio.voices?.effects.start('horse-game',.3)},visible:on=>reins.show(on),
+  {pose:pulling,get end(){return again?0:Infinity},skip:'Vyjet',cut:'in',begin(){harness();card.hidden=again},visible:on=>{card.hidden=!on||again},
+   act(){follow(0)},view(){team()},finish(){card.hidden=true}},
+  {pose:pulling,end:Infinity,skip:'Přeskočit hru',
+   begin(){again=false;note='';noted=0;document.body.classList.add('balancing');reins.show(true);laughter=audio.voices?.effects.start('horse-game',.3)},
+   visible:on=>reins.show(on),
+   // Jeník urges the horse on at the start of every lap, then it runs faster.
+   live:()=>(angle-start)%(2*PI)<paces[lapOf()]*2.1/middle&&angle<finish?giddy[lapOf()]:null,
    walk(dt,delta){
-    radius=clamp(radius+reins.pull()*dt*1.25,middle-reach,middle+reach)
+    radius=clamp(radius+reins.pull()*dt*1.5,middle-reach,middle+reach)
     slow=max(0,slow-dt)
-    angle+=dt*(slow?1.35:2.65)/radius
+    angle+=dt*paces[lapOf()]*(slow?.45:1)/radius
     const [x,z]=onRing(angle,radius)
     delta.set(x-pos.x,0,z-pos.z);pos.set(x,0,z)
-    path.step()
+    path.step();draw()
    },
    act(dt){
-    follow(dt)
-    const a=((angle%(2*PI))+2*PI)%(2*PI),i=puddles.findIndex(([b,r])=>hypot(a-b,(radius-r)/2.6)<.17)
-    if(i>=0&&i!==wet){slow=.75;audio.splash(pos)}
-    wet=i
-    const lap=Math.floor((angle-start)/(2*PI))
-    lapText.textContent=min(laps,lap+1)+' / '+laps
-    if(lap>=laps)play.next()
+    follow(dt);noted-=dt
+    for(const o of course){
+     const off=radius-o.radius
+     // An ear has to be steered for, the middle of the track misses them all.
+     if(!o.met&&(o.ear?Math.abs(angle-o.at)<.1&&Math.abs(off)<.25:hypot(angle-o.at,off/2.6)<.17)&&o.at<finish-.35){
+      o.met=true
+      if(o.ear){gained++;audio.pluck(min(10,1+(gained-1)%8))}
+      else{splashes++;slow=.85;note='Čvacht! Rovnou do kaluže.';noted=1.3;audio.splash(pos)}
+     }
+     if(angle>o.at+.8){o.lap++;lay(o)}else reveal(o)
+    }
+    const turn=way()
+    turns.forEach((b,i)=>b.classList.toggle('wanted',turn===(i?1:-1)))
+    reins.ui.classList.toggle('warned',!!turn)
+    const text=noted>0?note:turn?(turn<0?'← Kaluž! Uhni ke studni':'Kaluž! Uhni od studny →'):'Sbírej klasy'
+    if(order.textContent!==text)order.textContent=text
+    lapText.textContent=lapOf()+1+' / '+laps
+    earText.textContent=gained+' '+ears(gained)
+    if(angle>=finish)play.next()
    },
-   view(){chase()},finish(){reins.show(false);laughter?.(.8);laughter=null}},
-  {lines:[[0,me,'Ten kůň je už starý, děti. Musí si odpočinout.']],voice:said.old,end:audio.voices?.length(said.old,4.8)??4.8,cut:'out',
-   begin(){follow(0)},view(){chase()},
-   finish(){park();land(1.1,-5,-1.9);if(!played){played=true;audio.discovery(true);store()}}}
+   view(){chase()},finish(){reins.show(false);document.body.classList.remove('balancing');laughter?.(.8);laughter=null}},
+  {pose:pulling,lines:[[0,me,'Ten kůň je už starý, děti. Musí si odpočinout.']],voice:said.old,end:audio.voices?.length(said.old,4.8)??4.8,
+   begin(){follow(0)},view(){team()}},
+  {pose:pulling,end:Infinity,skip:'Odpočinout si',cut:'in',
+   begin(){
+    if(!played){played=true;store()}
+    if(gained&&!splashes)audio.discovery(true)
+    outcome.ask(`${gained===offered?'Všechny klasy':gained+' '+ears(gained)+' z '+offered}, ${splashes?splashes+'× v kaluži':'ani jedna kaluž'}. ${!splashes&&gained>offered*.7?'Takového koně by chtěl každý forman!':'Děti by jely hned znovu.'}`,
+     ['Ještě jednou!','Stačilo'],i=>{if(i)play.next();else{again=true;outcome.hide();play.begin('formani')}},true)
+   },
+   visible:on=>outcome.visible(on),act(){follow(0)},view(){team()},
+   finish(){outcome.hide();if(!again){park();land(1.1,-5,-1.9)}}}
  ]
 
  // F: fourteen swallows on the ridge.

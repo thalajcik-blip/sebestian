@@ -2,11 +2,12 @@
 // the old stone cross and the oak cross by the road to Tvarožná. Line times
 // follow the script until the recordings arrive.
 import * as T from 'three'
-import {me} from './summer-scenes.js'
+import {me,everyone} from './summer-scenes.js'
 import {jenikLook} from './spring-children.js'
 import {sis,praise} from './summer-forenoon.js'
 import {answers} from './summer-answers.js'
 import {oakCross,processionCross,plumbLine,cover,leaning,rung,armAt,heapAt} from './summer-cross.js'
+import {heave,gusts} from './summer-heave.js'
 import {wreath} from './summer-wagon.js'
 import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
@@ -255,7 +256,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const lying=[0,0,0,-9,.4,-9],post=[px,0,pz,-9,3,-9],leant=[px-.42,0,ladder.z,-9,2,-9]
  obstacles.push(lying,post,leant)
  hung.root.scale.setScalar(1.35);hung.root.visible=false
- const gauge=plumbLine(touch),spade=digging(kit,scene)
+ const gauge=plumbLine(touch),team=heave(touch),gale=gusts(scene,pit),spade=digging(kit,scene)
  // What Šebestián carries: 'cross', 'wreath' or nothing.
  let bearing=null,leading=false
  const grip=new T.Vector3()
@@ -638,23 +639,41 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   },
   view(){shot([19.05,1.62,-12],[20.25,1.45,-10.7])}
  }
- const raise={lines:[[0,me,'Pomalu, chlapi. Ať stojí rovně.',['lines-sebestian-2',25.42,27.6]]],end:6.4,skip:'Přeskočit',
-  begin(){crew();raise.act(0,0)},
-  act(dt,t){
-   // Three heaves with a breath between them.
-   const pulls=[smoothstep(t,1.15,2.3),smoothstep(t,2.55,4),smoothstep(t,4.2,5.9)]
-   const f=.24*pulls[0]+.36*pulls[1]+.4*pulls[2]
-   const heave=max(...[[1.15,2.3],[2.55,4],[4.2,5.9]].map(([a,b])=>smoothstep(t,a-.2,a+.2)*(1-smoothstep(t,b-.3,b+.1))))
-   const fall=flat*(1-f)
-   ropes(fall,.012*sin(t*2.3)*sin(PI*f),reach*(pulls[0]+pulls[1]+pulls[2]),()=>.25+.75*heave)
-   for(const [a,side] of pushers)prop(a,side,fall,smoothstep(t,.1,1))
+ // The men pull together on the player's word. Every pull takes in rope by
+ // whole or half reaches, so between them both hands always hold it.
+ const slowly=[0,me,'Pomalu, chlapi. Ať stojí rovně.',['lines-sebestian-2',25.42,27.6]]
+ const crying=[0,everyone,'Hej – rup!']
+ let hauled=0,gaining=0,taken=0
+ const raise={end:Infinity,skip:'Přeskočit',crowd:true,
+  begin(){
+   crew();hauled=gaining=taken=0
+   document.body.classList.add('balancing')
+   team.start((grade,clean)=>{
+    hauled=taken;gaining=grade==='weak'?.5:1
+    if(grade==='clean')audio.pluck(2*clean)
+    audio.creak(true,{x:0,z:0});audio.thud()
+   })
+   raise.act(0,0)
   },
-  view(who,t){along(t)||shot([15.4,1.75,-10.7],[19.6,1.3,-12.9],.008*t)}
+  live(){return raise.time<2.5?slowly:team.crying?crying:null},
+  visible(on){team.visible(on)},
+  act(dt,t){
+   raise.time=t
+   team.update(dt,t>2.3)
+   const f=team.lifted,effort=team.effort
+   if(team.pulling)taken=hauled+reach*gaining*team.stroke
+   const fall=flat*(1-f)
+   ropes(fall,(team.weak?.05:.012)*sin(t*(team.weak?7:2.3))*effort*sin(PI*min(.9,f+.1)),taken,()=>.22+.78*effort)
+   for(const [a,side] of pushers)prop(a,side,fall,smoothstep(t,.1,1))
+   if(team.standing){if(team.perfect)audio.discovery(true);play.next()}
+  },
+  finish(){team.stop();document.body.classList.remove('balancing')},
+  view(who,t){along(t)||shot([14.9,2.05,-10.4],[19.6,.55+.75*team.lifted,-12.9],.05*team.lifted+.025*team.effort)}
  }
  // Twelve seconds of holding the plumb line while the pit is filled. Beyond
- // the green field the men catch the cross and half of the work is lost.
+ // the green field the men catch the cross and a part of the work is lost.
  const steady=[0,me,'Držte! Ještě kousek.',['lines-sebestian-2',27.7,29.45]]
- let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0,taken=0,reached=0
+ let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0,reached=0
  // The carpenter goes round to the heap and throws the soil back in.
  const round=[[20.12,-13.4],[20.2,-14.15],[20.9,-14.55],[21.5,-14.2]],scoop=1.45,arrives=2.4
  // Left hand on the shaft and right hand on the crossbar, from the carpenter
@@ -685,14 +704,17 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const balance={end:Infinity,skip:'Přeskočit',
   begin(){
    crew()
-   lean=.18;speed=filled=caught=slips=wind=taken=0;shovel=arrives
-   ropes(0);prop(father,1,0,1)
+   lean=.18;speed=filled=caught=slips=wind=0;shovel=arrives;taken%=reach
+   // The wind blows to the side the arm goes to when the cross leans.
+   cross.stand(pit,0,.3);gale.begin(on(0,armAt,0).sub(v(px,0,pz)))
+   ropes(0,0,taken);prop(father,1,0,1)
    gauge.show(true);document.body.classList.add('balancing')
   },
   live:()=>caught>0?steady:null,
   visible(on){gauge.show(on)},
   act(dt){
    wind+=dt
+   if(caught<=0)gale.update(dt)
    if(caught>0){
     caught-=dt
     lean=1.15*Math.sign(lean||1)*abs(cos((2-caught)*4.2))*max(0,caught/2)
@@ -700,10 +722,10 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    }else{
     // Every slip makes the next try a little easier.
     const calm=1/(1+.35*slips)
-    speed+=(1.5*calm*lean+2.7*gauge.pull-1.1*speed+calm*(.55*sin(wind*1.3)+.4*sin(wind*2.9+1)))*dt
+    speed+=(1.5*calm*lean+2.7*gauge.pull-1.1*speed+calm*(.3*sin(wind*1.3)+.2*sin(wind*2.9+1)+1.75*gale.push))*dt
     lean+=speed*dt
     filled+=dt/12
-    if(abs(lean)>1){caught=2;slips++;filled*=.5;audio.creak(true,{x:0,z:0})}
+    if(abs(lean)>1){caught=2;slips++;filled*=.7;audio.creak(true,{x:0,z:0})}
    }
    // The thud comes with the soil. During a slip the carpenter waits.
    if(caught<=0||shovel>.05)shovel-=dt
@@ -721,11 +743,11 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
     throwing(((.8-shovel/scoop)%1+1)%1,smoothstep(wind-reached,0,.5))
    }
    ground.fill(min(.99,max(.001,filled)))
-   gauge.draw(lean,min(1,filled),caught>0)
+   gauge.draw(lean,min(1,filled),caught>0,gale.side)
    if(filled>=1)play.next()
   },
   finish(){
-   gauge.show(false);document.body.classList.remove('balancing')
+   gauge.show(false);gale.end();document.body.classList.remove('balancing')
    cross.stand(pit);cross.tie(null);ground.fill(1);upright(true)
    idle();cupped.show(false);father.stand(19.8,-12.3,2.1);hladik.stand(21.5,-14.1,-.68)
   },

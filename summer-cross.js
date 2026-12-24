@@ -123,15 +123,22 @@ export function plumbLine(touch){
  const edge=.36,far=.62
  const {ui,show,...hands}=steering(touch,'plumb','Olovnice',['Přitáhnout doleva','Přitáhnout doprava'],`<svg viewBox="0 0 240 128" aria-hidden="true"><path class="out" d="${wedge(-far,-edge,112,74)}${wedge(edge,far,112,74)}"/><path class="in" d="${wedge(-edge,edge,112,74)}"/>
  <path class="mark" d="M120 82V122"/><g><path d="M120 8V84"/><path class="bob" d="M113 84H127L126 96L120 110L114 96Z"/></g><circle cx="120" cy="8" r="4"/></svg>
- <p>Jáma <i><b></b></i></p>`)
- const bob=ui.querySelector('g'),bar=ui.querySelector('b')
+ <p>Jáma <i><b></b></i></p><strong class="gust" hidden></strong>`)
+ const bob=ui.querySelector('g'),bar=ui.querySelector('b'),gust=ui.querySelector('.gust'),buttons=ui.querySelectorAll('button')
+ let blowing=0
  return {
   show,get pull(){return hands.pull()},
-  draw(lean,progress,caught){
+  // wind is the side a gust blows to, -1, 0 or 1. The other button answers it.
+  draw(lean,progress,caught,wind=0){
    // On the screen the bob swings to the side the cross leans to.
    bob.setAttribute('transform',`rotate(${(-lean*edge*180/PI).toFixed(2)} 120 8)`)
    bar.style.width=100*progress+'%'
    ui.classList.toggle('caught',caught)
+   if(wind===blowing)return
+   blowing=wind
+   gust.hidden=!wind
+   gust.textContent=wind>0?'Vítr →':'← Vítr'
+   buttons.forEach((b,i)=>b.classList.toggle('wanted',wind===(i?-1:1)))
   }
  }
 }

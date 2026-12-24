@@ -158,6 +158,40 @@
 .steering button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:72px;height:64px;margin:0;padding:0 14px;touch-action:none;cursor:pointer;color:#fff4dc;background:#271e15e0;border:1px solid #ae8053;border-radius:16px;font:700 25px system-ui;letter-spacing:0;box-shadow:none}
 .steering button.held{background:#ffeac4;color:#38281a}
 .steering.caught>div{animation:sway .32s 3;border-color:#e08a5c}
+/* The button that helps right now, and the warning before a gust. */
+.steering button.wanted:not(.held){border-color:#ffe08a;box-shadow:0 0 0 3px #ffd65c80,0 0 18px #ffd65c90}
+.steering>div{position:relative}
+.steering .gust{position:absolute;left:50%;bottom:calc(100% + 8px);translate:-50% 0;white-space:nowrap;padding:3px 14px;border-radius:14px;background:#ffdf9f;color:#3c2918;font:700 15px/1.5 system-ui}
+.steering [hidden]{display:none}
+/* The rules and the result of the game of carters. */
+.rules{position:fixed;left:50%;bottom:max(16%,128px);translate:-50% 0;z-index:3;box-sizing:border-box;width:min(430px,92vw);padding:14px 22px 16px;border-radius:14px;background:linear-gradient(#fdf3da,#eed9ac);border:1px solid #a87a3f;box-shadow:0 4px 18px #170e0890;color:#38281a;font:17px/1.35 Georgia,serif}
+.rules[hidden]{display:none}
+.rules h2{margin:0 0 8px;font:italic 700 23px/1.2 Georgia,serif;text-align:center;color:inherit}
+.rules ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.rules li{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:10px}
+.rules svg{width:38px;height:30px}
+.touch .rules{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 98px)}
+@media(orientation:landscape) and (max-height:500px){.touch .rules{bottom:max(10px,env(safe-area-inset-bottom));width:min(400px,calc(100vw - 300px));padding:8px 16px;font-size:14px}.rules h2{font-size:18px;margin-bottom:4px}.rules ul{gap:2px}}
+#horses>div{min-width:min(250px,44vw)}
+#horses p[role]{justify-content:center;margin:0 0 4px;min-height:22px;font-size:15px;text-align:center}
+#horses.warned>div{border-color:#ffe08a}
+/* "Hej – rup!": the pull of the men who raise the cross. */
+#heave{flex-direction:column;gap:12px}
+#heave>div{width:min(380px,82vw);padding:10px 20px 12px;box-sizing:border-box}
+#heave p[role]{justify-content:center;margin:0;min-height:22px;font-size:14px;text-align:center}
+#heave .beat{position:relative;height:16px;margin:28px 0 14px;border-radius:12px;background:#865439;box-shadow:0 0 0 1px #e8c99480,inset 0 2px 6px #160e0999}
+#heave .beat small{position:absolute;bottom:calc(100% + 5px);left:0;font:italic 700 17px Georgia,serif;color:#ffe49b;text-transform:none;letter-spacing:0}
+#heave .beat .rup{translate:-50% 0}
+#heave .beat span{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(120deg,#96bd59 0 6px,#abd16b 6px 12px)}
+#heave .beat em{position:absolute;top:-3px;bottom:-3px;background:linear-gradient(#fff0a8,#f0b52e);border-radius:4px}
+#heave .beat>i{position:absolute;top:-7px;width:6px;height:30px;border-radius:6px;background:#fff;translate:-50% 0;box-shadow:0 1px 5px #251807}
+#heave .clean{box-shadow:0 0 0 2px #ffe488,0 0 18px #ffd45c}#heave .weak>i{background:#ff8664}
+#heave button{min-width:200px;font-size:19px}#heave kbd{padding:0 9px;font-size:12px;letter-spacing:0;text-transform:none}
+@media(orientation:landscape) and (max-height:500px){
+ #heave{flex-direction:row;gap:12px}
+ #heave>div{width:min(300px,44vw);padding:6px 16px 8px}#heave .beat{margin:22px 0 8px}
+ #heave button{min-width:120px}
+}
 @keyframes sway{25%{translate:-5px}75%{translate:5px}}
 [data-chapter="2"] body.balancing #film[hidden]~#dialogue{bottom:auto!important;top:max(16%,76px)}
 .touch :is(#answers,.choice){bottom:calc(max(18px,env(safe-area-inset-bottom)) + 98px)}
