@@ -85,7 +85,7 @@ export const praise=['Přes půlku archu? Vidíš, a ještě není ani večer.',
 const boyAt=[-5.5,-10.05]
 const dadAt=[-2.35,-7.72,.1]
 
-export function forenoon({play,template,bench,obstacles,audio,add,wood,done,reopened,openAlbum,bell}){
+export function forenoon({play,touch,template,bench,obstacles,audio,add,wood,done,reopened,openAlbum,bell}){
  const {scene,pos,shot,views,spots,close,tell,begin,mark}=play
  const {x,z}=bench
  Object.assign(play.remarks,remarks)
@@ -122,7 +122,7 @@ export function forenoon({play,template,bench,obstacles,audio,add,wood,done,reop
  obstacles.push([seatX,0,seat.z,seat.width,seat.height,seat.depth])
  const neighbour=play.seated(wife,villager(scene,template,seatX,true,false,{z:seat.z,height:seat.height,yaw:0,
   look:{name:wife,scarf:'#7a2f35',knot:0x6b262c,hair:0x675449,vest:0x2b2f45,apron:'#d9cdb4',skirt:0x2a2733,belt:0x5c2a30}}))
- const chart=carterMap(audio,()=>{reopened();if(play.step?.game===chart)play.next()})
+ const chart=carterMap(audio,()=>{reopened();if(play.step?.game===chart)play.next()},touch)
 
  Object.assign(views,{
   marianka(who,t,first){

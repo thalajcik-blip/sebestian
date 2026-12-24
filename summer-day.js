@@ -185,7 +185,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
   refresh()
  }
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet,complete,refresh,say})
- const early=forenoon({play:scenes,template:template.root,bench,obstacles,audio,add,wood,done,openAlbum,
+ const early=forenoon({play:scenes,touch,template:template.root,bench,obstacles,audio,add,wood,done,openAlbum,
   reopened:()=>story.onclose(),bell:()=>bell?.()??Infinity})
  // Finds and pastimes after the ending must not bring the old save back.
  scenes.finished=()=>{ended=true;if(!trial)saveFinished()}
