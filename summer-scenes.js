@@ -5,6 +5,7 @@ import * as T from 'three'
 import {articulation} from './articulation.js?lip2'
 import {villager} from './villagers.js?standing'
 import {child} from './spring-children.js'
+import {labour} from './summer-labour.js'
 import {memoryPage} from './album.js'
 
 const {sin,hypot,atan2,PI}=Math
@@ -53,7 +54,14 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  }
  function man(name,look,sits=false){
   const v=villager(scene,template,0,false,false,{standing:true,sits,z:0,yaw:0,look:{name,...look}})
-  const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>v.pose(dt,pos,time,talking,bow,mouth,false),v.place,.42)
+  const work=labour(v.root)
+  const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>{
+   work.release()
+   v.pose(dt,pos,time,talking,bow,mouth,false)
+   work.apply()
+  },v.place,.42)
+  // work() takes the pose of a man at work, or nothing when he is done.
+  a.work=pose=>{if(!pose)work.release();work.set(pose??null)}
   a.hold=v.hold;a.raise=v.raise;a.grasp=v.grasp;a.reach=v.reach;a.walk=v.walk;a.atTable=v.atTable
   return a
  }

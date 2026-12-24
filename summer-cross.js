@@ -7,6 +7,8 @@ import {kit} from './spring-props.js'
 
 const {sin,cos,PI,abs}=Math
 export const armAt=2.45
+// How far behind the timber the carpenter leaves the hem of his canvas.
+export const heapAt=2.15
 
 // Hewn oak with its origin at ground level. The post reaches .7 m below.
 export function timber(material){
@@ -50,6 +52,11 @@ export function oakCross(scene,material){
   lie(x,y,z){
    scene.add(root)
    root.position.set(x,y,z);root.rotation.set(0,0,-PI/2)
+  },
+  // Carried by three men: the heights of its foot and of its arm.
+  carry(x,foot,arm,z){
+   scene.add(root)
+   root.position.set(x,foot+(arm-foot)*.7/(armAt+.7),z);root.rotation.set(0,0,Math.atan2(arm-foot,armAt+.7)-PI/2)
   },
   // On top of the ladder sides, foot over the tail of the wagon.
   ride(wagon){
@@ -121,7 +128,8 @@ export function plumbLine(touch){
 }
 
 // The canvas the carpenter spreads over the finished cross. pull(0) covers all
-// of it, pull(1) leaves the cloth in a heap by the foot.
+// of it, pull(1) leaves the cloth in a heap by the foot. held is the point where
+// the carpenter has its hem in his hands.
 export function cover(scene,[left,,middle]){
  const across=72,along=30,g=new T.PlaneGeometry(1,1,across,along),p=g.attributes.position,uv=g.attributes.uv
  const cloth=new T.Mesh(g,new T.MeshStandardMaterial({color:0xb9aa8b,roughness:1,side:T.DoubleSide}))
@@ -138,15 +146,17 @@ export function cover(scene,[left,,middle]){
  }
  return {
   cloth,
-  pull(f){
+  pull(f,held){
    for(let i=0;i<p.count;i++){
     const u=uv.getX(i),v=uv.getY(i)*2-1
     // The hem by the head comes last, the rest gathers in front of it.
     const gather=Math.min(1,Math.max(0,f*1.25-.25*u)),edge=1-.42*gather
-    const x=(left-.95)*(1-gather)+(left-1.42)*gather+u*(4.45*(1-gather)+.5*gather)+.03*sin(v*7+u*3)
+    const x=(left-.95)*(1-gather)+(left-heapAt)*gather+u*(4.45*(1-gather)+.5*gather)+.03*sin(v*7+u*3)
     const z=middle+v*edge*(1.02+.035*sin(u*23))
     const fold=(.5+.5*sin(u*46+v*2.2))*(.02+.17*gather*(1-v*v*.8))+.012*sin(u*31+v*9)
-    p.setXYZ(i,x,drape(x,z)*(1-gather*(x<left-.72?.75:0))+fold,z)
+    const y=drape(x,z)*(1-gather*(x<left-.72?.75:0))+fold
+    const h=held?(1-T.MathUtils.smoothstep(u,0,.13+.5*gather))*Math.exp(-(((z-held.z)/.42)**2)):0
+    p.setXYZ(i,h?x+(held.x-x)*h:x,h?y+(held.y-y)*h:y,h?z+(held.z-z)*.35*h:z)
    }
    p.needsUpdate=true
    g.computeVertexNormals();g.computeBoundingSphere()

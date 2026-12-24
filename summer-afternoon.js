@@ -5,11 +5,12 @@ import * as T from 'three'
 import {me} from './summer-scenes.js'
 import {sis,praise} from './summer-forenoon.js'
 import {answers} from './summer-answers.js'
-import {oakCross,processionCross,plumbLine,cover,armAt} from './summer-cross.js'
+import {oakCross,processionCross,plumbLine,cover,armAt,heapAt} from './summer-cross.js'
 import {wreath} from './summer-wagon.js'
 import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
 import {trail} from './summer-trail.js'
+import {digging} from './summer-labour.js'
 
 const {sin,cos,PI,abs,min,max,atan2,hypot}=Math,{smoothstep,lerp}=T.MathUtils
 const girl='Kačenka',boy='Jeník',carpenter='Tesař',neighbour='Soused'
@@ -111,7 +112,7 @@ export const wreathMemory={
 // Where everybody stands: x, z and the direction they face.
 const waiting=[[16.75,-9.35,.08],[17.75,-9.55,-.15],[18.6,-9.05,-.6],[15.95,-8.8,.6]]
 const logAt=[20.75,-17.1],seats=[19.65,20.4,21.15,21.85]
-const pulling=[[20.62,-10.1,PI],[20.4,-9.3,PI],[20.62,-15.6,0],[20.4,-16.35,0]]
+const pulling=[[20.7,-10.05,PI],[20.14,-9.25,PI],[20.7,-15.5,0],[20.14,-16.3,0]]
 const byBelfry=[[-5.3,-3.05,PI/2-.1],[-5.35,-4.2,PI/2+.15]]
 const byPit=[[18.5,-10.85,2.3],[19.15,-10.35,2.55]]
 const byWell=[[.7,-5.35,.5],[-.25,-5.5,.8]]
@@ -213,7 +214,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const lying=[0,0,0,-9,.4,-9],post=[px,0,pz,-9,3,-9]
  obstacles.push(lying,post)
  hung.root.scale.setScalar(1.35);hung.root.visible=false
- const gauge=plumbLine(touch)
+ const gauge=plumbLine(touch),spade=digging(kit,scene)
  // What Šebestián carries: 'cross', 'wreath' or nothing.
  let bearing=null,leading=false
  const grip=new T.Vector3()
@@ -233,10 +234,9 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  // Puts everybody where the finished tasks leave them.
  function stage(){
   const noon=done.has('forman')&&done.has('sousedka'),met=done.has('chasa'),sung=done.has('deti'),stands=done.has('tesar'),over=done.has('kriz')
-  leading=false
+  leading=false;idle()
   for(const a of [...chasa,...kids,hladik,soused])a.away()
   if(noon&&!over)chasa.forEach((a,i)=>{
-   a.hold(0)
    if(met)a.stand(seats[i],logAt[1],[.12,-.05,.1,-.15][i],true)
    else a.stand(...waiting[i])
   })
@@ -248,10 +248,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   if(sung&&!over){
    if(stands){
     hladik.stand(22.1,-14.7,-.7);soused.stand(19.9,-9.3,2.8)
-    hladik.hold(0);soused.hold(0)
    }else hladik.stand(...rest,true)
   }
-  father.hold(0)
   if(stands){
    horses.harness(...parked)
    father.stand(18.75,-18.3,1.9);franta.stand(18.5,-17.2,1.9)
@@ -333,54 +331,95 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    if(down>0&&cap.parent===brow)palm.attach(cap)
   }
  }
- const uncover={end:8.2,skip:'Přeskočit',cut:'in',
+ // Everybody at work gives up his pose when the scene moves on.
+ const crewmen=[...chasa,hladik,soused,father]
+ const idle=()=>{for(const a of crewmen)a.work(null);spade.show(false)}
+ const v=(x,y,z)=>new T.Vector3(x,y,z)
+ // Knees and back of a man who reaches down for something on the ground.
+ const crouch=(legs,back=legs)=>({drop:.4*legs,stoop:1.08*back,shift:-.13*max(legs,back)})
+ // A point on the cross, in the world.
+ const on=(x,y,z)=>{cross.root.updateWorldMatrix(true,false);return cross.root.localToWorld(v(x,y,z))}
+ const hem=v(0,0,0),hemFrom=oakAt[0]-.95,hemTo=oakAt[0]-heapAt,dropped=4.15
+ const uncover={end:9,skip:'Přeskočit',cut:'in',
   begin(){
-   wear();hladik.stand(...byFoot)
-   pos.set(4.45,0,20.6);player.root.rotation.y=PI
+   wear();idle();hladik.stand(hemFrom-.42,19.42,PI/2)
+   pos.set(5.75,0,20.75);player.root.rotation.y=PI+.9
   },
   act(dt,t){
-   const f=smoothstep(t,.9,3.1)
-   canvas.pull(f)
-   hladik.grasp(t<3.5?[.75-.2*f,.75+.35*f,.3]:null)
+   // He bends for the hem, straightens up with it and walks backwards.
+   const f=smoothstep(t,1.35,3.45),down=smoothstep(t,.1,.85)*(1-smoothstep(t,.95,1.5)),lay=smoothstep(t,3.4,3.95)*(1-smoothstep(t,4.1,4.7))
+   const x=lerp(hemFrom,hemTo,f),low=max(down,lay),busy=t>.9&&t<dropped
+   hem.set(x+.02,lerp(.86,.1,max(1-smoothstep(t,.95,1.5),smoothstep(t,3.4,3.95))),19.42)
+   canvas.pull(f,busy?hem:null)
+   if(t<4.7){
+    const tug=sin(PI*f)
+    hladik.stand(x-.42,19.42,PI/2)
+    hladik.work({...crouch(low),drop:.4*low+.09*tug,stoop:1.08*low-.13*tug,walked:x,stride:smoothstep(f,0,.08)*(1-smoothstep(f,.92,1)),
+     hands:[v(hem.x,hem.y,hem.z+.13),v(hem.x,hem.y,hem.z-.13)],grip:smoothstep(t,.1,.7)*(1-smoothstep(t,dropped,4.6)),at:t<4.2?v(x+.9,.4,19.35):null})
+   }else{hladik.work(null);hladik.stand(...byFoot)}
    // His palm follows the grain.
-   if(t>=3.7)pos.set(3.9-.42*smoothstep(t,5,7),0,20.02)
+   if(t>=4.7)pos.set(3.9-.42*smoothstep(t,5.9,7.9),0,20.02)
   },
   pose(t){
-   const f=smoothstep(t,3.6,4.7)*(1-smoothstep(t,7.2,8.1))
+   const f=smoothstep(t,4.5,5.6)*(1-smoothstep(t,8,8.9))
    return {pail:true,tip:.5*f,bend:.66*f,reach:1,heading:PI}
   },
   view(who,t){
-   if(t<3.7)shot([6.9,2.15,22],[3.3,.45,19.4],.012*t)
-   else shot([5.05,1.35,20.75],[3.85,.75,19.6],.012*(t-3.7),1.25)
+   if(t<4.7)shot([3.7,1.95,23.3],[2.65,.62,19.5],.012*t)
+   else shot([5.05,1.35,20.75],[3.85,.75,19.6],.012*(t-4.7),1.25)
   },
-  finish(){canvas.pull(1);hladik.grasp(null);pos.set(3.48,0,20.1);player.root.rotation.y=-PI/2-.2}
+  finish(){canvas.pull(1);idle();hladik.stand(...byFoot);pos.set(3.48,0,20.1);player.root.rotation.y=-PI/2-.2}
  }
 
- // Loading: the men lift the timber, slide it onto the wagon and drive off.
- const lifters=[[hladik,4.3,PI],[soused,2.9,PI],[father,4.2,0],[franta,2.9,0]]
- const lift={end:3.8,skip:'Přeskočit',cut:'in',
+ // Loading: two men take the arms and one the foot. They bend down, lift from
+ // the knees, carry the timber to the wagon and push it in over its tail.
+ const back=.43,tail=8.2
+ function bear(a,side,x,z,pose,gap=back){
+  const arm=side!==0,y=arm?armAt-.1:-.62,n=arm?.17:.12,c=side*.53
+  a.stand(x+(arm?armAt:-.7)-gap,z+(pose.aside??0)*side+c,PI/2)
+  a.work({hands:[on(.06,y,c+n),on(.06,y,c-n)],...pose})
+ }
+ const lift={end:4.2,skip:'Přeskočit',cut:'in',
   begin(){
-   leading=false
-   lifters.forEach(([a,x,yaw])=>{a.stand(x,yaw?19.93:18.67,yaw);a.hold?.(1)})
+   leading=false;idle()
+   franta.stand(11.2,21.5,-2.3)
    horses.harness(...loading)
    pos.set(2.6,0,21.75);player.root.rotation.y=PI
-  },
-  act(dt,t){cross.lie(oakAt[0],oakAt[1]+.95*smoothstep(t,.6,3),oakAt[2])},
-  view(who,t){shot([7.3,1.65,21.9],[4,.95,19.2],.02*t)}
- }
- const slide={end:3.8,skip:'Přeskočit',
-  begin(){
-   lifters.forEach(([a,x,yaw],i)=>a.stand(i%2?5.3:6.6,yaw?20.63:19.37,yaw));lift.knock=false
-   cross.ride(horses.wagon);cross.logs.visible=false
+   lift.act(0,0)
   },
   act(dt,t){
-   const f=smoothstep(t,.4,3)
-   cross.root.position.x=2.2+2.3*(1-f);cross.root.position.y=1.5-.32*(1-f)**2
-   // The men at the back let go first.
-   lifters.forEach(([a],i)=>a.hold?.(i%2?1-smoothstep(f,.2,.45):1-smoothstep(f,.7,1)))
-   if(!lift.knock&&f>=1){lift.knock=true;audio.thud()}
+   const low=smoothstep(t,.15,1.1)
+   // The arms leave the logs first, the foot a moment later.
+   const rise=k=>smoothstep(t,1.65+k,3.15+k),at=k=>oakAt[1]+.62*rise(k)
+   cross.carry(oakAt[0],at(.22),at(0),oakAt[2])
+   for(const [a,side,k] of [[hladik,1,0],[father,-1,.04],[soused,0,.22]]){
+    // Straining: the legs push first and the back follows.
+    const heave=smoothstep(t,1.3+k,1.65+k)*(1-smoothstep(t,2.9+k,3.5+k)),up=rise(k)
+    const legs=low*(1-smoothstep(up,0,.8)),spine=low*(1-smoothstep(up,.12,1))
+    bear(a,side,oakAt[0],oakAt[2],{...crouch(legs*.86,spine*.86),drop:.344*legs+.03*heave,stoop:.93*spine-.07*up,spread:.05*low,
+     tilt:.01*heave*sin(t*23+side),grip:smoothstep(t,.2,1.05),at:t<3.2?v(oakAt[0]+(side?2.6:.4),.4,oakAt[2]):null})
+   }
   },
-  view(who,t){shot([5.5,2.05,23.3],[8,1.15,19.9],.012*t)}
+  finish(){idle()},
+  view(who,t){shot([6.9,1.5,22.4],[3.9,.82,19.35],.02*t)}
+ }
+ const letGo=5.62
+ const slide={end:5.9,skip:'Přeskočit',
+  begin(){idle();cross.logs.visible=false;lift.knock=false;slide.act(0,0)},
+  act(dt,t){
+   const a=smoothstep(t,0,2),b=smoothstep(t,2.15,4.75),x=3.6+1.35*a+2.85*b
+   // The head comes to rest on the crossbar at the tail and the foot goes up.
+   const foot=.95+.05*a+.5*smoothstep(b,.1,.85),rests=foot+(1.5-foot)*3.15/max(1,tail-x+.7)
+   cross.carry(x,foot,lerp(.95,rests,smoothstep(t,.5,1.95)),20)
+   const pace=max(smoothstep(t,0,.3)*(1-smoothstep(t,1.75,2)),smoothstep(t,2.15,2.4)*(1-smoothstep(t,4.4,4.75)))
+   const push=sin(PI*b),near=min(x,letGo),free=smoothstep(x,letGo-.15,letGo+.55)
+   for(const [m,side] of [[hladik,1],[father,-1]])bear(m,side,near,20,{walked:near+.17*side,stride:pace*(1-free),drop:.05+.05*push*(1-free),
+    stoop:.2*push*(1-free),grip:1-free,aside:.24*free,at:free>.3?v(x+1,1.5,20):null})
+   bear(soused,0,x,20,{walked:x,stride:pace,drop:.05+.07*push,stoop:.3*push,grip:1-smoothstep(t,4.95,5.5)})
+   if(!lift.knock&&b>=1){lift.knock=true;audio.thud()}
+  },
+  finish(){idle()},
+  view(who,t){shot([5.3,1.95,23.6],[7.3,1.1,19.9],.012*t)}
  }
  function drivers(){
   const {x,z}=horses.wagon.position,a=horses.wagon.rotation.y,ax=-cos(a),az=sin(a)
@@ -389,7 +428,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  }
  const ride={end:6.2,skip:'Přeskočit',cut:'inout',
   begin(){
-   hladik.away();soused.away()
+   idle();hladik.away();soused.away()
    horses.harness(17.15,-1.7,-PI/2)
    cross.ride(horses.wagon);cross.root.position.x=2.2;cross.logs.visible=canvas.cloth.visible=false
    drivers()
@@ -399,13 +438,38 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   act(dt){horses.drive(1.2*dt);drivers()},
   view(who,t){shot([19.55,1.75,-12.6],[17.35,1.25,-5.6-.5*t])}
  }
- // The raising: ropes on both sides, the carpenter by the pit.
- const hands=[[[20.36,1.36,-14.3],[20.46,1.3,-16.7]],[[20.36,1.36,-11.45],[20.46,1.3,-8.95]]]
+ // The raising: ropes on both sides, two men under the timber.
+ const line=20.42,hands=[[[line,1.3,-14.75],[line,1.24,-16.75]],[[line,1.3,-11.7],[line,1.24,-8.8]]]
+ const flat=1.47,pushers=[[father,1],[hladik,-1]],pullers=[...chasa,soused]
+ const joint=v(0,0,0)
+ // Hand over hand: each hand takes the rope along, lets go and reaches again.
+ // pulled is the length of rope taken in, strain leans the man back.
+ function haul(a,pulled,strain,sway=0){
+  const {x,z}=a.root.position,s=z<-13?1:-1
+  const grips=[-1,1].map(h=>{
+   const c=((pulled/.46+(h>0?.5:0))%1+1)%1,held=c<.62,f=held?c/.62:1-smoothstep(c,.62,1)
+   return v(line,1.3-.02*h+(held?0:.07*sin(PI*(c-.62)/.38)),z+s*(.62+(h>0?.05:0)-.32*f))
+  })
+  const beatOf=sin(pulled/.46*2*PI)
+  a.work({hands:grips,drop:.07+.08*strain,stoop:-.05-.16*strain-.03*beatOf*strain,twist:(x<line?-1:1)*s*-.16,spread:.05,shift:-.05*strain,tilt:.02*sway,
+   walked:.02,stride:1,at:joint})
+ }
+ // Under the timber: the hands follow the arm of the cross and, once it is out
+ // of reach, slide down along the post.
+ function prop(a,side,fall,low=0){
+  const reach=min(armAt-.1,1.62/max(.05,cos(fall))),f=smoothstep(armAt-.1-reach,0,.35)
+  const height=lerp(reach,1.3,smoothstep(.45-fall,0,.45)),c=side*lerp(.5,.1,f),n=lerp(.16,.0,f)
+  const grips=[on(-.1,height-.05,c+n),on(-.1,height+.12*f-.05,c-n)]
+  const x=(grips[0].x+grips[1].x)/2-.45
+  a.stand(x,-13+side*lerp(.5,.4,f),PI/2)
+  const deep=low*(1-smoothstep(min(...grips.map(p=>p.y)),.25,1.05)),tired=smoothstep(fall,0,.3)
+  a.work({...crouch(deep*.95),hands:grips,grip:low,drop:.38*deep+.07*(1-deep)*tired,stoop:1.03*deep+.16*(1-deep)*tired,twist:-side*-.12*f,
+   walked:x+side*.09,stride:smoothstep(flat-fall,0,.12)*tired,at:low?v(px,1.2,pz):null})
+ }
  function crew(){
-  chasa.forEach((a,i)=>{a.stand(...pulling[i]);a.hold(1);a.raise(null)})
-  soused.stand(20.2,-10.9,PI);soused.hold(1)
-  father.stand(20.2,-14.85,0);father.hold(1)
-  hladik.stand(21.5,-14.1,-.68);hladik.hold(0)
+  idle()
+  chasa.forEach((a,i)=>{a.stand(...pulling[i]);a.raise(null)})
+  soused.stand(20.14,-10.85,PI)
   franta.stand(18.2,-15.6,.75)
   kids.forEach((k,i)=>k.stand(...byPit[i]))
   hold(kacenka)
@@ -415,24 +479,55 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   player.root.rotation.y=atan2(px-18.9,pz+14.5)
   pos.set(18.9,0,-14.5)
  }
- const flat=1.47
+ function ropes(fall,side=0,pulled=0,strain=()=>.3){
+  cross.stand(pit,fall,side);cross.tie(hands);joint.copy(on(0,armAt,0))
+  pullers.forEach((a,i)=>haul(a,pulled+.13*i,strain(a.root.position.z<-13?-1:1,i)))
+ }
  const rope={lines:[[0,neighbour,'Já slíbil už ráno po mši. Ale provaz ještě udržím.']],voice:['lines-tesar',6.4,12.2],end:6.2,cut:'in',
-  begin(){crew();cross.stand(pit,flat);cross.tie(hands)},
+  begin(){crew();rope.act(0,0)},
+  act(dt,t){
+   ropes(flat,0,0,()=>.15+.06*sin(t*1.7))
+   for(const [a,side] of pushers)prop(a,side,flat)
+  },
   view(){shot([19.05,1.62,-12],[20.25,1.45,-10.7])}
  }
- const raise={lines:[[0,me,'Pomalu, chlapi. Ať stojí rovně.',['lines-sebestian-2',25.42,27.6]]],end:4.6,skip:'Přeskočit',
-  begin(){crew()},
-  act(dt,t){cross.stand(pit,flat*(1-smoothstep(t,.5,4.2)));cross.tie(hands)},
-  view(who,t){along(t)||shot([16.6,1.9,-9.4],[20.1,1.55,-13.1],.008*t)}
+ const raise={lines:[[0,me,'Pomalu, chlapi. Ať stojí rovně.',['lines-sebestian-2',25.42,27.6]]],end:6.4,skip:'Přeskočit',
+  begin(){crew();raise.act(0,0)},
+  act(dt,t){
+   // Three heaves with a breath between them.
+   const f=.24*smoothstep(t,1.15,2.3)+.36*smoothstep(t,2.55,4)+.4*smoothstep(t,4.2,5.9)
+   const heave=max(...[[1.15,2.3],[2.55,4],[4.2,5.9]].map(([a,b])=>smoothstep(t,a-.2,a+.2)*(1-smoothstep(t,b-.3,b+.1))))
+   const fall=flat*(1-f)
+   ropes(fall,.012*sin(t*2.3)*sin(PI*f),1.5*f,()=>.25+.75*heave)
+   for(const [a,side] of pushers)prop(a,side,fall,smoothstep(t,.1,1))
+  },
+  view(who,t){along(t)||shot([15.4,1.75,-10.7],[19.6,1.3,-12.9],.008*t)}
  }
  // Twelve seconds of holding the plumb line while the pit is filled. Beyond
  // the green field the men catch the cross and half of the work is lost.
  const steady=[0,me,'Držte! Ještě kousek.',['lines-sebestian-2',27.7,29.45]]
- let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0
+ let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0,taken=0
+ // The carpenter goes round to the heap and throws the soil back in.
+ const round=[[20.12,-13.4],[20.2,-14.15],[20.9,-14.5],[21.5,-14.1]],scoop=1.45,arrives=2.4
+ // Lower and upper hand on the spade: in the heap, lifted, over the pit.
+ const dig=[[21.7,.36,-13.72,21.55,.84,-13.98],[21.42,.74,-13.72,21.68,1.02,-14.04],[21.02,.62,-13.5,21.42,.98,-13.78]]
+ const low=v(0,0,0),high=v(0,0,0),away=v(-.3,.9,.5)
+ function throwing(c){
+  const lifted=smoothstep(c,.2,.42),over=smoothstep(c,.42,.64)*(1-smoothstep(c,.74,.98)),down=1-lifted*(1-smoothstep(c,.78,1))
+  const at=i=>lerp(lerp(dig[1][i],dig[2][i],over),dig[0][i],down*(1-over))
+  low.set(at(0),at(1),at(2));high.set(at(3),at(4),at(5))
+  const soil=spade.hold(low,high,away),bent=down*(1-over)
+  spade.soil.visible=c>.18&&c<.8
+  // It slides off the blade into the pit.
+  if(c>.64){const f=smoothstep(c,.64,.8);soil.x=lerp(soil.x,px+.12,f);soil.z=lerp(soil.z,pz-.1,f);soil.y=lerp(soil.y,.03,f*f)}
+  hladik.stand(21.5,-14.1,-.3)
+  hladik.work({hands:[high,low],drop:.08+.2*bent,stoop:.3+.42*bent,shift:-.08*bent,twist:lerp(.5,-.42,over),spread:.08,walked:.02,stride:.9,at:v(low.x,low.y-.3,low.z+.2)})
+ }
  const balance={end:Infinity,skip:'Přeskočit',
   begin(){
    crew()
-   lean=.18;speed=filled=caught=slips=shovel=wind=0
+   lean=.18;speed=filled=caught=slips=wind=taken=0;shovel=arrives
+   ropes(0);prop(father,1,0,1)
    gauge.show(true);document.body.classList.add('balancing')
   },
   live:()=>caught>0?steady:null,
@@ -449,18 +544,30 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
     speed+=(1.5*calm*lean+2.7*gauge.pull-1.1*speed+calm*(.55*sin(wind*1.3)+.4*sin(wind*2.9+1)))*dt
     lean+=speed*dt
     filled+=dt/12
-    if((shovel-=dt)<=0){shovel=.95;audio.thud()}
     if(abs(lean)>1){caught=2;slips++;filled*=.5;audio.creak(true,{x:0,z:0})}
    }
-   cross.stand(pit,0,.14*lean);cross.tie(hands)
-   ground.fill(min(.99,filled))
+   // The thud comes with the soil. During a slip the carpenter waits.
+   if(caught<=0||shovel>.05)shovel-=dt
+   if(shovel<=0){shovel+=scoop;audio.thud()}
+   taken+=dt*(caught>0?.5:.05)
+   ropes(0,.14*lean,taken,side=>min(1,.28+.75*max(0,-side*lean)+(caught>0?.25:0)))
+   prop(father,1,0,1)
+   if(wind<arrives-.8*scoop){
+    const f=min(.9999,smoothstep(wind,0,arrives-.8*scoop))*3,i=f|0,[ax,az]=round[i],[bx,bz]=round[i+1]
+    hladik.stand(lerp(ax,bx,f-i),lerp(az,bz,f-i),atan2(bx-ax,bz-az))
+    hladik.work({walked:f*.9,stride:.9})
+   }else{
+    spade.spade.visible||spade.show(true)
+    throwing(((.8-shovel/scoop)%1+1)%1)
+   }
+   ground.fill(min(.99,max(.001,filled)))
    gauge.draw(lean,min(1,filled),caught>0)
    if(filled>=1)play.next()
   },
   finish(){
    gauge.show(false);document.body.classList.remove('balancing')
    cross.stand(pit);cross.tie(null);ground.fill(1);upright(true)
-   for(const a of [...chasa,soused,father])a.hold(0)
+   idle();father.stand(19.8,-12.3,2.1);hladik.stand(21.5,-14.1,-.68)
   },
   view:'krizi'
  }
