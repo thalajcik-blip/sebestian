@@ -1,6 +1,7 @@
 /* The title and pause screens share the same illustrated page. */
 main { --cover: url('blazovice-menu.jpg?barefoot'); }
 [data-chapter] main { --cover: url('dum-30.jpg'); }
+[data-chapter="2"] main { --cover: url('tri-krize.jpg'); }
 main {
   z-index: 6;
   color: #382015;
@@ -197,6 +198,8 @@ main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidd
 }
 @media (max-aspect-ratio: 1/1) {
   [data-chapter] main { background-position: center, 65% 85%; }
+  /* Keeps the arm of the cross from peeking in at the left edge. */
+  [data-chapter="2"] main { background-position: center, 66.5% 85%; }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-chapter] .sprite::before { animation: none; }
