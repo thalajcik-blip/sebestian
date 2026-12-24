@@ -210,9 +210,14 @@ export function team(scene,obstacles,hand){
  return {update,well,harness,drive,pair,wagon:cart.root,get away(){return away}}
 }
 
-// Straw ring with field flowers. grow() closes it quarter by quarter during the day.
+// Straw ring with field flowers on a willow hoop. grow() closes it quarter by
+// quarter during the day and turns the growing end to Marianna's right hand.
 export function wreath(parent){
- const g=new T.Group();parent.add(g)
+ const g=new T.Group(),spin=new T.Group();parent.add(g);g.add(spin)
+ const hoop=kit()
+ for(const [r,y,c] of [[.147,-.004,0x6f4a2c],[.153,.005,0x845a36]])hoop.piece(new T.TorusGeometry(r,.0062,6,40).rotateX(PI/2),c,0,y,0)
+ for(let i=0;i<9;i++)hoop.piece(new T.TorusGeometry(.0135,.0032,5,10),0xbda571,.15*cos(i*.7+.2),0,.15*sin(i*.7+.2),0,-i*.7-.2,0)
+ const frame=hoop.build(spin)
  const quarters=[kit(),kit(),kit(),kit()],bright=[kit(),kit(),kit(),kit()]
  for(let i=0;i<24;i++){
   const a=i*PI/12,k=quarters[Math.floor(i/6)],r=.15
@@ -230,12 +235,13 @@ export function wreath(parent){
   else if(i%2)k.ball(0x6f8c3f,(r-.03)*cos(a),.012,(r-.03)*sin(a),.026,.005,.011,0,-a)
   if(i%6!==4)flower(bright[Math.floor(i/6)],i%2?0x3f62cf:0xd13a22,a+.04*sin(i*3),r+.022*sin(i*2.4),.034)
  }
- const parts=quarters.map(k=>k.build(g)),blooms=bright.map(k=>k.build(g))
- for(const m of [...parts,...blooms])m.castShadow=false
+ const parts=quarters.map(k=>k.build(spin)),blooms=bright.map(k=>k.build(spin))
+ for(const m of [frame,...parts,...blooms])m.castShadow=false
  let size=1,colours=false
  function show(){
+  frame.visible=size>0
   parts.forEach((m,i)=>{m.visible=i<Math.round(4*size);blooms[i].visible=m.visible&&colours})
  }
  show()
- return {root:g,grow(f){size=f;show()},adorn(on){colours=on;show()}}
+ return {root:g,get size(){return size},grow(f){size=f;spin.rotation.y=f%1?2*PI*f-1.27*PI:0;show()},adorn(on){colours=on;show()}}
 }

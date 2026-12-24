@@ -29,7 +29,7 @@ const gaussian=x=>Math.exp(-x*x)
 
 // The neighbor's relaxed hand hangs from the elbow. Use a single continuous
 // surface from the cuff over the wrist, with tapering curved finger paths.
-function fineHands(part,s,mesh,oval,gripping){
+function fineHands(part,s,mesh,oval,gripping,jointed){
  const arm=part('forearm'+s),elbow=arm.parent
  arm.visible=part('hand'+s).visible=false
  const skin=0xecc0a8
@@ -54,7 +54,8 @@ function fineHands(part,s,mesh,oval,gripping){
  const profile=[[0,.032,0,.056,.055],[.001,-.04,.002,.058,.056],[.006,-.12,.017,.051,.05],
   [.009,-.205,.038,.036,.038],[.01,-.274,.053,.025,.031],[.009,-.295,.058,.024,.032],
   [.007,-.324,.065,.025,.04],[.003,-.355,.067,.022,.04],[.001,-.371,.066,.016,.035],[0,-.377,.065,.006,.029]]
- limb(gripping?profile.slice(0,7):profile)
+ // A bending wrist needs a round end instead of an open cuff.
+ limb(jointed?[...profile.slice(0,5),[.0095,-.292,.0575,.0235,.03],[.009,-.308,.061,.017,.022],[.009,-.316,.063,.002,.002]]:gripping?profile.slice(0,7):profile)
  if(gripping)return
  for(let j=0;j<4;j++){
   const z=.094-j*.0187,h=[.074,.08,.075,.062][j],r=.0091-.00034*j
@@ -265,6 +266,7 @@ function walkingStick(root,body,{shoulder,elbow},mesh,oval,cord){
 // clothes of a guest. Without it everyone keeps the look from the farewell.
 // With a table both hands lie on its top and Marianna puts her stick aside.
 // Its value is 1, or more for someone shorter who has to reach higher.
+// With wrists set the forearms end there and the caller adds the hands.
 // With standing set the villager keeps the legs straight and stands at x, z.
 export function villager(scene,template,x,woman,sister=false,seat=null){
  // Share the articulated base and mouth morphs, but keep independent poses.
@@ -318,7 +320,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  if(look.vest!==false)cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
   const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
-  if(woman)fineHands(part,s,mesh,oval,sister?stick&&s===-1:!seat)
+  if(woman)fineHands(part,s,mesh,oval,seat?.wrists||(sister?stick&&s===-1:!seat),seat?.wrists)
   else{
    part('forearm'+s).visible=false
    const sleeve=mesh(elbow,new T.CylinderGeometry(.079,.045,.32,24),0xebe0c6)

@@ -654,22 +654,33 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  // Twelve seconds of holding the plumb line while the pit is filled. Beyond
  // the green field the men catch the cross and half of the work is lost.
  const steady=[0,me,'Držte! Ještě kousek.',['lines-sebestian-2',27.7,29.45]]
- let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0,taken=0
+ let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0,taken=0,reached=0
  // The carpenter goes round to the heap and throws the soil back in.
- const round=[[20.12,-13.4],[20.2,-14.15],[20.9,-14.5],[21.5,-14.1]],scoop=1.45,arrives=2.4
- // Lower and upper hand on the spade: in the heap, lifted, over the pit.
- const dig=[[21.7,.36,-13.72,21.55,.84,-13.98],[21.42,.74,-13.72,21.68,1.02,-14.04],[21.02,.62,-13.5,21.42,.98,-13.78]]
- const low=v(0,0,0),high=v(0,0,0),away=v(-.3,.9,.5)
- function throwing(c){
+ const round=[[20.12,-13.4],[20.2,-14.15],[20.9,-14.55],[21.5,-14.2]],scoop=1.45,arrives=2.4
+ // Left hand on the shaft and right hand on the crossbar, from the carpenter
+ // to his left, up and ahead: in the heap, lifted, over the pit. The shaft
+ // passes in front of him and his whole trunk swings with it.
+ const dig=[[.1,.47,.62,-.3,.79,.33],[-.12,.85,.5,-.4,1.02,.17],[-.1,.82,.54,-.38,1.01,.2]]
+ const digger=[21.5,-14.2,-.4],arriving=atan2(.6,.35)
+ const low=v(0,0,0),high=v(0,0,0),away=v(0,1,0),shaft=v(0,0,0),bar=v(0,0,0)
+ function throwing(c,grip=1){
   const lifted=smoothstep(c,.2,.42),over=smoothstep(c,.42,.64)*(1-smoothstep(c,.74,.98)),down=1-lifted*(1-smoothstep(c,.78,1))
   const at=i=>lerp(lerp(dig[1][i],dig[2][i],over),dig[0][i],down*(1-over))
-  low.set(at(0),at(1),at(2));high.set(at(3),at(4),at(5))
-  const soil=spade.hold(low,high,away),bent=down*(1-over)
+  // He pushes the blade in first and tips it aside over the pit.
+  const bent=down*(1-over),push=.07*smoothstep(c,.02,.17)*(1-lifted),swing=lerp(lerp(-.05,.22,bent),-.56,over),turned=digger[2]+swing
+  const place=(p,i)=>{p.set(at(i),at(i+1),at(i+2)).applyAxisAngle(up,turned);p.x+=digger[0];p.z+=digger[1]}
+  place(low,0);place(high,3)
+  shaft.subVectors(low,high).normalize()
+  high.addScaledVector(shaft,push);low.copy(high).addScaledVector(shaft,lerp(.37,.45,bent))
+  away.set(0,1,0).applyAxisAngle(shaft,-1.15*smoothstep(c,.62,.72)*(1-smoothstep(c,.8,.95)))
+  const soil=spade.hold(low,high,away)
+  bar.crossVectors(away,shaft).normalize()
   spade.soil.visible=c>.18&&c<.8
   // It slides off the blade into the pit.
   if(c>.64){const f=smoothstep(c,.64,.8);soil.x=lerp(soil.x,px+.12,f);soil.z=lerp(soil.z,pz-.1,f);soil.y=lerp(soil.y,.03,f*f)}
-  hladik.stand(21.5,-14.1,-.3)
-  hladik.work({hands:[high,low],drop:.08+.2*bent,stoop:.3+.42*bent,shift:-.08*bent,twist:lerp(.5,-.42,over),spread:.08,walked:.02,stride:.9,at:v(low.x,low.y-.3,low.z+.2)})
+  // On arrival he turns to the heap and bends down to the spade.
+  hladik.stand(digger[0],digger[1],lerp(arriving,digger[2],grip))
+  hladik.work({hands:[high,low],along:[bar,shaft],upright:true,grip,drop:grip*(.07+.2*bent+.03*over),stoop:grip*(.32+.38*bent+.1*over),shift:grip*(push-.05*bent),twist:grip*(.9*swing-.36),spread:.08*grip,walked:.02,stride:.9,at:v(low.x,low.y,low.z).addScaledVector(shaft,.6)})
  }
  const balance={end:Infinity,skip:'Přeskočit',
   begin(){
@@ -706,8 +717,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
     hladik.stand(lerp(ax,bx,f-i),lerp(az,bz,f-i),atan2(bx-ax,bz-az))
     hladik.work({walked:f*.9,stride:.9})
    }else{
-    spade.spade.visible||spade.show(true)
-    throwing(((.8-shovel/scoop)%1+1)%1)
+    if(!spade.spade.visible){spade.show(true);cupped.show(true);reached=wind}
+    throwing(((.8-shovel/scoop)%1+1)%1,smoothstep(wind-reached,0,.5))
    }
    ground.fill(min(.99,max(.001,filled)))
    gauge.draw(lean,min(1,filled),caught>0)
@@ -716,7 +727,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   finish(){
    gauge.show(false);document.body.classList.remove('balancing')
    cross.stand(pit);cross.tie(null);ground.fill(1);upright(true)
-   idle();father.stand(19.8,-12.3,2.1);hladik.stand(21.5,-14.1,-.68)
+   idle();cupped.show(false);father.stand(19.8,-12.3,2.1);hladik.stand(21.5,-14.1,-.68)
   },
   view:'krizi'
  }

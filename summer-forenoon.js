@@ -9,6 +9,7 @@ import {carterMap} from './summer-map.js'
 import {pit} from './summer-road.js'
 import {carterLook,carterSon,dressCarter} from './summer-carter.js'
 import {team,wreath,wheelAt} from './summer-wagon.js'
+import {braiding} from './summer-braid.js'
 
 export const sis='Marianna',carter='Forman',son='Franta'
 const wife='Sousedka'
@@ -88,11 +89,14 @@ export function forenoon({play,template,bench,obstacles,audio,add,wood,done,reop
  const {scene,pos,shot,views,spots,close,tell,begin,mark}=play
  const {x,z}=bench
  Object.assign(play.remarks,remarks)
- const sister=villager(scene,template,x,true,true,{z,height:.474,table:1})
+ const sister=villager(scene,template,x,true,true,{z,height:.474,table:1,wrists:true})
  obstacles.push([x+.25,0,z,.79,1.4,.88])
  const garland=wreath(sister.root)
- garland.root.position.set(0,.93,.4);garland.root.rotation.x=.3
+ // It leans on her knees, tipped towards the yard, clear of the apron.
+ garland.root.position.set(0,1.035,.375);garland.root.rotation.x=.46
  const marianna=play.seated(sis,sister)
+ const braid=braiding(sister.root,garland)
+ play.extras.push(dt=>{if(marianna.on)braid(dt)})
  // The carter can also sit on the wagon and hold the reins.
  const father=play.man(carter,carterLook,true)
  dressCarter(father.root)

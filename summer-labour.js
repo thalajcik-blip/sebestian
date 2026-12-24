@@ -11,14 +11,14 @@ const hip=[.11,.91],belt=.98
 const half=.17
 
 // Hinge of a limb whose far end should be d away from its root.
-function hinge(e,p,d,forward){
+export function hinge(e,p,d,forward){
  const a=e.y*p.y+e.z*p.z,b=e.z*p.y-e.y*p.z
  const k=((d*d-e.lengthSq()-p.lengthSq())/2-e.x*p.x)/hypot(a,b)
  return atan2(b,a)+(forward?-1:1)*acos(clamp(k,-1,1))
 }
 const tip=new V(),aim=new V(),side=new V(),pull=new V(),cross=new V(),swing=new T.Quaternion()
 // Turns the limb towards its target and its elbow or knee towards the pole.
-function point(out,e,p,angle,target,pole){
+export function point(out,e,p,angle,target,pole){
  tip.copy(p).applyAxisAngle(X,angle).add(e).normalize()
  aim.copy(target).normalize()
  out.setFromUnitVectors(tip,aim)
@@ -132,8 +132,8 @@ export function labour(root){
 // A spade held by its shaft, with the soil it carries to the pit.
 export function digging(kit,scene){
  const k=kit()
- k.stick(0x8e6a42,[0,-.02,0],[0,1.02,0],.019,.017)
- k.stick(0x8e6a42,[-.09,1.02,0],[.09,1.02,0],.018)
+ k.stick(0x8e6a42,[0,-.02,0],[0,.92,0],.019,.017)
+ k.stick(0x8e6a42,[-.075,.92,0],[.075,.92,0],.018)
  k.box(0x6e6a63,0,-.16,.012,.19,.29,.016,.1)
  k.box(0x575450,0,-.02,0,.06,.09,.035)
  const spade=k.build(scene)
@@ -144,12 +144,13 @@ export function digging(kit,scene){
  function show(on){spade.visible=on;soil.visible=false}
  show(false)
  return {spade,soil,show,
-  // low and high are the hands, the blade reaches .3 below the lower one.
+  // high is the hand on the crossbar, low the one on the shaft. The blade ends
+  // 1.22 below the crossbar and its face looks towards away.
   hold(low,high,away){
    y.subVectors(high,low).normalize()
    x.crossVectors(y,away).normalize();z.crossVectors(x,y)
    spade.quaternion.setFromRotationMatrix(basis.makeBasis(x,y,z))
-   spade.position.copy(low).addScaledVector(y,-.24)
+   spade.position.copy(high).addScaledVector(y,-.92)
    return spade.localToWorld(soil.position.set(0,-.2,.05))
   }
  }

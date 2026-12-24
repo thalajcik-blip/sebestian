@@ -24,6 +24,8 @@ const poses={
   thumb:[[.012,.02,.01],[.04,.038,.03],[.066,.03,.047],[.084,.01,.05]]},
  bowl:{bends:[[.42,.95,.8],[.55,1.02,.85],[.72,1.15,.9],[.9,1.25,.95]],
   thumb:[[.012,.02,.009],[.036,.042,.028],[.05,.046,.055],[.066,.036,.078]]},
+ pinch:{bends:[[.55,.75,.35],[.6,.8,.4],[.7,.85,.45],[.8,.9,.5]],
+  thumb:[[.012,.02,.009],[.038,.04,.028],[.062,.04,.047],[.084,.03,.06]],bent:true},
  brim:{bends:[[.06,.26,.24],[.08,.28,.26],[.1,.3,.28],[.14,.32,.3]],
   thumb:[[.012,.02,.009],[.03,.044,.032],[.046,.046,.06],[.077,.034,.08]]}
 }
@@ -54,6 +56,8 @@ function build(s,pose,skin){
  }
  // The palm: along u, its middle on v, half width, half thickness.
  const rows=[[-.045,0,.027,.021],[-.015,0,.0265,.0205],[.006,0,.029,.0205],[.028,.0015,.0355,.0205],[.052,.0015,.0405,.0165],[.068,.0015,.041,.0125],[.08,.001,.0395,.0095],[.088,.001,.036,.0065],[.094,.001,.03,.001]]
+ // A hand on a strongly bent wrist starts right at the joint.
+ if(pose.bent)rows.splice(0,2,[-.024,0,.004,.003],[-.017,0,.018,.014],[-.006,0,.0265,.0195])
  const flat=a=>Math.sign(a)*Math.abs(a)**.8
  skinOver(rows.map(([u,m,w,d])=>a=>{
   const v=m+w*flat(sin(a))
@@ -116,7 +120,7 @@ export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=fal
   if(!bare)root.getObjectByName('forearm'+s).scale.set(.86,1,.86)
   const wrist=new T.Group()
   wrist.position.copy(wristAt(s));elbow.add(wrist)
-  const shapes=Object.fromEntries(Object.entries(poses).filter(([name])=>kinds.includes(name)&&(s===1||name==='loose'||name==='rope')).map(([name,pose])=>{
+  const shapes=Object.fromEntries(Object.entries(poses).filter(([name])=>kinds.includes(name)&&(s===1||name==='loose'||name==='rope'||name==='pinch')).map(([name,pose])=>{
    const m=new T.Mesh(build(s,pose,skin),material)
    m.castShadow=m.receiveShadow=true;m.visible=name==='loose'
    wrist.add(m)
@@ -152,5 +156,5 @@ export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=fal
   wrist.quaternion.premultiply(inverse)
   if(amount<1)wrist.quaternion.slerp(straight,1-amount)
  }
- return {hold,turn,show,wrist:list[1].wrist}
+ return {hold,turn,show,wrist:list[1].wrist,wrists:{'-1':list[0].wrist,1:list[1].wrist}}
 }
