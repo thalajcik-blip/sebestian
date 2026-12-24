@@ -1,5 +1,5 @@
 // Eight finds of chapter II and their places. A closeup is a scene of one
-// step, so it can be skipped like any other. Paintings are still to come.
+// step, so it can be skipped like any other.
 import * as T from 'three'
 import {glint} from './spring-props.js'
 import {rosaryModel} from './spring-find-models.js?carved'
@@ -12,14 +12,14 @@ import {ridge,yardSpot} from './summer-swallows.js'
 
 const {sin,cos,hypot,min,max,PI}=Math
 const entries=[
- ['Babiččin růženec','U okna ve světnici visí vedle tátova růžence ještě jeden.','Růženec babičky Rozálie. Marianka ho pověsila vedle tátova. Večer se z něj modlí za ni.','','Prohlédnout růženec'],
- ['Stará dýmka','Na dně truhly pod knihami je něco tvrdého.','Moje první dýmka. Ani nevím, proč jsem ji schoval. Asi abych nezapomněl, jak jsem byl hloupý.','','Vytáhnout dýmku'],
- ['Formanský bič','U formanova vozu je o kolo opřené něco dlouhého.','Formanský bič. Takový jsem měl i já. Práskat jsem s ním uměl, ale koně jsem jím nikdy neuhodil.','','Prohlédnout bič'],
- ['Pouťové srdce','U cesty do Tvarožné někdo něco ztratil.','Perníkové srdce na stuze. To asi vypadlo někomu z chasy. Večer ho vrátím.','','Zvednout srdce'],
- ['Prázdná láhev','U zdi šenku se v trávě něco blýská.','Prázdná láhev od kořalky. Odnesu ji pryč, ať se o ni děti neřežou.','','Zvednout láhev'],
- ['Kořaleční mor','Ve škole na stole leží tenká knížečka.','„Kořaleční mor.“ Pan kaplan ji prý dostal až ze Slezska. Píše se v ní, co kořalka dělá s člověkem i s rodinou.','','Přečíst knížečku'],
- ['Malý doubek','U nového kříže roste v trávě něco malého.','Malý doubek. Má teprve pět listů. Nechám ho růst. Až kříž jednou zestárne, bude tu stát on.','','Prohlédnout stromek'],
- ['Vlaštovky na hřebeni','Na střeše čísla 30 sedí dlouhá řada.','Vlaštovky se sbírají k odletu. Odletí a na jaře se vrátí. Jestlipak se jednou vrátím i já?','','Pozorovat vlaštovky']
+ ['Babiččin růženec','U okna ve světnici visí vedle tátova růžence ještě jeden.','Růženec babičky Rozálie. Marianka ho pověsila vedle tátova. Večer se z něj modlí za ni.','summer-rosary','Prohlédnout růženec'],
+ ['Stará dýmka','Na dně truhly pod knihami je něco tvrdého.','Moje první dýmka. Ani nevím, proč jsem ji schoval. Asi abych nezapomněl, jak jsem byl hloupý.','summer-pipe','Vytáhnout dýmku'],
+ ['Formanský bič','U formanova vozu je o kolo opřené něco dlouhého.','Formanský bič. Takový jsem měl i já. Práskat jsem s ním uměl, ale koně jsem jím nikdy neuhodil.','summer-whip','Prohlédnout bič'],
+ ['Pouťové srdce','U cesty do Tvarožné někdo něco ztratil.','Perníkové srdce na stuze. To asi vypadlo někomu z chasy. Večer ho vrátím.','summer-heart','Zvednout srdce'],
+ ['Prázdná láhev','U zdi šenku se v trávě něco blýská.','Prázdná láhev od kořalky. Odnesu ji pryč, ať se o ni děti neřežou.','summer-bottle','Zvednout láhev'],
+ ['Kořaleční mor','Ve škole na stole leží tenká knížečka.','„Kořaleční mor.“ Pan kaplan ji prý dostal až ze Slezska. Píše se v ní, co kořalka dělá s člověkem i s rodinou.','summer-booklet','Přečíst knížečku'],
+ ['Malý doubek','U nového kříže roste v trávě něco malého.','Malý doubek. Má teprve pět listů. Nechám ho růst. Až kříž jednou zestárne, bude tu stát on.','summer-oak','Prohlédnout stromek'],
+ ['Vlaštovky na hřebeni','Na střeše čísla 30 sedí dlouhá řada.','Vlaštovky se sbírají k odletu. Odletí a na jaře se vrátí. Jestlipak se jednou vrátím i já?','summer-swallows','Pozorovat vlaštovky']
 ]
 // Where each story starts and ends in chapter-two-finds.mp3, in seconds.
 const spoken=[[0,7.1],[7.38,14.3],[14.49,21.8],[21.97,27.65],[27.83,32.85],[33,40.8],[40.96,48.6],[48.76,55.87]]
