@@ -544,6 +544,11 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     for(const {s,shoulder,elbow} of arms){
      shoulder.rotation.set(-.12,-.45*s,.13*s)
      elbow.rotation.x=-1.46+.01*sin(clock*2.7)
+     // One hand lifted from the lap, with something hanging from it.
+     if(s===1&&raised){
+      shoulder.rotation.set(-raised[0],-raised[2],.1)
+      elbow.rotation.x=-raised[1]+.02*sin(clock*1.3)
+     }
     }
    }else{
     support()

@@ -5,6 +5,7 @@ import {me} from './summer-scenes.js'
 import {level} from './summer-inn.js'
 import {timber,armAt} from './summer-cross.js'
 import {pit,roadAt} from './summer-road.js'
+import {floor} from './summer-house.js'
 import {kit} from './spring-props.js'
 import {tuft} from './garden.js?canopy'
 import {daisy} from './spring-shore.js?levels'
@@ -36,7 +37,7 @@ const painting={file:'distillery-school.jpg',title:'Z palírny škola',awaited:t
 // Sun, sky light, sun colour, dusk, density of the haze and a plain sky.
 const dawn=[.3,.6,0xffc08a,.5],early=[.75,.85,0xffd6a0,.05],misty=[.62,.9,0xffd9a8,0,3.4],
  autumn=[.95,.85,0xffb469,0,1.15],winter=[.75,1.9,0xe6eeff,0,1.5,0xe3e9f0],spring=[1,1.1,0xfff1cf,0,.55],
- sunset=[.75,.8,0xffa860,.2]
+ sunset=[.75,.8,0xffa860,.2],nightfall=[.05,.3,0xffa156,1],parlour=[.6,.6,0xfff2d8,0]
 
 // A walk along timed points [time, x, z]. Writes the step into delta.
 export function route(points){
@@ -155,7 +156,7 @@ function landscape(scene,wood,snow){
  return {root,update(t){spare.forEach(f=>f(t))}}
 }
 
-export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,horses,wood,crowd,extras,gather,done}){
+export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,house,horses,wood,crowd,extras,gather,done}){
  const {scene,pos,player,shot,land}=play,[px,pz]=pit
  const $=q=>document.querySelector(q)
  const panes=lamps.children.filter(o=>o.isMesh),spills=lamps.children.filter(o=>o.isPointLight),bright=spills[0].intensity
@@ -179,53 +180,39 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
   root.visible=true
  }
 
- // Opening: a broom and the broken cup on the doorstep.
- const broom=kit()
- broom.stick(0x9b7144,[0,.3,0],[0,1.5,0],.017)
- broom.piece(new T.CylinderGeometry(.035,.13,.36,14),0x7a5430,0,.18,0)
- const sweeper=broom.build(scene);sweeper.visible=false
- const bits=kit()
- for(let i=0;i<9;i++)bits.piece(new T.CylinderGeometry(.05,.044,.075,6,1,true,i*.7,1.3+.4*sin(i)),i%3?0x3f5f8a:0x7d3d22,.2*sin(i*2.4)*sqrt(i/9),.02,.1*cos(i*2.4),1.2+i,i*1.9)
- const shards=bits.build(scene,-.2,.262,-16.1);shards.visible=false
+ // Opening: the tavern at night, Rozálie's rosary on the parlour wall and
+ // then over Marianna's hand.
  const beads=rosaryModel();beads.visible=false;scene.add(beads)
  const {x:bx,z:bz}=marianna.root.position
+ const wrist=marianna.root.getObjectByName('forearm1').parent,praying=[.55,1.75,.35]
  let gone=0
  const homeward=route([[0,0,-15.55],[2,.45,-14.4],[9.2,6.6,-13.75]]),spotAt=new T.Vector3(),step=new T.Vector3()
  const fromMass=route([[0,roadAt(-31.5),-31.5],[10.5,roadAt(-20.4),-20.4]]),toPit=route([[0,roadAt(-20.6),-20.6],[2.9,17.3,-17.3]])
- let sweeping=null
  const opening=film([
-  {at:0,light:dawn,enter(){host.stand(.1,-16.32,0,false,.256);host.grasp([.42,1.02,.52]);sweeper.visible=shards.visible=true;drunkard.away();pos.set(0,0,-30);sweeping=play.audio.voices?.effects.start('sweep')},
-   act(dt,t){
-    // Each swing has its stroke in chapter-two-sweep.mp3.
-    const s=sin(t*2.6)
-    sweeper.position.set(.1+.16*s,.256,-15.92);sweeper.rotation.set(-.2,0,.2*s)
-    shards.position.x=-.22+.05*smoothstep(s,-.2,-1)
-   },
+  {at:0,light:nightfall,enter(){drunkard.away();neighbour.show(false);pos.set(0,0,-30)},
+   view(t){shot([-1.5+.1*t,1.7,-9.9-.2*t],[.05,1.75,-16.5],0,1.02)},
+   leave(){neighbour.show(true)}},
+  // Her beads hang beside Father's, below the cross.
+  {at:6,light:parlour,enter(){house.room.visible=true},
+   view(t){shot([.62-.03*t,floor+1.98,-1.62-.07*t],[.3,floor+1.92,-2.9],0,1.25)},
+   leave(){house.room.visible=false}},
+  {at:9.5,light:early,enter(){marianna.show(true);marianna.raise(praying);beads.visible=true;garland.root.visible=false},
    view(t){
-    pane(0,false);front(t,2)
-    if(t>2.8)shot([.55,.85,-15.05],[-.08,.36,-16.05],.03*(t-2.8),1.05)
-   },leave(){sweeping?.();host.away();host.grasp(null);sweeper.visible=shards.visible=false;relight()}},
-  {at:6,light:early,enter(){beads.visible=true;garland.root.visible=false},
-   act(dt,t){
-    // The empty bench first, then Marianna with the rosary in her hand.
-    const alone=t<3.5
-    marianna.show(!alone)
-    if(alone){beads.position.set(bx-.02,.52,bz+.05);beads.rotation.set(-PI/2,0,.5)}
-    else{beads.position.set(bx+.3,.98,bz+.16);beads.rotation.set(0,PI/2,0)}
-   },
-   view(t){
-    if(t<3.5)shot([bx+.95,1.15,bz+.75],[bx,.5,bz],.03*t)
-    else shot([bx+1.25,1.32,bz+.8],[bx+.12,1,bz+.03],.02*(t-3.5))
-   },leave(){marianna.show(true);beads.visible=false;garland.root.visible=true}},
+    // The loop lies over the first finger and both strands hang beside it.
+    marianna.root.updateMatrixWorld(true)
+    wrist.localToWorld(beads.position.set(0,-.392,.07))
+    beads.rotation.y=PI/2+marianna.root.rotation.y-PI/2
+    shot([bx+1.12,1.24,bz+.6],[bx+.27,.95,bz+.03],.02*t)
+   },leave(){marianna.raise(null);beads.visible=false;garland.root.visible=true}},
   {at:11.95,light:dawn,enter(){gone=0;drunkard.yaw=0;pane(0,false)},
    act(dt,t){
     homeward(t,step,spotAt)
     if(t>.1&&step.lengthSq()>1e-8){const a=atan2(step.x,step.z);drunkard.yaw+=atan2(sin(a-drunkard.yaw),cos(a-drunkard.yaw))*(1-Math.exp(-dt*3));gone+=step.length()}
     drunkard.stand(spotAt.x,spotAt.z,drunkard.yaw)
-    drunkard.walk(gone*2*PI/1.05,.8)
+    drunkard.stroll(gone)
    },
    view(t){const f=smoothstep(t,0,9);shot([-1.35,1.75,-15.95+.5*f],[spotAt.x*.92,1.2,spotAt.z],0,1.05)},
-   leave(){drunkard.away();drunkard.walk(0,0);relight()}},
+   leave(){drunkard.away();drunkard.stroll(null);relight()}},
   {at:20.4,light:misty,enter(){pos.set(roadAt(-31.5),0,-31.5);player.root.rotation.y=0},
    walk(t,delta){fromMass(t,delta,pos)},
    view(t){shot([18.9,1.7,-19.2],[17.1,1.35,-31+1.05*t],0,1.1)}},

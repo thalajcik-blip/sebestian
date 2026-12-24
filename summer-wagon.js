@@ -120,11 +120,12 @@ function horse(scene,[x,z],coat,mane,sock,phase){
  const straw=kit()
  straw.piece(new T.TorusGeometry(.3,.055,10,28).scale(.86,1.18,1),0x4a2c18,0,1.1,.5,-.18)
  const collar=straw.build(root);collar.visible=false
- // Neck and head share one joint at the withers.
+ // The neck turns at the withers and bends in its upper half. The head hangs
+ // from a joint of its own at the poll.
  const neck=new T.Group();neck.position.set(0,1.24,.46);root.add(neck)
- const k=kit(),at=(y,z)=>[y-1.24,z-.46],ring=([y,z,w,h])=>[...at(y,z),w,h]
+ const crest=kit(),k=kit(),at=(y,z)=>[y-1.24,z-.46],ring=([y,z,w,h])=>[...at(y,z),w,h]
  const face=[[1.86,.94,.05,.05],[1.83,1.0,.088,.115],[1.74,1.08,.1,.135],[1.62,1.17,.082,.105],[1.5,1.26,.06,.078],[1.4,1.33,.057,.068],[1.34,1.37,.045,.05],[1.32,1.385,.01,.012]].map(ring)
- k.piece(skin([[1.12,.42,.16,.29],[1.3,.58,.15,.27],[1.5,.75,.112,.2],[1.68,.88,.09,.15],[1.8,.96,.08,.115],[1.86,1,.03,.05]].map(ring),0,20),coat)
+ crest.piece(skin([[1.12,.42,.16,.29],[1.3,.58,.15,.27],[1.5,.75,.112,.2],[1.68,.88,.09,.15],[1.8,.96,.08,.115],[1.86,1,.03,.05]].map(ring),0,20),coat)
  k.piece(skin(face,0,20),coat)
  k.piece(skin([[1.43,1.305,.059,.071],[1.385,1.34,.057,.064],[1.34,1.372,.046,.051],[1.318,1.387,.01,.012]].map(ring),0,16),dark)
  for(const s of [-1,1]){
@@ -145,14 +146,43 @@ function horse(scene,[x,z],coat,mane,sock,phase){
  for(let i=0;i<34;i++){
   const f=i/33,y=1.44+.47*f,z=.4+.5*f,a=.11+.05*sin(i*2.3)
   const [u,v]=at(y,z)
-  k.stick(i%4?mane:0x3a2a1f,[0,u,v],[.085+.03*sin(i*1.7),u-a,v-.02],.02,.013)
-  k.stick(i%3?mane:0x3a2a1f,[.085+.03*sin(i*1.7),u-a,v-.02],[.125,u-a-.16-.04*sin(i*3),v-.035],.013,.003)
+  crest.stick(i%4?mane:0x3a2a1f,[0,u,v],[.085+.03*sin(i*1.7),u-a,v-.02],.02,.013)
+  crest.stick(i%3?mane:0x3a2a1f,[.085+.03*sin(i*1.7),u-a,v-.02],[.125,u-a-.16-.04*sin(i*3),v-.035],.013,.003)
  }
  for(let i=0;i<7;i++){
   const [u,v]=at(1.9,.98),w=(i-3)*.011
   k.stick(mane,[w,u,v],[w*2.2,u-.13-.02*(i%3),v+.105],.011,.003)
  }
- k.build(neck)
+ // Everything of the head is modelled in the space of the neck.
+ const poll=new T.Group(),nape=new T.Vector3(0,...at(1.79,.955)),bend=new T.Vector3(0,...at(1.5,.7))
+ neck.add(poll);poll.position.copy(nape)
+ k.build(poll).geometry.translate(0,-nape.y,-nape.z)
+ const throat=crest.build(neck).geometry,shape=throat.attributes.position,lie=throat.attributes.normal
+ const calm=[shape.array.slice(),lie.array.slice()],long=nape.length(),way=nape.clone().divideScalar(long)
+ // Where each point lies between the withers and the poll and how far below
+ // the middle of the neck, where the gullet runs.
+ const lengthwise=Array.from({length:shape.count},(_,i)=>{
+  const y=calm[0][3*i+1],z=calm[0][3*i+2],f=(y*way.y+z*way.z)/long
+  return [f,T.MathUtils.smoothstep(f,.32,.82),T.MathUtils.smoothstep(z*way.y-y*way.z,.03,.12)]
+ })
+ const spin=(y,z,a)=>[y*cos(a)-z*sin(a),y*sin(a)+z*cos(a)]
+ const lips=new T.Vector3(0,...at(1.34,1.37))
+ let bent=0,gulped=null
+ // curl bends the upper neck, nod the head. gulp runs from 1 at the jaw to 0.
+ function flex(curl,nod,turn=0,gulp=null){
+  poll.rotation.set(curl+nod,turn,0,'YXZ')
+  const [y,z]=spin(nape.y-bend.y,nape.z-bend.z,curl)
+  poll.position.set(0,bend.y+y,bend.z+z)
+  if(Math.abs(curl-bent)<.002&&gulp===null&&gulped===null)return
+  bent=curl;gulped=gulp
+  const [p,n]=calm
+  lengthwise.forEach(([f,w,below],i)=>{
+   const j=3*i,a=curl*w,swell=gulp===null?0:.02*below*Math.exp(-(((f-gulp)/.085)**2))
+   const [u,v]=spin(p[j+1]+swell*n[j+1]-bend.y,p[j+2]+swell*n[j+2]-bend.z,a),[ny,nz]=spin(n[j+1],n[j+2],a)
+   shape.setXYZ(i,p[j]+swell*n[j],bend.y+u,bend.z+v);lie.setXYZ(i,n[j],ny,nz)
+  })
+  shape.needsUpdate=lie.needsUpdate=true
+ }
  const tail=new T.Group();tail.position.set(0,1.32,-.8);root.add(tail)
  const hair=kit()
  for(let i=0;i<20;i++){
@@ -161,16 +191,32 @@ function horse(scene,[x,z],coat,mane,sock,phase){
   hair.stick(i%4?mane:0x3a2a1f,b,c,.022,.006)
  }
  hair.build(tail).castShadow=false
- const chin=new T.Object3D();chin.position.set(0,...at(1.47,1.2));neck.add(chin)
+ const chin=new T.Object3D();chin.position.set(0,...at(1.47,1.2)).sub(nape);poll.add(chin)
  // thirst lowers the head to a pail on the ground.
  let clock=phase,thirst=0
  function update(dt){
   clock+=dt
   // Mostly at rest, with a slow nod now and then and a flick of the tail.
   const nod=Math.max(0,sin(clock*.31))**6,flick=Math.max(0,sin(clock*.53+1))**10
-  neck.rotation.x=T.MathUtils.lerp(.1+.03*sin(clock*.9)+.2*nod,1.35+.03*sin(clock*5),thirst)
+  // At rest the head follows the neck a little later. While drinking the
+  // upper neck pumps with every gulp and the muzzle keeps to the water.
+  const beat=clock*4.4,look=.07*sin(clock*.37)
+  const curl=T.MathUtils.lerp(.05*sin(clock*.9-.6)+.1*nod,.2+.17*sin(beat),thirst)
+  let tip=.06*sin(clock*.7-1)+.08*nod,low=0
+  if(thirst){
+   // However the neck bends, the turn of the head keeps the lips as far from
+   // the withers as the pail, and the withers then point them into it.
+   const down=-.862+.022*sin(beat+1),[u,v]=spin(nape.y-bend.y,nape.z-bend.z,curl),py=bend.y+u,pz=bend.z+v
+   const hy=lips.y-nape.y,hz=lips.z-nape.z,p=Math.hypot(py,pz),h=Math.hypot(hy,hz)
+   const open=Math.acos(T.MathUtils.clamp((down*down+.09-p*p-h*h)/(2*p*h),-1,1))+Math.atan2(pz,py)-Math.atan2(hz,hy)-curl
+   const [y,z]=spin(hy,hz,curl+open)
+   low=Math.atan2(.3,down)-Math.atan2(pz+z,py+y)
+   tip=T.MathUtils.lerp(tip,open,thirst)
+  }
+  flex(curl,tip,1.4*look*(1-thirst)+.05*thirst*sin(clock*1.7),thirst>.6?1.15-1.35*(beat/(2*PI)%1):null)
+  neck.rotation.x=T.MathUtils.lerp(.1+.03*sin(clock*.9)+.2*nod,low,thirst)
   neck.position.set(0,1.24-.14*thirst,.46+.08*thirst)
-  neck.rotation.y=.07*sin(clock*.37)*(1-thirst)
+  neck.rotation.y=look*(1-thirst)
   tail.rotation.z=.05*sin(clock*1.1)+.34*flick*sin(clock*7)
  }
  update.chin=chin

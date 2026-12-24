@@ -31,7 +31,7 @@ export const costume=name=>{
 export const taller=name=>1.62*(costumes[name].size[1]-.96)
 
 // Coloured pieces that end up in one mesh.
-function pieces(){
+export function pieces(){
  const list=[],tone=new T.Color()
  function put(g,color){
   if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i))
@@ -253,7 +253,7 @@ function trousers(root,{trousers:wool,feet}){
 let seat=.47
 
 // Hair in head coordinates, the middle of the skull is at .13.
-function comb(root,style,tone){
+export function comb(root,style,tone){
  const hair=root.getObjectByName('hair'),head=hair.parent
  hair.updateMatrix()
  const back=hair.matrix.clone().invert(),g=hair.geometry=hair.geometry.clone(),p=g.attributes.position
@@ -350,6 +350,8 @@ function face(root,name,tone){
  }
  k.build(head,'moustache',false)
 }
+
+export const brows=(root,tone)=>face(root,'',tone)
 
 export function dress(root,name,bench){
  seat=bench

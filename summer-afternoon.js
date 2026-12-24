@@ -10,6 +10,7 @@ import {oakCross,processionCross,plumbLine,cover,leaning,rung,armAt,heapAt} from
 import {wreath} from './summer-wagon.js'
 import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
+import {felled} from './summer-logs.js'
 import {trail} from './summer-trail.js'
 import {digging} from './summer-labour.js'
 import {groom} from './summer-carpenter.js'
@@ -235,22 +236,18 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    })
   })
  }
- const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{...jenikLook,scale:.0102}),kids=[kacenka,jenik]
+ const kacenka=play.kid(girl,true,{scale:.0111,staff:true}),jenik=play.kid(boy,false,{...jenikLook,scale:.0102}),kids=[kacenka,jenik]
  const hladik=play.man(carpenter,{vest:false,shaven:true,trousers:0x57452f,size:[1.17,1.01,1.17]},true),curls=groom(hladik.root)
  const soused=play.man(neighbour,{vest:0x363b30})
  roped(soused,jointed(soused.root))
  // A felled trunk by the pit where the lads wait.
- const trunk=kit()
- trunk.stick(0x7a5c3e,[-1.55,.22,0],[1.6,.22,.04],.22,.2)
- for(const [x,r] of [[-1.555,.2],[1.605,.18]])trunk.piece(new T.CylinderGeometry(r,r,.012,20),0xcaa56e,x,.22,x>0?.04:0,0,0,PI/2)
- trunk.build(scene,logAt[0],0,logAt[1]-.12)
+ felled(scene,{x:logAt[0],z:logAt[1]-.12,from:-1.55,to:1.6,seed:11,
+  knots:[[-.72,1.15,.085],[.55,1.35,.075,.11],[1.18,-1.2,.09],[-1.2,-1.05,.08,.1],[.05,2,.07]]})
  obstacles.push([logAt[0],0,logAt[1]-.1,3.2,.5,.5])
 
  // The log behind the barn where the carpenter waits.
- const block=kit()
- block.stick(0x7a5c3e,[-.85,.22,0],[.8,.22,.03],.22,.21)
- for(const [x,r] of [[-.855,.2],[.805,.19]])block.piece(new T.CylinderGeometry(r,r,.012,20),0xcaa56e,x,.22,x>0?.03:0,0,0,PI/2)
- block.build(scene,blockAt[0],0,blockAt[1])
+ felled(scene,{x:blockAt[0],z:blockAt[1],from:-.85,to:.8,seed:29,
+  knots:[[-.5,1.2,.08,.09],[.42,1.45,.085],[-.1,-1.25,.08]]})
  obstacles.push([blockAt[0],0,blockAt[1],1.65,.5,.46])
 
  const canvas=cover(scene,oakAt)
@@ -273,8 +270,10 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  // The small cross stands in Kačenka's hands or in Šebestián's.
  function hold(who){
   const a=who.root.rotation.y
+  who.hold(true)
   staff.visible=who.on
-  staff.position.set(who.root.position.x+.18*sin(a),0,who.root.position.z+.18*cos(a))
+  // Between her fists, see hold() in spring-children.js.
+  staff.position.set(who.root.position.x+.2*sin(a),0,who.root.position.z+.2*cos(a))
   staff.rotation.set(0,a,0)
  }
  const upright=on=>{post[3]=post[5]=on?.2:-9}
@@ -823,8 +822,10 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   player.bucket.getWorldPosition(grip)
   const a=player.root.rotation.y
   if(bearing==='cross'){
+   kacenka.hold(false)
    staff.visible=true
-   staff.position.set(grip.x,0,grip.z);staff.rotation.set(0,a,0)
+   // Lifted off the ground, with his fist well below the ribbon.
+   staff.position.set(grip.x,max(0,grip.y-1.06),grip.z);staff.rotation.set(0,a,0)
   }else{
    hung.root.visible=true
    hung.root.position.set(grip.x,grip.y-.2,grip.z);hung.root.rotation.set(0,a,PI/2)
@@ -860,8 +861,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  return {cast:{chasa,kacenka,jenik,hladik,soused},hung,get free(){return !bearing&&!leading},get bearing(){return bearing},staff,hold,cross,stage,
   hint:()=>leading?'Veď děti s křížkem k jámě u cesty do Tvarožné.':
    done.has('tesar')&&!done.has('kriz')?bearing==='wreath'?'Pověs věnec na kříž u cesty do Tvarožné.':'Marianka má v zápraží hotový věnec.':'',
-  // The free hand hangs with the wreath and rises in front with the cross.
-  carry:delta=>bearing&&{pail:true,tip:bearing==='cross'?.85:play.step?.8:0,
+  // The hand hangs with the wreath and closes around the pole of the cross.
+  carry:delta=>bearing&&{...bearing==='cross'?{pole:true}:{pail:true,tip:play.step?.8:0},
    heading:!play.step&&delta.lengthSq()>1e-8?atan2(delta.x,delta.z):player.root.rotation.y}
  }
 }

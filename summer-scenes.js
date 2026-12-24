@@ -62,6 +62,13 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   },v.place,.42)
   // work() takes the pose of a man at work, or nothing when he is done.
   a.work=pose=>{if(!pose)work.release();work.set(pose??null)}
+  // A walk with bending knees. gone is the distance covered, null ends it.
+  a.stroll=gone=>{
+   if(gone===null){v.walk(0,0);a.work(null);return}
+   const step=.24,phase=gone*PI/(2*step),c=Math.cos(phase)**2
+   v.walk(phase-PI/2,.75)
+   a.work({walked:gone,step,stride:1,drop:.012+.04*c,stoop:.06})
+  }
   a.hold=v.hold;a.raise=v.raise;a.grasp=v.grasp;a.reach=v.reach;a.walk=v.walk;a.atTable=v.atTable
   return a
  }
@@ -74,7 +81,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  }
  // Seated villagers keep the place they were built for.
  function seated(name,v){
-  const a={name,root:v.root,on:true,near:r=>a.on&&hypot(pos.x-v.root.position.x,pos.z-v.root.position.z)<r,
+  const a={name,root:v.root,on:true,raise:v.raise,near:r=>a.on&&hypot(pos.x-v.root.position.x,pos.z-v.root.position.z)<r,
    pose:(dt,time,talking,mouth)=>v.pose(dt,pos,time,talking,0,mouth,false),
    show(on){a.on=v.root.visible=on}}
   people.push(a)
@@ -91,7 +98,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    c.listen(clock,a.near(5)?turn:.3)
    c.speak(mouth.open*2.4)
   },(x,z,r,_,y)=>{yaw=r;frame.position.set(x,y,z);frame.rotation.set(0,r,0);c.walk(0,0)},.34)
-  a.walk=c.walk;a.speak=c.speak
+  a.walk=c.walk;a.speak=c.speak;a.hold=c.hold
   a.face=r=>{yaw=r;frame.rotation.y=r}
   return a
  }

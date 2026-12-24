@@ -54,7 +54,7 @@ const prayer=[
 // Light for a room lit by its own lamps, see lighting in summer.js.
 const indoors=[0,.34,0xffffff,1]
 
-export function evening({play,done,early,late,lamps,wood}){
+export function evening({play,house,done,early,late,lamps,wood}){
  const {scene,pos,player,shot,views,scenes,places,close,begin,mark,land}=play
  const {chasa,kacenka,jenik,hladik,soused}=late.cast,{father,boy:franta,horses,marianna,neighbour}=early
  const [px,pz]=pit
@@ -157,7 +157,7 @@ export function evening({play,done,early,late,lamps,wood}){
 
  // Inside the inn. The camera and the people use its own floor.
  const inside=(a,b,push=0,reach=1.25)=>shot([a[0],a[1]+level,a[2]],[b[0],b[1]+level,b[2]],push,reach)
- const world=films({play,lamps,late,host,drunkard,marianna,neighbour,garland:early.garland,horses,wood,crowd:[drunkard,sister,woman,...places12.map(p=>p[0]),jenik,kacenka],extras:[late.staff,held,laid],gather,done})
+ const world=films({play,lamps,late,host,drunkard,marianna,neighbour,garland:early.garland,house,horses,wood,crowd:[drunkard,sister,woman,...places12.map(p=>p[0]),jenik,kacenka],extras:[late.staff,held,laid],gather,done})
  const [cup,elderCup]=room.cups,home=room.cups.map(c=>c.position.clone())
  const entering=route([[0,0,2.75],[2,0,1.05],[8.9,0,1.05],[11.2,1.72,.02]])
  // The murmur of the room lasts until they are outside.
@@ -172,7 +172,7 @@ export function evening({play,done,early,late,lamps,wood}){
  }
  const ofRoom={light:indoors,lit:true,lamps(t){
   const f=1+.05*sin(t*8.3)*sin(t*5.1)
-  shine([-.1,level+1.85,-.62,5.2*f,8.5],[2.62,level+1.12,-.8,1.35*f,4.6])
+  shine([.2,level+1.6,-.6,5.2*f,8.5],[2.62,level+1.12,-.8,1.35*f,4.6])
  }}
  const turn=(a,dt,k=6)=>{const r=player.root.rotation;r.y+=atan2(sin(a-r.y),cos(a-r.y))*(1-Math.exp(-dt*k))}
  const facing=(x,z)=>atan2(x-pos.x,z-pos.z)
@@ -272,5 +272,5 @@ export function evening({play,done,early,late,lamps,wood}){
   {near:()=>done.has('vecer')&&close(px,pz,3.4),prompt:()=>'Pomodlit se se sousedy',act:()=>begin('zaver')}
  )
  stage()
- return {stage,card:world.card,get following(){return following},get glowing(){return glow.visible},hint:()=>following?'Jdi s Jakubem k novému kříži u cesty do Tvarožné.':''}
+ return {stage,card:world.card,get following(){return following},get glowing(){return glow.visible},get inside(){return room.root.visible},hint:()=>following?'Jdi s Jakubem k novému kříži u cesty do Tvarožné.':''}
 }

@@ -532,6 +532,17 @@ export async function walker(scene,contact,onProgress,young=false){
    handling.solve(torso,1,0,1,1,action.lift)
    palm.rotateY(action.roll)
   }
+  if(pull?.pole&&young){
+   // A pole held upright in front. The shaft passes through the closed fist
+   // and the bucket marks the place, so the pole can follow it.
+   const palm=handling.palm,sway=.012*sin(phase*2)*pace
+   hatArm.visible=false
+   handling.show(true)
+   bucket.position.set(-.17,1.13+sway+torso.position.y-.92,.36)
+   palm.quaternion.copy(sideGrip)
+   palm.position.set(0,.085,.009).applyQuaternion(sideGrip).add(bucket.position)
+   handling.solve(torso,1,0,0,1)
+  }
   // climb holds how far each foot is above and ahead of the body's place on
   // the ladder, and the point on its side for the left hand.
   const climb=action?.climb

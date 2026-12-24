@@ -82,15 +82,15 @@ export function labour(root){
  }
  // drop and shift move the hips down and forward, stoop bends the back, twist
  // turns it. walked is the distance covered so far and stride 0 to 1 how far
- // the boots stand apart along it. hands and look are points in the world.
+ // the boots stand apart along it, step is how far each boot reaches. hands and look are points in the world.
  function apply(){
   if(!pose)return
   worn=true
   const palms=root.userData.palms
-  const {drop=0,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,hands,grip=1,at}=pose
+  const {drop=0,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at}=pose
   spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
   for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
-  const phase=walked*PI/(2*half)
+  const phase=walked*PI/(2*step)
   shift.set(tilt,-drop-.022*stride*(1-cos(2*phase))/2,pose.shift??0)
   body.position.copy(trunk).add(shift)
   body.rotation.x+=stoop;body.rotation.y=body.rotation.y*.25+twist
@@ -101,7 +101,7 @@ export function labour(root){
   for(const l of legs){
    const {s,leg,boot}=l,a=phase+(s>0?PI:0),up=stride*max(0,-sin(a))
    leg.position.copy(l.home).add(shift)
-   target.set(l.home.x+l.sole.x+s*spread,l.home.y+l.sole.y+.1*up,half*stride*cos(a)).sub(leg.position)
+   target.set(l.home.x+l.sole.x+s*spread,l.home.y+l.sole.y+.1*up,step*stride*cos(a)).sub(leg.position)
    const angle=hinge(l.thigh,l.shin,target.length(),false)
    point(leg.quaternion,l.thigh,l.shin,angle,target,l.pole)
    flex(l,angle)

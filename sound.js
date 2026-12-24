@@ -38,7 +38,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
  let dialogueTrack=null,voiceMeter,voiceSamples,spectrum
- let ctx,master,sounds,tunes,talk,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
+ let ctx,master,outside,open=1,sounds,tunes,talk,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
  const grove=trees.filter(([x,z])=>Math.abs(x)<9&&Math.abs(z)<17)
  function voice(source,time,duration,volume,pan,attack=.006,loop=false){
   const gain=ctx.createGain(),stereo=ctx.createStereoPanner()
@@ -50,6 +50,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    gain.gain.linearRampToValueAtTime(volume,time+attack)
    gain.gain.exponentialRampToValueAtTime(.00001,time+duration)
   }
+  gain.stereo=stereo
   return gain
  }
  function air(t,hz,q,volume,pan,duration,attack=.006){
@@ -101,6 +102,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   master.gain.value=0
   master.connect(ctx.destination)
   sounds=volume(ctx,'effects',master)
+  // Wind, bell and everything else that a closed room keeps out.
+  outside=ctx.createGain();outside.gain.value=open;outside.connect(sounds)
   tunes=volume(ctx,'music',master)
   talk=volume(ctx,'voices',master)
   speech=narrator(ctx,talk,location.search.includes("stats"))
@@ -124,6 +127,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    lfo.frequency.value=random(.055,.19)
    depth.gain.value=level*.48
    lfo.connect(depth).connect(wind.gain)
+   wind.stereo.disconnect();wind.stereo.connect(outside)
    lfo.start()
   }
   yard=yardVoices(ctx,score.effects,!!meter,animals)
@@ -150,7 +154,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   const start=ctx.currentTime+lead
   const src=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
   gain.gain.value=0
-  src.connect(gain).connect(pan).connect(sounds)
+  src.connect(gain).connect(pan).connect(outside)
   channel={gain,pan,start}
   if(meter){
    channel.analyser=ctx.createAnalyser()
@@ -189,7 +193,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    for(const v of samples)peak=Math.max(peak,Math.abs(v))
   }
   heading=yaw
-  if(!ctx||!playing||!enabled||document.hidden||ctx.currentTime<nextSong||!grove.length)return
+  if(!ctx||!playing||!enabled||document.hidden||ctx.currentTime<nextSong||!grove.length||!open)return
   const [x,z]=grove[Math.floor(random(0,grove.length))]
   const dx=x-pos.x,dz=z-pos.z,d=Math.hypot(dx,dz)
   const pan=.86*(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1,d)
@@ -242,8 +246,14 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    for(const f of [493,1172,2310])note(t,f,f,f*.98,.083,tap*493/f,p,.001)
   }
  }
+ // 0 shuts out the wind, birds, hens, cat and bell, 1 lets them in again.
+ function outdoors(level){
+  if(level===open)return
+  open=level
+  outside?.gain.setTargetAtTime(level,ctx.currentTime,.12)
+ }
  function meow(p,listener,pitch=1){
-  if(!ctx||!playing||!enabled||document.hidden)return
+  if(!open||!ctx||!playing||!enabled||document.hidden)return
   if(!animals.buffer&&!catCall){
    const data=meowSamples(ctx.sampleRate)
    catCall=ctx.createBuffer(1,data.length,ctx.sampleRate)
@@ -259,7 +269,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   if(meter)console.info('Cat meow',animals.buffer?'recorded':'fallback',d,pan)
  }
  function poultry(id,p,running,listener,dt){
-  if(yard&&playing&&enabled&&!document.hidden)yard(id,p,running,listener,heading,dt)
+  if(open&&yard&&playing&&enabled&&!document.hidden)yard(id,p,running,listener,heading,dt)
  }
  function wellPan(p,x){
   return .72*((x-p.x)*Math.cos(heading)-(-8-p.z)*Math.sin(heading))/Math.max(.7,Math.hypot(x-p.x,-8-p.z))
@@ -603,5 +613,5 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,crank,crankStop,ambience,pond,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  outdoors,purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,crank,crankStop,ambience,pond,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

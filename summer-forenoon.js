@@ -7,6 +7,7 @@ import {plainBench,doorstepSeat} from './bench.js?seat'
 import {me} from './summer-scenes.js'
 import {carterMap} from './summer-map.js'
 import {pit} from './summer-road.js'
+import {carterLook,carterSon,dressCarter} from './summer-carter.js'
 import {team,wreath,wheelAt} from './summer-wagon.js'
 
 export const sis='Marianna',carter='Forman',son='Franta'
@@ -93,8 +94,9 @@ export function forenoon({play,template,bench,obstacles,audio,add,wood,done,reop
  garland.root.position.set(0,.93,.4);garland.root.rotation.x=.3
  const marianna=play.seated(sis,sister)
  // The carter can also sit on the wagon and hold the reins.
- const father=play.man(carter,{vest:0x5b4630,hair:0x6b4a30,beard:0x7a5636,trousers:0x4a3d33},true)
- const boy=play.kid(son,false,{scale:.0119,hair:0x6d4526,light:0x8f6238,vest:0x5a3a2a})
+ const father=play.man(carter,carterLook,true)
+ dressCarter(father.root)
+ const boy=play.kid(son,false,{scale:.0119,...carterSon,vest:0x5a3a2a})
  const horses=team(scene,obstacles,new Vector3(boyAt[0]-.04,.87,boyAt[1]+.2))
  play.extras.push(horses.update)
  // In the morning Marianka greets him as he comes up the yard.

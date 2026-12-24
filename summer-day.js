@@ -189,7 +189,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
  // Finds and pastimes after the ending must not bring the old save back.
  scenes.finished=()=>{ended=true;if(!trial)saveFinished()}
  parts=afternoon({after:()=>late?.stage(),play:scenes,bench,obstacles,audio,touch,wood,done,refresh,ground,early})
- late=evening({play:scenes,done,early,late:parts,lamps,wood,refresh})
+ late=evening({play:scenes,house:{get room(){return home.room}},done,early,late:parts,lamps,wood,refresh})
  late.card.onclose=()=>story.onclose()
  // Rooms, finds, cards and pastimes stay out of the way of the story: none of
  // them starts while somebody follows Šebestián or his hands are full.
@@ -221,7 +221,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
   resumed,complete,interact,openPledge,openAlbum,onclose(){},
   get phase(){return phase},
   pose:delta=>scenes.prayer()??(parts.carry(delta)||chores.carry(delta)),
-  turned:scenes.turned,walk:scenes.walk,get light(){return scenes.light??home.light},get lit(){return late.glowing},get hush(){return scenes.hush},get elsewhere(){return scenes.elsewhere},get lively(){return scenes.lively},
+  turned:scenes.turned,walk:scenes.walk,get light(){return scenes.light??home.light},get lit(){return late.glowing},get shut(){return late.inside},get hush(){return scenes.hush},get elsewhere(){return scenes.elsewhere},get lively(){return scenes.lively},
   get busy(){return scenes.busy},
   get indoors(){return home.inside},house:home,openJournal:()=>search.open(),openCard:()=>cards.open(),
   // Holding E turns the windlass while there is somebody to water.

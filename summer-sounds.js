@@ -4,7 +4,7 @@ import {volume} from './settings.js'
 
 // File name and its gain in decibels. A loop is longer than it plays, so its
 // seam stays clear of the silence an encoder adds at both ends.
-const files={inn:-8,sweep:-3,'horse-drink':1,swallows:-6,'horse-game':-4,'children-song':-5}
+const files={inn:-8,'horse-drink':1,swallows:-6,'horse-game':-4,'children-song':-5}
 const seam=.5,loops={inn:28,swallows:18,'horse-game':13.4,'children-song':51.19}
 
 export function sounds(ctx,destination){

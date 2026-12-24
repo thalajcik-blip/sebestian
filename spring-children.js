@@ -154,25 +154,29 @@ export function child(scene,girl,look={}){
  upper.form(linen,[[94,9,10],[97,10,9],[100,5,6,0,1]])
  upper.form(girl?0xc2a57a:boot,[[66,14,11.48],[70,13.2,10.61]])
  for(let j=0;j<5;j++)upper.oval(0xb79759,0,73+j*4.52,10.14,.65,.65,.52)
+ // Someone who holds a staff has a second pair of arms closed around it.
+ const pairs=look.staff&&[new T.Group(),new T.Group()]
+ pairs&&root.add(...pairs)
  for(const s of [-1,1]){
   line(girl?0xd4b177:0x243b36,.38,[s*1.2,71,10.14],[s*1.2,85,10.57],[s*2,93,10],[s*9,97,5.4])
   const bent=girl||s===-1
   const elbow=s*(girl?17:18)
   upper.form(linen,[[74,4.6,4.7,elbow,2],[77,5.1,5.2,elbow,2],[79,5.8,6,elbow,1],
    [86,6.4,6.6,s*16,0],[92,6.1,6.4,s*14,0],[95,4.1,4.4,s*13,0],[96,0,0,s*12,0]],.037)
-  const hand=bent?[s*3,girl?64:72,15]:[17,50,5]
+  for(const holding of pairs?[0,1]:[0]){
+  const hand=holding?[s*2.7,s>0?72:64,18]:bent?[s*3,girl?64:72,15]:[17,50,5]
   const [x,y,z]=hand
-  const wrist=bent?[x+s*4,y+1,z-1]:[18,55,5]
+  const wrist=holding?[x+s*2.6,y-.6,z-3.4]:bent?[x+s*4,y+1,z-1]:[18,55,5]
   const a=new T.Vector3(elbow,76,2),b=new T.Vector3(...wrist)
   // A hanging arm turns at the elbow, so it can rest on the knee when seated.
-  const joint=bent?root:new T.Group()
+  const joint=pairs?pairs[holding]:bent?root:new T.Group()
   if(!bent){joint.position.copy(a);root.add(joint);hanging=joint}
   const forearm=new T.Group()
   joint.add(forearm)
   if(bent)forearm.position.copy(a)
   const holder=bent?root:new T.Group()
   if(!bent){holder.position.copy(a).negate();joint.add(holder)}
-  const palm=bent?upper:model(holder)
+  const palm=pairs?model(pairs[holding]):bent?upper:model(holder)
   const axis=b.sub(a),len=axis.length()
   forearm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize())
   const arm=model(forearm)
@@ -180,14 +184,30 @@ export function child(scene,girl,look={}){
   arm.form(girl?0xb75c44:0xc2ab85,[[len-2,4.3,4.3],[len-1.4,4.24,4.24]])
   arm.finish()
   palm.oval(skin,...wrist,2.25,2.72,2.26)
+  if(holding){
+   // The fingers go around the front of the pole, the thumb around the back.
+   const around=(r,a,h)=>[s*r*cos(a),h,18+r*sin(a)]
+   palm.oval(skin,x+s*.5,y,z-.9,1.6,3.3,2.7,0,0,s*.25)
+   for(let i=0;i<4;i++){
+    const h=y+2.4-i*1.6,far=3.75-.2*i
+    palm.line(skin,.84-.05*i,around(3.1,-.25,h),around(2.75,.65,h),around(2.45,1.5,h-.1),around(2.4,2.4,h-.1),around(2.35,3.1,h-.15),around(2.3,far,h-.2))
+    palm.oval(skin,...around(2.3,far,h-.2),.8,.8,.8)
+   }
+   palm.line(skin,.92,around(3.4,-.5,y+1.4),around(2.9,-1.3,y+2.7),around(2.6,-2.1,y+3.1),around(2.5,-2.7,y+3.2))
+   palm.oval(skin,...around(2.5,-2.7,y+3.2),.9,.9,.9)
+   palm.finish()
+   continue
+  }
   palm.oval(skin,x,y,z,bent?4.6:2.5,bent?2.45:5,2.6,bent?s*.25:0)
   for(let i=0;i<4;i++){
    if(bent)palm.oval(skin,x-s*2.7,y-.2-i*.57,z+1.6-i*.91,2.98,.78,.73,s*.26)
    else palm.oval(skin,x+i*.85-1.36,y-3.68,z+.66, .72,2.96-.3*Math.abs(i-1),.98,-.12)
   }
   palm.oval(skin,x+s*.84,y+(bent?1.63:-.8),z+1.88,1.13,2.55,1.04,s*.86)
-  if(!bent)palm.finish()
+  if(!bent||pairs)palm.finish()
+  }
  }
+ pairs&&(pairs[1].visible=false)
  upper.finish()
  const phase=girl?0:2.34
  let turn=0
@@ -201,6 +221,8 @@ export function child(scene,girl,look={}){
   lips.scale.y=talking?.1+.76*(opening??Math.abs(sin(12*t))):.1
  }
 
+ // Closes the hands around a staff that stands 18 units ahead, or folds them.
+ pose.hold=on=>{if(pairs){pairs[0].visible=!on;pairs[1].visible=on}}
  pose.speak=opening=>{lips.scale.y=.1+.76*opening}
  // Seated listeners breathe and follow whoever stands at the front.
  pose.listen=(t,turn)=>{

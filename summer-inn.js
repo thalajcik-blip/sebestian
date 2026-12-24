@@ -39,6 +39,39 @@ function debts(){
  return map
 }
 
+// A forged sconce on its wall: a tin plate that throws the light back, a curled
+// arm and a pan with a tallow candle. The wall is at z=0.
+function sconce(){
+ const k=kit(),iron=0x2f2a25,tin=0x8d8271
+ k.piece(new T.CylinderGeometry(.075,.075,.008,24).scale(1,1,1.45),tin,0,.12,.008,PI/2)
+ k.piece(new T.TorusGeometry(.075,.006,6,28).scale(1,1.45,1),iron,0,.12,.012)
+ k.box(iron,0,-.03,.008,.034,.2,.012)
+ for(const y of [.045,-.105])k.ball(iron,0,y,.016,.009,.009,.006)
+ // The arm runs down from the wall and curls up under the pan.
+ const arm=new T.CatmullRomCurve3([[0,-.06,.012],[0,-.1,.05],[0,-.085,.11],[0,-.035,.135],[0,.012,.135]].map(p=>new T.Vector3(...p)))
+ k.piece(new T.TubeGeometry(arm,18,.0075,7),iron)
+ const curl=new T.CatmullRomCurve3([[0,-.097,.06],[0,-.055,.075],[0,-.04,.05],[0,-.06,.04],[0,-.068,.052]].map(p=>new T.Vector3(...p)))
+ k.piece(new T.TubeGeometry(curl,16,.005,6),iron)
+ k.piece(new T.CylinderGeometry(.052,.03,.018,18),iron,0,.02,.135)
+ k.piece(new T.TorusGeometry(.052,.004,6,20),iron,0,.03,.135,PI/2)
+ k.piece(new T.CylinderGeometry(.021,.019,.035,12),iron,0,.044,.135)
+ k.piece(new T.CylinderGeometry(.0145,.016,.095,12),0xeadfbe,0,.09,.135)
+ // Tallow that ran down the side.
+ for(const [x,z,h] of [[.014,.14,.045],[-.01,.146,.06],[-.006,.122,.035]])k.ball(0xeadfbe,x,.135-h/2,z,.004,h/2,.004)
+ return k.build(new T.Group()).geometry
+}
+
+// The glow of a candle on the plaster behind it. Only two real lights may
+// shine in the room, see shine() in summer-evening.js.
+function glare(){
+ const c=document.createElement('canvas');c.width=c.height=128
+ const b=c.getContext('2d'),g=b.createRadialGradient(64,70,2,64,64,64)
+ g.addColorStop(0,'#ffb861a8');g.addColorStop(.25,'#ff9f4a55');g.addColorStop(.6,'#ff8f3a18');g.addColorStop(1,'#ff8f3a00')
+ b.fillStyle=g;b.fillRect(0,0,128,128)
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ return {shape:new T.PlaneGeometry(1.5,1.5),paint:new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending})}
+}
+
 export function inn(scene,wood){
  const root=new T.Group();root.position.y=level;root.visible=false;scene.add(root)
  const timber=[],k=kit()
@@ -118,22 +151,34 @@ export function inn(scene,wood){
  const board=new T.Mesh(new T.PlaneGeometry(.62,.775),new T.MeshStandardMaterial({map:debts(),roughness:.95}))
  board.position.set(1.62,1.52,-2.735);root.add(board)
  for(const s of [-1,1]){plank(1.62+s*.33,1.52,-2.72,.05,.86,.05,.55);plank(1.62,1.52+s*.41,-2.72,.7,.05,.05,.55)}
- // Lamp over the counter and candles on the tables.
- k.stick(0x2f2a24,[-.1,low,-.85],[-.1,2.06,-.85],.006)
- k.piece(new T.ConeGeometry(.17,.1,18,1,true),0x3c352c,-.1,2.03,-.85)
- k.piece(new T.CylinderGeometry(.05,.06,.07,14),0x8c6a34,-.1,1.86,-.85)
+ // Candles light the room: one on each table, one on the counter and the rest
+ // in sconces. Hanging lamps came to village taverns only later, with paraffin.
  const flame=new T.MeshBasicMaterial({color:new T.Color(3.2,1.9,.8)}),drop=new T.SphereGeometry(1,10,8)
- const flames=[[-.1,1.94,-.85],[-2.2,.96,.42],[2.68,.96,-1.05],[1.85,.96,1.75]].map(([x,y,z],i)=>{
-  if(i){
-   k.piece(new T.CylinderGeometry(.055,.06,.018,14),0x6b5a3c,x,top+.01,z)
-   k.piece(new T.CylinderGeometry(.016,.018,.14,10),0xeadfbe,x,top+.08,z)
-  }
-  const f=new T.Mesh(drop,flame);f.position.set(x,y,z);root.add(f)
-  return f
- })
+ const flames=[]
+ function lit(x,y,z){
+  const f=new T.Mesh(drop,flame);f.position.set(x,y,z);root.add(f);flames.push(f)
+ }
+ for(const [x,z,y] of [[.62,-1.4,.985],[-2.2,.42,top],[2.68,-1.05,top],[1.85,1.75,top]]){
+  k.piece(new T.CylinderGeometry(.055,.06,.018,14),0x6b5a3c,x,y+.01,z)
+  k.piece(new T.CylinderGeometry(.016,.018,.14,10),0xeadfbe,x,y+.08,z)
+  lit(x,y+.19,z)
+ }
+ const halo=glare()
+ // The last number turns a sconce from its wall into the room.
+ const forged=sconce(),sconces=[]
+ for(const [x,z,turn] of [[1.16,-2.74,0],[-3.62,.5,PI/2],[-3.62,2.35,PI/2],[3.62,.45,-PI/2],[1.02,3.34,PI],[-1.02,3.34,PI]]){
+  const y=1.5,out=.135
+  sconces.push(forged.clone().rotateY(turn).translate(x,y,z))
+  lit(x+out*sin(turn),y+.162,z+out*cos(turn))
+  const light=new T.Mesh(halo.shape,halo.paint)
+  light.position.set(x+.004*sin(turn),y+.2,z+.004*cos(turn));light.rotation.y=turn;light.renderOrder=1
+  root.add(light)
+ }
  const mesh=new T.Mesh(mergeGeometries(timber),wood)
  mesh.receiveShadow=true;root.add(mesh)
  k.build(root).castShadow=false
+ const iron=new T.Mesh(mergeGeometries(sconces),new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide}))
+ iron.receiveShadow=true;root.add(iron)
  // Pewter cups that people move. The first stands in Jakub's hand.
  function cup(x,z){
   const c=kit()
