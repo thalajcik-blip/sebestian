@@ -110,8 +110,10 @@ function play(on){
 }
 const capture=()=>{if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})}
 start.onclick=()=>{play(true);capture()}
-// The open sheet releases the pointer without pausing the game.
-story.onclose=()=>{keys.clear();if(active)capture()}
+// The open sheet releases the pointer without pausing the game. A dialog tells
+// about its closing a moment later, when a game may already be open and need
+// the free mouse, so the pointer is taken back only when nothing is open.
+story.onclose=()=>{keys.clear();if(active&&!story.reading)capture()}
 if(!touchDevice){
  document.onpointerlockchange=()=>{if(active&&!story.reading&&!document.pointerLockElement)play(false)}
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
