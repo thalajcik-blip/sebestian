@@ -11,7 +11,8 @@ WASD walks, Shift runs, mouse looks (drag if pointer lock is unavailable),
 C cycles between follow camera (default), first person and overhead.
 Run node sculpt.mjs to rebuild kubinek.glb. Keep mesh names intact for walker.js,
 which animates the character at runtime using the distance covered each frame.
-node tomas.mjs rebuilds tomas.glb the same way. compress.mjs packs both with
+node tomas.mjs rebuilds tomas.glb the same way and node horse.mjs horse.glb, the
+horse that horse.js gives bones and a coat. compress.mjs packs all three with
 meshopt. Parts the game deforms stay bit-identical. Tomáš's head also keeps its
 vertex order and colours, because the villagers are shaped from it at runtime.
 E interacts with nearby objects. Hold E to turn the well crank. Escape pauses.

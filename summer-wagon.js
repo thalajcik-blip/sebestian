@@ -1,33 +1,101 @@
 // The carter's ladder wagon by the well and his two unharnessed horses.
 import * as T from 'three'
 import {kit} from './spring-props.js'
+import {horse} from './horse.js'
 
-const {sin,cos,PI}=Math
+const {sin,cos,abs,PI}=Math
 export const wagonAt=[-2.1,-9.2]
-// The muddy wheel that brings back the memory, on the side facing the yard.
+// The worn wheel that brings back the memory, on the side facing the yard.
 export const wheelAt=[wagonAt[0]+1.12,.52,wagonAt[1]+.76]
 export const horsesAt=[[-4.85,-11.75],[-6.15,-11.6]]
 
 // Every wheel is its own mesh around its axle, so that it can turn.
-function wheel(parent,x,z,r,muddy){
+function wheel(parent,x,z,r,worn){
  const k=kit()
- wheelParts(k,z,r,muddy)
- return {mesh:k.build(parent,x,r,z),r}
+ wheelParts(k,z,r,worn)
+ const mesh=k.build(parent,x,r,z)
+ weather(mesh.geometry,r,worn)
+ return {mesh,r}
 }
-function wheelParts(k,side,radius,muddy){
- const s=Math.sign(side),wood=0x8a6238,r=radius
- k.piece(new T.TorusGeometry(r-.035,.036,8,36).scale(1,1,1.25),0x6d4a2c)
- k.piece(new T.CylinderGeometry(r,r,.055,36,1,true),0x4c4a47,0,0,0,PI/2)
- k.piece(new T.CylinderGeometry(.085,.1,.26,14),0x5c3d25,0,0,0,PI/2)
- k.piece(new T.CylinderGeometry(.045,.045,.1,12),0x3d3b38,0,0,s*.16,PI/2)
- for(let i=0;i<12;i++){
-  const a=i*PI/6+.1
-  k.stick(wood,[.07*cos(a),.07*sin(a),0],[(r-.05)*cos(a),(r-.05)*sin(a),0],.021,.017)
+// Six felloes with open joints carry twelve spokes and an iron tyre. The worn
+// wheel shows what the road does: a cracked spoke bound with rope between two
+// laths, another one replaced, a split felloe, wedges under a loose tyre.
+function wheelParts(k,side,r,worn){
+ const s=Math.sign(side),wood=0x8a6238,iron=0x56504a,pale=0xc9a062,split=0x1c110a,half=.031
+ const on=(a,q,z=0)=>[q*cos(a),q*sin(a),z]
+ // A flat piece through points of angle and radius, from z back by deep.
+ function plate(color,points,z,deep){
+  const shape=new T.Shape(points.map(([a,q])=>new T.Vector2(q*cos(a),q*sin(a))))
+  k.piece(new T.ExtrudeGeometry(shape,{depth:deep,bevelEnabled:false}),color,0,0,s>0?z-deep:-z)
  }
- if(!muddy)return
- for(let i=0;i<70;i++){
-  const a=-PI/2+(i/69-.5)*3.5+.05*sin(i*5),q=r-.02-.09*((i*37)%11)/11
-  k.ball(i%3?0x8d6b48:0x75563a,q*cos(a),q*sin(a),s*(.03+.02*sin(i*3)),.034+.014*sin(i),.028,.018,0,0,a)
+ // A jagged crack drawn on the face of the wheel, along a and across q.
+ function crack(points,width,z=half+.0012){
+  const wide=i=>width*sin(PI*(i+.35)/(points.length-.3))
+  plate(split,[...points.map(([a,q],i)=>[a,q+wide(i)/2]),...points.map(([a,q],i)=>[a,q-wide(i)/2]).reverse()],z,.0015)
+ }
+ for(let i=0;i<6;i++){
+  const from=i*PI/3+.36+.012,to=(i+1)*PI/3+.36-.012,outer=[],inner=[]
+  for(let j=0;j<=12;j++){
+   const f=j/12,a=from+(to-from)*f
+   outer.push([a,r-.012])
+   // Edges knocked off by stones.
+   const bite=worn?.016*Math.exp(-(((f-.33)/.07)**2))*(i%2)+.022*Math.exp(-(((f-.72)/.055)**2))*(i===0||i===3?1:0):0
+   inner.push([a,r-.088+bite+.0015*sin(i*5+j*2.3)])
+  }
+  plate([wood,0x7d5731,0x94693d][i%3],[...outer,...inner.reverse()],half,2*half)
+ }
+ // The tyre with its nails.
+ k.piece(new T.LatheGeometry([[r-.013,-.034],[r-.001,-.034],[r+.001,-.03],[r+.001,.03],[r-.001,.034],[r-.013,.034]].map(p=>new T.Vector2(...p)),48),iron,0,0,0,PI/2)
+ for(let i=0;i<12;i++){const a=i*PI/6+.62;k.piece(new T.CylinderGeometry(.007,.007,.004,7),0x2f2b28,...on(a,r+.001),0,0,a-PI/2)}
+ // The nave: turned wood with two iron hoops, the axle and its linchpin.
+ k.piece(new T.LatheGeometry([[.001,-.15],[.058,-.15],[.064,-.14],[.072,-.09],[.092,-.045],[.095,.045],[.074,.09],[.066,.14],[.058,.15],[.001,.15]].map(p=>new T.Vector2(...p)),20),0x6b4729,0,0,0,PI/2)
+ for(const z of [-.118,-.066,.066,.118])k.piece(new T.TorusGeometry(abs(z)>.1?.069:.082,.0065,6,22),iron,0,0,z)
+ k.piece(new T.CylinderGeometry(.034,.034,.07,12),0x3d3b38,0,0,s*.175,PI/2)
+ k.stick(0x2f2b28,[0,.055,s*.195],[0,-.055,s*.195],.007)
+ for(let i=0;i<12;i++){
+  const a=i*PI/6+.1,q=r-.08
+  if(worn&&i===4){
+   // Snapped in the middle and mended for the way home.
+   const m=.09+(q-.09)*.52
+   k.stick(wood,on(a,.07),on(a+.012,m-.004),.021,.019);k.stick(wood,on(a-.035,m+.004),on(a,q),.019,.017)
+   for(const [d,f] of [[-.012,.03],[.004,.045],[.014,.026]])k.stick(pale,on(a+d/m,m-.012),on(a+d/m+.01,m+f),.0055,.001)
+   for(const d of [-1,1])k.stick(pale,on(a+d*.021/(m-.1),m-.1,s*.012),on(a+d*.021/(m+.1),m+.1,s*.012),.008)
+   for(const at of [-.075,-.063,-.051,.05,.062,.074]){
+    const [x,y]=on(a,m+at)
+    k.piece(new T.TorusGeometry(.0315,.0062,6,14).rotateX(PI/2),0xbda571,x,y,s*.004,.12*(at>0?1:-1),0,a-PI/2)
+   }
+   k.stick(0xbda571,on(a+.09,m-.05,s*.03),on(a+.2,m-.085,s*.034),.005,.003)
+   continue
+  }
+  // A new spoke still has the colour of fresh wood.
+  const c=worn&&i===2?0xd3aa6a:i%3?wood:0x7f5a34
+  k.stick(c,on(a,.07),on(a,.14),.024,.023);k.stick(c,on(a,.14),on(a,q-.03),.021,.0165);k.stick(c,on(a,q-.03),on(a,q+.004),.0165,.021)
+ }
+ if(!worn)return
+ // A felloe split along the grain, short cracks at two joints and one spoke
+ // that has begun to split too.
+ crack([[.5,r-.05],[.62,r-.044],[.7,r-.054],[.83,r-.047],[.94,r-.058],[1.07,r-.05],[1.2,r-.06]],.0125)
+ crack([[2.5,r-.03],[2.62,r-.038],[2.71,r-.033],[2.86,r-.043]],.008)
+ crack([[3.32,r-.07],[3.4,r-.062],[3.5,r-.067]],.008)
+ {
+  const a=5*PI/6+.1,p=[]
+  for(let i=0;i<=6;i++)p.push([a+(.0014*(i%2?1:-1))/(.16+.03*i),.16+.03*i])
+  const w=i=>.0004+.0026*sin(PI*i/6);plate(split,[...p.map(([a,q],i)=>[a+w(i)/q,q]),...p.map(([a,q],i)=>[a-w(i)/q,q]).reverse()],.0205,.004)
+ }
+ // The wood has shrunk, so wedges hold the tyre where it came loose.
+ plate(split,[...Array.from({length:9},(_,i)=>[1.36+.085*i,r-.0125]),...Array.from({length:9},(_,i)=>[2.04-.085*i,r-.0125-.009*sin(PI*i/8)])],half+.0012,.0015)
+ for(const a of [1.52,1.72,1.9])plate(pale,[[a-.028,r-.011],[a+.028,r-.011],[a+.018,r-.027],[a-.018,r-.027]],half+.016,.05)
+}
+// Rust on the tyre and a dry film of mud that thins out towards the nave.
+function weather(g,r,worn){
+ const p=g.attributes.position,c=g.attributes.color,tone=new T.Color(),mud=new T.Color(0x9a7a55),rust=new T.Color(0x7d4425)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),q=Math.hypot(x,y),a=Math.atan2(y,x),noise=.5+.5*sin(a*7+3*sin(a*3))*sin(a*13+1)
+  tone.fromBufferAttribute(c,i)
+  if(q>r-.0135)tone.lerp(rust,(worn?.75:.35)*noise)
+  const film=T.MathUtils.smoothstep(q/r,.62,1)*(worn?.3+.45*noise:.18*noise)
+  tone.lerp(mud,q>r-.0135?film*.5:film)
+  c.setXYZ(i,tone.r,tone.g,tone.b)
  }
 }
 function wagon(scene){
@@ -76,179 +144,12 @@ function wagon(scene){
  return {root,wheels,pole:shaft.build(root,-1.15,.47,.03),sacks:load.build(root),tack:tack.build(root)}
 }
 
-// A smooth skin over rings [y, z, half width, half height] along the body.
-function skin(rings,x=0,sides=18,steps=5){
- const curve=k=>{
-  const n=rings.length-1,i=Math.min(n-1,Math.floor(k)),f=k-i
-  const at=j=>rings[Math.max(0,Math.min(n,j))]
-  return rings[0].map((_,c)=>{
-   const [a,b,d,e]=[at(i-1)[c],at(i)[c],at(i+1)[c],at(i+2)[c]]
-   return .5*(2*b+(d-a)*f+(2*a-5*b+4*d-e)*f*f+(3*b-a-3*d+e)*f*f*f)
-  })
- }
- const total=(rings.length-1)*steps,p=[],index=[]
- for(let j=0;j<=total;j++){
-  const k=j/steps,[y,z,w,h]=curve(k),a=curve(Math.max(0,k-.05)),b=curve(Math.min(rings.length-1,k+.05))
-  const dy=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dy,dz)||1
-  for(let i=0;i<=sides;i++){
-   const t=i*2*PI/sides,u=Math.max(.002,h)*cos(t)
-   p.push(x+Math.max(.002,w)*sin(t),y+u*dz/l,z-u*dy/l)
-   const n=j*(sides+1)+i
-   if(i&&j)index.push(n-sides-2,n-sides-1,n,n-sides-2,n,n-1)
-  }
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(p,3))
- g.setIndex(index);g.computeVertexNormals()
- return g
-}
-function horse(scene,[x,z],coat,mane,sock,phase){
- const root=new T.Group();root.position.set(x,0,z);scene.add(root)
- const dark=0x211812,body=kit()
- body.piece(skin([[1.16,-.86,.02,.03],[1.17,-.8,.17,.2],[1.15,-.6,.27,.31],[1.1,-.32,.29,.33],[1.06,-.02,.32,.35],
-  [1.07,.26,.3,.36],[1.11,.5,.25,.33],[1.12,.67,.18,.25],[1.12,.75,.03,.06]],0,26),coat)
- for(const s of [-1,1]){
-  body.piece(skin([[1.12,.46,.1,.17],[.92,.48,.095,.13],[.74,.5,.067,.085],[.56,.52,.056,.064],[.5,.52,.052,.058],[.32,.51,.036,.043],[.17,.51,.047,.05],[.1,.535,.047,.052],[.06,.55,.052,.06]],s*.16,12,4),coat)
-  body.piece(skin([[1.14,-.56,.12,.24],[.9,-.5,.125,.2],[.72,-.58,.085,.12],[.56,-.7,.05,.075],[.47,-.71,.046,.06],[.3,-.67,.038,.046],[.17,-.66,.048,.052],[.1,-.63,.048,.054],[.06,-.615,.053,.062]],s*.17,12,4),coat)
-  for(const [a,b] of [[.51,.555],[-.66,-.61]]){
-   const u=s*(a>0?.16:.17)
-   body.piece(skin([[.3,a,.039,.046],[.17,a,.051,.054],[.1,b-.02,.051,.056],[.062,b,.054,.063]],u,12,3),sock)
-   body.piece(new T.CylinderGeometry(.062,.078,.075,14),0x3a2d24,u,.037,b+.012)
-  }
- }
- const barrel=body.build(root)
- const straw=kit()
- straw.piece(new T.TorusGeometry(.3,.055,10,28).scale(.86,1.18,1),0x4a2c18,0,1.1,.5,-.18)
- const collar=straw.build(root);collar.visible=false
- // The neck turns at the withers and bends in its upper half. The head hangs
- // from a joint of its own at the poll.
- const neck=new T.Group();neck.position.set(0,1.24,.46);root.add(neck)
- const crest=kit(),k=kit(),at=(y,z)=>[y-1.24,z-.46],ring=([y,z,w,h])=>[...at(y,z),w,h]
- const face=[[1.86,.94,.05,.05],[1.83,1.0,.088,.115],[1.74,1.08,.1,.135],[1.62,1.17,.082,.105],[1.5,1.26,.06,.078],[1.4,1.33,.057,.068],[1.34,1.37,.045,.05],[1.32,1.385,.01,.012]].map(ring)
- crest.piece(skin([[1.12,.42,.16,.29],[1.3,.58,.15,.27],[1.5,.75,.112,.2],[1.68,.88,.09,.15],[1.8,.96,.08,.115],[1.86,1,.03,.05]].map(ring),0,20),coat)
- k.piece(skin(face,0,20),coat)
- k.piece(skin([[1.43,1.305,.059,.071],[1.385,1.34,.057,.064],[1.34,1.372,.046,.051],[1.318,1.387,.01,.012]].map(ring),0,16),dark)
- for(const s of [-1,1]){
-  const [ey,ez]=at(1.765,1.11)
-  k.ball(0x120d0a,s*.088,ey,ez,.017,.024,.026)
-  k.ball(0xf5ead8,s*.103,ey+.008,ez+.008,.004,.004,.004)
-  k.ball(coat,s*.082,ey+.03,ez-.002,.022,.012,.034,.5)
-  const [ny,nz]=at(1.375,1.385)
-  k.ball(0x0d0908,s*.032,ny,nz,.011,.017,.012,.5)
-  const [ty,tz]=at(1.94,.965)
-  k.piece(new T.ConeGeometry(.037,.15,10).scale(1,1,.55),coat,s*.058,ty,tz,.12,s*.3,-s*.2)
- }
- // The halter: two bands around the nose and the poll, joined by cheek straps.
- const band=(y,z,w,h)=>k.piece(skin([[y+.012,z-.009,w,h],[y-.012,z+.009,w,h]].map(ring),0,18,2),0x4a2c18)
- band(1.55,1.222,.074,.094);band(1.8,1.03,.098,.13)
- for(const s of [-1,1])k.stick(0x4a2c18,[s*.096,...at(1.78,1.06)],[s*.074,...at(1.55,1.222)],.009)
- // Mane locks fall to one side of the crest, a forelock between the ears.
- for(let i=0;i<34;i++){
-  const f=i/33,y=1.44+.47*f,z=.4+.5*f,a=.11+.05*sin(i*2.3)
-  const [u,v]=at(y,z)
-  crest.stick(i%4?mane:0x3a2a1f,[0,u,v],[.085+.03*sin(i*1.7),u-a,v-.02],.02,.013)
-  crest.stick(i%3?mane:0x3a2a1f,[.085+.03*sin(i*1.7),u-a,v-.02],[.125,u-a-.16-.04*sin(i*3),v-.035],.013,.003)
- }
- for(let i=0;i<7;i++){
-  const [u,v]=at(1.9,.98),w=(i-3)*.011
-  k.stick(mane,[w,u,v],[w*2.2,u-.13-.02*(i%3),v+.105],.011,.003)
- }
- // Everything of the head is modelled in the space of the neck.
- const poll=new T.Group(),nape=new T.Vector3(0,...at(1.79,.955)),bend=new T.Vector3(0,...at(1.5,.7))
- neck.add(poll);poll.position.copy(nape)
- k.build(poll).geometry.translate(0,-nape.y,-nape.z)
- const throat=crest.build(neck).geometry,shape=throat.attributes.position,lie=throat.attributes.normal
- const calm=[shape.array.slice(),lie.array.slice()],long=nape.length(),way=nape.clone().divideScalar(long)
- // Where each point lies between the withers and the poll and how far below
- // the middle of the neck, where the gullet runs.
- const lengthwise=Array.from({length:shape.count},(_,i)=>{
-  const y=calm[0][3*i+1],z=calm[0][3*i+2],f=(y*way.y+z*way.z)/long
-  return [f,T.MathUtils.smoothstep(f,.32,.82),T.MathUtils.smoothstep(z*way.y-y*way.z,.03,.12)]
- })
- const spin=(y,z,a)=>[y*cos(a)-z*sin(a),y*sin(a)+z*cos(a)]
- const lips=new T.Vector3(0,...at(1.34,1.37))
- let bent=0,gulped=null
- // curl bends the upper neck, nod the head. gulp runs from 1 at the jaw to 0.
- function flex(curl,nod,turn=0,gulp=null){
-  poll.rotation.set(curl+nod,turn,0,'YXZ')
-  const [y,z]=spin(nape.y-bend.y,nape.z-bend.z,curl)
-  poll.position.set(0,bend.y+y,bend.z+z)
-  if(Math.abs(curl-bent)<.002&&gulp===null&&gulped===null)return
-  bent=curl;gulped=gulp
-  const [p,n]=calm
-  lengthwise.forEach(([f,w,below],i)=>{
-   const j=3*i,a=curl*w,swell=gulp===null?0:.02*below*Math.exp(-(((f-gulp)/.085)**2))
-   const [u,v]=spin(p[j+1]+swell*n[j+1]-bend.y,p[j+2]+swell*n[j+2]-bend.z,a),[ny,nz]=spin(n[j+1],n[j+2],a)
-   shape.setXYZ(i,p[j]+swell*n[j],bend.y+u,bend.z+v);lie.setXYZ(i,n[j],ny,nz)
-  })
-  shape.needsUpdate=lie.needsUpdate=true
- }
- const tail=new T.Group();tail.position.set(0,1.32,-.8);root.add(tail)
- const hair=kit()
- for(let i=0;i<20;i++){
-  const a=i*2.4,q=.045*Math.sqrt(i/20),b=[q*cos(a),-.2,-.1+q*sin(a)],c=[1.6*q*cos(a),-.72-.09*sin(i*5),-.09+1.4*q*sin(a)]
-  hair.stick(i%4?mane:0x3a2a1f,[q*.4*cos(a),.02,.02],b,.02,.022)
-  hair.stick(i%4?mane:0x3a2a1f,b,c,.022,.006)
- }
- hair.build(tail).castShadow=false
- const chin=new T.Object3D();chin.position.set(0,...at(1.47,1.2)).sub(nape);poll.add(chin)
- // thirst lowers the head to a pail on the ground.
- let clock=phase,thirst=0
- function update(dt){
-  clock+=dt
-  // Mostly at rest, with a slow nod now and then and a flick of the tail.
-  const nod=Math.max(0,sin(clock*.31))**6,flick=Math.max(0,sin(clock*.53+1))**10
-  // At rest the head follows the neck a little later. While drinking the
-  // upper neck pumps with every gulp and the muzzle keeps to the water.
-  const beat=clock*4.4,look=.07*sin(clock*.37)
-  const curl=T.MathUtils.lerp(.05*sin(clock*.9-.6)+.1*nod,.2+.17*sin(beat),thirst)
-  let tip=.06*sin(clock*.7-1)+.08*nod,low=0
-  if(thirst){
-   // However the neck bends, the turn of the head keeps the lips as far from
-   // the withers as the pail, and the withers then point them into it.
-   const down=-.862+.022*sin(beat+1),[u,v]=spin(nape.y-bend.y,nape.z-bend.z,curl),py=bend.y+u,pz=bend.z+v
-   const hy=lips.y-nape.y,hz=lips.z-nape.z,p=Math.hypot(py,pz),h=Math.hypot(hy,hz)
-   const open=Math.acos(T.MathUtils.clamp((down*down+.09-p*p-h*h)/(2*p*h),-1,1))+Math.atan2(pz,py)-Math.atan2(hz,hy)-curl
-   const [y,z]=spin(hy,hz,curl+open)
-   low=Math.atan2(.3,down)-Math.atan2(pz+z,py+y)
-   tip=T.MathUtils.lerp(tip,open,thirst)
-  }
-  flex(curl,tip,1.4*look*(1-thirst)+.05*thirst*sin(clock*1.7),thirst>.6?1.15-1.35*(beat/(2*PI)%1):null)
-  neck.rotation.x=T.MathUtils.lerp(.1+.03*sin(clock*.9)+.2*nod,low,thirst)
-  neck.position.set(0,1.24-.14*thirst,.46+.08*thirst)
-  neck.rotation.y=look*(1-thirst)
-  tail.rotation.z=.05*sin(clock*1.1)+.34*flick*sin(clock*7)
- }
- update.chin=chin
- update.drink=f=>{thirst=f}
- update.root=root
- update.harness=on=>{collar.visible=on}
- // The legs belong to the body mesh, so a walk swings their vertices only.
- let legs=null
- update.walk=(phase,amount)=>{
-  const p=barrel.geometry.attributes.position
-  if(!legs){
-   legs=[]
-   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=1-T.MathUtils.smoothstep(y,.62,.98)
-    if(w&&Math.abs(x)>.02)legs.push([i,y,z,w,(x>0?0:PI)+(z>0?0:PI/2)])
-   }
-  }
-  for(const [i,y,z,w,offset] of legs){
-   const a=.42*amount*w*sin(phase+offset),drop=1.02-y,rise=Math.max(0,cos(phase+offset))
-   p.setY(i,y+drop*(1-cos(a))+.075*amount*rise*w*(1-y))
-   p.setZ(i,z+drop*sin(a))
-  }
-  p.needsUpdate=true
- }
- return update
-}
 // By the well both halters are tied to the ropes in the boy's hand. Harnessed,
 // the wagon stands or drives anywhere, facing its own -x.
 export function team(scene,obstacles,hand){
  const cart=wagon(scene)
- const bay=horse(scene,horsesAt[0],0x7a4527,0x1c1410,0x2a1c14,0)
- const chestnut=horse(scene,horsesAt[1],0xa4622f,0xd9b274,0xe9dcc4,4.2)
+ const bay=horse(scene,horsesAt[0],{coat:0x84451f,mane:0x1c1410,sock:0x1d1511,blaze:1,white:[0,.27,.24,0]},0)
+ const chestnut=horse(scene,horsesAt[1],{coat:0xa8632c,mane:0xd9b274,sock:0xb98a55,points:0x6b4326,white:[.3,.26,.32,.3]},4.2)
  const pair=[bay,chestnut],blocks=[0,1,2,3].map(()=>[0,0,0,-9,1.7,-9])
  obstacles.push(...blocks)
  const block=(i,x,z,w,d)=>{const b=blocks[i];b[0]=x;b[2]=z;b[3]=w;b[5]=d}
@@ -291,8 +192,8 @@ export function team(scene,obstacles,hand){
  function drive(d){
   cart.root.position.addScaledVector(ahead,d)
   for(const {mesh,r} of cart.wheels)mesh.rotation.z+=d/r
-  phase+=d*2*PI/1.5
-  pair.forEach((h,i)=>h.walk(phase+i*1.3,1))
+  phase+=d*2*PI/bay.stride
+  pair.forEach((h,i)=>h.walk(phase+i*2.1,1))
   follow()
  }
  function update(dt){

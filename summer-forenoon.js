@@ -132,7 +132,7 @@ export function forenoon({play,template,bench,obstacles,audio,add,wood,done,reop
    else if(who===son)shot([-4.15,1.45,-8.05],[-5.42,1.2,-10.1])
    else shot([-1.65,1.6,-6.5],[-2.98,1.42,-6.38])
   },
-  wheel(who,t){shot([.05,1.15,-6.75],wheelAt,.05*Math.min(6,t))},
+  wheel(who,t){shot([-1.42,1.02,-7.12],[wheelAt[0]-.02,.6,wheelAt[2]],.03*Math.min(6,t),1.25)},
   sousedka(who,t,first){
    if(first)shot([-7.3,1.7,-13.3],[-4.95,1.05,-15.2])
    else if(who===wife)shot([-6.15,1.36,-14.2],[seatX,1.02,-15.72])

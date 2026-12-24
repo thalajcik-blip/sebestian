@@ -3,7 +3,8 @@
 import * as T from 'three'
 import {me} from './summer-scenes.js'
 import {level} from './summer-inn.js'
-import {timber,armAt} from './summer-cross.js'
+import {armAt} from './summer-cross.js'
+import {timber} from './summer-timber.js'
 import {pit,roadAt} from './summer-road.js'
 import {floor} from './summer-house.js'
 import {kit} from './spring-props.js'
@@ -96,7 +97,7 @@ function landscape(scene,wood,snow){
  }
  if(!snow)strip(0,1,0x9c7d52,.012)
  for(const s of [-.45,.45])strip(s,.11,snow?0xc9d3df:0x7d6240,.024)
- const cross=new T.Mesh(timber(wood).geometry,wood);cross.position.y=.02;cross.rotation.y=-PI/2+.12;root.add(cross)
+ const cross=timber();cross.position.y=.02;cross.rotation.y=-PI/2+.12;root.add(cross)
  // The arms run across the picture. Its shadow is painted on the ground.
  const shade=snow?0xcbd5e2:0x47611f
  k.box(shade,1.35,.112,-.86,3.2,.006,.17,0,.567);k.box(shade,2,.114,-1.28,.17,.006,1.55,0,.567)

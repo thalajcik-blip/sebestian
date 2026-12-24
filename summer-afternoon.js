@@ -251,7 +251,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  obstacles.push([blockAt[0],0,blockAt[1],1.65,.5,.46])
 
  const canvas=cover(scene,oakAt)
- const cross=oakCross(scene,wood),staff=processionCross(scene),hung=wreath(scene),ladder=leaning(scene,pit)
+ const cross=oakCross(scene),staff=processionCross(scene),hung=wreath(scene),ladder=leaning(scene,pit)
  const lying=[0,0,0,-9,.4,-9],post=[px,0,pz,-9,3,-9],leant=[px-.42,0,ladder.z,-9,2,-9]
  obstacles.push(lying,post,leant)
  hung.root.scale.setScalar(1.35);hung.root.visible=false

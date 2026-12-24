@@ -2,6 +2,7 @@
 // with twelve names. Scenes finish a task by calling complete(id).
 import {slot} from './save.js?slots'
 import {roadman} from './tomas.js?slim'
+import {stable} from './horse.js'
 import {articulation} from './articulation.js?lip2'
 import {actionPrompt} from './action-prompt.js'
 import {dock} from './hud-stack.js'
@@ -58,7 +59,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
  const resumed=done.size>0
  const has=ids=>ids.every(id=>done.has(id))
 
- const template=await roadman(scene)
+ const [template]=await Promise.all([roadman(scene),stable()])
  scene.remove(template.root)
  articulation(template.root,false)(0)
 

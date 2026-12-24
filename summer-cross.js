@@ -1,45 +1,20 @@
 // The oak cross of 1845: the timber, its ropes, the small processional cross
 // and the plumb line that shows whether the men hold the cross upright.
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {steering} from './summer-steering.js'
 import {kit} from './spring-props.js'
+import {armAt,timber} from './summer-timber.js'
 
 const {sin,cos,PI,abs}=Math
-export const armAt=2.45
+export {armAt}
 // How far behind the timber the carpenter leaves the hem of his canvas.
 export const heapAt=2.15
 // The peg above the joint and the middle of the wreath that hangs on it.
 const pegAt=armAt+.165
 
-// Hewn oak with its origin at ground level. The post reaches .7 m below.
-export function timber(material){
- const parts=[]
- function beam(w,h,d,x,y,z,seed){
-  const g=new T.BoxGeometry(w,h,d,1,1,1),uv=g.attributes.uv,n=g.attributes.normal,long=h>d
-  for(let i=0;i<uv.count;i++){
-   // The grain runs along the longest side of every beam.
-   const u=uv.getX(i),v=uv.getY(i),end=long?abs(n.getY(i))>.5:abs(n.getZ(i))>.5
-   if(end)uv.setXY(i,.1+u*.05,v*.12)
-   else uv.setXY(i,(long?v:abs(n.getY(i))>.5?v:u)*(long?h:d)*.55+seed,(long?u:abs(n.getY(i))>.5?u:v)*.17+seed*.7)
-  }
-  const color=new Float32Array(uv.count*3)
-  for(let i=0;i<uv.count;i++){const k=1.55+.12*sin(i*2.1+seed*9);color.set([k,k*1.02,k*.98],3*i)}
-  g.setAttribute('color',new T.BufferAttribute(color,3))
-  parts.push(g.toNonIndexed().translate(x,y,z))
- }
- beam(.17,3.95,.18,0,1.275,0,.13)
- beam(.15,.17,1.72,-.02,armAt,0,.61)
- // Four pegs through the joint.
- for(const [y,z] of [[.045,.045],[-.045,-.045],[.045,-.045],[-.045,.045]])beam(.03,.022,.022,-.098,armAt+y,z,.4)
- const mesh=new T.Mesh(mergeGeometries(parts),material)
- mesh.castShadow=mesh.receiveShadow=true
- return mesh
-}
-
-export function oakCross(scene,material){
+export function oakCross(scene){
  const root=new T.Group(),rails=kit()
- root.add(timber(material));scene.add(root)
+ root.add(timber());scene.add(root)
  // Two logs keep the timber off the grass behind the barn.
  for(const x of [2.75,4.3]){
   rails.stick(0x7d6245,[x,.12,18.7],[x+.05,.12,19.95],.12,.11)

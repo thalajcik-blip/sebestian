@@ -7,12 +7,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const {sin,cos,PI,exp,min,max,floor,hypot,atan2,abs}=Math,{smoothstep,lerp}=T.MathUtils
 const dice=seed=>()=>(seed=seed*16807%2147483647)/2147483647
 
-function canvas(w,h){
+export function canvas(w,h){
  const c=document.createElement('canvas')
  c.width=w;c.height=h
  return [c,c.getContext('2d')]
 }
-function texture(c,color=true){
+export function texture(c,color=true){
  const map=new T.CanvasTexture(c)
  if(color)map.colorSpace=T.SRGBColorSpace
  map.wrapS=map.wrapT=T.RepeatWrapping
