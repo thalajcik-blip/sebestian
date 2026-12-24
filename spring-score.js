@@ -106,7 +106,7 @@ export function springScore(ctx){
  function update(solo,bell,speaking){
   const next=solo?0:(active||speaking)?.1:bell?.13:.2
   if(next===target)return
-  level.gain.setTargetAtTime(next,ctx.currentTime,next<target?.09:.7)
+  level.gain.setTargetAtTime(next,ctx.currentTime,solo==='room'?.35:next<target?.09:.7)
   target=next
  }
  return {ready,output,effects,meter,play,finish,speak,update,voiceTime,get volume(){return level.gain.value}}

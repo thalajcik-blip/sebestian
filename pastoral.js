@@ -29,7 +29,7 @@ export function pastoral(ctx,sounds,tunes){
   // Hold through the gaps between footsteps and short clusters of calls.
   const next=solo?0:speaking?.012:bell?.017:peak>.15?.038:peak>.055?.065:peak>.014?.088:peak>.004?.108:.126
   if(next<target||now>=hold&&next!==target){
-   level.gain.setTargetAtTime(next,now,next<target?.043:.55)
+   level.gain.setTargetAtTime(next,now,solo==='room'?.35:next<target?.043:.55)
    target=next
   }
   if(next===target)hold=now+.34

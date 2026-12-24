@@ -24,6 +24,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // for a file that is missing or still loading.
  const recorded={}
  const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page']
+ // The farewell never steps inside.
+ if(spring)names.push('steps-wood')
  // Only chapter I goes down to the pond and to school.
  if(spring&&!voices)names.push('pond','blow','ducks','classroom')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3').then(r=>{
@@ -205,14 +207,16 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   const lateral=side<0?.355:.094,forward=side<0?.55:.32
   const x=pos.x+side*lateral*Math.cos(angle)+forward*Math.sin(angle)
   const z=pos.z-side*lateral*Math.sin(angle)+forward*Math.cos(angle)
-  const grass=Math.hypot(x-2,z+8)>1.65?clamp((grassMargin(x,z)+.25)/.53):0
+  // Rooms lie high above the village and all have a plank floor.
+  const indoors=pos.y>1
+  const grass=!indoors&&Math.hypot(x-2,z+8)>1.65?clamp((grassMargin(x,z)+.25)/.53):0
   const t=ctx.currentTime,pan=.21*side*Math.cos(angle-heading)
   const strength=random(.84,1.1)*pace*(1+.35*run)
   steps++
   if(grass>.5)grassSteps++
   // Twelve recorded steps on each surface, half a second apart, never the
   // same twice in a row. At the edge of the meadow both are heard.
-  const amount={'steps-dirt':.4*(1-grass),'steps-grass':.36*grass}
+  const amount=indoors&&recorded['steps-wood']?{'steps-wood':.4}:{'steps-dirt':.4*(1-grass),'steps-grass':.36*grass}
   if(recorded['steps-dirt']&&recorded['steps-grass']){
    let n=Math.floor(random(0,12))
    if(n===lastStep)n=(n+1)%12

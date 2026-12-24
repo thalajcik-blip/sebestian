@@ -194,7 +194,7 @@ function frame(dt){
  yaw=story.turned()??yaw
  light(dt)
  $('aside').textContent=story.busy?'':place()
- audio.update(pos,yaw,story.hush)
+ audio.update(pos,yaw,pos.y>1?'room':story.hush)
  birds(dt,pos)
  flock(previous/1000)
  cat.update(dt,pos)

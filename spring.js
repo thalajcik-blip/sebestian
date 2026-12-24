@@ -171,7 +171,8 @@ function frame(dt,elapsed=dt){
  daylight.forEach(([light,level],i)=>{light.intensity=level*(story.indoors?.58:levels[i])})
  $('b').hidden=story.busy||!view.firstPerson
  $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z>20&&pos.x<1?'Sad za stodolou':pos.z>20?'Broďák':pos.z>17?'Za humny':pos.x>8.7?'Ulička za školou':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
- audio.update(pos,yaw,false)
+ // No music indoors. The film at the start only glances into the room.
+ audio.update(pos,yaw,(house.inside||classVisit.busy&&!classVisit.outside)&&'room')
  audio.ambience('classroom',classVisit.whispers)
  // The water steps back behind voices and is silent in the frozen memory.
  const frozen=story.indoors||story.pond.showingPage
