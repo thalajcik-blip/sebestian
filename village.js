@@ -16,6 +16,7 @@ import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
 import {onQuality} from './settings.js'
 import {doorstepSeat} from './bench.js?seat'
+import {waysideCross,onSteps} from './wayside-cross.js'
 // The season is false for the farewell's autumn, true for spring or 'summer'.
 export async function village(canvas,loading,touchDevice,spring=false,extension=()=>false){
  const summer=spring==='summer'
@@ -148,6 +149,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
  grapevine(add,spring)
  timberBarn(submit,materials[4])
  const gate=passage(scene,boxes,maps[1])
+ waysideCross(scene,obstacles,spring)
  for(let [x,y,z,w,h,d,m,c,a=0,,tag] of gate.fixed){
   if(tag==='school-roof'||tag==='bench'||tag==='thatch-x'||tag==='thatch-z')continue
   // Replace only the placeholder latch at Kubínek’s entrance.
@@ -185,7 +187,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
   const grass=summer?[0x7d9a41,0xa2ab50,0xbdb45c,0x5f8339]:spring?[0x73a744,0x98bd50,0xb4ca6b,0x518735]:[0x82923b,0x989d48,0xb5ab60,0x697d37]
   for(let [x,z,b,r,s,t] of data){
    if(Math.abs(x-doorstepSeat.x)<1.02+.1*r&&Math.abs(z-doorstepSeat.z-.22)<.7+.1*r)continue
-   if(clearFind(x,z,r)||gate.clear(x,z))continue
+   if(clearFind(x,z,r)||gate.clear(x,z)||onSteps(x,z))continue
    if(x<-1.85+ .08*Math.sin(z*9)&&Math.abs(z-world.bench.z)<1.02&&x>-3)continue
    if(x<cx+2.15&&Math.abs(z-cz)<2.13)continue
    let h=b?.12+.25*r:.015+s*.045

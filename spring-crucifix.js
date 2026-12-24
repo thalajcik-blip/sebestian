@@ -1,5 +1,6 @@
 // The carved crucifix on the window wall of the Kubínek parlour: painted
 // limewood in the folk manner on a dark walnut cross with brass ends.
+// The stone cross on the green borrows the figure without the beams.
 // The origin is where the beams meet, on the plaster. The room looks along +z.
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -36,7 +37,7 @@ function loft(rings,relief=()=>0,rows=56,sides=40){
  return g
 }
 
-export function crucifixModel(){
+export function crucifixModel(bare=false){
  const group=new T.Group(),wood=sculpt(),figure=sculpt(),metal=sculpt(),random=dice(1844)
 
  // Walnut beams: a dark moulded edge around a lighter, raised heart.
@@ -53,16 +54,18 @@ export function crucifixModel(){
  function face(w,h,x,y,z,dark,light){
   wood.add(front(w,h).scale(w,h,1),grain(dark,light,w>h),x,y,z)
  }
- beam(.09,.92,.05,.008,0,-.225,.04,0x2b160c,0x563019)
- beam(.51,.086,.05,.008,0,0,.042,0x2b160c,0x563019)
- beam(.058,.87,.012,.004,0,-.225,.068,0x4b2814,0x8c5630)
- beam(.462,.054,.012,.004,0,0,.0695,0x4b2814,0x8c5630)
- face(.05,.86,0,-.225,.0745,0x4b2814,0x99623a)
- face(.454,.046,0,0,.0761,0x4b2814,0x99623a)
+ if(!bare){
+  beam(.09,.92,.05,.008,0,-.225,.04,0x2b160c,0x563019)
+  beam(.51,.086,.05,.008,0,0,.042,0x2b160c,0x563019)
+  beam(.058,.87,.012,.004,0,-.225,.068,0x4b2814,0x8c5630)
+  beam(.462,.054,.012,.004,0,0,.0695,0x4b2814,0x8c5630)
+  face(.05,.86,0,-.225,.0745,0x4b2814,0x99623a)
+  face(.454,.046,0,0,.0761,0x4b2814,0x99623a)
+ }
 
  const cast=(x,y,z,nx,ny,nz)=>tint(0x71501f,0xf0cd80,.3+.55*nz+.3*ny)
  // A trefoil on three ends. The foot has a turned moulding instead.
- for(const [x,y,a] of [[0,.235,0],[-.255,0,PI/2],[.255,0,-PI/2]]){
+ if(!bare)for(const [x,y,a] of [[0,.235,0],[-.255,0,PI/2],[.255,0,-PI/2]]){
   const spot=(u,v)=>[x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a)]
   const [px,py]=spot(0,-.004)
   metal.add(new RoundedBoxGeometry(.099,.017,.061,2,.004).rotateZ(a),cast,px,py,.042)
@@ -78,8 +81,10 @@ export function crucifixModel(){
    metal.ball(cast,cx,cy,.0735,.0042,.0042,.003,0,0,0,8)
   }
  }
- metal.add(new RoundedBoxGeometry(.102,.016,.062,2,.004),cast,0,-.681,.042)
- metal.ball(cast,0,-.7,.042,.027,.017,.022)
+ if(!bare){
+  metal.add(new RoundedBoxGeometry(.102,.016,.062,2,.004),cast,0,-.681,.042)
+  metal.ball(cast,0,-.7,.042,.027,.017,.022)
+ }
 
  // Gilded rays between the arms, longest on the diagonal.
  for(let q=0;q<4;q++)for(let i=-3;i<=3;i++){
@@ -240,6 +245,10 @@ export function crucifixModel(){
  const scroll=new T.Mesh(label,new T.MeshStandardMaterial({map,roughness:.85,side:T.DoubleSide}))
  scroll.receiveShadow=true
  group.add(scroll)
+ if(bare){
+  group.traverse(mesh=>mesh.castShadow=false)
+  return group
+ }
  // The room lamp casts no shadows, so the soft shade on the plaster is painted.
  const shade=document.createElement('canvas')
  shade.width=192;shade.height=320

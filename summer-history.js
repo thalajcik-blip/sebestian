@@ -1,7 +1,8 @@
 // Nine history cards of chapter II. The badge follows the place where the
 // player stands, the open card can browse all of them.
 import {historyCard} from './history-card.js?stack'
-import {pit,oldCross} from './summer-road.js'
+import {pit} from './summer-road.js'
+import {oldCross} from './wayside-cross.js'
 
 const icons={
  carter:'<circle cx="11" cy="28" r="7"/><circle cx="30" cy="29" r="5"/><path d="M11 21v14m-7-7h14m-12-5 10 10m0-10L6 33M3 17h32l-4 6H19M7 17l-2-9m10 9-1-9m9 9V8m9 9 2-9"/>',

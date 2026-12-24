@@ -1,5 +1,5 @@
 // The road to Tvarožná between stubble fields, with the pit for the first oak
-// cross, and the old stone cross by the bell tower.
+// cross.
 import * as T from 'three'
 import {kit} from './spring-props.js'
 import {tuft} from './garden.js?canopy'
@@ -8,7 +8,6 @@ import {outskirts} from './spring-bank.js?summer'
 
 const {sin,cos,PI,hypot}=Math
 export const pit=[20.6,-13]
-export const oldCross=[-6.9,-3.6]
 export const roadAt=z=>17.2+.35*sin(z*.31)
 // Sheaves stacked in rows. Later scenes keep the space around the pit free.
 const stooks=[[22.6,-2.6],[24.7,-5.9],[23.9,-9.2],[25,-17.6],[22.8,-20.6],[25.2,-23.8],[28.4,-3.4],[28.9,-11],[28.6,-19]]
@@ -48,28 +47,6 @@ function stook(){
  }
  const mesh=k.build(new T.Group())
  return mesh
-}
-
-function stoneCross(scene,obstacles){
- const [x,z]=oldCross,k=kit(),stone=0xbdb5a2,light=0xcfc8b6,dark=0x958e7e
- k.box(dark,0,.09,0,1.32,.18,1.12)
- k.box(stone,0,.26,0,1,.18,.84)
- k.box(light,0,.66,0,.62,.64,.5)
- k.box(stone,0,1.01,0,.76,.08,.64)
- k.box(dark,0,.68,.252,.4,.36,.012)
- // Chamfered arms with small trefoil ends.
- k.piece(new T.CylinderGeometry(.088,.112,1.75,8),stone,0,1.9,0,0,PI/8)
- k.piece(new T.CylinderGeometry(.085,.085,.98,8),stone,0,2.32,0,PI/8,0,PI/2)
- for(const [a,b] of [[-.53,2.32],[.53,2.32],[0,2.82]]){
-  k.ball(light,a,b,0,.105,.105,.085)
-  for(const s of [-1,1])k.ball(stone,a+(a?-Math.sign(a)*.04:s*.09),b+(a?s*.09:-.04),0,.068,.068,.066)
- }
- for(let i=0;i<16;i++){
-  const a=i*2.4
-  k.ball(i%3?0x71804a:0x8d9560,.6*cos(a),.03+.012*(i%4),.5*sin(a),.06+.02*(i%3),.018,.05)
- }
- k.build(scene,x,0,z).rotation.y=PI/2-.12
- obstacles.push([x,0,z,1.05,2.8,1.2])
 }
 
 function dug(scene,obstacles){
@@ -157,6 +134,5 @@ export function road(scene,submit,obstacles){
   submit('stook',model.geometry,model.material,x,0,z,s,s,s,0xffffff,0,i*1.3)
   if(x<27)obstacles.push([x,0,z,1.05,1.1,1.05])
  }
- stoneCross(scene,obstacles)
  return {fill:dug(scene,obstacles)}
 }
