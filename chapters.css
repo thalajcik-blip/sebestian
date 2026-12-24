@@ -26,6 +26,8 @@ main .menu-links{flex-wrap:wrap;column-gap:1.6rem;row-gap:0}
  #chapters nav{gap:10px}
  #chapters a{flex-direction:row}
  #chapters figure{flex:none;width:38%;aspect-ratio:auto;height:104px}
+ /* The narrow frame would cut off the children beside Šebestián. */
+ #chapters img.trio{object-position:78% 50%;transform-origin:78% 78%}
  #chapters span{align-content:center;padding:10px 12px}
  #chapters strong{font-size:18px}
  #chapters figure b{inset:auto auto 6px 6px;padding:3px 8px;font-size:10px}
