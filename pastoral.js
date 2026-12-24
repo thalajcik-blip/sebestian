@@ -1,5 +1,7 @@
 // Monitor foreground effects only. Wind and the score bypass the detector.
-export function pastoral(ctx,sounds,tunes){
+// A track that repeats its first second at the end also brings the length of
+// its loop, so the silence an encoder adds is never heard.
+export function pastoral(ctx,sounds,tunes,file='morning-pastoral.mp3',length=0){
  const effects=ctx.createAnalyser()
  effects.fftSize=4096
  effects.connect(sounds)
@@ -9,16 +11,17 @@ export function pastoral(ctx,sounds,tunes){
  level.connect(tunes)
  const music=ctx.createBufferSource()
  music.loop=true
+ if(length){music.loopStart=.5;music.loopEnd=.5+length}
  music.connect(level)
  let ready=false,hold=0,target=0
- fetch('morning-pastoral.mp3').then(response=>{
+ fetch(file).then(response=>{
   if(!response.ok)throw new Error(response.statusText)
   return response.arrayBuffer()
  }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
   music.buffer=buffer
   music.start()
   ready=true
- }).catch(err=>console.warn('Morning Pastoral unavailable',err))
+ }).catch(err=>console.warn('Music unavailable',file,err))
 
  function update(solo,bell,speaking){
   if(!ready)return

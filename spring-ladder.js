@@ -131,7 +131,7 @@ export function ladder(scene,obstacles,player,audio,talk,finish){
  }
  function land(){
   phase='impact';time=0
-  audio.chop('knock')
+  if(!hit)audio.chop('knock')
   streak=hit?streak+1:0
   run.hidden=streak<2
   run.textContent=streak+(streak<5?' zásahy':' zásahů')+' v řadě'

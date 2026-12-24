@@ -25,14 +25,16 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  const recorded={}
  const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page']
  // The farewell never steps inside.
- if(spring)names.push('steps-wood')
+ if(spring)names.push('steps-wood','clap','stove','room-day')
  // Only chapter I goes down to the pond and to school.
- if(spring&&!voices)names.push('pond','blow','ducks','classroom')
+ if(spring&&!voices)names.push('pond','blow','ducks','classroom','hammer','quill','gathering')
+ // Firewood, apples, the house keys and the tomcat belong to the farewell.
+ if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3').then(r=>{
   if(!r.ok)throw new Error(r.statusText)
   return r.arrayBuffer()
  }).catch(err=>console.warn('Recorded sound unavailable',name,err))])
- let crankTake=null,crankCount=0,lastStep=-1,pageCount=0,blowCount=0,quackCount=0
+ let crankTake=null,crankCount=0,lastStep=-1,pageCount=0,blowCount=0,quackCount=0,clapCount=0,quillCount=0,chopCount=0,shakeCount=0,thudCount=0,purrCount=0
  const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
  let dialogueTrack=null,voiceMeter,voiceSamples,spectrum
@@ -102,7 +104,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   tunes=volume(ctx,'music',master)
   talk=volume(ctx,'voices',master)
   speech=narrator(ctx,talk,location.search.includes("stats"))
-  score=chapterScore??pastoral(ctx,sounds,tunes)
+  score=chapterScore??(voices?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
   chapterScore?.output.connect(master)
   if(chapterScore)monitorVoice(chapterScore.meter)
   if(voices){voices.output.connect(master);monitorVoice(voices.meter)}
@@ -304,7 +306,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // A quiet loop behind a scene. Call every frame with its loudness, 0 fades it
  // out. The recording repeats its first second at the end, so the loop points
  // stay clear of the silence an encoder adds.
- const loops={pond:26.85,classroom:27.2},running={}
+ const loops={pond:26.85,classroom:27.2,stove:27.2,'room-day':27.2,gathering:27.2},running={}
  function ambience(name,volume,side=0){
   const buffer=recorded[name]
   if(!buffer||!ctx)return
@@ -371,6 +373,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // A pair of small hands, or the whole class.
  function clap(all){
   if(!ctx||!playing||!enabled||document.hidden)return
+  // Three claps of one child, then five of the class, 0.6 seconds apart.
+  if(recorded.clap)return excerpt(recorded.clap,ctx.currentTime,.05+.6*(all?3+clapCount++%5:clapCount++%3),.5,all?.6:.45,0,random(.96,1.04),.05)
   for(let i=0;i<(all?9:2);i++)air(ctx.currentTime+random(0,all?.035:.008),random(1050,1900),1.1,all?.2:.3,random(-.5,.5),random(.05,.09),.002)
  }
  // A soft plucked note, a step higher for every apple in a row.
@@ -384,13 +388,20 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function nail(streak,home){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime,hz=880*2**([0,2,4,7,9,12,14,16][Math.min(streak,8)-1]/12)
-  note(t,hz,hz,hz*.995,.3,.09,0,.002)
-  note(t,hz*2.76,hz*2.76,hz*2.74,.13,.04,0,.002)
+  // Three bright strikes, then four deeper ones for a nail that sits flush.
+  // The rising tone stays under the recording, it counts the row of hits.
+  const tone=recorded.hammer?.45:1
+  if(recorded.hammer)excerpt(recorded.hammer,t,.05+.6*Math.floor(home?random(3,7):random(0,3)),.5,.6,0,random(.97,1.03),.1)
+  else chop('knock')
+  note(t,hz,hz,hz*.995,.3,.09*tone,0,.002)
+  note(t,hz*2.76,hz*2.76,hz*2.74,.13,.04*tone,0,.002)
   if(home)note(t+.02,132,96,61,.26,.24,0)
  }
  // One short line of a quill on paper.
  function scratch(){
   if(!ctx||!playing||!enabled||document.hidden)return
+  // Six recorded strokes, half a second apart.
+  if(recorded.quill)return excerpt(recorded.quill,ctx.currentTime,.05+.5*(quillCount++%6),.42,.3,0,random(.95,1.05),.04)
   for(let i=0;i<5;i++)air(ctx.currentTime+i*.066+random(0,.02),random(3400,5600),1.7,random(.05,.1),random(-.15,.15),random(.045,.08),.012)
  }
  // A small wooden tick when the breath is just right.
@@ -407,13 +418,17 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }
  function rustle(){
   if(!ctx||!playing||!enabled)return
+  // Two shakes of the apple tree, 1.9 seconds apart.
+  if(recorded['apple-tree'])return excerpt(recorded['apple-tree'],ctx.currentTime,.05+1.9*(shakeCount++%2),1.75,.5,0,random(.96,1.04),.2)
   for(let i=0;i<5;i++){
    const t=ctx.currentTime+.12+i*.168
    air(t,random(1500,2900),.7,.32-i*.042,random(-.32,.32),.43,.07)
   }
  }
- function thud(){
+ // Something heavy set down, or an apple in the grass.
+ function thud(apple){
   if(!ctx||!playing||!enabled)return
+  if(apple&&recorded['apple-thud'])return excerpt(recorded['apple-thud'],ctx.currentTime,.03+.4*(thudCount++%3),.22,.6,0,random(.92,1.08))
   note(ctx.currentTime,168,85,57,.16,.17,0)
   air(ctx.currentTime,780,1,.45,0,.16)
  }
@@ -462,6 +477,10 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
   if(stage==='swing')return air(t,870,.65,.19,.15,.22,.16)
+  // Six logs split a second apart, four dull knocks 0.6 seconds apart.
+  const take=recorded['axe-'+stage]
+  if(take)return stage==='split'?excerpt(take,t,.05+chopCount++%6,.88,.65,0,random(.97,1.03),.2)
+   :excerpt(take,t,.05+.6*(chopCount++%4),.44,.5,0,random(.96,1.04),.15)
   note(t,179,116,68,.21,.23,0)
   air(t,560,1,.48,0,.115)
   if(stage==='split'){
@@ -472,6 +491,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function purr(){
   if(!ctx||!playing||!enabled||document.hidden)return
   const start=ctx.currentTime+.41
+  if(recorded.purr)return excerpt(recorded.purr,start,.05+2.3*(purrCount++%2),1.8,.5,0,1,.5)
   for(let i=0;i<35;i++){
    const t=start+i*.041
    const level=.021+.015*Math.sin(i*.22)**2
@@ -503,9 +523,11 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    if(type==='close')note(t+.05,1720,1640,1390,.13,.048,0)
   }
  }
+ // The ring of keys, or the lock itself.
  function lockSound(keys){
   if(!ctx||!playing||!enabled||document.hidden)return
-  const t=ctx.currentTime
+  const t=ctx.currentTime,take=recorded['keys-lock']
+  if(take)return keys?excerpt(take,t,.04,1.2,.5,0,1,.15):excerpt(take,t,1.54,.75,.5,0,1,.15)
   if(keys){
    for(const [i,hz] of [1670,2310,1920,2980,1670,2570].entries()){
     const on=t+i*.047

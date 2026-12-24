@@ -174,6 +174,10 @@ function frame(dt,elapsed=dt){
  // No music indoors. The film at the start only glances into the room.
  audio.update(pos,yaw,(house.inside||classVisit.busy&&!classVisit.outside)&&'room')
  audio.ambience('classroom',classVisit.whispers)
+ // The stove is lit at home and at the evening meeting.
+ audio.ambience('stove',house.inside?.5:classVisit.fire?.35:0)
+ audio.ambience('room-day',house.inside&&!twilight?.8:0)
+ audio.ambience('gathering',classVisit.fire?.7:0)
  // The water steps back behind voices and is silent in the frozen memory.
  const frozen=story.indoors||story.pond.showingPage
  audio.pond(9,26,pos,frozen?0:story.busy&&!story.pond.sailing&&!story.pond.looking?.5:1)

@@ -74,6 +74,7 @@ export function houseKeys(scene,player,audio){
   if(moving){
    const prev=time
    time+=dt
+   if(prev<.3&&time>=.3)audio.lockSound(false)
    if(prev<.72&&time>=.72)audio.lockSound(true)
    if(time>=1.62){stage='carried';audio.say('keys','door')}
   }

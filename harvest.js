@@ -294,7 +294,7 @@ export function harvest(scene,player,apples,audio,finish){
    const t=d.age
    o.position.set(1.08-.25*t,Math.max(.085,1.12+1.5*t-4.905*t*t),5+d.z+d.side*Math.min(t,.72)*1.1)
    o.rotation.x=t*9
-   if(t>=.72&&t-dt<.72){audio.thud();food=o.position}
+   if(t>=.72&&t-dt<.72){audio.thud(true);food=o.position}
    if(t>1.3){d.state='done';putBack(o);if(food===o.position)food=null}
    return
   }
@@ -320,7 +320,7 @@ export function harvest(scene,player,apples,audio,finish){
    const bounce=t-d.duration*Math.sqrt((top-.085)/reachRim)
    o.position.set(1.08,Math.max(.085,y),5+d.land)
    if(bounce<0)return
-   if(!d.hit){d.hit=true;audio.thud();if(d.kind!=='gold')food=o.position}
+   if(!d.hit){d.hit=true;audio.thud(true);if(d.kind!=='gold')food=o.position}
    o.position.y=.085+Math.max(0,bounce*(1.9-4.905*bounce))
    o.position.z+=d.land/span*bounce*.42
    if(bounce>.52){

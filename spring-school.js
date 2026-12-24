@@ -485,6 +485,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  }
  return {prompt,interact,update,pupil,evening,restore,get ended(){return phase==='credits'||phase==='finished'},walkHome,
   // Pupils whisper behind the talk and the lesson, louder as they leave.
+  get fire(){return phase==='meeting'},
   get whispers(){return {talk:.4,lesson:.4,dismiss:.7}[phase]??0},
   get outside(){return phase==='ending'||phase==='credits'},
   get carrying(){return phase==='carry'||phase==='talk'||phase==='lesson'},

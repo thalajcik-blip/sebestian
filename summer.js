@@ -194,6 +194,8 @@ function frame(dt){
  yaw=story.turned()??yaw
  light(dt)
  $('aside').textContent=story.busy?'':place()
+ audio.ambience('stove',story.indoors?.5:0)
+ audio.ambience('room-day',story.indoors&&now[2]<.3?.8:0)
  audio.update(pos,yaw,pos.y>1?'room':story.hush)
  birds(dt,pos)
  flock(previous/1000)
