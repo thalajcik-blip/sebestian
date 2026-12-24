@@ -98,7 +98,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    c.listen(clock,a.near(5)?turn:.3)
    c.speak(mouth.open*2.4)
   },(x,z,r,_,y)=>{yaw=r;frame.position.set(x,y,z);frame.rotation.set(0,r,0);c.walk(0,0)},.34)
-  a.walk=c.walk;a.speak=c.speak;a.hold=c.hold
+  a.walk=c.walk;a.speak=c.speak;a.hold=c.hold;a.lift=c.lift;a.grip=c.grip
   a.face=r=>{yaw=r;frame.rotation.y=r}
   return a
  }

@@ -109,7 +109,9 @@ export function evening({play,house,done,early,late,lamps,wood}){
   if(!following){drunkard.stand(...jakubBy);drunkard.walk(0,0)}
   // Jeník lifts one lantern, the other stands under the cross.
   const [x,z,a]=at(-47,1.5)
-  held.position.set(x+.2*sin(a),.62,z+.2*cos(a));held.rotation.y=a
+  const [gx,gy,gz]=jenik.grip
+  jenik.lift(true)
+  held.position.set(x+gz*sin(a)+gx*cos(a),gy-.406,z+gz*cos(a)-gx*sin(a));held.rotation.y=a
   laid.position.set(px-.55,0,pz+.5);laid.rotation.y=.4
   held.visible=laid.visible=true
   hats(false)
@@ -118,7 +120,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
   room.root.visible=false
   for(const a of [host,...elders])a.away()
   if(done.has('senk')){gather();return}
-  drunkard.away();sister.away();woman.away()
+  drunkard.away();sister.away();woman.away();jenik.lift(false)
   held.visible=laid.visible=false
   marianna.show(true);neighbour.show(true);hats(true)
  }
@@ -134,7 +136,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
   const f=1+.05*sin(t*9)*sin(t*5.3)
   // In front of the lantern, or the flame would bleach Jeník's face.
   const y=held.rotation.y
-  shine([held.position.x+.42*sin(y),held.position.y+.2,held.position.z+.42*cos(y),1.9*f,8],[laid.position.x-.12,.42,laid.position.z+.12,3*f,8])
+  shine([held.position.x+.42*sin(y),held.position.y+.45,held.position.z+.42*cos(y),1.9*f,8],[laid.position.x-.12,.42,laid.position.z+.12,3*f,8])
  }
  // Jakub walks with Šebestián to the cross.
  play.extras.push(dt=>{
