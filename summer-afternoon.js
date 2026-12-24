@@ -881,7 +881,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  // The wreath in Marianna's lap closes during the day.
  let grown=-1
  play.extras.push(()=>{
-  const f=done.has('kriz')||bearing==='wreath'?0:done.has('deti')?1:!done.has('marianka')?.25:done.has('forman')&&done.has('sousedka')?.75:.5
+  const f=done.has('kriz')||bearing==='wreath'?0:done.has('deti')?1:!done.has('marianka')?.25:done.has('forman')&&done.has('sousedka')||early.made?.75:.5
   if(f!==grown)garland.grow(grown=f)
  })
  let noon=null

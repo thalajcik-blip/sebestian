@@ -218,30 +218,69 @@ export function wreath(parent){
  for(const [r,y,c] of [[.147,-.004,0x6f4a2c],[.153,.005,0x845a36]])hoop.piece(new T.TorusGeometry(r,.0062,6,40).rotateX(PI/2),c,0,y,0)
  for(let i=0;i<9;i++)hoop.piece(new T.TorusGeometry(.0135,.0032,5,10),0xbda571,.15*cos(i*.7+.2),0,.15*sin(i*.7+.2),0,-i*.7-.2,0)
  const frame=hoop.build(spin)
- const quarters=[kit(),kit(),kit(),kit()],bright=[kit(),kit(),kit(),kit()]
+ const quarters=[0,1,2,3].map(()=>kit()),bright=[0,1,2,3].map(()=>kit())
+ const r=.15
  for(let i=0;i<24;i++){
-  const a=i*PI/12,k=quarters[Math.floor(i/6)],r=.15
+  const a=i*PI/12,k=quarters[Math.floor(i/6)]
   for(let j=0;j<7;j++){
    const b=a+(j-3)*.05,u=.016*sin(j*2.4),v=.016*cos(j*2.4)
    k.stick([0xd9b257,0xe8c878,0xc0953c][j%3],[(r+u)*cos(b-.17),v,(r+u)*sin(b-.17)],[(r+u)*cos(b+.17),v,(r+u)*sin(b+.17)],.006)
   }
   k.ball(0xc99a42,(r+.045)*cos(a+.1),.01,(r+.045)*sin(a+.1),.026,.008,.009,0,-a-.6)
-  // Chamomile only. The blue and red flowers come from the stubble fields.
-  const flower=(k,c,b,q,y)=>{
-   for(let j=0;j<6;j++)k.ball(c,q*cos(b)+.017*cos(j*1.05),y,q*sin(b)+.017*sin(j*1.05),.012,.006,.012)
-   k.ball(c===0xfff7e6?0xe5ad24:0x241a2c,q*cos(b),y+.004,q*sin(b),.008)
-  }
-  if(i%6===4)flower(k,0xfff7e6,a,r,.03)
-  else if(i%2)k.ball(0x6f8c3f,(r-.03)*cos(a),.012,(r-.03)*sin(a),.026,.005,.011,0,-a)
-  if(i%6!==4)flower(bright[Math.floor(i/6)],i%2?0x3f62cf:0xd13a22,a+.04*sin(i*3),r+.022*sin(i*2.4),.034)
+ }
+ const flower=(k,c,b,q,y)=>{
+  for(let j=0;j<6;j++)k.ball(c,q*cos(b)+.017*cos(j*1.05),y,q*sin(b)+.017*sin(j*1.05),.012,.006,.012)
+  k.ball(c===0xfff7e6?0xe5ad24:0x241a2c,q*cos(b),y+.004,q*sin(b),.008)
+ }
+ // The blue and red flowers come from the stubble fields, between the bunches.
+ for(let i=0;i<16;i++)flower(bright[i>>2],i%2?0x3f62cf:0xd13a22,(i+.96)*PI/8,r+.022*sin(i*2.4),.034)
+ // One bunch in each of the sixteen places, four in every quarter.
+ const bunch={
+  daisy(k,a){flower(k,0xfff7e6,a-.05,r-.014,.03);flower(k,0xfff7e6,a+.06,r+.02,.032)},
+  leaf(k,a){for(const s of [-1,1]){
+   const b=a+s*.07,q=r+s*.022
+   k.ball(0x64863a,q*cos(b),.022,q*sin(b),.034,.005,.014,0,-b-s*.5)
+   for(const d of [-.013,.009])k.ball(0x789a48,q*cos(b)+d*cos(b+s*.5),.023,q*sin(b)+d*sin(b+s*.5),.009,.005,.022,0,-b-s*.5)
+  }},
+  ear(k,a){for(const s of [-1,1])for(let j=0;j<5;j++){
+   const b=a+(j-2)*.05,q=r+s*(.012+.004*j)
+   k.ball(j%2?0xe3b44a:0xc9922f,q*cos(b),.027+.002*j,q*sin(b),.009,.008,.007,0,-b)
+  }},
+  tansy(k,a){for(const [u,v] of [[-.024,-.05],[.004,-.09],[.026,-.03],[-.006,0],[-.025,.07],[.012,.06],[.03,.1]])k.ball(0xf0b414,(r+u)*cos(a+v),.029,(r+u)*sin(a+v),.0115,.008,.0115)}
  }
  const parts=quarters.map(k=>k.build(spin)),blooms=bright.map(k=>k.build(spin))
  for(const m of [frame,...parts,...blooms])m.castShadow=false
- let size=1,colours=false
+ let size=1,colours=false,bunches=[],bow=null
+ // The third quarter runs backwards, as the player bound it. A ribbon is tied
+ // to the finished wreath only, at the side that hangs down on the cross.
+ function bind(made){
+  for(const m of [...bunches,bow])if(m){m.geometry.dispose();m.removeFromParent()}
+  const pattern=made?.pattern??['leaf','daisy','leaf','ear']
+  bunches=[0,1,2,3].map(n=>{
+   const k=kit()
+   for(let i=0;i<4;i++)bunch[pattern[made&&n===2?3-i:i]](k,(4*n+i+.5)*PI/8)
+   return k.build(spin)
+  })
+  bow=null
+  if(made){
+   const k=kit(),c={red:0xb3271e,blue:0x345fae,white:0xf6efdf}[made.ribbon]
+   for(const s of [-1,1]){
+    k.piece(new T.TorusGeometry(.026,.0085,5,14).scale(1.25,.8,1).rotateX(PI/2),c,-.158,.052,s*.034,0,s*.35)
+    k.box(c,-.225,.04,s*.022,.13,.003,.022,0,s*.17,.06)
+   }
+   k.ball(c,-.158,.054,0,.013,.011,.013)
+   bow=k.build(g)
+   // Large enough to be seen on the cross from the road, scaled about the knot.
+   bow.scale.setScalar(1.55);bow.position.set(.087,-.029,0)
+  }
+  for(const m of [...bunches,bow])if(m)m.castShadow=false
+  show()
+ }
  function show(){
   frame.visible=size>0
-  parts.forEach((m,i)=>{m.visible=i<Math.round(4*size);blooms[i].visible=m.visible&&colours})
+  parts.forEach((m,i)=>{m.visible=bunches[i].visible=i<Math.round(4*size);blooms[i].visible=m.visible&&colours})
+  if(bow)bow.visible=size===1
  }
- show()
- return {root:g,get size(){return size},grow(f){size=f;spin.rotation.y=f%1?2*PI*f-1.27*PI:0;show()},adorn(on){colours=on;show()}}
+ bind()
+ return {root:g,bind,get size(){return size},grow(f){size=f;spin.rotation.y=f%1?2*PI*f-1.27*PI:0;show()},adorn(on){colours=on;show()}}
 }

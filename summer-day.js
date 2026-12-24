@@ -167,7 +167,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
   })
  }
  function store(){
-  if(!trial&&!ended&&chores)saveProgress({done:[...done],finds:search.list,joy:chores.state,prayed:early.prayed})
+  if(!trial&&!ended&&chores)saveProgress({done:[...done],finds:search.list,joy:chores.state,prayed:early.prayed,wreath:early.made})
   refresh()
  }
  function complete(id){
@@ -185,7 +185,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
   refresh()
  }
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet,complete,refresh,say})
- const early=forenoon({play:scenes,touch,template:template.root,bench,obstacles,audio,add,wood,done,openAlbum,
+ const early=forenoon({play:scenes,touch,bound(made){parts.hung.bind(made);store()},template:template.root,bench,obstacles,audio,add,wood,done,openAlbum,
   reopened:()=>story.onclose(),bell:()=>bell?.()??Infinity})
  // Finds and pastimes after the ending must not bring the old save back.
  scenes.finished=()=>{ended=true;if(!trial)saveFinished()}
@@ -211,6 +211,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
  if(saved?.finds)search.restore(saved.finds)
  if(saved?.joy)chores.restore(saved.joy)
  early.prayed=!!saved?.prayed
+ if(saved?.wreath)early.bind(saved.wreath)
  function interact(){
   if(!running||story.reading)return
   expand(false)

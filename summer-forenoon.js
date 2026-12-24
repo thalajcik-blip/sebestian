@@ -10,6 +10,7 @@ import {pit} from './summer-road.js'
 import {carterLook,carterSon,dressCarter} from './summer-carter.js'
 import {team,wreath,wheelAt} from './summer-wagon.js'
 import {braiding} from './summer-braid.js'
+import {wreathGame} from './summer-wreath.js'
 
 export const sis='Marianna',carter='Forman',son='Franta'
 const wife='Sousedka'
@@ -85,7 +86,7 @@ export const praise=['Přes půlku archu? Vidíš, a ještě není ani večer.',
 const boyAt=[-5.5,-10.05]
 const dadAt=[-2.35,-7.72,.1]
 
-export function forenoon({play,touch,template,bench,obstacles,audio,add,wood,done,reopened,openAlbum,bell}){
+export function forenoon({play,touch,bound,template,bench,obstacles,audio,add,wood,done,reopened,openAlbum,bell}){
  const {scene,pos,shot,views,spots,close,tell,begin,mark}=play
  const {x,z}=bench
  Object.assign(play.remarks,remarks)
@@ -122,6 +123,15 @@ export function forenoon({play,touch,template,bench,obstacles,audio,add,wood,don
  obstacles.push([seatX,0,seat.z,seat.width,seat.height,seat.depth])
  const neighbour=play.seated(wife,villager(scene,template,seatX,true,false,{z:seat.z,height:seat.height,yaw:0,
   look:{name:wife,scarf:'#7a2f35',knot:0x6b262c,hair:0x675449,vest:0x2b2f45,apron:'#d9cdb4',skirt:0x2a2733,belt:0x5c2a30}}))
+ // The wreath as the player bound it. It hangs on the big cross later.
+ let made=null
+ const weaving=wreathGame(audio,touch,result=>{
+  if(result)bind(result)
+  reopened();if(play.step?.game===weaving)play.next()
+ })
+ function bind(result){
+  made=result;garland.bind(made);bound(made)
+ }
  const chart=carterMap(audio,()=>{reopened();if(play.step?.game===chart)play.next()},touch)
 
  Object.assign(views,{
@@ -148,7 +158,7 @@ export function forenoon({play,touch,template,bench,obstacles,audio,add,wood,don
  let prayed=false
  const vespers=()=>done.has('kriz')&&!done.has('senk')&&close(-7,-8,2.3)
  Object.assign(play.scenes,{
-  marianka:[{lines:greeting,voice:['marianka-1',0,34.05],end:34.5,view:'marianka'},mark('marianka'),{lines:advice,voice:['marianka-2',0,14],end:20.1,view:'marianka'}],
+  marianka:[{lines:greeting,voice:['marianka-1',0,34.05],end:34.5,view:'marianka'},mark('marianka'),{game:weaving},{lines:advice,voice:['marianka-2',0,14],end:20.1,view:'marianka'}],
   forman:[{lines:errand,voice:['forman-1',0,17.7],end:18.2,view:'forman'},{offer:'Podívat se na kolo',end:5,view:'wheel'},{memory:carterMemory,voice:['memory-forman',0,32.55],end:33.8},{game:chart},
    {lines:offer,voice:['forman-2',0,38.85],end:39.4,view:'forman'},mark('forman')],
   sousedka:[{lines:sorrow,voice:['sousedka',0,30.3],end:30.8,view:'sousedka'},mark('sousedka')],
@@ -178,5 +188,5 @@ export function forenoon({play,touch,template,bench,obstacles,audio,add,wood,don
    act:()=>tell(me,...(done.has('sousedka')?['Ještě ne. Nejdřív ať stojí kříž.',['lines-sebestian',25.6,28.3]]:['Nejdřív si poslechnu sousedku.',['lines-sebestian',23.6,25.6]]))},
   {near:()=>!done.has('tesar')&&close(pit[0]+1.4,pit[1]+.6,1.75),prompt:()=>'Vzít rýč',act:()=>tell(me,'V neděli ne. To počká do pondělka.',['lines-sebestian',20.98,23.58])}
  )
- return {father,boy,horses,home,garland,marianna,neighbour,sisterAt:[x,z],neighbourAt:[seatX,seat.z],get prayed(){return prayed},set prayed(v){prayed=v}}
+ return {father,boy,horses,home,garland,marianna,neighbour,sisterAt:[x,z],neighbourAt:[seatX,seat.z],bind,get made(){return made},get prayed(){return prayed},set prayed(v){prayed=v}}
 }
