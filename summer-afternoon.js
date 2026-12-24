@@ -3,6 +3,7 @@
 // follow the script until the recordings arrive.
 import * as T from 'three'
 import {me} from './summer-scenes.js'
+import {jenikLook} from './spring-children.js'
 import {sis,praise} from './summer-forenoon.js'
 import {answers} from './summer-answers.js'
 import {oakCross,processionCross,plumbLine,cover,armAt,heapAt} from './summer-cross.js'
@@ -226,7 +227,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    })
   })
  }
- const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{scale:.0102}),kids=[kacenka,jenik]
+ const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{...jenikLook,scale:.0102}),kids=[kacenka,jenik]
  const hladik=play.man(carpenter,{vest:false,shaven:true,trousers:0x57452f,size:[1.17,1.01,1.17]},true),curls=groom(hladik.root)
  const soused=play.man(neighbour,{vest:0x363b30})
  // A felled trunk by the pit where the lads wait.

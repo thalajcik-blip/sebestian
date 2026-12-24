@@ -1,4 +1,4 @@
-import {child} from './spring-children.js'
+import {child,jenikLook} from './spring-children.js'
 import {skiff} from './spring-bank.js?levels'
 import {regatta} from './spring-regatta.js?levels'
 
@@ -40,7 +40,7 @@ const invitation=[
 ]
 
 export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,readMouth,jaw,audio){
- const girl=child(scene,true),boy=child(scene,false)
+ const girl=child(scene,true),boy=child(scene,false,jenikLook)
  const boat=skiff(scene,0xffedb5),other=skiff(scene,0xe29b68),mine=skiff(scene,0xf6f3ea)
  const seats=[[8.46,0,21.5,.32,1,.32],[9.42,0,21.56,.32,1,.32]]
  let outside=false

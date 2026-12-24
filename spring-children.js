@@ -103,6 +103,9 @@ function portrait(head,girl,look){
  return lips
 }
 
+// Jeník in both chapters. Red hair, so that nobody takes him for young Šebestián.
+export const jenikLook={hair:0xa84a18,light:0xcf7030,trousers:0x4a3d30}
+
 export function child(scene,girl,look={}){
  const root=new T.Group(),head=new T.Group()
  root.add(head);scene.add(root)
@@ -113,7 +116,7 @@ export function child(scene,girl,look={}){
  const lips=portrait(head,girl,look)
  const legs=model(root)
  const {oval,form}=legs
- const vest=look.vest||(girl?0x873832:0x38504a),pants=0x684d36,skirt=look.skirt||0x374f47
+ const vest=look.vest||(girl?0x873832:0x38504a),pants=look.trousers||0x684d36,skirt=look.skirt||0x374f47
  for(const s of [-1,1]){
   const x=s*(girl?6:8),z=s*(girl?1.8:3.2)
   oval(0x36231a,x,1,z+2,4.35,1.12,8.8,0,0,s*.14)
