@@ -118,7 +118,7 @@ export function bookPacking(scene,player,wood,audio){
     start.z*(1-across))
    book.rotation.y=tilt*(1-lift)
    if(u<=1.21){grip.copy(book.position);grip.x+=.145}
-   cue(at+.2,'paper');cue(at+1.18,'place')
+   cue(at+.2,'page');cue(at+1.18,'place')
   }
   if(time>=7.63){
    const h=ease(8.22,9.12)

@@ -20,6 +20,17 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   if(!r.ok)throw new Error(r.statusText)
   return r.arrayBuffer()
  }).catch(err=>console.warn('Animal recordings unavailable',err))
+ // Short recorded sounds. Each function below keeps its synthesized version
+ // for a file that is missing or still loading.
+ const recorded={}
+ const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page']
+ // Only chapter I goes down to the pond and to school.
+ if(spring&&!voices)names.push('pond','blow','ducks','classroom')
+ const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3').then(r=>{
+  if(!r.ok)throw new Error(r.statusText)
+  return r.arrayBuffer()
+ }).catch(err=>console.warn('Recorded sound unavailable',name,err))])
+ let crankTake=null,crankCount=0,lastStep=-1,pageCount=0,blowCount=0,quackCount=0
  const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
  let dialogueTrack=null,voiceMeter,voiceSamples,spectrum
@@ -58,11 +69,24 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   voice(osc,t,duration,volume,pan,attack)
   osc.start(t);osc.stop(t+duration)
  }
+ // Plays part of a recorded sound with short fades at both ends.
+ function excerpt(buffer,t,offset,duration,volume,pan,rate=1,fade=.03){
+  const source=ctx.createBufferSource(),gain=voice(source,t,1,volume,pan,0,true)
+  source.buffer=buffer;source.playbackRate.value=rate
+  const length=Math.min(duration,(buffer.duration-offset)/rate)
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+Math.min(fade,.03))
+  gain.gain.setValueAtTime(volume,t+length-fade);gain.gain.linearRampToValueAtTime(0,t+length)
+  source.onended=()=>gain.disconnect()
+  source.start(t,offset);source.stop(t+length)
+ }
  function init(){
   ctx=audioContext||new AudioContext()
   animalData.then(data=>data&&ctx.decodeAudioData(data)).then(buffer=>{
    animals.buffer=buffer
   }).catch(err=>console.warn('Animal audio decode failed',err))
+  for(const [name,loading] of recordedData)loading.then(data=>data&&ctx.decodeAudioData(data)).then(buffer=>{
+   recorded[name]=buffer
+  }).catch(err=>console.warn('Recorded sound decode failed',name,err))
   // Chapter II hears the dance music in Šebestián's memories.
   if(!spring||voices)fetch('accordion.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
    .then(buffer=>{accordionBuffer=buffer})
@@ -186,13 +210,23 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   const strength=random(.84,1.1)*pace*(1+.35*run)
   steps++
   if(grass>.5)grassSteps++
-  // Soft sole impact followed by the surface brushing against the toes.
-  note(t,random(134,165),82,51,.118,.115*strength,pan)
-  air(t,random(270,420),.86,.64*strength,pan,.154)
-  air(t+.013,random(950,1520),1.2,.23*strength*(1-grass),pan,.174,.012)
-  air(t+.008,random(2400,3700),.9,.125*strength*grass,pan,.29,.036)
-  for(let i=0;i<9;i++){
-   air(t+random(.006,.106),random(1450,4900),2,random(.028,.095)*strength,pan,random(.012,.047),.002)
+  // Twelve recorded steps on each surface, half a second apart, never the
+  // same twice in a row. At the edge of the meadow both are heard.
+  const amount={'steps-dirt':.4*(1-grass),'steps-grass':.36*grass}
+  if(recorded['steps-dirt']&&recorded['steps-grass']){
+   let n=Math.floor(random(0,12))
+   if(n===lastStep)n=(n+1)%12
+   lastStep=n
+   for(const name in amount)if(amount[name]>.02)excerpt(recorded[name],t,.045+n*.5,.445,strength*amount[name],pan,random(.94,1.06))
+  }else{
+   // Soft sole impact followed by the surface brushing against the toes.
+   note(t,random(134,165),82,51,.118,.115*strength,pan)
+   air(t,random(270,420),.86,.64*strength,pan,.154)
+   air(t+.013,random(950,1520),1.2,.23*strength*(1-grass),pan,.174,.012)
+   air(t+.008,random(2400,3700),.9,.125*strength*grass,pan,.29,.036)
+   for(let i=0;i<9;i++){
+    air(t+random(.006,.106),random(1450,4900),2,random(.028,.095)*strength,pan,random(.012,.047),.002)
+   }
   }
   if(!spring&&side<0&&run<.05){
    taps++
@@ -239,18 +273,80 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   air(t+.07,1450,4,.21,pan,.24,.032)
   note(t+.19,104,75,60,.13,.062,pan)
  }
+ // Call while the crank turns. The file holds four takes, 3.4 seconds apart:
+ // two for lowering the empty bucket, two under load. A take ends on its own
+ // and the next follows. Returns false without the recording, so that creak()
+ // can stand in.
+ function crank(loaded,p){
+  const buffer=recorded['well-crank']
+  if(!buffer)return false
+  if(crankTake||!ctx||!playing||!enabled||document.hidden)return true
+  const source=ctx.createBufferSource(),t=ctx.currentTime
+  source.buffer=buffer
+  const gain=voice(source,t,1,.8,wellPan(p,3.38),0,true),take=crankTake={source,gain}
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.8,t+.03)
+  source.onended=()=>{gain.disconnect();if(crankTake===take)crankTake=null}
+  source.start(t,(loaded?6.8:0)+3.4*(crankCount++>>1&1)+.1,3)
+  return true
+ }
+ function crankStop(){
+  if(!crankTake)return
+  const {source,gain}=crankTake,t=ctx.currentTime
+  crankTake=null
+  gain.gain.cancelScheduledValues(t)
+  gain.gain.setTargetAtTime(0,t,.05)
+  source.stop(t+.3)
+ }
+ // A quiet loop behind a scene. Call every frame with its loudness, 0 fades it
+ // out. The recording repeats its first second at the end, so the loop points
+ // stay clear of the silence an encoder adds.
+ const loops={pond:26.85,classroom:27.2},running={}
+ function ambience(name,volume,side=0){
+  const buffer=recorded[name]
+  if(!buffer||!ctx)return
+  const t=ctx.currentTime
+  let loop=running[name]
+  if(!loop){
+   if(!volume)return
+   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+   source.buffer=buffer
+   Object.assign(source,{loop:true,loopStart:.5,loopEnd:.5+loops[name]})
+   gain.gain.value=0
+   source.connect(gain).connect(pan).connect(sounds)
+   source.start(t,.5)
+   loop=running[name]={source,gain,pan,heard:t}
+  }
+  loop.gain.gain.setTargetAtTime(volume,t,.35)
+  loop.pan.pan.setTargetAtTime(side,t,.1)
+  if(volume)loop.heard=t
+  else if(t-loop.heard>3){loop.source.stop();loop.pan.disconnect();delete running[name]}
+ }
+ // Small waves by the bank, from the middle of the pond and a level from 0 to 1.
+ function pond(x,z,p,level){
+  const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)
+  ambience('pond',level*1.1*clamp((19-d)/4)/(1+(Math.max(0,d-5)/4)**2),
+   .6*(dx*Math.cos(heading)-dz*Math.sin(heading))/Math.max(6,d))
+ }
  function pour(duration){
   if(!ctx||!playing||!enabled||document.hidden)return
-  const t=ctx.currentTime
+  const t=ctx.currentTime,water=recorded['water-pour']
+  // A longer pour ends with the last drops, a short one is cut from the middle.
+  if(water){
+   if(duration>1)excerpt(water,t,Math.max(0,3.3-duration),duration+.6,.8,0)
+   else excerpt(water,t,random(.1,1.6),duration+.1,.7,0,1,.12)
+   return
+  }
   air(t,1850,.68,.34,0,duration,.045)
   for(let i=0;i<duration-.09;i+=.046){
    const f=330+180*i/duration+Math.random()*270
    note(t+i,f*.65,f*1.6,f,.09,.047,0)
   }
  }
- function splash(p){
+ // The recording belongs to the stone well, other water keeps the plain splash.
+ function splash(p,well=false){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime,pan=wellPan(p,2)
+  if(well&&recorded['bucket-splash'])return excerpt(recorded['bucket-splash'],t,0,4,1.15,pan)
   note(t,178,78,58,.38,.26,pan)
   air(t,540,.75,1.45,pan,.63,.025)
   air(t+.035,2940,.55,.56,pan,.52,.06)
@@ -263,6 +359,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function breath(power){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
+  // Three recorded breaths, 1.2 seconds apart, cut to the strength.
+  if(recorded.blow)return excerpt(recorded.blow,t,.05+1.2*(blowCount++%3),.35+.55*power,.25+.65*power,0,.94+.12*power,.2)
   air(t,520+420*power,.8,.2+.5*power,0,.24+.3*power,.05)
   air(t+.02,2100+900*power,.6,.07+.16*power,0,.2+.24*power,.06)
  }
@@ -299,6 +397,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function quack(){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
+  // Three short outbursts, 1.05 seconds apart.
+  if(recorded.ducks)return excerpt(recorded.ducks,t,1.05*(quackCount++%3)+.02,1.03,.7,0,random(.97,1.04))
   for(let i=0;i<3;i++)for(const k of [1,2,3,4])note(t+i*.17,250*k,325*k,205*k,.13,.085/k*(1-.2*i),0,.012)
  }
  function rustle(){
@@ -343,7 +443,9 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }
  function gateSound(shut){
   if(!ctx||!playing||!enabled||document.hidden)return
-  const t=ctx.currentTime
+  const t=ctx.currentTime,gate=recorded['barn-gate']
+  // Unlatching with a creak, and from 2.75 seconds the thump of the latch.
+  if(gate)return shut?excerpt(gate,t,2.745,1.4,.75,0,1,.004):excerpt(gate,t,.04,2.2,.75,0)
   if(shut){
    note(t,122,84,53,.28,.105,0)
    air(t,630,1,.21,0,.14)
@@ -383,7 +485,9 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function packSound(type){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
-  if(type==='paper'){
+  // Three page turns in a row of 1.3 second slots, used one after another.
+  if(type==='page'&&recorded.page)excerpt(recorded.page,t,.045+1.3*(pageCount++%3),1.15,.6,0,random(.96,1.05),.01)
+  else if(type==='paper'||type==='page'){
    air(t,2300,.65,.13,.15,.29,.05)
    air(t+.07,4200,.8,.065,0,.24,.055)
   }else if(type==='open'){
@@ -473,5 +577,5 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,crank,crankStop,ambience,pond,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

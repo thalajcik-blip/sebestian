@@ -484,6 +484,8 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   cam.lookAt(-.1,wide?71.22:71.43,-1.12)
  }
  return {prompt,interact,update,pupil,evening,restore,get ended(){return phase==='credits'||phase==='finished'},walkHome,
+  // Pupils whisper behind the talk and the lesson, louder as they leave.
+  get whispers(){return {talk:.4,lesson:.4,dismiss:.7}[phase]??0},
   get outside(){return phase==='ending'||phase==='credits'},
   get carrying(){return phase==='carry'||phase==='talk'||phase==='lesson'},
   get busy(){return room.visible||this.outside},get playing(){return phase==='lesson'||phase==='credits'},

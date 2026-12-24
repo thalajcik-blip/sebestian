@@ -45,7 +45,7 @@ export function journal(finish,audio){
   el('ol').innerHTML=entries.map(([title],n)=>`<li><button aria-pressed="${n===i}"><i>${found.has(n)?'✓':n+1}</i>${title}${n===2?' · '+seen.size+'/3':''}</button></li>`).join('')
   el('ol').querySelectorAll('button').forEach((b,n)=>b.onclick=()=>{select(n);el('ol').children[n].firstChild.focus({preventScroll:true})})
  }
- function open(){notice.hidden=true;select(selected);book.showModal();audio.packSound('paper')}
+ function open(){notice.hidden=true;select(selected);book.showModal();audio.packSound('page')}
  el('nav>button').onclick=()=>book.close()
  book.onclose=()=>{audio.stopCues();finish(false)}
  book.onkeydown=e=>{if(e.code==='KeyJ'&&!e.repeat)book.close()}

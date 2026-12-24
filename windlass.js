@@ -78,17 +78,18 @@ export function windlass(add,maps,audio,leaving=true){
    const cadence=(1-.13*cos(progress*4*PI))*(direction<0?.91:1)
    progress=clamp(progress+direction*dt*cadence/2.35,0,1)
    noise-=dt
-   if(noise<=0){
+   if(!audio.crank(direction<0,p)&&noise<=0){
     audio.creak(direction<0,p)
     noise=.37+.12*Math.random()
    }
    if(progress===0||progress===1){
     waiting=true
+    audio.crankStop()
     if(progress===1){fill=.62;audio.say('water','well')}
     else{direction=1;audio.say('full','well')}
     if(stats)console.info('Windlass stop: depth, full',progress,full)
    }
-  }else noise=0
+  }else{noise=0;audio.crankStop()}
   const depth=progress*(high-low),angle=depth/radius
   crank.rotation.x=spindle.rotation.x=coil.rotation.x=angle
   handle.position.set(3.65,1.63-.2*cos(angle),-8-.2*sin(angle))
@@ -98,7 +99,7 @@ export function windlass(add,maps,audio,leaving=true){
   const y=high-depth
   if(!wet&&y-.16<=surface){
    wet=true;age=0
-   audio.splash(p)
+   audio.splash(p,true)
    if(stats)console.info('Windlass splash',y-.16)
   }
   if(y-.16>surface)wet=false

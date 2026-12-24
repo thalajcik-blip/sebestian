@@ -34,7 +34,7 @@ export function journal(audio,year,entries){
  }
  function open(){
   if(book.open)return
-  notice.hidden=true;select(selected);book.showModal();audio.packSound('paper')
+  notice.hidden=true;select(selected);book.showModal();audio.packSound('page')
   const canvas=document.pointerLockElement
   if(canvas){
    document.exitPointerLock()

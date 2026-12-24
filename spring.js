@@ -172,6 +172,10 @@ function frame(dt,elapsed=dt){
  $('b').hidden=story.busy||!view.firstPerson
  $('aside').textContent=story.busy?'':house.inside?'Světnice · č. 30':pos.z>20&&pos.x<1?'Sad za stodolou':pos.z>20?'Broďák':pos.z>17?'Za humny':pos.x>8.7?'Ulička za školou':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
  audio.update(pos,yaw,false)
+ audio.ambience('classroom',classVisit.whispers)
+ // The water steps back behind voices and is silent in the frozen memory.
+ const frozen=story.indoors||story.pond.showingPage
+ audio.pond(9,26,pos,frozen?0:story.busy&&!story.pond.sailing&&!story.pond.looking?.5:1)
  if(story.indoors){draw(true);return}
  birds(dt,pos)
  cat.update(dt,pos)
