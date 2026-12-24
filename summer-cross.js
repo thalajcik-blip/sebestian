@@ -9,6 +9,8 @@ const {sin,cos,PI,abs}=Math
 export const armAt=2.45
 // How far behind the timber the carpenter leaves the hem of his canvas.
 export const heapAt=2.15
+// The peg above the joint and the middle of the wreath that hangs on it.
+const pegAt=armAt+.165
 
 // Hewn oak with its origin at ground level. The post reaches .7 m below.
 export function timber(material){
@@ -36,7 +38,7 @@ export function timber(material){
 }
 
 export function oakCross(scene,material){
- const root=new T.Group(),rails=kit(),lean=new T.Vector3()
+ const root=new T.Group(),rails=kit()
  root.add(timber(material));scene.add(root)
  // Two logs keep the timber off the grass behind the barn.
  for(const x of [2.75,4.3]){
@@ -44,10 +46,16 @@ export function oakCross(scene,material){
   for(const z of [18.69,19.96])rails.piece(new T.CylinderGeometry(.1,.1,.02,12),0xc4a06d,x+(z>19?.05:0),.12,z,PI/2)
  }
  const logs=rails.build(scene)
- const line=new T.CylinderGeometry(.013,.013,1,6),hemp=new T.MeshStandardMaterial({color:0xbda571,roughness:1})
- // Each rope runs from the arm to the first man's hands and on to the last.
- const ropes=[-1,1].map(s=>[s,[0,1].map(()=>{const rope=new T.Mesh(line,hemp);rope.castShadow=true;rope.visible=false;scene.add(rope);return rope})])
- const up=new T.Vector3(0,1,0),end=new T.Vector3()
+ // The peg the wreath hangs on, and the ropes wound around the post.
+ const peg=kit();peg.stick(0x8a6038,[-.08,pegAt,0],[-.185,pegAt+.025,0],.011,.01)
+ peg.build(root)
+ const coil=kit()
+ for(let i=0;i<4;i++){
+  const y=armAt-.17-.027*i,x=.098,z=.103
+  for(const [a,b] of [[[-x,-z],[x,-z]],[[x,-z],[x,z]],[[x,z],[-x,z]],[[-x,z],[-x,-z]]])coil.stick(0xbda571,[a[0],y,a[1]],[b[0],y+.007,b[1]],.0135)
+ }
+ const wound=coil.build(root);wound.visible=false
+ const ropes=[hemp(scene),hemp(scene)],from=new T.Vector3()
  return {root,logs,
   lie(x,y,z){
    scene.add(root)
@@ -68,24 +76,50 @@ export function oakCross(scene,material){
    scene.add(root)
    root.position.set(x,0,z);root.rotation.set(side,0,fall)
   },
-  // Ropes from the joint to the last man on each side.
-  tie(hands){
-   for(const [s,pair] of ropes){
-    const ends=hands?.[s<0?0:1]
-    root.updateMatrixWorld()
-    root.localToWorld(lean.set(-.1,armAt-.2,s*.1))
-    pair.forEach((rope,i)=>{
-     rope.visible=!!ends
-     if(!ends)return
-     end.set(...ends[i])
-     rope.position.lerpVectors(lean,end,.5)
-     rope.scale.y=lean.distanceTo(end)
-     rope.quaternion.setFromUnitVectors(up,end.sub(lean).normalize())
-     lean.set(...ends[i])
-    })
-   }
+  // Where the rope of one side leaves the post, in the world.
+  knot(s,out){root.updateWorldMatrix(true,false);return root.localToWorld(out.set(-.1,armAt-.2,s*.1))},
+  // The points each rope runs through, from the hands of the first man on.
+  tie(lines){
+   wound.visible=!!lines
+   ropes.forEach((rope,i)=>rope.run(lines&&[this.knot(i?1:-1,from),...lines[i]]))
   }
  }
+}
+
+// A rope through any points: a thin tube whose rings stay in one buffer.
+function hemp(scene){
+ const most=40,sides=6,g=new T.PlaneGeometry(1,1,sides,most-1),p=g.attributes.position,n=g.attributes.normal
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xbda571,roughness:1}))
+ mesh.castShadow=true;mesh.visible=mesh.frustumCulled=false;scene.add(mesh)
+ const t=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),up=new T.Vector3(0,1,0)
+ return {mesh,run(points){
+  mesh.visible=!!points
+  if(!points)return
+  for(let j=0;j<most;j++){
+   const k=Math.min(j,points.length-1),c=points[k]
+   t.subVectors(points[Math.min(k+1,points.length-1)],points[Math.max(k-1,0)]).normalize()
+   a.crossVectors(up,t).normalize();b.crossVectors(t,a)
+   for(let i=0;i<=sides;i++){
+    const f=2*PI*i/sides,x=cos(f),y=-sin(f),q=j*(sides+1)+i
+    n.setXYZ(q,a.x*x+b.x*y,a.y*x+b.y*y,a.z*x+b.z*y)
+    p.setXYZ(q,c.x+.013*n.getX(q),c.y+.013*n.getY(q),c.z+.013*n.getZ(q))
+   }
+  }
+  p.needsUpdate=n.needsUpdate=true
+ }}
+}
+
+// The ladder leans on the arm of the standing cross from the road, beside the
+// post. at(d) is the point of its middle line d metres up along the sides.
+export const rung=i=>.3+.33*i
+export function leaning(scene,[px,pz]){
+ const slope=.225,z=pz-.53,foot=px-.125-(armAt+.085)*Math.tan(slope)
+ const k=kit()
+ for(const s of [-1,1])k.box(0x9a744b,0,1.42,s*.235,.055,2.84,.06)
+ for(let i=0;i<8;i++)k.stick(0xb58c5c,[0,rung(i),-.26],[0,rung(i),.26],.021)
+ const mesh=k.build(scene,foot,0,z)
+ mesh.rotation.z=-slope;mesh.visible=false
+ return {mesh,z,at:(d,side=0)=>new T.Vector3(foot+d*sin(slope),d*cos(slope),z+side*.235)}
 }
 
 // The cross Šebestián once carried from one wayside cross to the next.

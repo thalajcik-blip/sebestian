@@ -52,6 +52,9 @@ export async function walker(scene,contact,onProgress,young=false){
  // capsule through the scenery. Targets are world-space grip centres.
  const handling=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),grip.getObjectByName('hand1'),true)
  handling.show(false)
+ // On a ladder the other hand holds its side.
+ const railing=young&&openArm(root,1,sleeve,grip.getObjectByName('hand1'),true)
+ if(railing)railing.show(false)
  // The hat now belongs to the head. Mirror just the relaxed arm and
  // open hand, keeping the original grip rig exclusive to the later walk.
  let freeArm,swingArms,carry,bucket
@@ -147,9 +150,9 @@ export async function walker(scene,contact,onProgress,young=false){
  }
  const staged={origin:new V(),target:new V()}
  let pending=false,originalYaw=null
- function reach(origin,target,bend=0,roll=0,heading=-PI/2,lift=0){
+ function reach(origin,target,bend=0,roll=0,heading=-PI/2,lift=0,climb=null){
   staged.origin.copy(origin);staged.target.copy(target)
-  Object.assign(staged,{bend,roll,heading,lift})
+  Object.assign(staged,{bend,roll,heading,lift,climb})
   pending=true
  }
  const target=new V()
@@ -529,6 +532,18 @@ export async function walker(scene,contact,onProgress,young=false){
    handling.solve(torso,1,0,1,1,action.lift)
    palm.rotateY(action.roll)
   }
+  // climb holds how far each foot is above and ahead of the body's place on
+  // the ladder, and the point on its side for the left hand.
+  const climb=action?.climb
+  if(railing){
+   railing.show(!!climb)
+   if(climb){
+    freeArm.visible=false
+    railing.palm.position.copy(climb.rail)
+    root.worldToLocal(railing.palm.position)
+    railing.solve(torso,1,0,1,1)
+   }
+  }
   const crouch=smoothstep(bendDown,0,1)*(1-sit)*(1-kneel)
   const hemLift=sit+.62*crouch
   // Roll around the planted toes before solving the knee.
@@ -542,9 +557,10 @@ export async function walker(scene,contact,onProgress,young=false){
    const stance=.565-.12*run
    const swingTime=clamp((u-stance)/(1-stance),0,1)
    const lateral=pull?.basket ? .085*pull.side*cos(PI*2*u):0
-   const z=pull?.basket?0:ankleAdvance+(stance*.5-u+advance(swingTime))*stride*pace
+   const [above,before]=climb?climb.feet[s<0?0:1]:[0,0]
+   const z=before+(pull?.basket?0:ankleAdvance+(stance*.5-u+advance(swingTime))*stride*pace)
    const swingRise=sin(PI*swingTime)**2*(.073+.09*run)*pace
-   const rise=swingRise+heelLift
+   const rise=swingRise+heelLift+above
    foot.position.set(s*(.12-.026*pace)+lateral,.085+rise,z+.45*sit)
    foot.rotation.x=pull?.basket?0:roll+swingRise*(3.25*cos(PI*swingTime)+.62)
    // Roll over the toes, then extend the instep behind the shin.
@@ -567,13 +583,14 @@ export async function walker(scene,contact,onProgress,young=false){
     limb.kneeY=T.MathUtils.lerp(limb.kneeY,.105,plant)
     limb.kneeZ=T.MathUtils.lerp(limb.kneeZ,.096,plant)
    }
+   limb.bent=climb?1:crouch
    limb.slope=(1-.42*crouch)*(1-sit)*(1-kneel)*(limb.kneeZ-torso.position.z)/Math.max(.22,torso.position.y-limb.kneeY)
    limb.fold=fold
    limb.rise=rise
    limb.z=z
   }
   drape(hemLift)
-  for(const {foot,ankle,s,p,rest,leg,kneeY,kneeZ,fold,rise,z} of legs){
+  for(const {foot,ankle,s,p,rest,leg,kneeY,kneeZ,fold,rise,z,bent} of legs){
    const hipY=torso.position.y,hipZ=torso.position.z
    const thighSlope=(kneeZ-hipZ)/Math.max(.22,hipY-kneeY)
    const shinSlope=(kneeZ-z)/Math.max(.22,kneeY-foot.position.y)
@@ -582,7 +599,7 @@ export async function walker(scene,contact,onProgress,young=false){
    const thighAngle=fold?Math.atan2(hipZ-kneeZ,hipY-kneeY):-Math.atan(thighSlope)
    const tilt=shinAngle-foot.rotation.x
    const mix=smoothstep(fold,0,.12)
-   const follow=T.MathUtils.lerp((1-sit)*Math.max(pace,crouch),1,mix)
+   const follow=T.MathUtils.lerp((1-sit)*Math.max(pace,bent),1,mix)
    ankle.morphTargetInfluences[0]=follow*(cos(tilt)-1)
    ankle.morphTargetInfluences[1]=follow*sin(tilt)
    for(let i=0;i<p.count;i++){
@@ -598,7 +615,7 @@ export async function walker(scene,contact,onProgress,young=false){
     const width=1+pace*(Math.hypot(1,slope)-1)*smoothstep(t,0,.22)
     p.setXYZ(i,rest[j]+(foot.position.x-s*.148)*lower+torso.position.x*t,
      y,centre+radial*width)
-    if(crouch){
+    if(bent){
      // Rotate each trouser ring across the bone so a deep bend keeps
      // its full thickness. The cuff starts 61 mm above the ankle.
      const along=clamp((rest[j+1]-.085)/.841,0,1)*2
@@ -606,8 +623,8 @@ export async function walker(scene,contact,onProgress,young=false){
      const dy=along<1?foot.position.y-kneeY:hipY-kneeY
      const dz=along<1?z-kneeZ:hipZ-kneeZ
      const distance=Math.abs(along-1)
-     p.setY(i,T.MathUtils.lerp(y,kneeY+distance*dy-radial*sin(angle),crouch))
-     p.setZ(i,T.MathUtils.lerp(p.getZ(i),kneeZ+distance*dz+radial*cos(angle),crouch))
+     p.setY(i,T.MathUtils.lerp(y,kneeY+distance*dy-radial*sin(angle),bent))
+     p.setZ(i,T.MathUtils.lerp(p.getZ(i),kneeZ+distance*dz+radial*cos(angle),bent))
     }
     if(sit){
      // Round the knee along a quadratic arc. Keep each cloth ring

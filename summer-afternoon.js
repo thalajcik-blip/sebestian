@@ -6,7 +6,7 @@ import {me} from './summer-scenes.js'
 import {jenikLook} from './spring-children.js'
 import {sis,praise} from './summer-forenoon.js'
 import {answers} from './summer-answers.js'
-import {oakCross,processionCross,plumbLine,cover,armAt,heapAt} from './summer-cross.js'
+import {oakCross,processionCross,plumbLine,cover,leaning,rung,armAt,heapAt} from './summer-cross.js'
 import {wreath} from './summer-wagon.js'
 import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
@@ -117,7 +117,7 @@ export const wreathMemory={
 // Where everybody stands: x, z and the direction they face.
 const waiting=[[16.75,-9.35,.08],[17.75,-9.55,-.15],[18.6,-9.05,-.6],[15.95,-8.8,.6]]
 const logAt=[20.75,-17.1],seats=[19.65,20.4,21.15,21.85]
-const pulling=[[20.7,-10.05,PI],[20.14,-9.25,PI],[20.7,-15.5,0],[20.14,-16.3,0]]
+const pulling=[[20.68,-10.05,PI],[20.16,-9.25,PI],[20.16,-15.5,0],[20.68,-16.3,0]]
 const byBelfry=[[-5.3,-3.05,PI/2-.1],[-5.35,-4.2,PI/2+.15]]
 const byPit=[[18.5,-10.85,2.3],[19.15,-10.35,2.55]]
 const byWell=[[.7,-5.35,.5],[-.25,-5.5,.8]]
@@ -144,29 +144,37 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const {father,boy:franta,horses,home,garland}=early
  const [px,pz]=pit
  const v=(x,y,z)=>new T.Vector3(x,y,z),up=v(0,1,0)
- const chasa=lads.map(name=>{
-  const a=play.man(name,costume(name),true)
-  const hand=a.hand=dress(a.root,name,doorstepSeat.height),work=a.work
-  // At the rope the fists close, a pipe is cupped in one hand.
-  a.root.userData.palms=[-1,1].map(s=>v(.008*s,-.295,.061))
+ // Jointed hands: at the rope the fists close, a pipe is cupped in one hand.
+ function roped(a,hand){
+  const work=a.work,wrists=[-1,1].map(s=>v(.008*s,-.295,.061))
   const fists=[-1,1].map(s=>({s,fingers:v(0,0,0),thumb:v(0,0,0),palm:v(0,0,0)}))
   let hauling=false
   a.work=pose=>{
-   hauling=!!pose?.hands&&!pose.pipe
-   if(pose?.pipe)hand.hold('bowl',1)
-   else hand.hold(hauling?'rope':'loose')
+   hauling=!!pose?.along
+   // Leaves alone a wrist that somebody else leads.
+   if(hauling||pose?.pipe){
+    a.root.userData.palms=wrists
+    hauling?hand.hold('rope'):hand.hold('bowl',1)
+   }else if(a.root.userData.palms===wrists){a.root.userData.palms=null;hand.hold('loose')}
    if(!hauling){work(pose);return}
    // The rope runs through the fists towards the man's front, so the wrists
    // stay below it with the thumbs ahead.
    const yaw=a.root.rotation.y
    work({...pose,hands:fists.map(({s,fingers,thumb,palm},i)=>{
-    fingers.set(-.78*s,.36,.4).applyAxisAngle(up,yaw).normalize()
-    thumb.set(0,0,1).applyAxisAngle(up,yaw);thumb.addScaledVector(fingers,-thumb.dot(fingers)).normalize()
+    fingers.set(...pose.upright?[-.5*s,.1,.85]:[-.78*s,.36,.4]).applyAxisAngle(up,yaw)
+    if(pose.upright)fingers.addScaledVector(pose.along[i],-fingers.dot(pose.along[i])/pose.along[i].lengthSq())
+    fingers.normalize()
+    thumb.copy(pose.along[i]);thumb.addScaledVector(fingers,-thumb.dot(fingers)).normalize()
     palm.crossVectors(fingers,thumb).multiplyScalar(s)
     return pose.hands[i].clone().addScaledVector(fingers,-.085).addScaledVector(palm,-.026)
    })})
   }
   play.extras.push(()=>{if(hauling&&a.on)for(const f of fists)hand.turn(f.fingers,f.thumb,f.s)})
+ }
+ const chasa=lads.map(name=>{
+  const a=play.man(name,costume(name),true)
+  a.hand=dress(a.root,name,doorstepSeat.height)
+  roped(a,a.hand)
   a.group='Chasa'
   return a
  })
@@ -230,6 +238,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{...jenikLook,scale:.0102}),kids=[kacenka,jenik]
  const hladik=play.man(carpenter,{vest:false,shaven:true,trousers:0x57452f,size:[1.17,1.01,1.17]},true),curls=groom(hladik.root)
  const soused=play.man(neighbour,{vest:0x363b30})
+ roped(soused,jointed(soused.root))
  // A felled trunk by the pit where the lads wait.
  const trunk=kit()
  trunk.stick(0x7a5c3e,[-1.55,.22,0],[1.6,.22,.04],.22,.2)
@@ -245,19 +254,22 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  obstacles.push([blockAt[0],0,blockAt[1],1.65,.5,.46])
 
  const canvas=cover(scene,oakAt)
- const cross=oakCross(scene,wood),staff=processionCross(scene),hung=wreath(scene)
- const lying=[0,0,0,-9,.4,-9],post=[px,0,pz,-9,3,-9]
- obstacles.push(lying,post)
+ const cross=oakCross(scene,wood),staff=processionCross(scene),hung=wreath(scene),ladder=leaning(scene,pit)
+ const lying=[0,0,0,-9,.4,-9],post=[px,0,pz,-9,3,-9],leant=[px-.42,0,ladder.z,-9,2,-9]
+ obstacles.push(lying,post,leant)
  hung.root.scale.setScalar(1.35);hung.root.visible=false
  const gauge=plumbLine(touch),spade=digging(kit,scene)
  // What Šebestián carries: 'cross', 'wreath' or nothing.
  let bearing=null,leading=false
  const grip=new T.Vector3()
- function hangWreath(f=1,start=grip){
+ // On its peg, or anywhere on the way there. swing turns it around the peg.
+ const hangs=v(px-.14,armAt,pz)
+ function hangWreath(at=hangs,swing=0){
   hung.root.visible=true
-  hung.root.position.set(lerp(start.x,px-.145,f),lerp(start.y,armAt,f)+.25*sin(PI*f),lerp(start.z,pz,f))
-  hung.root.rotation.set(0,0,PI/2)
+  hung.root.position.set(at.x,at.y+.165*(1-cos(swing)),at.z+.165*sin(swing))
+  hung.root.rotation.set(-swing,0,PI/2,'XYZ')
  }
+ const leanLadder=on=>{ladder.mesh.visible=on;leant[3]=leant[5]=on?.32:-9}
  // The small cross stands in Kačenka's hands or in Šebestián's.
  function hold(who){
   const a=who.root.rotation.y
@@ -297,6 +309,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   cross.tie(null)
   ground.fill(stands?1:0)
   upright(stands)
+  leanLadder(stands&&!over)
   hung.root.visible=over
   if(over)hangWreath()
   // The children go home over the green and play by the well.
@@ -347,8 +360,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
 
  // The carpenter rises, takes his cap off and from then on works bareheaded.
  const cap=hladik.root.getObjectByName('cap'),brow=cap.parent,crown=[cap.position.clone(),cap.quaternion.clone(),cap.scale.clone()]
- const cupped=jointed(hladik.root,0xe6b294,{kinds:['loose','brim'],bare:true})
- cupped.show(false)
+ const cupped=jointed(hladik.root,0xe6b294,{kinds:['loose','brim','rope'],bare:true})
+ cupped.show(false);roped(hladik,cupped)
  function wear(){
   brow.add(cap)
   cap.position.copy(crown[0]);cap.quaternion.copy(crown[1]);cap.scale.copy(crown[2])
@@ -538,23 +551,51 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   view(who,t){shot([19.55,1.75,-12.6],[17.35,1.25,-5.6-.5*t])}
  }
  // The raising: ropes on both sides, two men under the timber.
- const line=20.42,hands=[[[line,1.3,-14.75],[line,1.24,-16.75]],[[line,1.3,-11.7],[line,1.24,-8.8]]]
+ const line=20.42,level=1.2
  const flat=1.47,pushers=[[father,1],[hladik,-1]],pullers=[...chasa,soused]
  const joint=v(0,0,0)
  // Hand over hand: each hand takes the rope along, lets go and reaches again.
  // pulled is the length of rope taken in, strain leans the man back. Whenever
  // it rests at a multiple of half a reach, every man has both hands on the rope.
  const reach=.46,phases=[.03,.53,.09,.59,.06]
- function haul(a,pulled,strain,sway=0){
+ const held=.62,front=.43,travel=.23
+ const turnOf=(pulled,h)=>((pulled/reach+(h>0?.5:0))%1+1)%1
+ // The first man of a side takes the rope where it still comes down from the
+ // cross and brings it to the level of the others, so it bends in his fist.
+ // Returns the points of the rope in his hands, from the cross on.
+ function haul(a,pulled,strain,sway=0,first=0){
   const {x,z}=a.root.position,s=z<-13?1:-1
-  const grips=[-1,1].map(h=>{
-   const c=((pulled/reach+(h>0?.5:0))%1+1)%1,held=c<.62,f=held?c/.62:1-smoothstep(c,.62,1)
-   return v(line,1.3-.02*h+(held?0:.07*sin(PI*(c-.62)/.38)),z+s*(.62+(h>0?.05:0)-.32*f))
+  const place=c=>v(line,level,z+s*(front-travel*c/held))
+  const ahead=v(0,0,s),along=[ahead,ahead],bends=[]
+  let taken=null,toward=ahead
+  if(first){
+   const behind=place(.5)
+   toward=cross.knot(-s,v(0,0,0)).sub(behind).normalize()
+   taken=behind.clone().addScaledVector(toward,travel*.5/held)
+  }
+  const grips=[-1,1].map((h,i)=>{
+   const c=turnOf(pulled,h),back=c<held?0:smoothstep(c,held,1)
+   const p=back?place(held).lerp(taken??place(0),back):place(c)
+   if(back)p.y+=.08*sin(PI*back)
+   if(taken&&c<.5){
+    p.lerp(taken,1-smoothstep(c,0,.42))
+    along[i]=cross.knot(-s,v(0,0,0)).sub(p).normalize()
+   }else if(taken&&back)along[i]=ahead.clone().lerp(toward,back).normalize()
+   if(!back)bends.push([c,p.clone()])
+   return p
   })
   const beatOf=sin(pulled/reach*2*PI)
-  a.work({hands:grips,drop:.07+.08*strain,stoop:-.05-.16*strain-.03*beatOf*strain,twist:(x<line?-1:1)*s*-.16,spread:.05,shift:-.05*strain,tilt:.02*sway,
+  a.work({hands:grips,along,drop:.07+.08*strain,stoop:-.05-.16*strain-.03*beatOf*strain,twist:(x<line?-1:1)*s*-.16,spread:.05,shift:-.05*strain,tilt:.02*sway,
    walked:.02,stride:1,at:joint})
+  return bends.sort((a,b)=>a[0]-b[0]).map(b=>b[1])
  }
+ // Behind the last man the rope falls to the stubble.
+ const tailOf=s=>{
+  const z=(s>0?pulling[3]:pulling[1])[1]+s*.18
+  return new T.CatmullRomCurve3([[0,level,0],[.02,level-.05,.22],[.05,.6,.5],[.03,.17,.74],[-.04,.02,1.05],[-.2,.02,1.4],[-.02,.02,1.75],[.22,.02,1.5]]
+   .map(([x,y,d])=>v(line+x,y,z-s*d))).getPoints(28)
+ }
+ const tails=[tailOf(1),tailOf(-1)]
  // Under the timber: the hands follow the arm of the cross and, once it is out
  // of reach, slide down along the post.
  function prop(a,side,fall,low=0){
@@ -570,7 +611,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  function crew(){
   idle()
   chasa.forEach((a,i)=>{a.stand(...pulling[i]);a.raise(null)})
-  soused.stand(20.14,-10.85,PI)
+  soused.stand(20.16,-10.85,PI)
   franta.stand(18.2,-15.6,.75)
   kids.forEach((k,i)=>k.stand(...byPit[i]))
   hold(kacenka)
@@ -581,8 +622,14 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   pos.set(18.9,0,-14.5)
  }
  function ropes(fall,side=0,pulled=0,strain=()=>.3){
-  cross.stand(pit,fall,side);cross.tie(hands);joint.copy(on(0,armAt,0))
-  pullers.forEach((a,i)=>haul(a,pulled+reach*phases[i],strain(a.root.position.z<-13?-1:1,i)))
+  cross.stand(pit,fall,side);joint.copy(on(0,armAt,0))
+  const ends=[]
+  pullers.forEach((a,i)=>{
+   const far=a.root.position.z<-13,first=i===2||a===soused
+   const bends=haul(a,pulled+reach*phases[i],strain(far?-1:1,i),0,first)
+   if(first)ends[far?0:1]=bends
+  })
+  cross.tie(ends.map((bends,i)=>[...bends,...tails[i]]))
  }
  const rope={lines:[[0,neighbour,'Já slíbil už ráno po mši. Ale provaz ještě udržím.']],voice:['lines-soused',0,5.34],end:5.74,cut:'in',
   begin(){crew();rope.act(0,0)},
@@ -677,6 +724,48 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const stands={lines:[[0,me,'Stojí. Rovně jako svíčka.',['lines-sebestian-2',29.52,32.05]],[3.1,carpenter,'Zapiš mě taky, Šebestiáne. Kdo staví kříže, nemá sedět v šenku.',['lines-tesar',0,6.3]]],end:9.8,view:'krizi'}
  const then=(step,after)=>({...step,finish(){step.finish?.();after()}})
  let clapped=0
+ // Šebestián climbs two rungs with the wreath, the carpenter holds the ladder.
+ // Every step: one foot finds the next rung, the body and the other foot follow.
+ const railUp=ladder.at(1).sub(ladder.at(0)),footing=v(0,0,0),hand=v(0,0,0),holding=v(0,0,0),middle=v(0,0,0)
+ const levels=[[ladder.at(0).x-.3,0],...[0,1].map(i=>{const p=ladder.at(rung(i));return [p.x-.13,p.y+.02]})]
+ const starts=[.7,2],stepping=1.15,hanging=3.5,hooked=5.1,letting=5.7
+ const climbing={end:8.4,skip:'Přeskočit',cut:'inout',
+  begin(){
+   put(19.75,-13.05,PI/2);leanLadder(true)
+   hladik.stand(px-.52,ladder.z-.82,.12);cupped.show(true)
+   climbing.act(0,0)
+  },
+  act(dt,t){
+   const feet=[[0,0],[0,0]]
+   let [x,y]=levels[0]
+   starts.forEach((from,i)=>{
+    if(t<from)return
+    const u=(t-from)/stepping,[ax,ay]=levels[i],[bx,by]=levels[i+1],leads=i%2?0:1
+    const rise=smoothstep(u,.45,1),body=[lerp(ax,bx,rise),lerp(ay,by,rise)]
+    ;[x,y]=body
+    for(const f of [0,1]){
+     const w=f===leads?smoothstep(u,0,.42):rise
+     feet[f]=[max(0,lerp(ay,by,f===leads?smoothstep(u,0,.34):w)+.05*sin(PI*w)-y),lerp(ax,bx,f===leads?smoothstep(u,.12,.45):w)-x]
+    }
+   })
+   footing.set(x,y,ladder.z)
+   // The wreath rides at his right side, goes up in front and down on the peg.
+   const up=smoothstep(t,hanging,hanging+1.05),on=smoothstep(t,hanging+.95,hooked),off=smoothstep(t,letting,letting+.9)
+   middle.set(x+.3,y+1.12+.02*sin(t*2.1),pz-.04)
+   middle.lerp(hand.set(px-.27,armAt+.07,pz),up).lerp(hangs,on)
+   const after=t-letting
+   hangWreath(middle,after>0?.13*sin(after*5.2)*Math.exp(-1.5*after):0)
+   holding.copy(middle).add(hand.set(-.01,-.085,-.18))
+   holding.lerp(hand.set(x+.2,y+1.02,pz-.24),off)
+   const rail=ladder.at(1.24+y*.95,-1);rail.x-=.02
+   player.reach(footing,holding,0,-.2,PI/2,0,{feet,rail})
+   hladik.work({hands:[ladder.at(1.24,-1),ladder.at(1.02,-1)],along:[railUp,railUp],upright:true,stoop:.12,drop:.05,spread:.05,walked:.02,stride:.5,at:v(middle.x,min(2.3,middle.y),middle.z)})
+  },
+  finish(){bearing=null;hangWreath();hladik.work(null);cupped.show(false)},
+  view(who,t){
+   if(t<hanging-.1)shot([px-2.75,1.5,pz+1.75],[px-.35,1.3,pz-.42],.012*t)
+   else shot([px-1.5,2.2,pz+1.25],[px-.22,2.2,pz-.2],.012*(t-hanging),1.4)
+  }}
  Object.assign(scenes,{
   chasa:[{lines:greeting,crowd:true,end:11.1,view:'chasa'},{offer:'Podívat se na dýmku',end:5,view:'pipe'},{memory:pipeMemory,voice:['memory-pipe',0,34.05],end:35.3,music:[14.3,19.2,.3]},
    answers(touch,play,toLad),{lines:promise,voice:['chasa-2',0,29.1],end:29.6,view:'chasa'},{...then(mark('chasa'),()=>{stage();play.land(17.6,-12.6,1.7);play.remark('half')}),view:'chasa',cut:'out'}],
@@ -691,9 +780,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    then(mark('deti'),stage)],
   tesar:[welcome,uncover,{lines:oak,voice:['tesar',9.9,41.25],end:31.9,view:'dub',cut:'out'},lift,slide,ride,rope,raise,balance,stands,then(mark('tesar'),()=>{stage();play.land(18.2,-12.5,1.85)})],
   venec:[{memory:wreathMemory,voice:['memory-wreath',0,36.52],end:38,music:[99,0],begin(){hung.root.visible=true}},
-   {end:3,skip:'Přeskočit',begin(){put(19.75,-13.05,PI/2);clapped=0},act(dt,t){bearing=t<.9?'wreath':null;if(t>=.9)hangWreath(smoothstep(t,.9,2.4))},
-    finish(){bearing=null;hangWreath()},view(who,t){along(t,[18.1,1.75,-8.9],[20.45,1.75,-13])||shot([17.9,1.85,-11.5],[20.5,1.95,-13],.02*t)}},
-   {lines:[[0,me,'Tak. Stojí. A příští neděli poprosíme pana faráře, ať ho posvětí.',['lines-sebestian-2',32.15,36.95]],[5.3,'Tonda','Na klekání jsme zpátky, strýčku!',['lines-chasa',9.28,11.45]]],end:8.6,cut:'out',
+   climbing,
+   {lines:[[0,me,'Tak. Stojí. A příští neděli poprosíme pana faráře, ať ho posvětí.',['lines-sebestian-2',32.15,36.95]],[5.3,'Tonda','Na klekání jsme zpátky, strýčku!',['lines-chasa',9.28,11.45]]],end:8.6,cut:'inout',begin(){leanLadder(false);hladik.stand(22.1,-14.7,-.7);put(19.4,-12.35,2.05);clapped=0},
     act(dt,t){if(t<2&&t>clapped*.27){clapped++;audio.clap(false)}},
     view(who){
      if(who==='Tonda')shot([20.6,1.35,-15.1],[19.9,1.02,-17.1])
@@ -731,7 +819,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   if(close(18.5,-12.4,2.5))begin('dorazili')
  })
  play.extras.push(()=>{
-  if(!bearing)return
+  if(!bearing||play.step===climbing)return
   player.bucket.getWorldPosition(grip)
   const a=player.root.rotation.y
   if(bearing==='cross'){
