@@ -90,7 +90,7 @@ export function evening({play,done,early,late,lamps,wood}){
   return g
  }
  const held=lantern(),laid=lantern()
- const bare=[drunkard,...chasa,father,hladik,soused]
+ const bare=[drunkard,...chasa,father,soused]
  const hats=on=>{for(const a of bare)a.root.getObjectByName('cap').visible=on}
 
  // The half circle on the road side, by angle from the west and distance.

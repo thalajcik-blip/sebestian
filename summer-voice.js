@@ -4,7 +4,7 @@ import {volume} from './settings.js'
 import {sounds} from './summer-sounds.js'
 
 // File name and the gain in decibels that levels it with chapter I.
-const files={opening:2.5,'marianka-1':1.5,'marianka-2':1.5,'marianka-3':1.5,'forman-1':1.5,'memory-forman':1,'forman-2':1.5,sousedka:1.5,'chasa-1':.5,'chasa-2':.5,'deti-1':1,'deti-2':1,'deti-3':1,tesar:1,'lines-tesar':1,'jakub-1':1,'jakub-2':1,'evening-1':1,'evening-2':1,'evening-prayer':1,'lines-marianka':1,'lines-forman':1,'lines-sousedka':1,'lines-jenik-4':1,'memory-awe':1,'memory-pipe':1,'memory-wreath':1,ending:2.5,'lines-sebestian':1,'lines-sebestian-3':1,'lines-chasa':.5,laugh:0,'lines-sebestian-2':1,finds:1.5,'lines-sebestian-4':0}
+const files={opening:2.5,'marianka-1':1.5,'marianka-2':1.5,'marianka-3':1.5,'forman-1':1.5,'memory-forman':1,'forman-2':1.5,sousedka:1.5,'chasa-1':.5,'chasa-2':.5,'deti-1':1,'deti-2':1,'deti-3':1,tesar:1,'lines-tesar':1,'lines-soused':2,'jakub-1':1,'jakub-2':1,'evening-1':1,'evening-2':1,'evening-prayer':1,'lines-marianka':1,'lines-forman':1,'lines-sousedka':1,'lines-jenik-4':1,'memory-awe':1,'memory-pipe':1,'memory-wreath':1,ending:2.5,'lines-sebestian':1,'lines-sebestian-3':1,'lines-chasa':.5,laugh:0,'lines-sebestian-2':1,finds:1.5,'lines-sebestian-4':0}
 
 export function voices(ctx){
  if(!ctx)return null

@@ -11,6 +11,7 @@ import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
 import {trail} from './summer-trail.js'
 import {digging} from './summer-labour.js'
+import {groom} from './summer-carpenter.js'
 
 const {sin,cos,PI,abs,min,max,atan2,hypot}=Math,{smoothstep,lerp}=T.MathUtils
 const girl='Kačenka',boy='Jeník',carpenter='Tesař',neighbour='Soused'
@@ -193,7 +194,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   })
  })
  const kacenka=play.kid(girl,true,{scale:.0111}),jenik=play.kid(boy,false,{scale:.0102}),kids=[kacenka,jenik]
- const hladik=play.man(carpenter,{vest:0x4f3f2f,hair:0x5a4a3c,beard:0x6b5745,trousers:0x57452f},true)
+ const hladik=play.man(carpenter,{vest:false,shaven:true,trousers:0x57452f,size:[1.17,1.01,1.17]},true),curls=groom(hladik.root)
  const soused=play.man(neighbour,{vest:0x363b30})
  // A felled trunk by the pit where the lads wait.
  const trunk=kit()
@@ -311,24 +312,29 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   }
  })
 
- // The carpenter rises, takes his cap off and later pulls the canvas away.
+ // The carpenter rises, takes his cap off and from then on works bareheaded.
  const cap=hladik.root.getObjectByName('cap'),brow=cap.parent,crown=[cap.position.clone(),cap.quaternion.clone(),cap.scale.clone()]
  const palm=hladik.root.getObjectByName('forearm1').parent
  function wear(){
   brow.add(cap)
   cap.position.copy(crown[0]);cap.quaternion.copy(crown[1]);cap.scale.copy(crown[2])
   hladik.raise(null);hladik.grasp(null)
+  curls.cover(!greeted&&!done.has('tesar'))
  }
  const rises=2.85
  let greeted=false
  const welcome={lines:master,voice:['tesar',0,9.75],end:10.2,view:'tesar',cut:'out',
-  begin(){greeted=false;hladik.stand(...rest,true)},
+  begin(){greeted=false;wear();hladik.stand(...rest,true)},
   act(dt,t){
    if(t<rises)return
    if(!greeted){greeted=true;hladik.stand(...risen)}
    const up=smoothstep(t,rises+.1,rises+.75),down=smoothstep(t,rises+.95,rises+1.8)
    hladik.raise([lerp(lerp(.1,2.05,up),.42,down),lerp(lerp(.3,1.75,up),1.45,down),lerp(.32,.5,down)])
-   if(down>0&&cap.parent===brow)palm.attach(cap)
+   if(down>0&&cap.parent===brow){
+    // Always the same grip, even when a slow frame skips the moment.
+    curls.cover(false);cap.visible=true;palm.add(cap)
+    cap.position.set(-.497,.69,1.375);cap.quaternion.set(.889,.134,-.06,-.434).normalize()
+   }
   }
  }
  // Everybody at work gives up his pose when the scene moves on.
@@ -443,14 +449,16 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const flat=1.47,pushers=[[father,1],[hladik,-1]],pullers=[...chasa,soused]
  const joint=v(0,0,0)
  // Hand over hand: each hand takes the rope along, lets go and reaches again.
- // pulled is the length of rope taken in, strain leans the man back.
+ // pulled is the length of rope taken in, strain leans the man back. Whenever
+ // it rests at a multiple of half a reach, every man has both hands on the rope.
+ const reach=.46,phases=[.03,.53,.09,.59,.06]
  function haul(a,pulled,strain,sway=0){
   const {x,z}=a.root.position,s=z<-13?1:-1
   const grips=[-1,1].map(h=>{
-   const c=((pulled/.46+(h>0?.5:0))%1+1)%1,held=c<.62,f=held?c/.62:1-smoothstep(c,.62,1)
+   const c=((pulled/reach+(h>0?.5:0))%1+1)%1,held=c<.62,f=held?c/.62:1-smoothstep(c,.62,1)
    return v(line,1.3-.02*h+(held?0:.07*sin(PI*(c-.62)/.38)),z+s*(.62+(h>0?.05:0)-.32*f))
   })
-  const beatOf=sin(pulled/.46*2*PI)
+  const beatOf=sin(pulled/reach*2*PI)
   a.work({hands:grips,drop:.07+.08*strain,stoop:-.05-.16*strain-.03*beatOf*strain,twist:(x<line?-1:1)*s*-.16,spread:.05,shift:-.05*strain,tilt:.02*sway,
    walked:.02,stride:1,at:joint})
  }
@@ -481,9 +489,9 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  }
  function ropes(fall,side=0,pulled=0,strain=()=>.3){
   cross.stand(pit,fall,side);cross.tie(hands);joint.copy(on(0,armAt,0))
-  pullers.forEach((a,i)=>haul(a,pulled+.13*i,strain(a.root.position.z<-13?-1:1,i)))
+  pullers.forEach((a,i)=>haul(a,pulled+reach*phases[i],strain(a.root.position.z<-13?-1:1,i)))
  }
- const rope={lines:[[0,neighbour,'Já slíbil už ráno po mši. Ale provaz ještě udržím.']],voice:['lines-tesar',6.4,12.2],end:6.2,cut:'in',
+ const rope={lines:[[0,neighbour,'Já slíbil už ráno po mši. Ale provaz ještě udržím.']],voice:['lines-soused',0,5.34],end:5.74,cut:'in',
   begin(){crew();rope.act(0,0)},
   act(dt,t){
    ropes(flat,0,0,()=>.15+.06*sin(t*1.7))
@@ -495,10 +503,11 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   begin(){crew();raise.act(0,0)},
   act(dt,t){
    // Three heaves with a breath between them.
-   const f=.24*smoothstep(t,1.15,2.3)+.36*smoothstep(t,2.55,4)+.4*smoothstep(t,4.2,5.9)
+   const pulls=[smoothstep(t,1.15,2.3),smoothstep(t,2.55,4),smoothstep(t,4.2,5.9)]
+   const f=.24*pulls[0]+.36*pulls[1]+.4*pulls[2]
    const heave=max(...[[1.15,2.3],[2.55,4],[4.2,5.9]].map(([a,b])=>smoothstep(t,a-.2,a+.2)*(1-smoothstep(t,b-.3,b+.1))))
    const fall=flat*(1-f)
-   ropes(fall,.012*sin(t*2.3)*sin(PI*f),1.5*f,()=>.25+.75*heave)
+   ropes(fall,.012*sin(t*2.3)*sin(PI*f),reach*(pulls[0]+pulls[1]+pulls[2]),()=>.25+.75*heave)
    for(const [a,side] of pushers)prop(a,side,fall,smoothstep(t,.1,1))
   },
   view(who,t){along(t)||shot([15.4,1.75,-10.7],[19.6,1.3,-12.9],.008*t)}
@@ -549,7 +558,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    // The thud comes with the soil. During a slip the carpenter waits.
    if(caught<=0||shovel>.05)shovel-=dt
    if(shovel<=0){shovel+=scoop;audio.thud()}
-   taken+=dt*(caught>0?.5:.05)
+   // They haul during a slip, then finish the reach and hold on.
+   taken=caught>0?taken+.5*dt:min(reach/2*Math.ceil(taken/reach*2-1e-6),taken+.4*dt)
    ropes(0,.14*lean,taken,side=>min(1,.28+.75*max(0,-side*lean)+(caught>0?.25:0)))
    prop(father,1,0,1)
    if(wind<arrives-.8*scoop){

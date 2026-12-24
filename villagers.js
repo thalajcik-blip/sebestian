@@ -277,6 +277,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  root.position.set(x,sister?0:.256,sister?8.91:-16.24)
  root.rotation.y=yaw
  root.scale.set(woman?.86:1.04,woman?.9:.96,woman?.96:1.05)
+ // A bigger or smaller man than the others.
+ if(look.size)root.scale.set(...look.size)
  const part=name=>root.getObjectByName(name)
  const body=part('shirt').parent,face=part('head'),head=face.parent
  const lining=face.children[0]
@@ -312,7 +314,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  }
  const vest=look.vest||(sister?0x793c35:woman?0x253961:0x363b30)
  const cut=woman?.048:.28
- cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
+ // A man may go without one, in his shirt.
+ if(look.vest!==false)cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
   const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
   if(woman)fineHands(part,s,mesh,oval,sister?stick&&s===-1:!seat)
@@ -394,7 +397,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   }
   cloth(root,[[1.015,.232,.182],sister?[1.057,.219,.164]:[1.057,.23,.18]],look.belt||(sister?0x394638:0x2d4664))
  }else{
-  for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
+  if(look.vest!==false)for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
   if(look.shaven)soften(face,lining,false)
   else for(const s of [-1,1]){
    oval(head,look.beard||0x9d9384,s*.021,.078,.131,.025,.008,.008).rotation.z=-s*.32
