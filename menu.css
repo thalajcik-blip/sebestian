@@ -1,5 +1,5 @@
 /* The title and pause screens share the same illustrated page. */
-main { --cover: url('blazovice-menu.jpg?barefoot'); }
+main { --cover: url('blazovice-menu.jpg?hat'); }
 [data-chapter] main { --cover: url('dum-30.jpg'); }
 [data-chapter="2"] main { --cover: url('tri-krize.jpg?children'); }
 main {

@@ -27,7 +27,7 @@ chapters.innerHTML=`<form method="dialog"><h2 id="chaptersTitle">Kapitoly</h2><b
  <a href="?chapter=2${extra}"${current(chapter==='2')}>
   <figure><img class="trio" src="tri-krize.jpg?children" alt=""><b>Ve výrobě</b></figure><span><small>Léto 1845</small><strong>Tři dubové kříže</strong><em>${status(2)}</em></span></a>
  <a href="./${extra.replace('&','?')}"${current(!chapter)}>
-  <figure><img src="blazovice-menu.jpg?barefoot" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>
+  <figure><img src="blazovice-menu.jpg?hat" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>
 </nav>`
 document.body.append(chapters)
 // The current chapter is already loaded behind the dialog.
