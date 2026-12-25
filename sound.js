@@ -16,7 +16,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // Sources: meow, freesound_community-chicken-clucking-shortened-34245,
  // and alex_jauk-chicken-noise-196746.
  const animals={buffer:null}
- const animalData=fetch('yard-animals.mp3').then(r=>{
+ // The scene comes first, sounds may arrive while it is being built.
+ const animalData=fetch('yard-animals.mp3',{priority:'low'}).then(r=>{
   if(!r.ok)throw new Error(r.statusText)
   return r.arrayBuffer()
  }).catch(err=>console.warn('Animal recordings unavailable',err))
@@ -30,12 +31,12 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  if(spring&&!voices)names.push('blow','ducks','classroom','hammer','gathering')
  // Firewood, apples, the house keys and the tomcat belong to the farewell.
  if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
- const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3').then(r=>{
+ const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3',{priority:'low'}).then(r=>{
   if(!r.ok)throw new Error(r.statusText)
   return r.arrayBuffer()
  }).catch(err=>console.warn('Recorded sound unavailable',name,err))])
  let crankTake=null,crankCount=0,lastStep=-1,pageCount=0,blowCount=0,quackCount=0,clapCount=0,quillCount=0,chopCount=0,shakeCount=0,thudCount=0,purrCount=0
- const recording=fetch('church-bell.mp3').then(r=>r.arrayBuffer())
+ const recording=fetch('church-bell.mp3',{priority:'low'}).then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
  let dialogueTrack=null,voiceMeter,voiceSamples,spectrum
  let ctx,master,outside,open=1,sounds,tunes,talk,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
@@ -93,7 +94,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    recorded[name]=buffer
   }).catch(err=>console.warn('Recorded sound decode failed',name,err))
   // Chapter II hears the dance music in Šebestián's memories.
-  if(!spring||voices)fetch('accordion.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
+  if(!spring||voices)fetch('accordion.mp3',{priority:'low'}).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
    .then(buffer=>{accordionBuffer=buffer})
    .catch(err=>console.error('Accordion recording unavailable',err))
   decoded=recording.then(data=>ctx.decodeAudioData(data)).then(buffer=>{chime=buffer})

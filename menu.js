@@ -4,12 +4,30 @@ const start=document.querySelector('#startGame')
 const guideButton=document.querySelector('#openGuide')
 export let canvas,audioContext
 
+// Every chapter needs the engine, so it loads while the title page is read.
+for(const name of ['module','core']){
+ const link=document.createElement('link')
+ link.rel='modulepreload';link.href='node_modules/three/build/three.'+name+'.js'
+ document.head.append(link)
+}
+// The largest files start on their way before the modules that ask for them,
+// but let the code pass first.
+function fetchAhead(){
+ const files=['kubinek.glb?light','tomas.glb?slim','atlas.png','tree.png','light.bin?barn-trees','world.json?school-tree']
+ if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones')
+ for(const href of files){
+  const link=document.createElement('link')
+  Object.assign(link,{rel:'preload',as:href.endsWith('.png')?'image':'fetch',crossOrigin:'anonymous',fetchPriority:'low',href})
+  document.head.append(link)
+ }
+}
 start.onclick=async()=>{
  if(start.disabled)return
  start.disabled=guideButton.disabled=true
  start.setAttribute('aria-busy','true')
  loader.hidden=false
  journey=walkToVillage()
+ fetchAhead()
  try{
   // Both APIs need the original user gesture, before the first await.
   canvas=document.createElement('canvas')

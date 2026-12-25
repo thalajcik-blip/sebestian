@@ -70,9 +70,10 @@ const $=q=>document.querySelector(q),start=$('#startGame'),keys=new Set()
 // A new day begins on the way back from the morning mass, by the pit for the
 // cross. A returning player starts in the yard.
 const pos=new T.Vector3(17.2,0,-17),vel=new T.Vector3()
-// Scenes take their length from the recordings.
-await recordings?.ready
 const story=await day({scene,cam,pos,player,bench:world.bench,obstacles,touch:touchDevice,audio,add,wood:ash,ground,lamps,well,submit,grain:maps[1]})
+// A returning player skips the opening and need not wait for its voice.
+if(!story.resumed)await recordings?.ready
+recordings?.rest()
 if(story.resumed)pos.set(world.bench.x+1.58,0,world.bench.z-.1)
 let yaw=story.resumed?2.28:Math.PI,pitch=-.04,active=false,step=0,previous=0
 player.root.rotation.y=yaw+Math.PI

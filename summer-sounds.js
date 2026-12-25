@@ -9,7 +9,8 @@ const seam=.5,loops={inn:28,swallows:18,'horse-game':13.4,'children-song':51.19}
 
 export function sounds(ctx,destination){
  const output=volume(ctx,'effects',destination),buffers={},live=new Set()
- const ready=Promise.all(Object.keys(files).map(async name=>{
+ let request
+ const load=()=>request??=Promise.all(Object.keys(files).map(async name=>{
   try{
    const response=await fetch('chapter-two-'+name+'.mp3')
    if(!response.ok)throw Error(response.statusText)
@@ -34,7 +35,7 @@ export function sounds(ctx,destination){
   source.stop(ctx.currentTime+.05)
  }
  return {
-  ready,has:name=>!!buffers[name],
+  load,has:name=>!!buffers[name],
   get playing(){return [...live].filter(s=>s.source).map(s=>[s.name,s.time()])},
   // Returns a function that fades the sound out, or null without a recording.
   // Its at() tells the seconds into the recording.
