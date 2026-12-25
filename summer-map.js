@@ -1,7 +1,9 @@
 // "Formanská cesta": an old map of Moravia and Bohemia. The player leads the
 // wagon along the roads to four unnamed towns in the order Šebestián drove
-// there, looks for a ford and keeps the sacks out of the rain. Nothing is lost
-// for good: rain, mud and fields only slow the wagon down.
+// there, looks for a ford and pulls the sheet over the sacks when rain comes.
+// Nothing is lost for good: a wet sack dries in the sun, and the sheet, mud and
+// fields only slow the wagon down. The first leg teaches the sheet alone, the
+// fords, the mud and more clouds come after it.
 const home=[748,504]
 // said is heard in chapter-two-lines-sebestian.mp3 from and to these seconds.
 const later=[39.5,42.18]
@@ -92,8 +94,16 @@ const sackArt='<path d="M22 14Q4 30 7 50Q10 61 30 61Q50 61 53 50Q56 30 38 14Z"/>
 const wagonArt=`<ellipse cx="0" cy="17" rx="50" ry="6" class="shade"/>
  <g class="horse"><path d="M14 2Q14-9 25-9H38L46-21L50-24L51-20L60-13L57-8L49-9L45 1V3H42L43 17H39L37 4H23L20 17H16L17 4Z"/><path d="M38-9L46-22" class="mane"/><path d="M14-6Q8-4 9 8" class="mane"/></g>
  <path d="M-6-1L36-3" class="pole"/><g class="cargo" transform="translate(-41-39)scale(.62)">${sackArt}</g>
+ <g class="cloth"><path d="M-53-5Q-52-27-41-39Q-24-49-9-38Q0-27-1-5Q-7-1-13-5T-26-5T-39-5T-53-5Z"/><path d="M-39-7Q-41-26-32-41M-15-7Q-11-26-17-41" class="fold"/></g>
  <path d="M-50-8H-4L-8 5H-46Z" class="box"/><g class="wheel"><circle cx="-39" cy="9" r="9"/><path d="M-48 9H-30M-39 0V18"/></g><g class="wheel"><circle cx="-14" cy="9" r="9"/><path d="M-23 9H-5M-14 0V18"/></g>`
-const cloudArt=`<ellipse cx="0" cy="34" rx="84" ry="46" class="shower"/><path class="drops" d="${Array.from({length:14},(_,i)=>`M${-62+i*9.6} ${8+(i*29)%44}l-5 15`).join('')}"/><path class="cloud" d="M-66 4Q-88 0-80-18Q-74-34-54-29Q-44-54-16-48Q6-64 28-46Q56-50 60-28Q86-28 80-8Q76 5 56 4Z"/>`
+// Its middle is the middle of the shower, the arrow shows where it drifts.
+const cloudArt=`<ellipse rx="84" ry="46" class="shower"/><path class="drops" d="${Array.from({length:14},(_,i)=>`M${-62+i*9.6} ${-26+(i*29)%44}l-5 15`).join('')}"/><path class="cloud" transform="translate(0 -13)" d="M-66-30Q-88-34-80-52Q-74-68-54-63Q-44-88-16-82Q6-98 28-80Q56-84 60-62Q86-62 80-42Q76-29 56-30Z"/><path class="drift" d="M8 0H44M32-11L45 0L32 11"/>`
+const sunArt='<circle r="9"/><path d="M0-14V-19M0 14V19M-14 0H-19M14 0H19M-10-10L-13-13M10-10L13-13M-10 10L-13 13M10 10L13 13"/>'
+const rules=[
+ [`<g transform="translate(52 44)">${wagonArt}</g>`,'Veď voz po cestě k městu, které hledáme.'],
+ [`<g transform="translate(56 50)scale(.6)">${cloudArt}</g><g transform="translate(56 50)scale(.8)" class="covered">${wagonArt}</g>`,'Blíží se déšť? Zakryj pytle plachtou.'],
+ [`<g transform="translate(94 17)" class="sun">${sunArt}</g><g transform="translate(46 47)scale(.9)">${wagonArt}</g>`,'Po dešti ji zase odkryj. Bez ní jede voz rychleji a mokrý pytel uschne.']
+]
 const splashArt='<path d="M-24-6q6-6 12 0t12 0 12 0 12 0M-24 4q6-6 12 0t12 0 12 0 12 0"/>',stones='<path d="M-15-3a5 4 0 1 0 .1 0M-2 2a5 4 0 1 0 .1 0M11-2a5 4 0 1 0 .1 0"/>'
 const sacks=n=>n===1?'suchý pytel':n>1&&n<5?'suché pytle':'suchých pytlů'
 
@@ -102,10 +112,10 @@ export function carterMap(audio,closed,touch=false){
  board.id='carterMap'
  board.setAttribute('aria-labelledby','carterTitle')
  board.innerHTML=`<header><h2 id="carterTitle">Formanská cesta</h2><output></output><button class="leave" aria-label="Přeskočit hru">×</button></header>
- <p role="status"></p><div class="sheet"><div class="chart" tabindex="0" aria-label="Mapa. Voz veď šipkami.">${chart}</div></div>
- <footer><small></small><button class="again" hidden>Jet znovu</button><button class="done" hidden>Zpět k vozu</button></footer>`
+ <p role="status"></p><div class="sheet"><section class="rules" aria-label="Pravidla"><h3>Dovez čtyři pytle suché</h3><ul>${rules.map(([art,text])=>`<li><svg viewBox="0 0 112 72" aria-hidden="true">${art}</svg><span>${text}</span></li>`).join('')}</ul><button class="set">Vyjet</button></section><div class="chart" tabindex="0" aria-label="Mapa. Voz veď šipkami.">${chart}</div></div>
+ <footer><button class="cover" aria-pressed="false"><svg viewBox="-56 -52 58 64" aria-hidden="true"><path d="M-53-5Q-52-27-41-39Q-24-49-9-38Q0-27-1-5Q-7-1-13-5T-26-5T-39-5T-53-5Z"/><path d="M-50 1H-4L-8 9H-46Z"/></svg><span></span>${touch?'':'<kbd>mezerník</kbd>'}</button><small></small><button class="again" hidden>Jet znovu</button><button class="done" hidden>Zpět k vozu</button></footer>`
  document.body.append(board)
- const q=s=>board.querySelector(s),map=q('.chart'),note=q('p'),done=q('.done'),again=q('.again'),how=q('small'),load=q('output')
+ const q=s=>board.querySelector(s),map=q('.chart'),note=q('p'),done=q('.done'),again=q('.again'),how=q('small'),intro=q('.rules'),set=q('.set'),cover=q('.cover'),load=q('output')
  const place=(el,[x,y])=>{el.style.left=x/10+'%';el.style.top=y/7.5+'%'}
  const tag=document.createElement('span')
  tag.className='home';tag.textContent='Blažovice';place(tag,home);map.append(tag)
@@ -116,15 +126,17 @@ export function carterMap(audio,closed,touch=false){
   place(b,town.at);map.append(b)
   return b
  })
- // What moves lies above the towns: the driven way, the wagon and the rain.
+ // What moves lies above the towns: the driven way, the rain and over it the
+ // wagon, so that no cloud ever hides it.
  map.insertAdjacentHTML('beforeend',`<svg class="live" viewBox="0 0 1000 750" aria-hidden="true"><polyline class="driven"/>
   ${fords.map(f=>`<g class="ford" transform="translate(${f.at.map(v=>v.toFixed(1)).join(' ')})"><circle r="17"/><text text-anchor="middle" y="9">?</text><g class="open">${stones}</g><g class="high">${splashArt}</g></g>`).join('')}
   ${bogs.map(b=>`<g class="bog" transform="translate(${b.join(' ')})"><path d="M-34 2Q-30-14-10-11Q6-20 20-11Q38-10 34 5Q26 17 6 13Q-18 19-34 2Z"/><path d="M-18 0q8-5 16 0M4 5q8-5 16 0" class="ruts"/></g>`).join('')}
-  <g class="wagon"><g>${wagonArt}</g></g>${'<g class="rain">'+cloudArt+'</g>'}${'<g class="rain">'+cloudArt+'</g>'}${'<g class="rain">'+cloudArt+'</g>'}</svg>`)
- const driven=q('.driven'),wagon=q('.wagon'),body=q('.wagon>g'),wheels=board.querySelectorAll('.wheel'),rains=[...board.querySelectorAll('.rain')],crossings=[...board.querySelectorAll('.ford')],mires=[...board.querySelectorAll('.bog')]
+  ${('<g class="rain">'+cloudArt+'</g>').repeat(2)}
+  <g class="wagon"><g>${wagonArt}<path class="falling" d="M-46-58l-4 11M-32-64l-4 11M-18-60l-4 11M-6-52l-4 11M-40-46l-4 11M-24-48l-4 11"/><path class="drips" d="M-40 8v6M-28 10v6M-16 8v6"/></g><g class="gauge"><rect x="-27" y="-72" width="54" height="11" rx="5.5"/><rect x="-25" y="-70" width="50" height="7" rx="3.5" class="level"/></g></g></svg>`)
+ const driven=q('.driven'),wagon=q('.wagon'),body=q('.wagon>g'),wheels=board.querySelectorAll('.live .wheel'),rains=[...board.querySelectorAll('.rain')],crossings=[...board.querySelectorAll('.ford')],mires=[...board.querySelectorAll('.bog')],cloth=q('.live .cloth'),sack=q('.live .cargo'),level=q('.level'),gauge=q('.gauge')
  load.innerHTML=towns.map(()=>`<svg viewBox="0 0 60 64" aria-hidden="true">${sackArt}</svg>`).join('')
  const cargo=[...load.children]
- let step=0,misses=0,x=0,y=0,facing=1,gone=0,wet=0,dry=0,since=0,shown=0,blocked=0,frame=0,last=0,time=0,trail=[],inside=-1,soaked=false,stuck=false,high=[],mud=0,clouds=[]
+ let step=0,misses=0,x=0,y=0,facing=1,gone=0,wet=0,dry=0,since=0,shown=0,blocked=0,frame=0,last=0,time=0,trail=[],inside=-1,covered=false,spread=0,taught=false,passed=false,dried=false,hinted=false,stuck=false,high=[],mud=0,clouds=[],calm=0,hx=0,hy=0
  let pointer=null,target=null,keys=new Set()
  function tell(title,text,stays=0){
   const strong=document.createElement('strong')
@@ -143,20 +155,40 @@ export function carterMap(audio,closed,touch=false){
   cargo.forEach((c,i)=>c.classList.toggle('left',i<step))
   load.setAttribute('aria-label',`Složeno ${step} ze ${towns.length} pytlů, ${dry} ${sacks(dry)}`)
   const over=step===towns.length
-  done.hidden=again.hidden=!over;how.hidden=over
+  done.hidden=again.hidden=!over;how.hidden=cover.hidden=over
+  board.classList.toggle('first',step===0)
  }
+ function bare(){
+  covered=false;wagon.classList.remove('covered')
+  cover.setAttribute('aria-pressed',false)
+  cover.querySelector('span').textContent='Zakrýt plachtou'
+ }
+ function pull(on){
+  if(!intro.hidden||step===towns.length||covered===on)return
+  audio.packSound('paper')
+  if(on){
+   covered=true;wagon.classList.add('covered')
+   cover.setAttribute('aria-pressed',true)
+   cover.querySelector('span').textContent='Odkrýt plachtu'
+  }else bare()
+  if(on&&!taught){taught=true;tell('Teď je pytel v suchu.','Můžeme jet dál deštěm.',3.5)}
+  else if(shown>0&&!on)ask()
+ }
+ // How far the wagon is from the nearest shower: under 1 it stands in it.
+ const nearRain=(a=x,b=y)=>min(9,...clouds.filter(c=>c.on).map(c=>hypot((a-c.x)/84,(b-c.y)/46)))
  function reset(){
-  step=misses=wet=dry=since=time=gone=shown=blocked=0;inside=-1;soaked=stuck=false
+  step=misses=wet=dry=since=time=gone=shown=blocked=spread=0;inside=-1;taught=passed=dried=hinted=stuck=false
   ;[x,y]=home;facing=-1;trail=[[x,y]];target=pointer=null;keys.clear()
   // One ford of each river is always low, and one of the two roads firm.
   high=[0,2].flatMap(()=>{const n=Math.floor(Math.random()*3);return [n===0,n===1]})
   mud=Math.floor(Math.random()*2)
-  clouds=[[600,556],[230,424],[60,212]].map(([a,b],i)=>({x:a+Math.random()*120,y:b,pace:19+4*i}))
+  // The first shower waits on the road to Mikulov until the sheet is over.
+  clouds=[{x:776,y:606,vx:0,vy:0,on:true},{x:0,y:0,vx:0,vy:0}];hx=hy=0
   crossings.forEach(c=>c.setAttribute('class','ford'))
   mires.forEach(m=>m.setAttribute('class','bog'))
   cargo.forEach(c=>{c.removeAttribute('class');c.removeAttribute('style')})
-  wagon.classList.remove('wet');driven.setAttribute('points','')
-  how.textContent=touch?'Polož prst na mapu a veď voz po cestě. Dešti se vyhni, nebo ho přečkej.':'Drž tlačítko myši a veď voz po cestě, nebo použij šipky. Dešti se vyhni, nebo ho přečkej.'
+  wagon.setAttribute('class','wagon');bare();driven.setAttribute('points','')
+  how.textContent=touch?'Polož prst na mapu a veď voz po cestě.':'Drž tlačítko myši a veď voz po cestě, nebo použij šipky.'
   render();ask();draw()
  }
  function deliver(){
@@ -166,11 +198,15 @@ export function carterMap(audio,closed,touch=false){
   speak(towns[step].heard)
   audio.packSound('place')
   const at=step++
-  misses=since=wet=0;soaked=false;wagon.classList.remove('wet')
+  misses=since=wet=0;dried=passed=false
+  // The sheet comes off for unloading, so every leg starts with a bare sack.
+  bare()
+  if(step===1)clouds[0].vx=22
+  clouds[1].on=clouds[1].chase=false;calm=.15
   render()
   if(step===towns.length){
    target=pointer=null
-   tell(towns[at].said,(dry===4?'Všechny čtyři pytle suché!':dry+' '+sacks(dry)+' ze čtyř.')+' A pak zase domů, blátem a deštěm.')
+   tell(towns[at].said,dry===4?'Všechny čtyři pytle suché! A pak zase domů, blátem a deštěm.':(dry?dry+' '+sacks(dry)+' ze čtyř.':'Všechny pytle promokly.')+' Příště dřív pod plachtu.')
    done.focus({preventScroll:true})
   }else tell(towns[at].said,(kept?'Pytel je suchý. ':'Pytel trochu promokl. ')+'Teď '+towns[step].name+'. '+towns[step].clue)
  }
@@ -190,14 +226,20 @@ export function carterMap(audio,closed,touch=false){
   const l=hypot(dx,dy)
   if(!l)return
   dx/=l;dy/=l
-  const [off]=nearest(road,x,y),raining=rainy(),deep=hypot(x-bogs[mud][0],y-bogs[mud][1])<34
+  const [off]=nearest(road,x,y),deep=hypot(x-bogs[mud][0],y-bogs[mud][1])<34
   if(deep&&!stuck){stuck=true;mires[mud].classList.add('found');tell('Bláto!','Druhou cestou by to šlo líp.',2.6)}
-  const speed=70*(off<15?1:.45)*(raining?.6:1)*(deep?.28:1),go=min(speed*dt,target&&!keys.size?l:99)
+  const speed=50*(off<15?1:.45)*(covered?.6:1)*(deep?.28:1),go=min(speed*dt,target&&!keys.size?l:99)
   let nx=x+dx*go,ny=y+dy*go
   // The horses keep to the road as long as it leads the same way.
   if(off<30){
    const ahead=nearest(road,x+dx*20,y+dy*20)[1],pull=min(1,3.2*dt)
    nx+=(ahead[0]-(x+dx*20))*pull*.6;ny+=(ahead[1]-(y+dy*20))*pull*.6
+  }
+  // Before the first shower the horses stop until the sheet is over the sack.
+  if(!taught&&!covered&&step===0&&nearRain(nx,ny)<1.45&&nearRain(nx,ny)<nearRain()){
+   if(blocked<=0||shown<.2)tell('Prr! Blíží se déšť.','Zakryj pytel plachtou.',4)
+   blocked=1.5
+   return
   }
   if(!free(nx,ny)){
    if(free(nx,y))ny=y
@@ -210,12 +252,52 @@ export function carterMap(audio,closed,touch=false){
   }
   const moved=hypot(nx-x,ny-y)
   if(abs(nx-x)>.12)facing=nx>x?1:-1
+  if(moved>.2){hx=(nx-x)/moved;hy=(ny-y)/moved}
   x=nx;y=ny;gone+=moved
   const [a,b]=trail.at(-1)
   if(hypot(a-x,b-y)>7){trail.push([x,y]);driven.setAttribute('points',trail.map(p=>p.map(v=>v.toFixed(0)).join()).join(' '))}
  }
- const rainy=()=>clouds.some(c=>hypot((x-c.x)/84,(y-c.y-34)/46)<1)
+ const sheltered=()=>towns.some(t=>hypot(x-t.at[0],y-t.at[1])<30)
+ // After each town a shower comes for the wagon and passes over it. On a long
+ // leg another one follows, so the warning never proves empty.
+ function drift(dt){
+  const [,c]=clouds,next=towns[step]?.at
+  for(const o of clouds){o.x+=o.vx*dt;o.y+=o.vy*dt}
+  if(!step||!next)return
+  if(c.chase){
+   const dx=x-c.x,dy=y-c.y,l=hypot(dx,dy)||1
+   c.vx=38*dx/l;c.vy=38*dy/l
+   if(hypot(dx/84,dy/46)<.95){c.chase=false;c.vx*=.55;c.vy*=.55}
+  }else if(c.on){
+   if(hypot((x-c.x)/84,(y-c.y)/46)>2){c.on=false;calm=3.5}
+  }else if(!sheltered()&&(calm-=dt)<0&&hypot(next[0]-x,next[1]-y)>125){
+   const l=hypot(next[0]-x,next[1]-y),turn=step===2?-.35:.35,ax=(next[0]-x)/l+.6*hx,ay=(next[1]-y)/l+.6*hy,m=hypot(ax,ay)||1
+   const [ux,uy]=[(ax*Math.cos(turn)-ay*sin(turn))/m,(ax*sin(turn)+ay*Math.cos(turn))/m],far=min(290,.95*l)
+   c.x=max(70,min(930,x+far*ux));c.y=max(95,min(690,y+far*uy))
+   c.on=c.chase=true
+   if(!covered)tell('Blíží se déšť.','Zakryj pytel plachtou.',2.8)
+  }
+ }
+ // Wets or dries the sack and says what to do about it. A town gives shelter.
+ function weather(dt){
+  const near=sheltered()?9:nearRain(),coming=clouds[1].chase,rain=near<1,was=wet
+  if(rain&&!covered)wet=min(1,wet+dt/2)
+  else if(!rain&&!covered)wet=max(0,wet-dt/16)
+  if(rain&&covered)passed=true
+  if(near>1.4&&!coming){
+   if(passed&&covered)tell('Déšť je pryč.','Odkryj plachtu, pojedeme rychleji.',2.6)
+   passed=false
+  }
+  if(was<.5&&wet>=.5)tell('Pytel je promoklý!','Zakryj ho a po dešti ho nech uschnout.',3)
+  else if(was>=.5&&wet<.5&&!rain&&!dried){dried=true;tell('Pytel už schne.','Na slunci uschne docela.',2.6)}
+  cover.classList.toggle('wanted',covered?near>1.4&&!coming:near<1.45||coming)
+  wagon.classList.toggle('raining',rain);wagon.classList.toggle('dripping',wet>.25)
+  cargo[step].style.setProperty('--wet',Math.round(100*wet)+'%')
+ }
  function look(){
+  if(step&&!hinted&&shown<=0&&since>2.2&&fords.some((f,i)=>!/low|flood/.test(crossings[i].getAttribute('class'))&&hypot(f.at[0]-x,f.at[1]-y)<140)){
+   hinted=true;tell('Před námi je brod.','Zblízka uvidíme, jestli se dá přejet.',2.8)
+  }
   fords.forEach((f,i)=>{
    const c=crossings[i].classList
    if(c.contains('low')||c.contains('flood')||hypot(f.at[0]-x,f.at[1]-y)>72)return
@@ -241,26 +323,36 @@ export function carterMap(audio,closed,touch=false){
   wagon.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})scale(${(facing*size).toFixed(3)} ${size.toFixed(3)})`)
   body.setAttribute('transform',`translate(0 ${(-7-1.3*abs(sin(gone*.16))).toFixed(2)})`)
   wheels.forEach((w,i)=>w.setAttribute('transform',`rotate(${(gone*6%360).toFixed(1)} ${i?-14:-39} 9)`))
-  rains.forEach((r,i)=>r.setAttribute('transform',`translate(${clouds[i].x.toFixed(1)} ${clouds[i].y})`))
+  rains.forEach((r,i)=>{
+   const c=clouds[i]
+   r.classList.toggle('here',!!c.on);r.classList.toggle('drifting',!!(c.vx||c.vy))
+   r.setAttribute('transform',`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})`)
+   // The arrow starts at the edge of the shower.
+   const v=hypot(c.vx,c.vy)||1,e=v/hypot(c.vx/84,c.vy/46)||0
+   r.lastElementChild.setAttribute('transform',`translate(${(c.vx/v*e).toFixed(1)} ${(c.vy/v*e).toFixed(1)})rotate(${(Math.atan2(c.vy,c.vx)*180/Math.PI).toFixed(1)})`)
+  })
+  // The sheet rises from the edge of the box over the sack.
+  cloth.setAttribute('transform',`translate(0 -5)scale(1 ${max(.001,spread).toFixed(3)})translate(0 5)`)
+  cloth.style.opacity=spread>.02?1:0
+  sack.style.fill=`rgb(${[[226,92],[199,112],[143,128]].map(([a,b])=>Math.round(a+(b-a)*min(1,wet*1.4))).join()})`
+  gauge.style.opacity=wet>.02&&step<towns.length?1:0
+  gauge.setAttribute('transform',`scale(${facing} 1)`)
+  level.setAttribute('width',(50*wet).toFixed(1))
  }
  function tick(now){
   frame=board.open?requestAnimationFrame(tick):0
   const dt=min(.05,(now-last)/1000);last=now
   if(!frame||document.hidden)return
-  time+=dt
-  for(const c of clouds){c.x+=c.pace*dt;if(c.x>1090)c.x=-90}
+  if(!intro.hidden)return draw()
+  time+=dt;spread+=max(-dt*3.4,min(dt*3.4,covered-spread))
+  drift(dt)
   if(step<towns.length){
    const before=since;since+=dt
    if(before<=22&&since>22)render()
    blocked-=dt
    drive(dt);look()
    if(step<towns.length){
-    if(rainy()){
-     wet=min(1,wet+dt/5)
-     if(!soaked){soaked=true;tell('Prší!','Rychle z deště, ať pytle nepromoknou.',2.6)}
-    }else if(soaked&&!clouds.some(c=>hypot((x-c.x)/110,(y-c.y-34)/70)<1))soaked=false
-    wagon.classList.toggle('wet',wet>=.5)
-    cargo[step].style.setProperty('--wet',Math.round(100*min(1,wet/.5))+'%')
+    weather(dt)
    }
    if(shown>0&&(shown-=dt)<=0)ask()
   }
@@ -268,7 +360,7 @@ export function carterMap(audio,closed,touch=false){
  }
  const point=e=>{const r=map.getBoundingClientRect();target=[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*750]}
  map.onpointerdown=e=>{
-  if(e.button||pointer!==null)return
+  if(e.button||pointer!==null||!intro.hidden)return
   e.preventDefault();map.focus({preventScroll:true})
   pointer=e.pointerId;point(e)
   try{map.setPointerCapture(pointer)}catch{}
@@ -279,16 +371,25 @@ export function carterMap(audio,closed,touch=false){
  board.oncontextmenu=e=>e.preventDefault()
  board.onkeydown=e=>{
   e.stopPropagation()
+  if(e.code==='Space'&&intro.hidden&&(e.target===cover||e.target===map||e.target===board)){
+   e.preventDefault()
+   if(!e.repeat)pull(!covered)
+   return
+  }
   if(/^(Arrow|Key[WASD])/.test(e.code)&&!e.ctrlKey&&!e.metaKey){keys.add(e.code);e.preventDefault()}
  }
- board.onkeyup=e=>{keys.delete(e.code)}
+ board.onkeyup=e=>{keys.delete(e.code);if(e.code==='Space'&&e.target===cover)e.preventDefault()}
+ // The map keeps the keyboard, and a finger may stay on the way meanwhile.
+ cover.onmousedown=e=>e.preventDefault()
+ cover.onclick=()=>pull(!covered)
+ set.onclick=()=>{intro.hidden=true;keys.clear();last=performance.now();map.focus({preventScroll:true})}
  addEventListener('blur',()=>{keys.clear();release()})
  q('.leave').onclick=done.onclick=()=>board.close()
  again.onclick=()=>{reset();map.focus({preventScroll:true})}
  board.onclose=()=>{cancelAnimationFrame(frame);keys.clear();release();audio.voices?.stop();closed()}
  return {get open(){return board.open},show(){
-  board.showModal();reset()
-  map.focus({preventScroll:true})
+  intro.hidden=false;board.showModal();reset()
+  set.focus({preventScroll:true})
   last=performance.now();cancelAnimationFrame(frame);frame=requestAnimationFrame(tick)
  }}
 }

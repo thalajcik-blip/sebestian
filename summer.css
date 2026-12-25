@@ -102,27 +102,51 @@
 #carterMap .ford.low .open{opacity:1;fill:#b89a69;stroke:#5b3a1e;stroke-width:2}
 #carterMap .ford.flood circle{fill:#4d8493;stroke:#23525f}
 #carterMap .ford.flood .high{opacity:1;stroke:#eaf6f4;stroke-width:3.5}
+/* On the first leg only the rain is there to think about. */
+#carterMap.first .ford:not(.low,.flood)>*{opacity:0}
 #carterMap .bog{opacity:0;fill:#6b4a2b;transition:opacity .3s}#carterMap .bog.found{opacity:.85}
 #carterMap .ruts{stroke:#c7a878;stroke-width:3}
 #carterMap .wagon{stroke:#38200f;stroke-width:2.2}
 #carterMap .shade{fill:#3a200d40;stroke:none}
 #carterMap .horse{fill:#8c5228}#carterMap .mane{fill:none;stroke-width:4}
 #carterMap .pole{stroke-width:3}#carterMap .box{fill:#b07b42}#carterMap .wheel{fill:#e6c88e}
-#carterMap .cargo{fill:#e2c78f;stroke-width:3.4;transition:fill .4s}#carterMap .wagon.wet .cargo{fill:#8a98a0}
-#carterMap .cloud{fill:#8b979ce8;stroke:#5c6a72;stroke-width:3}
-#carterMap .shower{fill:#4f7a8c38}
+#carterMap .cargo{fill:#e2c78f;stroke-width:3.4;transition:fill .2s}
+#carterMap .rain{opacity:0;transition:opacity .8s}#carterMap .rain.here{opacity:1}
+#carterMap .cloud{fill:#8b979ca0;stroke:#5c6a72;stroke-width:3}
+#carterMap .shower{fill:#4f7a8c45;stroke:#4f7a8c90;stroke-width:2;stroke-dasharray:5 8}
+#carterMap .drift{fill:none;stroke:#4f6d7c;stroke-width:6;opacity:0}#carterMap .drifting .drift{opacity:.8}
+#carterMap .cloth{fill:#efe6d0;stroke:#4a3a28}#carterMap .fold{fill:none;stroke:#a8987a}
+#carterMap .falling,#carterMap .drips{fill:none;stroke:#3f7186;stroke-width:2.6;opacity:0}
+#carterMap .raining .falling{opacity:1;stroke-dasharray:7 6;animation:fall .4s linear infinite}
+#carterMap .dripping:not(.covered) .drips{opacity:1;stroke-dasharray:4 5;animation:fall .7s linear infinite}
+#carterMap .gauge{stroke:#3a2414;stroke-width:1.6;fill:#fbf1d6;transition:opacity .3s}#carterMap .level{fill:#4b86a0;stroke:none}
 #carterMap .drops{stroke:#3f7186;stroke-width:3;stroke-dasharray:9 7;animation:pour .5s linear infinite}
-@keyframes pour{to{stroke-dashoffset:-16}}
+@keyframes pour{to{stroke-dashoffset:-16}}@keyframes fall{to{stroke-dashoffset:-13}}
 #carterMap output{display:flex;gap:3px;align-items:center}
 #carterMap output svg{width:23px;height:25px;fill:#e2c78f;stroke:#4a2e16;stroke-width:3.5;border-radius:4px;background:linear-gradient(0deg,#5f93a8 var(--wet,0%),#0000 0)}
 #carterMap output .left{background:none}
 #carterMap output .dry{fill:#f2c14a;background:#48702f70}#carterMap output .soaked{fill:#7f929c}
 #carterMap footer{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px}
 #carterMap footer small{font:500 14px/1.35 system-ui;letter-spacing:0;text-transform:none;text-align:center;color:inherit}
+#carterMap footer .cover{display:flex;align-items:center;gap:9px;min-height:48px;padding:5px 20px 5px 13px;font-size:16px;color:#3c2412;background:#f1dca9;border:2px solid #7a4d27;touch-action:manipulation}
+#carterMap .cover svg{width:36px;height:38px;fill:#efe6d0;stroke:#4a2e16;stroke-width:3;stroke-linejoin:round}
+#carterMap .cover[aria-pressed=true]{background:#c9d6cf}
+#carterMap .cover span{min-width:8em;text-align:left}
+#carterMap .cover kbd{padding:2px 7px;border:1px solid #7a4d27;border-radius:5px;font:600 12px system-ui;background:#fff6dc}
+#carterMap .cover.wanted{border-color:#ffd884;background:#ffd772;animation:beckon .8s ease-in-out infinite alternate}
+@keyframes beckon{from{box-shadow:0 0 0 2px #ffd884}to{box-shadow:0 0 0 7px #ffd884aa}}
+#carterMap .sheet>*{grid-area:1/1}
+#carterMap .rules{position:relative;left:auto;bottom:auto;translate:none;width:min(440px,calc(100cqw - 16px));justify-self:center;text-align:left;user-select:none;-webkit-user-select:none}
+#carterMap .rules h3{margin:0 0 8px;font:italic 700 clamp(18px,3.4vh,23px)/1.2 Georgia,serif;text-align:center}
+#carterMap .rules li{grid-template-columns:clamp(74px,13vh,104px) 1fr;gap:14px;font:600 15px/1.35 system-ui}
+#carterMap .rules svg{width:100%;height:auto;fill:none;stroke:#38200f;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#carterMap .rules .cloth{opacity:0}#carterMap .rules .covered .cloth{opacity:1}
+#carterMap .rules .sun{fill:#ffc23d;stroke:#b87a1c;stroke-width:3}
+#carterMap .set{display:block;margin:10px auto 0;padding:11px 34px;font:600 15px system-ui;color:#fff9e9;background:#475337;border:1px solid #2f3a22;border-radius:22px}
 #carterMap .chart{cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}
 #carterMap .chart:active{cursor:grabbing}
 #carterMap .chart:focus-visible{outline:3px solid #ffd884;outline-offset:1px}
-#carterMap .home{position:absolute;translate:-50% 155%;color:#7c2716;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif;pointer-events:none}
+#carterMap .home{position:absolute;translate:58% -40%;color:#7c2716;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif;pointer-events:none}
 #carterMap .town{position:absolute;width:max(44px,9cqw);aspect-ratio:1;translate:-50% -50%;padding:0;background:none;border:0;border-radius:50%;color:var(--ink)}
 #carterMap .town i{position:absolute;left:50%;top:50%;width:max(11px,2.1cqw);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;border:max(2px,.4cqw) solid var(--ink);border-radius:50%;background:#fbefcf;transition:scale .15s}
 #carterMap .town{pointer-events:none}
@@ -167,6 +191,8 @@
  /* The roads fill a tall screen, the empty margins of the map stay outside. */
  #carterMap .sheet{overflow:hidden;justify-items:start}
  #carterMap .chart{width:min(150cqw,133.33cqh);margin-left:max(-27cqw,calc((100cqw - 133.33cqh)*.54))}
+ #carterMap .rules{justify-self:start;margin-left:8px}
+ #carterMap .home{translate:-50% 155%}
 }
 @media(orientation:landscape) and (max-height:500px){
  :is(#carterMap,#wreathGame){width:100vw;height:100dvh;border:0;border-radius:0;padding:5px max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -175,6 +201,7 @@
  :is(#carterMap,#wreathGame) .leave{order:-1;margin:0 auto 0 0}
  :is(#carterMap,#wreathGame) p{grid-area:2/1;align-self:center;font-size:15px}
  :is(#carterMap,#wreathGame) .sheet{grid-area:1/2/4/3}
+ #carterMap footer{flex-direction:column;gap:6px}
 }
 @media(orientation:landscape) and (max-height:500px){
  #wreathGame footer{display:grid;grid-template-columns:1fr 1fr;gap:6px}
