@@ -13,7 +13,7 @@ const costumes={
  Tonda:{hair:0x3a2416,trousers:0xa9782f,size:[1.02,1.035,1.03],head:[.95,1.04,.99],style:'waves',
   vest:{color:0xb3201d,hem:-.1,trims:[[0,.007,0x7c1413]],buttons:11},
   feet:'boots',hat:'wide'},
- 'Matěj':{hair:0xb58a4c,trousers:0x1d1c20,size:[1.15,.905,1.14],head:[1.07,.97,1.02],style:'bowl',
+ 'Matěj':{hair:0xd6b374,trousers:0x1d1c20,size:[1.15,.905,1.14],head:[1.07,.97,1.02],style:'short',
   vest:{color:0x17171b,hem:.03,trims:[[0,.008,0xb3262a],[.008,.02,0x2c5a3c],[.02,.027,0xc9483c]],buttons:0},
   feet:'laced',hat:'round'},
  Vojta:{hair:0x1b1512,trousers:0x27344f,size:[.99,.965,1],head:[1,1,1],style:'parted',
@@ -279,6 +279,7 @@ export function comb(root,style,tone){
    lift=.004+.007*top*smoothstep(.036-q.x,-.004,.03)+.003*top*front-.011*cut+.0009*strand
    light=.95+.16*strand-.3*cut
   }else if(style==='tousled'){lift=.008+.004*sin(40*q.x+9)*sin(37*q.z)*top;light=.8}
+  else if(style==='short'){const w=sin(210*q.x+60*q.z)*sin(170*q.z-40*q.x);lift=.0015+.004*top+.0007*w;light=.86+.1*w}
   v.copy(q).addScaledVector(out,lift*rise).applyMatrix4(back)
   p.setXYZ(i,v.x,v.y,v.z)
   shade.copy(base).multiplyScalar(light).toArray(c,3*i)
@@ -312,18 +313,16 @@ export function comb(root,style,tone){
   const f=i/33,q=new V(s*(.088-.003*f),.132-.055*f,.026+.007*(i%3))
   return [[q,q.clone().add(new V(s*.004,-.008,.004)),q.clone().add(new V(s*.001,-.019,.002))],.0036]
  })
- // Cut round along the ears with a fringe over the forehead.
- if(style==='bowl'){
-  const n=180,m=22,colors=[]
-  const sheet=k.sheet(tone,n,m,(u,t)=>{
-   const a=2*PI*u-PI,side=smoothstep(abs(a),.72,1.12),hem=lerp(.178,.066-.012*smoothstep(abs(a),1.8,2.6),side)+.003*sin(61*a)*sin(23*a)
-   const y=lerp(.272,hem,t**.8),up=clamp((y-.15)/.123,0,1),r=Math.sqrt(1-up*up)
-   const wave=sin(83*a)+.6*sin(37*a+2),flare=.006*smoothstep(.12-y,0,.06),x=.104+.0013*wave+flare,z=(cos(a)>0?.121:.134)+.0013*wave+flare
-   shade.copy(base).multiplyScalar(.88+.12*wave).toArray(colors,colors.length)
-   return [x*r*sin(a),y,z*r*cos(a)]
-  })
-  sheet.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- }
+ // Clipped close at the sides, a little longer on top and brushed forward.
+ if(style==='short')strands(330,i=>{
+  const y=1-.5*(i+.5)/330,a=i*2.39996,r=Math.sqrt(1-y*y),n=new V(r*sin(a),y,r*cos(a))
+  const q=new V(.094*n.x,.146+.138*n.y,(n.z>0?.12:.129)*n.z)
+  if(q.y<edge[slot(atan2(q.x,q.z))]+.01)return
+  const top=smoothstep(n.y,.5,.8),run=new V(.35+.5*(rand()-.5),0,.9).multiplyScalar(top).add(new V(0,-1+.7*top,0))
+  run.addScaledVector(n,-run.dot(n)).normalize().multiplyScalar(lerp(.02,.026,top)*(.8+.4*rand()))
+  const up=lerp(.0004,.006,top)
+  return [[q,q.clone().addScaledVector(run,.5).addScaledVector(n,up),q.clone().add(run).addScaledVector(n,up*.8)],.0028+.0024*top]
+ })
  if(k.list.length)k.build(head,'locks')
 }
 

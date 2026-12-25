@@ -28,8 +28,9 @@ function surface(rows,n,sample,reverse=false){
  return g
 }
 
-// The kitten is the same cat three years younger. It is smaller overall, with
-// a large head and eyes on a short body, short legs and a short tail.
+// The kitten of chapter I is the same cat, grown up by chapter II. It is
+// smaller overall, with a large head and eyes on a short body, short legs and
+// a short tail.
 const grown={size:1,head:1,eyes:1,length:1,legs:1,tail:1,speed:.61,voice:1}
 const young={size:.53,head:1.36,eyes:1.24,length:.8,legs:.8,tail:.68,speed:.46,voice:1.36}
 
