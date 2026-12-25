@@ -21,15 +21,17 @@
 #pledge form button:focus-visible{outline:2px solid #85481b}
 #pledge h2{margin:0;padding:0 34px;text-align:center;font:700 clamp(23px,4.6dvh,34px)/1.15 var(--hand)}
 #pledge p{margin:2px 0 clamp(4px,1.6dvh,14px);text-align:center;font:600 clamp(15px,2.6dvh,19px)/1.2 var(--hand)}
-#pledge :is(ol,ul){margin:0;padding:0;list-style:none}
-#pledge ol{flex:1;display:grid;grid-template-rows:repeat(10,minmax(22px,1fr))}
-#pledge ol li{display:flex;align-items:flex-end;gap:clamp(8px,3vw,14px);min-width:0;padding:0 8px 2px;border-bottom:1px solid #8a673066}
-#pledge li>*{transform:rotate(var(--tilt));transform-origin:0 100%;white-space:nowrap;font:600 min(clamp(16px,3dvh,22px),5.4vw)/1.1 var(--hand)}
-#pledge svg{flex:none;width:min(clamp(56px,11dvh,80px),17vw);height:auto;fill:none;stroke:#33241a;stroke-width:2.4;stroke-linecap:round}
-#pledge .own1 span{font-family:"Bradley Hand","Segoe Print",var(--hand);font-size:clamp(15px,2.7dvh,20px)}
-#pledge .own2 span{font-family:"Brush Script MT","Segoe Script",var(--hand);font-weight:400}
-#pledge ul{display:flex;justify-content:flex-end;gap:22px;min-height:clamp(26px,5dvh,38px);align-items:flex-end}
-#pledge ul span{font-family:"Chalkboard SE","Segoe Print","Comic Sans MS",var(--hand);font-size:clamp(14px,2.5dvh,18px)}
+#pledge ol{flex:1;display:grid;grid-template-rows:repeat(12,minmax(19px,1fr));margin:0;padding:0;list-style:none}
+/* Names in Šebestián's hand on the left, signatures against the right edge. */
+#pledge li{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;min-width:0;padding:0 6px 2px;border-bottom:1px solid #8a673066}
+#pledge li>:is(span,i){white-space:nowrap;font:600 min(clamp(15px,3dvh,22px),5.4vw)/1.1 var(--hand)}
+#pledge li>:is(svg,i){flex:none;transform:rotate(var(--tilt));transform-origin:100% 100%}
+#pledge li>i{font:400 min(clamp(14px,2.5dvh,18px),4.6vw)/1.2 "Bradley Hand","Segoe Print",var(--hand)}
+#pledge svg{overflow:visible;fill:none;stroke:#33241a;stroke-linecap:round;stroke-linejoin:round}
+#pledge .crosses{width:min(clamp(47px,8.8dvh,65px),16vw);height:auto;stroke-width:2.4}
+/* --x is the height of the small letters, the same in every signature. Tall
+   letters may reach into the row above instead of stretching their own. */
+#pledge .own{--x:min(clamp(4.9px,.95dvh,7.6px),1.55vw);width:calc(var(--wide)*var(--x));height:calc(var(--high)*var(--x));margin:-9px 0 calc(var(--low)*var(--x)*-1);fill:#33241a}
 #pledge output{margin-top:clamp(4px,1.2dvh,10px);text-align:center;font:600 12px system-ui;color:#80512a}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* All keepsakes stay together at the panel on touch. */
@@ -39,14 +41,14 @@
 /* A new name writes itself while the scene waits. */
 #pledge.signing{position:fixed;inset:0;margin:auto;z-index:4;pointer-events:none;animation:unfold .35s}
 #pledge.signing form{display:none}
-#pledge.signing .fresh span:last-child{animation:sign 1.1s 1.2s linear backwards}
-#pledge.signing .fresh.own span:last-child{animation-delay:.5s}
-#pledge.signing .fresh path{stroke-dasharray:90;animation:stroke .35s backwards}
-#pledge.signing .fresh path:nth-child(1){animation-delay:.4s}
-#pledge.signing .fresh path:nth-child(2){animation-delay:.7s}
-#pledge.signing .fresh path:nth-child(3){animation-delay:1s}
+#pledge.signing .fresh>span:first-child{animation:sign .9s .35s linear backwards}
+#pledge.signing .fresh>:is(.own,i){animation:sign 1.1s 1.4s linear backwards}
+#pledge.signing .fresh .crosses path{stroke-dasharray:90;animation:stroke .35s backwards}
+#pledge.signing .fresh .crosses path:nth-child(1){animation-delay:1.4s}
+#pledge.signing .fresh .crosses path:nth-child(2){animation-delay:1.7s}
+#pledge.signing .fresh .crosses path:nth-child(3){animation-delay:2s}
 @keyframes unfold{from{opacity:0;translate:0 24px}}
-@keyframes sign{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -5% -20% 0)}}
+@keyframes sign{from{clip-path:inset(-30% 100% -30% -5%)}to{clip-path:inset(-30% -5% -30% -5%)}}
 @keyframes stroke{from{stroke-dashoffset:90}to{stroke-dashoffset:0}}
 /* A caption stands in for each painting that is still to come. */
 .awaited{box-sizing:border-box;display:grid;place-items:center;width:100%;aspect-ratio:16/9;padding:8%;text-align:center;border:1px solid #b98f5673;background:radial-gradient(ellipse,#f8ebca,#dfc490);color:#80562c;font:italic clamp(17px,2.6vw,26px)/1.3 Georgia}

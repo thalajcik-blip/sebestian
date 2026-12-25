@@ -1,6 +1,7 @@
-// The sheet of paper with the names of those who will take the pledge. Whoever
-// can write signs in their own hand. The others draw three crosses and
-// Šebestián adds the name.
+// The sheet of paper with the names of those who will take the pledge. On the
+// left Šebestián writes every name in his own hand, on the right stands the
+// signature. Those who cannot write draw three crosses.
+import {signatures} from './summer-signatures.js'
 const names=[
  {after:'marianka',name:'Marianna Kubínková'},
  {after:'forman',name:'Forman Vávra'},
@@ -12,17 +13,23 @@ const names=[
  {after:'chasa',name:'Jirka'},
  {after:'tesar',name:'Tesař Hladík',signs:true},
  {after:'vecer',name:'Jakub'},
- // The children sign in the bottom corner.
- {after:'deti',name:'Kačenka',signs:true,child:true},
- {after:'deti',name:'Jeník',signs:true,child:true}
+ {after:'deti',name:'Kačenka',signs:true},
+ {after:'deti',name:'Jeník',signs:true}
 ]
 // Three crosses drawn by an unpractised hand, a little different each time.
 function crosses(seed){
  const wobble=n=>(3*Math.sin(seed*7.3+n*2.9)).toFixed(1)
- return `<svg viewBox="0 0 92 28" aria-hidden="true">${[0,1,2].map(i=>{
+ return `<svg class="crosses" viewBox="0 0 86 28" aria-hidden="true">${[0,1,2].map(i=>{
   const x=15+i*30
   return `<path d="M${x+ +wobble(i)} 3Q${x-1} 14 ${x+ +wobble(i+4)} 26M${x-9} ${12+ +wobble(i+8)}Q${x} ${11+ +wobble(i+2)} ${x+9} ${12+ +wobble(i+6)}"/>`
  }).join('')}</svg>`
+}
+
+function signature(name){
+ const own=signatures[name]
+ if(!own)return `<i aria-hidden="true">${name}</i>`
+ const [,,wide,high]=own.box.split(' ')
+ return `<svg class="own" viewBox="${own.box}" style="--wide:${(wide/own.x).toFixed(2)};--high:${(high/own.x).toFixed(2)};--low:${((own.low??0)/own.x).toFixed(2)}" stroke-width="${own.pen}" aria-hidden="true">${own.d.map(d=>`<path d="${d}"/>`).join('')}</svg>`
 }
 
 export function pledge(touch){
@@ -31,13 +38,13 @@ export function pledge(touch){
  dialog.setAttribute('aria-labelledby','pledgeTitle')
  dialog.innerHTML=`<form method="dialog"><button aria-label="Zavřít arch">×</button></form>
  <h2 id="pledgeTitle">Kdo slíbí střídmost</h2><p>Blažovice, 10. srpna 1845</p>
- <ol></ol><ul aria-label="Děti"></ul><output></output>`
+ <ol></ol><output></output>`
  document.body.append(dialog)
- const lines=dialog.querySelector('ol'),corner=dialog.querySelector('ul'),count=dialog.querySelector('output')
- const items=names.map(({child},i)=>{
+ const lines=dialog.querySelector('ol'),count=dialog.querySelector('output')
+ const items=names.map((_,i)=>{
   const li=document.createElement('li')
-  li.style.setProperty('--tilt',(.9*Math.sin(i*2.7)).toFixed(2)+'deg')
-  ;(child?corner:lines).append(li)
+  li.style.setProperty('--tilt',(.5*Math.sin(i*2.7)).toFixed(2)+'deg')
+  lines.append(li)
   return li
  })
  dialog.onkeydown=e=>{
@@ -63,9 +70,8 @@ export function pledge(touch){
    signed+=here
    if(li.dataset.here===String(here))return
    li.dataset.here=here
-   li.className=signs?'own own'+i%3:''
    li.classList.toggle('fresh',here&&settled)
-   li.innerHTML=!here?'':signs?`<span>${name}</span>`:crosses(i)+`<span class="unseen">tři křížky,</span><span>${name}</span>`
+   li.innerHTML=!here?'':`<span>${name}</span>`+(signs?signature(name):crosses(i)+'<span class="unseen">, tři křížky</span>')
   })
   settled=true
   count.textContent=signed+' z '+names.length
