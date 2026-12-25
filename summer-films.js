@@ -2,14 +2,12 @@
 // press skips all of it. Its shots change the light, the people and the place.
 import * as T from 'three'
 import {me} from './summer-scenes.js'
-import {level} from './summer-inn.js'
+import {canvas} from './menu.js?three'
 import {armAt} from './summer-cross.js'
-import {timber} from './summer-timber.js'
+import {winterCross,springCross} from './summer-seasons.js'
 import {pit,roadAt} from './summer-road.js'
 import {floor} from './summer-house.js'
 import {kit} from './spring-props.js'
-import {tuft} from './garden.js?canopy'
-import {daisy} from './spring-shore.js?levels'
 import {rosaryModel} from './spring-find-models.js?carved'
 import {doorstepSeat} from './bench.js?seat'
 
@@ -37,7 +35,7 @@ const epilogue=[
 const paintings=[['distillery','Panská palírna'],['distillery-school','Škola v budově palírny']],turned=[2.9,4.4]
 // Sun, sky light, sun colour, dusk, density of the haze and a plain sky.
 const dawn=[.3,.6,0xffc08a,.5],early=[.75,.85,0xffd6a0,.05],misty=[.62,.9,0xffd9a8,0,3.4],
- autumn=[.95,.85,0xffb469,0,1.15],winter=[.75,1.9,0xe6eeff,0,1.5,0xe3e9f0],spring=[1,1.1,0xfff1cf,0,.55],
+ autumn=[.95,.85,0xffb469,0,1.15],winter=[.55,1.25,0xe6d2e2,0,1.1,0xc9b4c0],spring=[1.05,1.15,0xfff1cf,0,.4],
  sunset=[.75,.8,0xffa860,.2],nightfall=[.05,.3,0xffa156,1],parlour=[.6,.6,0xfff2d8,0]
 
 // A walk along timed points [time, x, z]. Writes the step into delta.
@@ -54,13 +52,17 @@ export function route(points){
  }
 }
 function film(shots,extra){
- let i=-1,shift=0
+ let i=-1,shift=0,held=false
  const now=()=>shots[max(i,0)]
  return {film:true,...extra,
-  begin(){i=-1;extra.begin?.();this.act(0,0)},
+  begin(){i=-1;held=false;extra.begin?.();this.act(0,0)},
   walk(dt,delta){now().walk?.(shift,delta)},
   act(dt,t){
-   const n=shots.findLastIndex(s=>t>=s.at)
+   let n=shots.findLastIndex(s=>t>=s.at)
+   // Before a soft cut the last picture is kept for one frame longer, so that
+   // it can be copied right after it was drawn.
+   if(n!==i&&i>=0&&extra.keep&&!held){held=true;queueMicrotask(extra.keep);n=i}
+   else held=false
    if(n!==i){shots[i]?.leave?.();i=n;shots[n].enter?.()}
    shift=t-shots[i].at
    now().act?.(dt,shift)
@@ -70,91 +72,6 @@ function film(shots,extra){
   get light(){return now().light},
   finish(){shots[i]?.leave?.();i=-1;extra.finish()}
  }
-}
-
-// Two small landscapes stand high above the village: the second cross in the
-// snow and the third one in blossom. Each has its own ground and sky.
-function landscape(scene,wood,snow){
- const root=new T.Group();root.position.set(0,level,60);root.visible=false;scene.add(root)
- const k=kit();let seed=snow?1846:1847
- const rand=()=>(seed=seed*16807%2147483647)/2147483647
- const land=new T.PlaneGeometry(90,90,60,60).rotateX(-PI/2),p=land.attributes.position
- const rise=(x,z)=>.1*sin(x*.31+1)*cos(z*.27)+.9*smoothstep(-z,16,44)*(1+.4*sin(x*.12))
- for(let i=0;i<p.count;i++)p.setY(i,rise(p.getX(i),p.getZ(i)))
- land.computeVertexNormals()
- k.piece(land,snow?0xf4f7fb:0x5e7d2c)
- // The road runs past the cross and away over the rise.
- const bend=z=>-1.75+.5*sin(z*.16)
- // One strip of ground that follows the road.
- function strip(side,half,color,lift){
-  const g=new T.PlaneGeometry(1,1,1,60),q=g.attributes.position
-  for(let i=0;i<q.count;i++){
-   const z=8-42*(.5-q.getY(i)),x=bend(z)+side+q.getX(i)*2*half
-   q.setXYZ(i,x,rise(x,z)+lift,z)
-  }
-  g.computeVertexNormals()
-  k.piece(g,color)
- }
- if(!snow)strip(0,1,0x9c7d52,.012)
- for(const s of [-.45,.45])strip(s,.11,snow?0xc9d3df:0x7d6240,.024)
- const cross=timber();cross.position.y=.02;cross.rotation.y=-PI/2+.12;root.add(cross)
- // The arms run across the picture. Its shadow is painted on the ground.
- const shade=snow?0xcbd5e2:0x47611f
- k.box(shade,1.35,.112,-.86,3.2,.006,.17,0,.567);k.box(shade,2,.114,-1.28,.17,.006,1.55,0,.567)
- if(snow){
-  k.box(0xf4f7fa,0,armAt+.12,0,1.66,.075,.17,0,.12);k.box(0xf4f7fa,0,3.3,0,.19,.07,.2,0,.12)
-  k.ball(0xf1f4f8,0,.05,0,.75,.24,.62)
- }
- // Bare or blossoming trees by the road.
- function tree(x,z,h){
-  const y=rise(x,z),bark=snow?0x4c4038:0x5a4636
-  k.stick(bark,[x,y,z],[x+.08*h,y+.42*h,z],.055*h,.036*h)
-  for(let i=0;i<13;i++){
-   const a=i*2.4,b=[x+.08*h,y+(.3+.012*i)*h,z],q=(.26+.09*rand())*h,c=[b[0]+q*cos(a),y+(.6+.34*rand())*h,z+q*sin(a)]
-   k.stick(bark,b,c,.02*h,.006*h)
-   for(let j=0;j<3;j++){
-    const f=.45+.2*j,m=b.map((v,n)=>lerp(v,c[n],f)),e=[m[0]+.16*h*cos(a+j*2),m[1]+.13*h,m[2]+.16*h*sin(a+j*2)]
-    k.stick(bark,m,e,.008*h,.003*h)
-    if(!snow)for(let l=0;l<5;l++){const s=(.045+.03*rand())*h;k.piece(new T.IcosahedronGeometry(s,0),[0xfff4f2,0xffe1e4,0xf6cdd5,0xfffaf0][l%4],e[0]+(rand()-.5)*.24*h,e[1]+(rand()-.4)*.2*h,e[2]+(rand()-.5)*.24*h,l,j)}
-   }
-  }
- }
- for(const [x,z,h] of snow?[[-5.2,-7,4.4],[4.8,-12,5],[-4.4,-17,4.6],[8.5,-20,5.4],[-10,-13,5]]:[[-5.4,-6.5,3.6],[5.2,-8,4],[-4.8,-14,3.8],[9,-13,4.2],[2.6,-19,4],[-11,-11,4.2]])tree(x,z,h)
- // Roofs of the village beyond the rise.
- for(const [x,z,w] of [[-15,-31,5],[-8.5,-34,6],[6,-36,7],[14,-33,5]]){
-  const y=rise(x,z)
-  k.box(snow?0xcfc8bb:0xe9dcc0,x,y+1,z,w,2,3)
-  k.piece(new T.CylinderGeometry(2.1,2.1,w+.6,3,1).rotateZ(PI/2).rotateX(PI/2*3).scale(1,.85,1),snow?0xf3f6f9:0x8b6f49,x,y+2.75,z)
- }
- k.build(root).castShadow=false
- const spare=[]
- if(!snow){
-  const blade=tuft(),leaf=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),m=new T.Object3D()
-  const scatter=(g,n,near,place)=>{
-   const mesh=new T.InstancedMesh(g,leaf,n);let c=0
-   while(c<n){
-    const x=(rand()-.5)*2*near,z=5-rand()*near*1.7
-    if(Math.abs(x-bend(z))<1.02)continue
-    place(m,x,rise(x,z),z);m.updateMatrix();mesh.setMatrixAt(c,m.matrix)
-    mesh.setColorAt(c++,new T.Color(g===blade?[0xc6e070,0xb2d060,0xd6e888][c%3]:0xffffff).multiplyScalar(g===blade?1.7:1))
-   }
-   root.add(mesh);mesh.frustumCulled=false
-  }
-  scatter(blade,4200,9,(m,x,y,z)=>{m.position.set(x,y,z);m.rotation.set(0,rand()*6,0);m.scale.set(.42,.2+.22*rand(),.42)})
-  for(const g of [daisy(0xe9a91c,0xfffaf0),daisy(0xd9a514,0xf7d23a)])
-   scatter(g,130,7,(m,x,y,z)=>{const s=1.1+.6*rand();m.position.set(x,y+.2+.14*rand(),z);m.rotation.set(.3*rand(),rand()*6,.3*rand());m.scale.set(s,s,s)})
- }else{
-  const flakes=new T.InstancedMesh(new T.IcosahedronGeometry(.013,0),new T.MeshBasicMaterial({color:0xffffff}),420),m=new T.Object3D()
-  const all=Array.from({length:420},()=>[(rand()-.5)*11,rand()*4.6,4.5-rand()*11,.6+rand()*.9])
-  flakes.frustumCulled=false;root.add(flakes)
-  spare.push(t=>{
-   all.forEach(([x,y,z,s],i)=>{
-    m.position.set(x+.35*sin(t*.7+i)+.12*t,(((y-t*.62*s)%4.6)+4.6)%4.6,z);m.scale.setScalar(s);m.updateMatrix();flakes.setMatrixAt(i,m.matrix)
-   })
-   flakes.instanceMatrix.needsUpdate=true
-  })
- }
- return {root,update(t){spare.forEach(f=>f(t))}}
 }
 
 export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,house,horses,wood,crowd,extras,gather,done}){
@@ -242,7 +159,7 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  $('#film h2').textContent='Tři dubové kříže'
 
  // Closing: the three crosses, the two paintings and the road into the world.
- const snowy=landscape(scene,wood,true),green=landscape(scene,wood,false)
+ const snowy=winterCross(scene),green=springCross(scene)
  const fallen=kit()
  for(let i=0;i<150;i++){
   const a=i*2.4,q=2.9*sqrt((i+.5)/150)
@@ -258,27 +175,52 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  let foliage=null
  scene.traverse(o=>{if(o.material?.name==='foliage')foliage=o.material})
  function clear(){horses.well();for(const a of crowd)a.away();for(const o of extras)o.visible=false;pos.set(0,0,-30)}
- const vista=(place,light,at,from,to)=>({at,light,enter(){solo(place.root,place===green?[scene.getObjectByName('sky')]:[])},
+ // The last picture of a shot dissolves into the next one.
+ const still=document.createElement('canvas'),ink=still.getContext('2d')
+ still.id='filmStill';still.hidden=true;$('#film').before(still)
+ let kept=9
+ function keep(){
+  // A painting covers the scene and fades out by itself.
+  if(!picture.hidden)return
+  const k=min(1,1280/canvas.width)
+  still.width=canvas.width*k;still.height=canvas.height*k
+  ink.drawImage(canvas,0,0,still.width,still.height)
+  still.style.opacity=1;still.hidden=false;kept=0
+ }
+ function dissolve(dt){
+  if(still.hidden)return
+  kept+=min(dt,.05)
+  still.style.opacity=1-smoothstep(kept,.05,.95)
+  if(kept>.95)still.hidden=true
+ }
+ // side moves the cross off the middle, less so on a narrow screen.
+ const vista=(place,light,at,path)=>({at,light,enter(){solo(place.root,place===green?[scene.getObjectByName('sky')]:[])},
   act(dt,t){place.update(t+2)},
-  view(t){const [x,y,z]=from,o=place.root.position;shot([x+o.x-.1*t,y+o.y,z+o.z],[to[0]+o.x,to[1]+o.y,to[2]+o.z],.012*t,1.5)},
+  view(t){const [from,to,reach]=path(t,min(1,play.cam.aspect/1.5));shot(place.toWorld(from),place.toWorld(to),0,reach)},
   leave(){solo(null);place.root.visible=false}})
  const closing=film([
-  {at:0,light:autumn,enter(){clear();leaves.visible=true;foliage?.color.setRGB(2.6,1.02,.4)},view(t){shot([17.3,1.5,-10.2+.08*t],[20.4,1.75,-13.1],.012*t,1.3)},leave(){leaves.visible=false;foliage?.color.setRGB(1,1,1)}},
-  vista(snowy,winter,4.6,[1.7,1.35,4.6],[-.35,1.65,0]),
-  vista(green,spring,9.7,[1.9,1.2,4.5],[-.3,1.6,0]),
+  {at:0,light:autumn,enter(){clear();leaves.visible=true;foliage?.color.setRGB(2.6,1.02,.4)},view(t){
+    // From the wreath the player bound, back to the whole cross.
+    const f=smoothstep(t,.7,4.4),a=[px-1.15,armAt-.1,pz+.75],b=[px-.12,armAt-.03,pz]
+    shot(a.map((v,i)=>lerp(v,[17.05,1.5,-9.9][i],f)),b.map((v,i)=>lerp(v,[20.2,1.08,-13.1][i],f)),0,1+.3*f)
+   },leave(){leaves.visible=false;foliage?.color.setRGB(1,1,1)}},
+  vista(snowy,winter,4.6,(t,side)=>[[2.2-.12*t,1.35,7.6-.36*t],[-1.45*side,1.2,0],1.25]),
+  vista(green,spring,9.7,(t,side)=>[[1.35+.06*t,.62+.03*t,3.1+.2*t],[.35*side,lerp(.85,1.05,smoothstep(t,0,3)),0],1.35]),
   {at:13.65,light:sunset,enter(){picture.hidden=false},act(dt,t){
     picture.style.opacity=smoothstep(t,0,.7);after.style.opacity=smoothstep(t,...turned)
     before.style.scale=after.style.scale=1+.005*t},
-   view(){shot([19.4,1.9,-10.2],[17.8,1.6,-17])},leave(){picture.hidden=true}},
+   view(){shot([19.4,1.9,-10.2],[17.8,1.6,-17])},leave(){}},
   {at:20.15,light:sunset,enter(){pos.set(18.75,0,-14.1);player.root.rotation.y=PI+.14},
+   act(dt,t){picture.style.opacity=1-smoothstep(t,.05,.95);if(t>.95)picture.hidden=true},
    view(t,all){
     if(all<29.4)shot([20.1,1.95,-9.4],[18.4,1.45,-16.5],.02*t,1.25)
     else shot([17.75,1.62,-15.75],[18.75,1.5,-14.1],.02*(all-29.4),1.15)
    }}
  ],{lines:epilogue,voice:['ending',0,28.19],end:33.8,skip:'Přeskočit závěr',
-  always(dt,t){title(0);shade(max(1-smoothstep(t,0,.6),smoothstep(t,32.6,33.8)))},
+  keep,
+  always(dt,t){dissolve(dt);title(0);shade(max(1-smoothstep(t,0,.6),smoothstep(t,32.6,33.8)))},
   finish(){
-   shade(0);solo(null);gather();land(17.2,-12.7,PI*.52)
+   still.hidden=picture.hidden=true;shade(0);solo(null);gather();land(17.2,-12.7,PI*.52)
    play.finished();card.open()
   }})
 

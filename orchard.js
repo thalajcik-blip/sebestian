@@ -26,7 +26,7 @@ function batch(){
  return {vertex,indices,finish}
 }
 
-function grow(h,near,seed,spring){
+export function grow(h,near,seed,spring){
  const wood=batch(),leaves=batch()
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const rot=rand()*tau

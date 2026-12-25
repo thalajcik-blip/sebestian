@@ -60,7 +60,11 @@ function grainMaps(){
 }
 
 // The profile of a finished end: distance from the tip, width, thickness.
-const tip=[[0,.3,.5],[.012,.62,.78],[.034,.95,.95],[.066,1.2,1],[.098,1.27,1],[.128,1.17,1],[.148,.86,.95],[.158,.79,.92],[.172,.79,.92],[.182,.98,.98],[.196,1,1]]
+const tips=[[[0,.3,.5],[.012,.62,.78],[.034,.95,.95],[.066,1.2,1],[.098,1.27,1],[.128,1.17,1],[.148,.86,.95],[.158,.79,.92],[.172,.79,.92],[.182,.98,.98],[.196,1,1]],
+ // Cut to a point above a collar, and a round knob on a narrow neck.
+ [[0,.07,.6],[.03,.4,.8],[.075,.98,1],[.09,1,1],[.094,1.24,1.06],[.122,1.24,1.06],[.127,1,1],[.15,.97,1],[.172,1,1],[.196,1,1]],
+ [[0,.32,.5],[.012,.78,.8],[.034,1.18,.98],[.062,1.42,1.04],[.09,1.45,1.04],[.118,1.24,1],[.14,.8,.92],[.156,.68,.88],[.17,.78,.92],[.184,.96,.98],[.196,1,1]]]
+let tip=tips[0]
 const plain=[0,1,1]
 function ending(s){
  if(s>=tip.at(-1)[0])return plain
@@ -126,9 +130,13 @@ const post=(l,a,b)=>[-b,l,a],arm=(l,a,b)=>[-.02-b,armAt+a,l]
 
 // The origin is at ground level, the front faces -x and the arms run along z.
 // The post reaches .7 m below the ground.
-let shared=null
-export function timber(){
- if(!shared){
+// shape picks one of the three crosses of the closing film: 0 is the one the
+// men raise, 1 has a small roof and greyer wood, 2 is of fresh pale oak.
+let maps=null
+const shared=[],woods=[[1,1,1],[.56,.84,1.35],[1.55,1.62,1.6]]
+export function timber(shape=0){
+ if(!shared[shape]){
+  tip=tips[shape]
   const parts=[
    beam({from:-.7,to:3.25,wide:.09,deep:.085,ends:[false,true],joint:armAt,reach:.085,seed:.13,place:post}),
    beam({from:-.86,to:.86,wide:.085,deep:.075,ends:[true,true],joint:0,reach:.09,seed:.61,place:arm})
@@ -139,10 +147,14 @@ export function timber(){
    g.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:3*n},(_,i)=>i%3?.62:.68),3))
    parts.push(g)
   }
-  const [map,bumpMap]=grainMaps()
-  shared=[mergeGeometries(parts),new T.MeshStandardMaterial({map,bumpMap,bumpScale:2.2,roughness:.84,vertexColors:true})]
+  if(shape===1)for(const s of [-1,1]){
+   const g=new T.BoxGeometry(.34,.032,1.24).translate(0,0,s*.6).rotateX(s*.56).translate(-.01,3.42,0),n=g.attributes.position.count
+   g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(3*n).fill(.78),3));parts.push(g)
+  }
+  const [map,bumpMap]=maps??=grainMaps()
+  shared[shape]=[mergeGeometries(parts),new T.MeshStandardMaterial({color:new T.Color(...woods[shape]),map,bumpMap,bumpScale:2.2,roughness:.84,vertexColors:true})]
  }
- const mesh=new T.Mesh(...shared)
+ const mesh=new T.Mesh(...shared[shape])
  mesh.castShadow=mesh.receiveShadow=true
  return mesh
 }
