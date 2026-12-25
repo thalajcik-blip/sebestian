@@ -62,14 +62,15 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   },v.place,.42)
   // work() takes the pose of a man at work, or nothing when he is done.
   a.work=pose=>{if(!pose)work.release();work.set(pose??null)}
-  // A walk with bending knees. gone is the distance covered, null ends it.
+  // Walking on bending knees with feet that stay where they land. The phase
+  // grows by a full turn over two steps, `cycle` metres long together.
+  // Scenes move him after he was posed, so the legs are set again at once.
+  a.walk=(phase,amount,cycle=1.2)=>{work.release();work.walk(phase/(2*PI),amount,cycle);work.apply()}
+  // The same by the distance covered, null ends it.
   a.stroll=gone=>{
-   if(gone===null){v.walk(0,0);a.work(null);return}
-   const step=.24,phase=gone*PI/(2*step),c=Math.cos(phase)**2
-   v.walk(phase-PI/2,.75)
-   a.work({walked:gone,step,stride:1,drop:.012+.04*c,stoop:.06})
+   if(gone===null)a.walk(0,0);else a.walk(gone*2*PI/1.12,1,1.12)
   }
-  a.hold=v.hold;a.raise=v.raise;a.grasp=v.grasp;a.reach=v.reach;a.walk=v.walk;a.atTable=v.atTable
+  a.hold=v.hold;a.raise=v.raise;a.grasp=v.grasp;a.reach=v.reach;a.atTable=v.atTable
   return a
  }
  // The sister leans on her stick, other women keep one hand on the belt.

@@ -5,7 +5,7 @@
 import * as T from 'three'
 import {grow} from './orchard.js?summer'
 import {level} from './summer-inn.js'
-import {armAt,timber} from './summer-timber.js'
+import {armAt,roofAt,timber} from './summer-timber.js'
 import {wreath} from './summer-wagon.js'
 import {kit} from './spring-props.js'
 import {tuft} from './garden.js?canopy'
@@ -122,7 +122,7 @@ export function winterCross(scene){
  }
  // This cross has a small roof against the weather.
  const cross=timber(1);cross.rotation.y=PI/2-.12;root.add(cross)
- for(const s of [-1,1])k.piece(new T.BoxGeometry(1.2,.085,.37).translate(s*.6,.058,0).rotateZ(-s*.56).rotateY(-.12),0xf6f9ff,0,3.42,0)
+ for(const s of [-1,1])k.piece(new T.BoxGeometry(1.2,.085,.37).translate(s*.6,.058,0).rotateZ(-s*.56).rotateY(-.12),0xf6f9ff,0,roofAt,0)
  k.ball(0xf1f5fd,.05,-.02,-.05,.8,.22,.62);k.ball(0xf1f5fd,-.35,-.03,.1,.6,.14,.5)
  k.box(0xf6f9ff,-.42,armAt+.105,.05,.66,.045,.15,0,-.12);k.box(0xf6f9ff,.42,armAt+.105,-.05,.66,.045,.15,0,-.12)
  // Evergreen twigs with rose hips, tied at the joint.

@@ -18,6 +18,7 @@ import {gardenBench,plainBench,doorstepSeat} from './bench.js?seat'
 import {appleTree} from './spring-garden.js'
 import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
+import {chapelDecor} from './chapel-decor.js'
 import {belfry} from './belfry.js?journey'
 import {furnish} from './details.js?books'
 import {yardCat} from './cat.js?kitten'
@@ -47,6 +48,7 @@ furnish(add,maps)
 plainBench(add,gardenBench(add,world))
 obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth])
 belfry(add,maps,audio)
+const candles=chapelDecor(scene,maps[1],'spring')
 wellStone(add)
 const well=windlass(add,maps,audio,false)
 const windows=glazing()
@@ -202,6 +204,7 @@ function frame(dt,elapsed=dt){
  cat.update(dt,pos)
  hens(dt,pos)
  butterflies(dt,false,false)
+ candles(performance.now()/1000)
  advanceWind(dt)
  season(dt)
  windows()

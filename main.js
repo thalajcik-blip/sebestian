@@ -118,7 +118,7 @@ obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepS
 const music=benchMusic(world.bench,accordion(add,world.bench),audio,player,books)
 const firewood=chopping(scene,woodpile(add,maps),player,audio,finishGame)
 const prayer=chapelPrayer(scene,audio,maps[1])
-const bell=belfry(add,maps,audio,true)
+const bell=belfry(add,maps,audio)
 wellStone(add)
 const well=windlass(add,maps,audio)
 const updateWindows=glazing()

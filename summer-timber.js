@@ -6,6 +6,8 @@ import {canvas,texture} from './summer-logs.js'
 
 const {sin,cos,PI,abs,min,max,exp}=Math,{smoothstep,lerp}=T.MathUtils
 export const armAt=2.45
+// Ridge of the small roof over the winter cross.
+export const roofAt=3.25
 const dice=seed=>()=>(seed=seed*16807%2147483647)/2147483647
 
 // Hewn oak, 2 m along the picture and 1 m across. Returns colour and relief.
@@ -147,9 +149,15 @@ export function timber(shape=0){
    g.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:3*n},(_,i)=>i%3?.62:.68),3))
    parts.push(g)
   }
-  if(shape===1)for(const s of [-1,1]){
-   const g=new T.BoxGeometry(.34,.032,1.24).translate(0,0,s*.6).rotateX(s*.56).translate(-.01,3.42,0),n=g.attributes.position.count
-   g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(3*n).fill(.78),3));parts.push(g)
+  if(shape===1){
+   const plank=(g,tone)=>{g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(3*g.attributes.position.count).fill(tone),3));parts.push(g)}
+   // The boards rest on the pointed top of the post. A tie on either side of
+   // it and two braces underneath carry them.
+   for(const s of [-1,1]){
+    plank(new T.BoxGeometry(.34,.032,1.24).translate(0,0,s*.6).rotateX(s*.56).translate(-.01,roofAt,0),.78)
+    plank(new T.BoxGeometry(.03,.065,.7).translate(s*.099,roofAt-.265,0),.7)
+    plank(new T.BoxGeometry(.05,.05,.56).rotateX(-s*.59).translate(0,roofAt-.485,s*.285),.7)
+   }
   }
   const [map,bumpMap]=maps??=grainMaps()
   shared[shape]=[mergeGeometries(parts),new T.MeshStandardMaterial({color:new T.Color(...woods[shape]),map,bumpMap,bumpScale:2.2,roughness:.84,vertexColors:true})]

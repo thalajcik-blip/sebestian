@@ -1,13 +1,25 @@
-// The chapel dressed for autumn in chapter III: a painted border on the plaster,
-// Our Lady above the altar in a wreath of leaves and rowan, saints on glass,
-// a linen cloth, asters and burning candles.
+// The chapel under the bell, the same in all chapters: a painted border on the
+// plaster, Our Lady above the altar in a wreath, saints on glass, a linen cloth
+// and burning candles. Only the wreath, the flowers and the gifts on the altar
+// follow the season.
 import {pictureMap} from './pictures.js'
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cx,cz} from './chapel.mjs'
 import {kit,sheet,posy,flame} from './spring-decor.js'
+import {soft} from './summer-dusk.js'
 
 const {sin,cos,PI}=Math
 const inner=1.632,altar=1.062
+// Leaves and blossoms of the wreath, then the flowers in both jugs.
+const seasons={
+ spring:{leaves:[0x6f8f45,0x86a552,0x5d7a38,0x94ad63],bloom:[0xfff1ee,0xf5b9c8,0xffffff],heart:0xe0a02c,
+  jugs:[[0xfff4ea,0xf5b9c8,0x6f86c9,0xf0c04a],[0xf5b9c8,0xffffff,0xb58be0,0xf0c04a]]},
+ summer:{leaves:[0x55702f,0x6b8438,0x7c8f3f,0x486028],bloom:[0xc4301f,0x3f5fb5,0xfff4ea],heart:0x3a2a1c,wheat:true,
+  jugs:[[0x3f5fb5,0xc4301f,0xfff4ea,0xf0c04a],[0xc4301f,0xfff4ea,0x3f5fb5,0xe8a13a]]},
+ autumn:{leaves:[0xc9742a,0xd9a336,0x9c3f1f,0x7c7a2e,0xb5561f],wheat:true,
+  jugs:[[0xb58be0,0xf3e4ee,0x8a5cc0,0xe0a236],[0x9a6fd0,0xe8a13a,0xf3e4ee,0xb5452e]]}
+}
 // Ochre dado with a stencilled row of tulips and a thin red line.
 function stencil(x,w,h){
  x.fillStyle='#c98f45b0';x.fillRect(0,h*.2,w,h*.8)
@@ -39,7 +51,10 @@ function lace(x,w,h){
   x.globalCompositeOperation='source-over'
  }
 }
-export function chapelDecor(scene,wood){
+// Returns the flicker of its candles. No lamp shines here by day in chapters I
+// and II, so the glow of the candles on the wall is painted.
+export function chapelDecor(scene,wood,season){
+ const {leaves,bloom,heart,wheat,jugs}=seasons[season]
  const room=new T.Group();room.position.set(cx,0,cz);scene.add(room)
  const matte=(map,more)=>new T.MeshStandardMaterial({map,roughness:.95,...more})
  const plane=(w,h,m,x,y,z,turn)=>{const o=new T.Mesh(new T.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.y=turn;o.receiveShadow=true;room.add(o);return o}
@@ -48,7 +63,7 @@ export function chapelDecor(scene,wood){
  plane(3.26,1.36,border,0,.73,-inner,0);plane(3.26,1.36,border,0,.73,inner,PI);plane(3.26,1.36,border,-inner,.73,0,PI/2)
 
  const trim=new T.MeshStandardMaterial({color:0x8a5936,map:wood})
- const plank=(x,y,z,w,h,d,rz=0,rx=0)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),trim);m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.castShadow=m.receiveShadow=true;room.add(m)}
+ const planks=[],plank=(x,y,z,w,h,d,rz=0,rx=0)=>planks.push(new T.BoxGeometry(w,h,d).rotateX(rx).rotateZ(rz).translate(x,y,z))
  const art=pictureMap('journal-art/holy-pictures.jpg',4)
  const glass=new T.MeshStandardMaterial({map:art,roughness:.42})
  function saint(i,h){
@@ -70,26 +85,35 @@ export function chapelDecor(scene,wood){
   for(const s of [-1,1]){plank(x+s*(h/3+.016),y,-inner+.025,.036,h+.068,.05);plank(x,y+s*(h/2+.016),-inner+.025,h*2/3+.068,.036,.05)}
  }
 
+ const frames=new T.Mesh(mergeGeometries(planks),trim)
+ frames.castShadow=frames.receiveShadow=true;room.add(frames)
+
  const k=kit()
- // A wreath of leaves, rowan berries and ears of wheat around the frame.
+ // A wreath of leaves around the frame, with blossoms, rowan or ears of wheat.
  for(let i=0;i<150;i++){
   const a=2*PI*i/150,q=.47+.035*sin(i*2.4),y=top+.02+1.42*q*cos(a),z=q*sin(a)*1.02,x=-inner+.1+.03*sin(i*1.7)
   if(y<altar+.32)continue
-  k.piece(new T.SphereGeometry(1,7,5).scale(.05,.004,.021),[0xc9742a,0xd9a336,0x9c3f1f,0x7c7a2e,0xb5561f][i%5],x,y,z,.9*sin(i*3),0,PI/2-.8+a*.3+sin(i))
-  if(i%4===0)for(let j=0;j<4;j++)k.ball(0xb3241c,x+.03,y+.017*cos(j*1.6),z+.017*sin(j*1.6),.0115)
-  if(i%15===7)for(let j=0;j<7;j++)k.piece(new T.SphereGeometry(1,6,5).scale(.0055,.014,.006),0xd9b45a,x+.03,y+.013*j,z+.007*(j%2?1:-1))
+  k.piece(new T.SphereGeometry(1,7,5).scale(.05,.004,.021),leaves[i%leaves.length],x,y,z,.9*sin(i*3),0,PI/2-.8+a*.3+sin(i))
+  if(bloom&&i%5===0){
+   const c=bloom[i/5%bloom.length]
+   for(let j=0;j<5;j++)k.ball(c,x+.034,y+.016*cos(j*1.257+i),z+.016*sin(j*1.257+i),.005,.0115,.0115)
+   k.ball(heart,x+.04,y,z,.006)
+  }
+  if(!bloom&&i%4===0)for(let j=0;j<4;j++)k.ball(0xb3241c,x+.03,y+.017*cos(j*1.6),z+.017*sin(j*1.6),.0115)
+  if(wheat&&i%15===7)for(let j=0;j<7;j++)k.piece(new T.SphereGeometry(1,6,5).scale(.0055,.014,.006),0xd9b45a,x+.03,y+.013*j,z+.007*(j%2?1:-1))
  }
- posy(k,-1.38,altar,-.34,[0xb58be0,0xf3e4ee,0x8a5cc0,0xe0a236]);posy(k,-1.38,altar,.34,[0x9a6fd0,0xe8a13a,0xf3e4ee,0xb5452e])
- // Low candles in front of the cross.
+ posy(k,-1.38,altar,-.34,jugs[0]);posy(k,-1.38,altar,.34,jugs[1])
+ // Low candles in front of the cross. In spring they leave room for the bunch
+ // he brings, see bouquet in spring-garden.js.
  const flames=[]
- for(const [x,z,h] of [[-1.06,-.16,.1],[-1.03,.13,.07],[-1.1,.02,.13]]){
+ for(const [x,z,h] of season==='spring'?[[-1.06,-.2,.1],[-1.03,.2,.07],[-1.14,-.27,.13]]:[[-1.06,-.16,.1],[-1.03,.13,.07],[-1.1,.02,.13]]){
   k.turned(0x8f5430,x,altar,z,[[0,0],[.05,0],[.055,.014],[.018,.016],[0,.016]])
   k.piece(new T.CylinderGeometry(.015,.017,h,12),0xf3e6c0,x,altar+.016+h/2,z)
   flames.push(flame(room,x,altar+h+.045,z,.8))
  }
  // Apples and walnuts from the harvest.
- for(let i=0;i<6;i++)k.ball([0xb3331f,0xc9882e,0x9c2a1c][i%3],-1.1+.05*(i%2)-.03*(i>3),altar+.036,.42+.075*Math.floor(i/2)-.02*(i%2),.037)
- for(let i=0;i<5;i++)k.ball(0x9a6f42,-1.03+.03*sin(i*2),altar+.018,-.36-.05*i,.021,.019,.018)
+ if(season==='autumn')for(let i=0;i<6;i++)k.ball([0xb3331f,0xc9882e,0x9c2a1c][i%3],-1.1+.05*(i%2)-.03*(i>3),altar+.036,.42+.075*Math.floor(i/2)-.02*(i%2),.037)
+ if(season==='autumn')for(let i=0;i<5;i++)k.ball(0x9a6f42,-1.03+.03*sin(i*2),altar+.018,-.36-.05*i,.021,.019,.018)
  k.build(room).receiveShadow=true
  for(const s of [-1,1])flames.push(flame(room,-1.2,1.74,s*.6,1.25))
 
@@ -97,5 +121,9 @@ export function chapelDecor(scene,wood){
  plane(1.64,.4,cloth,-.893,altar-.195,0,PI/2)
  const cover=plane(1.64,.72,new T.MeshStandardMaterial({color:0xeee4cd,roughness:.95}),-1.24,altar+.004,0,PI/2)
  cover.rotation.set(-PI/2,0,PI/2)
+ if(season!=='autumn'){
+  const warm=new T.MeshBasicMaterial({map:soft(1.5,[[0,'#ffc877aa'],[.35,'#ffa64a4d'],[1,'#ff8a2000']]),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+  plane(2.9,2.3,warm,-inner+.012,1.62,0,PI/2).receiveShadow=false
+ }
  return t=>{for(const f of flames)f(t)}
 }

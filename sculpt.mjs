@@ -470,6 +470,22 @@ for(const s of [-1,1]){
   strand([0xc3b7a5,0xe2d6c3,0xd4c9b9,hair][i%4],.0019+.0013*rnd(),points)
  }
 }
+// Whiskers in front of the ear lead the hair of the temple into the beard.
+// They start flat among the last locks and swell to the depth of the beard.
+for(const s of [-1,1])for(let i=0;i<300;i++){
+ const b=-.02-.52*rnd(),h=1.535+.085*rnd(),length=.05+.035*rnd(),phase=rnd()*6.28
+ const points=[]
+ for(let j=0;j<=5;j++){
+  const t=j/5,y=h-length*t,wave=phase+t*8,thick=T.MathUtils.smoothstep(1.575-y,0,.075)
+  let k=0
+  while(k<rows&&face[k*N*3+1]<y)k++
+  const w=face[(k*N+N/4)*3],z=face[(k*N+N/4)*3+2],a=b-.1*t+.05*sin(wave)*t
+  const out=.0035+.0022*cos(wave)*t+(.009+.008*((i*.618)%1))*thick
+  points.push([s*(w+out)*cos(a),y,z-(w+.5*out)*1.1*sin(a)])
+ }
+ const light=T.MathUtils.smoothstep(1.6-h+.03*(rnd()-.5),0,.06)
+ strand((rnd()<light?[hair,0xdacbb7,0xf5ebda,0xcac0b2]:[0xb3a99f,0x847970,0xded5c6])[i%(3)],.0022+.0012*rnd(),points)
+}
 const blessing=mergeGeometries(parts.get('blessing'))
 parts.delete('blessing')
 for(const [name,geos] of parts){

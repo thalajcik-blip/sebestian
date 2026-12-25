@@ -9,6 +9,7 @@ import {trail} from './summer-trail.js'
 import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
 import {soft} from './summer-dusk.js'
+import {guest,character} from './summer-guests.js'
 
 const {sin,cos,PI,atan2,hypot,min}=Math,{smoothstep,lerp}=T.MathUtils
 const keeper='Šenkýř',jakub='Jakub',wife='Sousedka',carter='Forman',boy='Jeník'
@@ -60,13 +61,13 @@ export function evening({play,house,done,early,late,lamps,wood}){
  const {chasa,kacenka,jenik,hladik,soused}=late.cast,{father,boy:franta,horses,marianna,neighbour}=early
  const [px,pz]=pit
  const room=inn(scene,wood)
- const drunkard=play.man(jakub,{vest:0x4b3a4a,hair:0x3e2c20,beard:0x4a3526,trousers:0x37322f},true)
- const host=play.man(keeper,{vest:0x6a3a24,hair:0x4c3a2c,shaven:true,trousers:0x35302c})
- const elders=[{vest:0x3f4a3a},{vest:0x4a3b2f},{vest:0x2f3b48}].map((look,i)=>play.man('Host '+(i+1),look,true))
+ const drunkard=play.man(jakub,guest('jakub'),true),host=play.man(keeper,guest('keeper'))
+ const elders=['fat','slim','ginger'].map((who,i)=>play.man('Host '+(i+1),guest(who),true))
+ ;[[drunkard,'jakub'],[host,'keeper'],[elders[0],'fat'],[elders[1],'slim'],[elders[2],'ginger']].forEach(([a,who])=>character(a.root,who))
  for(const a of [drunkard,...elders])a.atTable()
  // The keeper's linen apron.
  const apron=kit()
- apron.piece(new T.CylinderGeometry(.21,.27,.62,20,1,true,-1.1,2.2).scale(1,1,.86),0xe3d8bf,0,.76,.01)
+ apron.piece(new T.CylinderGeometry(.225,.275,.62,20,1,true,-1.1,2.2).scale(1,1,.9),0xe3d8bf,0,.76,.03)
  apron.build(host.root).castShadow=false
  const sister=play.woman(sis,{},true)
  const woman=play.woman(wife,{scarf:'#7a2f35',knot:0x6b262c,hair:0x675449,vest:0x2b2f45,apron:'#d9cdb4',skirt:0x2a2733,belt:0x5c2a30})
@@ -119,7 +120,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
   [woman,46,2.3],[chasa[0],69,2.75],[chasa[1],90,2.7],[chasa[2],36,3.4],[chasa[3],57,3.6]]
  const jakubBy=at(24,2.2),front=at(1,1.95),small=[[jenik,-47,1.5],[kacenka,-74,1.55]]
  const steps=trail(pos)
- let following=false,phase=0,pace=0
+ let following=false,phase=0,pace=0,haste=0
  function gather(){
   marianna.show(false);neighbour.show(false)
   horses.harness(17.1,-20.2,-PI/2)
@@ -169,12 +170,15 @@ export function evening({play,house,done,early,late,lamps,wood}){
   const go=min(d,dt*min(4,4*d))
   if(d>.02){
    const a=atan2(dx,dz),r=drunkard.yaw??a
-   drunkard.yaw=r+atan2(sin(a-r),cos(a-r))*(1-Math.exp(-dt*8))
+   drunkard.yaw=r+atan2(sin(a-r),cos(a-r))*(1-Math.exp(-dt*6))
    drunkard.stand(p.x+dx/d*go,p.z+dz/d*go,drunkard.yaw)
    drunkard.loose()
   }
-  pace=lerp(pace,min(1,go/dt/1.1),1-Math.exp(-dt*9));phase+=go*2*PI/1.2
-  drunkard.walk(phase,pace)
+  // He lengthens his steps when he has to hurry.
+  if(dt>0)haste=lerp(haste,go/dt,1-Math.exp(-dt*6))
+  const cycle=lerp(1.02,1.5,smoothstep(haste,.7,2.9))
+  pace=lerp(pace,min(1,haste/.75),1-Math.exp(-dt*8));phase+=go*2*PI/cycle
+  drunkard.walk(phase,pace,cycle)
  })
  play.extras.push(()=>{
   if(!play.step&&done.has('senk')&&!done.has('vecer')&&close(18.4,-10.9,3))begin('vecer')
@@ -193,7 +197,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
   room.cups.forEach((c,i)=>c.position.copy(home[i]))
   host.stand(...keeperAt,false,level)
   elders.forEach((a,i)=>a.stand(...elderSeats[i],true,level))
-  drunkard.stand(...jakubSeat,true,level);drunkard.walk(0,0);drunkard.reach(null)
+  drunkard.stand(...jakubSeat,true,level);drunkard.work(null);drunkard.walk(0,0);drunkard.reach(null)
  }
  const ofRoom={light:indoors,lit:true,lamps(t){
   const f=1+.05*sin(t*8.3)*sin(t*5.1)

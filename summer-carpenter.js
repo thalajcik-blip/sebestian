@@ -20,13 +20,15 @@ function ringlet(size){
 }
 // Shirt, waistband and the top of the trousers share one round belly. It is
 // widest just above the belt and hangs a little over it. y is above the ground.
-function belly(v){
+function belly(v,much=1){
  const y=v.y,round=y>1.09?Math.exp(-(((y-1.09)/.17)**2)):Math.exp(-(((y-1.09)/.12)**2))
  const ahead=smoothstep(v.z,-.05,.12),middle=Math.max(0,1-(v.x/.27)**2)
- v.z+=round*(.145*ahead*middle-.012*(1-ahead))
- v.x*=1+.13*round
+ v.z+=much*round*(.145*ahead*middle-.012*(1-ahead))
+ v.x*=1+.13*much*round
 }
-function stout(root){
+// much is the size of the belly in a waistcoat. Hladík has none and wears his
+// sleeves rolled up, so without the number the bare forearms show as well.
+export function stout(root,much=0){
  const v=new V(),offset=new V()
  for(const name of ['shirt','waist','leg-1','leg1']){
   const mesh=root.getObjectByName(name),joint=mesh.parent
@@ -36,11 +38,28 @@ function stout(root){
   if(name==='shirt')offset.set(0,.98,0)
   for(let i=0;i<p.count;i++){
    v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrix).add(offset)
-   belly(v)
+   belly(v,much||1)
    v.sub(offset).applyMatrix4(back)
    p.setXYZ(i,v.x,v.y,v.z)
   }
   g.computeVertexNormals()
+ }
+ if(much){
+  // The waistcoat bulges with him and its buttons move along.
+  for(const m of root.getObjectByName('shirt').parent.children){
+   if(!m.isMesh||m.name)continue
+   m.updateMatrix()
+   const p=m.geometry.attributes.position
+   if(p.count<500){v.copy(m.position);v.y+=.98;belly(v,much);m.position.set(v.x,v.y-.98,v.z+.004);continue}
+   const back=m.matrix.clone().invert()
+   for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).applyMatrix4(m.matrix);v.y+=.98
+    belly(v,much);v.y-=.98
+    v.applyMatrix4(back);p.setXYZ(i,v.x,v.y,v.z)
+   }
+   m.geometry.computeVertexNormals()
+  }
+  return
  }
  // No waistcoat hides the front of the trousers, so it takes their colour.
  const {position:at,color:dye}=root.getObjectByName('waist').geometry.attributes,wool=root.getObjectByName('leg1').material.color

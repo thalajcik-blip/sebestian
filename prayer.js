@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
-import {chapelDecor} from './autumn-chapel.js'
+import {chapelDecor} from './chapel-decor.js'
 
 import {crossDuration} from './devotion.js?hat'
 const smooth=T.MathUtils.smoothstep
@@ -9,7 +9,7 @@ export function chapelPrayer(scene,audio,wood){
  const spot=new T.Vector3(cx+.16,0,cz-.15)
  const light=new T.PointLight(0xffcd8d,1.9,2.95)
  light.position.set(cx-.83,1.6,cz+.42)
- const candles=chapelDecor(scene,wood)
+ const candles=chapelDecor(scene,wood,'autumn')
  let clock=0
  scene.add(light)
  const pose={prayer:true,floorLift:.05,heading:-Math.PI/2}

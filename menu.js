@@ -13,7 +13,7 @@ for(const name of ['module','core']){
 // The largest files start on their way before the modules that ask for them,
 // but let the code pass first.
 function fetchAhead(){
- const files=['kubinek.glb?light','tomas.glb?slim','atlas.png','tree.png','light.bin?barn-trees','world.json?school-tree']
+ const files=['kubinek.glb?whiskers','tomas.glb?slim','atlas.png','tree.png','light.bin?barn-trees','world.json?school-tree']
  files.push('journal-art/holy-pictures.jpg','journal-art/butterflies.png')
  if(spring)files.push('chapter-one-intro.mp3','journal-art/ferdinand.jpg','journal-art/brotherhood.jpg')
  else if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones','journal-art/ferdinand.jpg')

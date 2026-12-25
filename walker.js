@@ -15,7 +15,7 @@ export const packedWalkSpeed=1.63
 export const freeWalkSpeed=packedWalkSpeed*1.3
 export async function walker(scene,contact,onProgress,young=false,dress){
  const {scene:model}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  .loadAsync('kubinek.glb?light',onProgress)
+  .loadAsync('kubinek.glb?whiskers',onProgress)
  // Chapter II refines his clothes before the model is taken apart.
  dress?.(model)
  const root=new T.Group()

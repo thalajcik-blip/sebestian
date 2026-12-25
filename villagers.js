@@ -1,4 +1,5 @@
 import {doorstepSeat} from './bench.js?seat'
+import {beard} from './beard.js'
 import {sweeping} from './sweeping.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math
@@ -332,12 +333,14 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  hair.material=new T.MeshStandardMaterial({color:woman?0x675449:look.hair||0x998e7c,roughness:1})
  face.geometry=face.geometry.clone()
  const {position:p,color:c}=face.geometry.attributes
- const whiskers=new T.Color(look.beard||0xffffff)
+ let locks=null
+ // Brows a shade darker than the hair.
+ const tone=look.hair?new T.Color(look.hair).multiplyScalar(.55).toArray():[.16,.105,.076]
  for(let i=0;i<p.count;i++){
   const y=p.getY(i),u=Math.abs(p.getX(i)),z=p.getZ(i)
   if(z<.005)continue
   const brow=y>1.683&&y<1.712&&c.getX(i)<.18&&z>.068
-  if(brow&&!woman)c.setXYZ(i,.16,.105,.076)
+  if(brow&&!woman)c.setXYZ(i,...tone)
   if(y>1.71&&y<1.746&&z>.087){
    const f=.5+.5*cos((y+.002*cos(u*120))*595)
    const k=1-.10*f**6
@@ -345,11 +348,6 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   }
   const cheek=Math.exp(-(((y-1.636)/.04)**2)) * smoothstep(u,.02,.055)
   p.setX(i,p.getX(i)*(1+cheek*(woman?.078:.08)*smoothstep(z,.005,.06)))
-  if(!woman&&!look.shaven&&y<1.596+.06*(u/.08)**2&&y>1.532){
-   const grey=.25+.06*sin(i*131)
-   if(look.beard)c.setXYZ(i,whiskers.r*(.7+grey),whiskers.g*(.7+grey),whiskers.b*(.7+grey))
-   else c.setXYZ(i,grey,grey*.89,grey*.74)
-  }
  }
  if(woman){
   part('cap').visible=false
@@ -401,14 +399,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  }else{
   if(look.vest!==false)for(let j=0;j<5;j++)oval(body,0xb38c58,-.071,.025+j*.071,.148+.003*j,.009,.009,.005)
   if(look.shaven)soften(face,lining,false)
-  else for(const s of [-1,1]){
-   oval(head,look.beard||0x9d9384,s*.021,.078,.131,.025,.008,.008).rotation.z=-s*.32
-   for(let i=0;i<18;i++){
-    const f=i/17
-    cord(head,look.beard?i%3?look.beard:look.hair:i%3===0?0x91867b:0xaba091,.0025,[[s*.029,.024+.047*f,.12],[s*.051,.022+.035*f,.095],[s*.07,.047+.031*f,.052],[s*.077,.096+.024*f,.018]])
-   }
-  }
-  if(!look.shaven)oval(head,look.beard||0xb8ae9a,0,.029,.095,.051,.030,.037)
+  // A shaven man may still wear a moustache or whiskers.
+  if(!look.shaven||look.whiskers)locks=beard(face,head,{color:look.beard||0xb8ae9a,hair:look.hair||0x998e7c,seed:x,...look.whiskers})
  }
  // Both ways to use the shared legs: upright, or folded over a seat. Returns
  // a switch between the two.
@@ -562,7 +554,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    }
   }else if(seat?.standing&&!resting)poseStanding(dt,t,talking,bow,turn,hello,nod,distance)
   else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
-  for(const m of [face,lining]){
+  for(const m of locks?[face,lining,locks]:[face,lining]){
    m.morphTargetInfluences[0]=voice.open
    if(m.morphTargetInfluences.length>1)m.morphTargetInfluences[1]=voice.round
   }

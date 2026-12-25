@@ -17,6 +17,7 @@ import {swallows} from './spring-life.js?summer'
 import {gardenBench,plainBench,doorstepSeat} from './bench.js?seat'
 import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
+import {chapelDecor} from './chapel-decor.js'
 import {belfry} from './belfry.js?journey'
 import {furnish} from './details.js?books'
 import {yardCat} from './cat.js?kitten'
@@ -56,6 +57,7 @@ const ash=gardenBench(add,world)
 plainBench(add,ash)
 obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth])
 belfry(add,maps,audio)
+const candles=chapelDecor(scene,maps[1],'summer')
 wellStone(add)
 const lamps=tavern(scene,maps[1]),nightly=evenfall(scene)
 const well=windlass(add,maps,audio,false)
@@ -231,6 +233,7 @@ function frame(dt){
  cat.update(dt,pos)
  hens(dt,pos)
  butterflies(dt,false,false)
+ candles(previous/1000)
  advanceWind(dt)
  windows()
  // Horses and people talking would smear in the frames kept for a still camera.

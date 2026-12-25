@@ -3,8 +3,8 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {cx,cz} from './chapel.mjs'
 
-// A picture above the altar asks for a smaller cross on it.
-export function belfry(add,maps,audio,picture=false){
+// The picture above the altar comes from chapel-decor.js, so the cross is small.
+export function belfry(add,maps,audio){
  const clay=new T.MeshStandardMaterial({map:maps[3],bumpMap:maps[3],bumpScale:.065,side:T.DoubleSide})
  const ivory=new T.MeshStandardMaterial({map:maps[0],color:0xfff6df})
  const metal=(color,metalness=.35)=>new T.MeshStandardMaterial({color,metalness,roughness:.48})
@@ -67,8 +67,7 @@ export function belfry(add,maps,audio,picture=false){
   piece(wax,new T.CylinderGeometry(.036,.024,.18,12).rotateZ(-s*.36),s*.052,3.43,2.155)
   piece(wax,new T.CylinderGeometry(.018,.034,.3,12).rotateZ(-s*.18),s*.068,3.255,2.17)
  }
- if(picture)cross(bronze,1.27,-1.42,.42)
- else cross(bronze,2.13,-1.59,1.39)
+ cross(bronze,1.27,-1.42,.42)
  for(const s of [-1,1]){
   rod(gold,s*.56,1.09,-1.2,.087,.06)
   rod(gold,s*.56,1.21,-1.2,.037,.22)

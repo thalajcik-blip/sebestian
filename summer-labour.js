@@ -10,6 +10,35 @@ const hip=[.11,.91],belt=.98
 // Length of half a stride: the boot moves this far before and behind the hip.
 const half=.17
 
+// How a man walks. u runs from 0 to 1 over the two steps of one foot, which
+// touches the ground until `stance` and then swings forward. Writes how far
+// the ankle is ahead of the hip, how high above its place when he stands and
+// how the boot is tipped, toes down positive.
+const ankle=.165,toe=.215,heel=.1
+const rolling=(angle,pivot,out,at)=>{
+ // The ankle over a boot tipped around its toes or its heel.
+ out.y=ankle*cos(angle)+pivot*sin(angle)-ankle
+ out.z=at+pivot-pivot*cos(angle)+ankle*sin(angle);out.x=angle
+}
+const lifted=.58,landing=-.3
+const step1=new V(),step2=new V()
+function footfall(u,stance,reach,cycle,out){
+ if(u<stance){
+  const f=u/stance,at=reach*(1-2*f)
+  const strike=landing*(1-smoothstep(f,0,.24)),push=lifted*smoothstep(f,.62,1)**1.4
+  if(push>0)rolling(push,toe,out,at);else rolling(strike,-heel,out,at)
+  return out
+ }
+ const f=(u-stance)/(1-stance)
+ rolling(lifted,toe,step1,-reach);rolling(landing,-heel,step2,reach)
+ // It leaves and meets the ground at the speed of the ground.
+ const v=-cycle*(1-stance),a=f*f,b=a*f
+ out.z=(2*b-3*a+1)*step1.z+(b-2*a+f)*v+(3*a-2*b)*step2.z+(b-a)*v
+ out.y=lerp(step1.y,step2.y,smoothstep(f,0,.8))+.035*sin(PI*f)
+ out.x=lerp(lifted,landing,smoothstep(f,.02,.82))
+ return out
+}
+
 // Hinge of a limb whose far end should be d away from its root.
 export function hinge(e,p,d,forward){
  const a=e.y*p.y+e.z*p.z,b=e.z*p.y-e.y*p.z
@@ -65,7 +94,8 @@ export function labour(root){
  }
  const target=new V(),socket=new V(),turned=new T.Quaternion(),foot=new T.Quaternion(),toes=new T.Euler(0,0,0,'YXZ')
  const spine=new T.Euler(),look=new T.Vector2(),shift=new V()
- let pose=null,worn=false
+ let pose=null,worn=false,gait=null
+ const fall=new V(),wave=new T.Euler(0,0,0,'XYZ')
  // Before the ordinary pose: give back what the work changed.
  function release(){
   if(!worn)return
@@ -80,11 +110,49 @@ export function labour(root){
    flex(l,0)
   }
  }
+ // Walking: p is the phase in turns, m from 0 standing to 1 and cycle the
+ // ground covered in two steps.
+ function pace({p,m,cycle}){
+  worn=true
+  const turn=2*PI*p,stance=Math.min(.61,.78/cycle),reach=cycle*stance/2
+  spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
+  for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
+  // The hips sink while both feet are down, sway over the standing leg and
+  // turn with the leading one. The shoulders answer against them.
+  const long=clamp(reach/.36,.6,1.15),lead=max(0,reach-.05),
+   low=m*lerp(.002,.709-Math.sqrt(.735**2-lead**2),.5+.5*cos(2*turn-.3))
+  const sway=-.021*m*cos(turn-.6*PI),yaw=.1*m*long*cos(turn),roll=.035*m*sin(turn-.1)
+  shift.set(sway,-low,0)
+  body.position.copy(trunk).add(shift)
+  body.rotation.x+=m*(.055+.014*cos(2*turn+.6));body.rotation.y=body.rotation.y*(1-m)-.85*yaw;body.rotation.z=body.rotation.z*(1-.6*m)-.5*roll
+  waist.position.copy(hips).add(shift);waist.rotation.set(.02*m,yaw,roll*.6)
+  // The eyes stay on the road.
+  head.rotation.y=head.rotation.y*(1-.5*m)+.75*yaw;head.rotation.x-=m*(.03+.014*cos(2*turn+.6))
+  for(const l of legs){
+   const {s,leg,boot}=l
+   footfall((p+(s>0?.5:0))%1,stance,reach,cycle,fall)
+   leg.position.copy(l.home).add(shift);leg.position.z-=s*.11*yaw
+   target.set(lerp(l.home.x+l.sole.x,s*.115,m),l.home.y+l.sole.y+m*fall.y,m*fall.z).sub(leg.position)
+   const angle=hinge(l.thigh,l.shin,Math.min(target.length(),.739),false)
+   point(leg.quaternion,l.thigh,l.shin,angle,target,l.pole)
+   flex(l,angle)
+   boot.position.copy(l.shin).applyAxisAngle(X,angle).add(l.thigh)
+   turned.copy(leg.quaternion).invert()
+   boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(m*fall.x,s*.1,0)))
+  }
+  // Loose arms swing from the shoulder against the legs, the elbow a little late.
+  for(const {s,shoulder,elbow} of arms){
+   const a=turn+(s>0?PI:0)-.25,ahead=-cos(a),late=-cos(a-.45)
+   wave.set(.08-.31*long*ahead,-s*.1,s*(.085+.02*ahead))
+   shoulder.quaternion.slerp(turned.setFromEuler(wave),m)
+   elbow.rotation.x=lerp(elbow.rotation.x,-.22-.2*long*max(0,late+.35),m)
+  }
+ }
  // drop and shift move the hips down and forward, stoop bends the back, twist
  // turns it. walked is the distance covered so far and stride 0 to 1 how far
  // the boots stand apart along it, step is how far each boot reaches. hands and look are points in the world.
  function apply(){
-  if(!pose)return
+  if(!pose){if(gait)pace(gait);return}
   worn=true
   const palms=root.userData.palms
   const {drop=0,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at}=pose
@@ -126,7 +194,8 @@ export function labour(root){
    head.rotation.x=clamp(atan2(-target.y,hypot(target.x,target.z)),-.75,.6)
   }
  }
- return {release,apply,set(next){pose=next}}
+ return {release,apply,set(next){pose=next},
+  walk(turns,amount,cycle){gait=amount>.004?{p:((turns%1)+1)%1,m:amount,cycle}:null}}
 }
 
 // A spade held by its shaft, with the soil it carries to the pit.
