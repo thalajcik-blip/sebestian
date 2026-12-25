@@ -1,3 +1,4 @@
+import {pictureMap} from './pictures.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -253,8 +254,7 @@ export function furnish(room,wood,contact){
  wall(0,-2.92,0);bench(1.91,2.79)
  wall(3.375,0,-Math.PI/2);bench(-1.39,1.87)
  // Folk paintings on glass: one strip with five saints, each in a wood frame.
- const art=new T.TextureLoader().load('journal-art/holy-pictures.jpg')
- art.colorSpace=T.SRGBColorSpace;art.anisotropy=4
+ const art=pictureMap('journal-art/holy-pictures.jpg',4)
  const print=material(0xffffff,art)
  function portrait(x,y,h,i){
   const width=h*2/3

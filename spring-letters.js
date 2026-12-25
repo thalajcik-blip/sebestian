@@ -1,5 +1,6 @@
 // Fifteen cards lie on the table. They are sorted into three baskets by hand,
 // then Šebestián copies a line of the rosary onto each of them.
+import {ahead} from './pictures.js'
 const groups=[['Radostný','radostné'],['Bolestný','bolestné'],['Slavný','slavné']]
 const mysteries=[
  ['Zvěstování','kterého jsi z Ducha svatého počala'],
@@ -39,6 +40,7 @@ export function letters(refresh,score,audio){
  const placed=new Set(),counts=[0,0,0]
  let clip=null,picked=null,drag=null,layer=20,written=-1,wait=0,previous=0
  const src=id=>'journal-art/mysteries/'+(id+1)+'.jpg'
+ ahead(mysteries.map((_,id)=>src(id)),3)
 
  function stop(){
   if(clip)score?.finish()

@@ -1,4 +1,5 @@
 // Chapter II, August 1845. Loaded by menu.js for ?chapter=2.
+import {picturesReady,fetchPictures} from './pictures.js'
 import * as T from 'three'
 import {canvas,audioContext,loading} from './menu.js?three'
 import {touchControls,touchDevice} from './touch.js?keycaps'
@@ -242,6 +243,7 @@ function tick(time){
  requestAnimationFrame(tick)
 }
 loading(95)
+await picturesReady()
 frame(0)
 // The day needs what the first frame did not show, such as the pond. The
 // tavern lights up in the evening and one lamp shines in the parlour.
@@ -253,5 +255,6 @@ for(const o of shining)o.visible=false
 await draw.warm(0,1,2)
 for(const o of shining)o.visible=true
 await loading(100)
+fetchPictures()
 play(true)
 requestAnimationFrame(tick)

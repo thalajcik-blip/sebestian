@@ -7,7 +7,8 @@ import {articulation} from './articulation.js?lip2'
 import {actionPrompt} from './action-prompt.js'
 import {dock} from './hud-stack.js'
 import {pledge} from './summer-pledge.js'
-import {album} from './album.js'
+import {album,paintings} from './album.js'
+import {ahead} from './pictures.js'
 import {director} from './summer-scenes.js'
 import {forenoon,carterMemory} from './summer-forenoon.js'
 import {evening} from './summer-evening.js'
@@ -109,6 +110,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
  }
  // A page counts as seen only once its scene exists and its task is done.
  const seen=i=>i<earlier||!!pages[i-earlier].lines&&done.has(pages[i-earlier].id)
+ ahead(pages.flatMap(page=>paintings(page.art)))
  let family=null
  const book=album(touch,()=>[...family,...pages],seen)
  async function openAlbum(index){

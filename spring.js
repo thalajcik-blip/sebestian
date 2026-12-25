@@ -1,3 +1,4 @@
+import {picturesReady,fetchPictures} from './pictures.js'
 import {bank,outskirts} from './spring-bank.js?levels'
 import {springScore} from './spring-score.js?levels'
 import {morning} from './spring-morning.js?three'
@@ -213,6 +214,7 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 loading(95)
+await picturesReady()
 await score?.ready
 score?.rest()
 frame(0)
@@ -220,5 +222,6 @@ frame(0)
 // five during the evening class, when the tavern is lit as well.
 await draw.warm(1,2,3,5)
 await loading(100)
+fetchPictures()
 play(true)
 requestAnimationFrame(tick)

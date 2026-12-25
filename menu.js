@@ -14,11 +14,13 @@ for(const name of ['module','core']){
 // but let the code pass first.
 function fetchAhead(){
  const files=['kubinek.glb?light','tomas.glb?slim','atlas.png','tree.png','light.bin?barn-trees','world.json?school-tree']
- if(spring)files.push('chapter-one-intro.mp3')
- if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones')
+ files.push('journal-art/holy-pictures.jpg','journal-art/butterflies.png')
+ if(spring)files.push('chapter-one-intro.mp3','journal-art/ferdinand.jpg','journal-art/brotherhood.jpg')
+ else if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones','journal-art/ferdinand.jpg')
+ else files.push('krejcar.jpg')
  for(const href of files){
   const link=document.createElement('link')
-  Object.assign(link,{rel:'preload',as:href.endsWith('.png')?'image':'fetch',crossOrigin:'anonymous',fetchPriority:'low',href})
+  Object.assign(link,{rel:'preload',as:/\.(png|jpg)$/.test(href)?'image':'fetch',crossOrigin:'anonymous',fetchPriority:'low',href})
   document.head.append(link)
  }
 }

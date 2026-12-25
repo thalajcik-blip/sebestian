@@ -1,10 +1,11 @@
+import {ahead} from './pictures.js'
 import {riderTitle,riderMemory,riderPictures} from './spring-pond.js?levels'
 import {schoolTitle,schoolMemory,schoolPictures,roseTitle,roseMemory,rosePictures} from './spring-school.js?three'
 import {finishedBefore} from './save.js?slots'
 import {guest,recollection,guestPictures} from './spring-lunch.js?noon'
 import * as T from 'three'
 import {roomCamera,roomFloor} from './spring-room.js'
-import {album,memoryPage} from './album.js'
+import {album,memoryPage,paintings} from './album.js'
 import {crossDuration} from './devotion.js?felt-low'
 const {smoothstep,clamp}=T.MathUtils
 const memory=[
@@ -37,6 +38,7 @@ export const familyPages=[
 
 export function home(room,pos,cam,player,touch,refresh,speak,score,isSpeaking,lunch,classVisit,pond){
  const book=album(touch,()=>familyPages,i=>[done,pond.remembered,classVisit.done,lunch.remembered,classVisit.ended||finishedBefore()][i])
+ ahead(familyPages.flatMap(page=>paintings(page.art)))
  const follow=roomCamera(pos,cam)
  const badge=document.createElement('button')
  badge.id='albumButton'

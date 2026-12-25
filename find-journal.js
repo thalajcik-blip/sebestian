@@ -1,5 +1,6 @@
 // The journal with eight finds, shared by chapters I and II. Each chapter
 // brings its own entries: name, hint, story, painting and prompt.
+import {ahead} from './pictures.js'
 import {journalNote} from './journal-note.js'
 
 export function journal(audio,year,entries){
@@ -15,6 +16,7 @@ export function journal(audio,year,entries){
  book.setAttribute('aria-label','Šebestiánův deník')
  book.innerHTML='<div class="spread"><section><small>Blažovice　✦　'+year+'</small><h2>Šebestiánův deník</h2><div class="plates"></div><h3></h3><p></p></section><nav><button aria-label="Zavřít deník">×</button><small></small><ol></ol></nav></div>'
  document.body.append(notice,book)
+ ahead(entries.filter(([,,,art])=>art).map(([,,,art])=>'journal-art/'+art+'.webp'),2)
  const note=journalNote(notice,launch,audio)
  const el=q=>book.querySelector(q)
  const count=()=>{launch.querySelector('output').textContent=found.size+' / 8'}

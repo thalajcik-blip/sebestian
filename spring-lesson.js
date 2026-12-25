@@ -1,3 +1,5 @@
+import {ahead} from './pictures.js'
+
 // Each physical card has its own index.
 // Children hear and see the word, but read it only once it is put together.
 // Some extra cards differ from the right one by a single mark.
@@ -32,6 +34,7 @@ const lines={
 }
 export const memoryStart=42.28
 export function lesson(finish,score,audio){
+ ahead(rounds.map(([,,picture])=>'journal-art/lesson-'+picture+'.png'),0)
  const play=(from,to)=>score?.speak('lesson',from,to)
  const reward=()=>praise[[0,1,2,0,2][round]]
  const board=document.createElement('dialog')

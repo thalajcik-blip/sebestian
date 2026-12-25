@@ -1,3 +1,4 @@
+import {pictureMap} from './pictures.js'
 import {tavern} from './tavern.js'
 import {pupils} from './school-pupils.js'
 import {classroomDecor,limewash} from './spring-decor.js'
@@ -73,11 +74,10 @@ function plaque(parent,text,x,y,z,w,h){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  return box(parent,x,y,z,w,h,.04,0xffffff,map)
 }
+const ferdinand=()=>pictureMap('journal-art/ferdinand.jpg',4)
 function portrait(room,wood){
  const x=-2.4,y=1.75
- const map=new T.TextureLoader().load('./journal-art/ferdinand.jpg')
- map.colorSpace=T.SRGBColorSpace
- map.anisotropy=4
+ const map=ferdinand()
  box(room,x,y,-2.404,.49,.68,.064,0x754229,wood)
  box(room,x,y,-2.368,.435,.625,.019,0xc29a52)
  const canvas=new T.Mesh(new T.PlaneGeometry(.406,.59),new T.MeshStandardMaterial({map,roughness:.82}))
@@ -261,6 +261,8 @@ export function classroom(room,template,wood,lantern){
 export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern,pond,meal,audio){
  const room=new T.Group(),stack=new T.Group()
  room.position.y=70;room.visible=false;scene.add(room)
+ // The class is built on arrival, its emperor must be here by then.
+ ferdinand()
  player.carry.add(stack);stack.visible=false
  for(let i=0;i<5;i++){
   const color=[0x672b21,0x263e48,0x64371d,0x454625,0x882e22][i]

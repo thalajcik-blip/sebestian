@@ -1,3 +1,4 @@
+import {ahead} from './pictures.js'
 import {dock} from './hud-stack.js'
 import {journalNote} from './journal-note.js'
 const entries=[
@@ -26,6 +27,7 @@ export function journal(finish,audio){
  book.setAttribute('aria-label','Šebestiánův cestovní deník')
  book.innerHTML=`<div class="spread"><section><small>Blažovice　✦　1847</small><h2>Cestovní deník</h2><div class="plates"></div><h3></h3><p></p></section><nav><button aria-label="Zavřít deník">×</button><small></small><ol></ol></nav></div>`
  document.body.append(notice,book)
+ ahead(entries.map(([,,,art])=>'journal-art/'+art+'.png'))
  const note=journalNote(notice,launch,audio)
  const el=q=>book.querySelector(q)
  function count(){launch.querySelector('output').textContent=found.size+' / 8'}

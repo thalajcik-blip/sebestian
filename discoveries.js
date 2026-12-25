@@ -1,3 +1,4 @@
+import {pictureMap} from './pictures.js'
 import {undergrowth,trail} from './nature.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -12,8 +13,7 @@ export function clearFind(x,z){
 function krejcar(){
  // Map the photographed obverse onto the flat die, inside the rolled lip.
  // The two radii compensate for the slightly oblique reference photo.
- const face=new T.TextureLoader().load('krejcar.jpg')
- face.colorSpace=T.SRGBColorSpace
+ const face=pictureMap('krejcar.jpg')
  face.repeat.set(596/676,606/684)
  face.offset.set((349-298)/676,1-(345+303)/684)
  const metal=new T.MeshStandardMaterial({color:0xb39465,metalness:.48,roughness:.48})

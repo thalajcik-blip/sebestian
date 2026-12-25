@@ -1,3 +1,4 @@
+import {pictureMap} from './pictures.js'
 import * as T from 'three'
 import {pollenPosition} from './breeze.js?canopy'
 
@@ -41,8 +42,7 @@ export function butterflies(scene,blooms,free,register){
  let seed=762
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const wings=wingPairs.map(args=>wing(...args))
- const map=new T.TextureLoader().load('journal-art/butterflies.png')
- map.colorSpace=T.SRGBColorSpace
+ const map=pictureMap('journal-art/butterflies.png')
  // Compensate for the warm exposure of the village in the close-up.
  const scales=[0xffada2,0xf6f6ef,0xaccaff].map(color=>
   new T.MeshBasicMaterial({side:T.DoubleSide,map,color,alphaTest:.35}))

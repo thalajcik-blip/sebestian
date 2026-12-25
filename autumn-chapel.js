@@ -1,6 +1,7 @@
 // The chapel dressed for autumn in chapter III: a painted border on the plaster,
 // Our Lady above the altar in a wreath of leaves and rowan, saints on glass,
 // a linen cloth, asters and burning candles.
+import {pictureMap} from './pictures.js'
 import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
 import {kit,sheet,posy,flame} from './spring-decor.js'
@@ -48,8 +49,7 @@ export function chapelDecor(scene,wood){
 
  const trim=new T.MeshStandardMaterial({color:0x8a5936,map:wood})
  const plank=(x,y,z,w,h,d,rz=0,rx=0)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),trim);m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.castShadow=m.receiveShadow=true;room.add(m)}
- const art=new T.TextureLoader().load('journal-art/holy-pictures.jpg')
- art.colorSpace=T.SRGBColorSpace;art.anisotropy=4
+ const art=pictureMap('journal-art/holy-pictures.jpg',4)
  const glass=new T.MeshStandardMaterial({map:art,roughness:.42})
  function saint(i,h){
   const g=new T.PlaneGeometry(h*2/3,h),uv=g.attributes.uv

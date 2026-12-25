@@ -1,5 +1,6 @@
 // The low smoky room of the tavern. It stands high above the village and is
 // visible only during the scene with Jakub.
+import {pictureMap} from './pictures.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {kit} from './spring-props.js'
@@ -130,8 +131,7 @@ function furnish(k,plank,root){
   k.ball(c,x+.034*cos(a),y,z+.034*sin(a),.03,.027,.03);k.stick(0xb59a62,[x,y+.05,z],[x+.02*cos(a),y+.02,z+.02*sin(a)],.004)
  }
  // Saint John of Nepomuk and Saint Florian, from the strip in the parlour.
- const art=new T.TextureLoader().load('journal-art/holy-pictures.jpg')
- art.colorSpace=T.SRGBColorSpace;art.anisotropy=4
+ const art=pictureMap('journal-art/holy-pictures.jpg',4)
  const print=new T.MeshStandardMaterial({map:art,roughness:.5})
  for(const [x,y,h,i] of [[2.5,1.62,.42,3],[3.08,1.56,.34,0]]){
   const w=h*2/3,g=new T.PlaneGeometry(w,h),uv=g.attributes.uv

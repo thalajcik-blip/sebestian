@@ -1,3 +1,4 @@
+import {picturesReady,fetchPictures} from './pictures.js'
 import {village} from './village.js?levels'
 import {advanceWind} from './breeze.js?canopy'
 import {actionPrompt} from './action-prompt.js'
@@ -616,10 +617,12 @@ function tick(now){
  if(entered)requestAnimationFrame(tick)
 }
 loading(95)
+await picturesReady()
 tick(prev)
 // The chapel lamp is lit during the prayer.
 await draw.warm(1)
 await loading(100)
+fetchPictures()
 prev=performance.now()
 play(true)
 requestAnimationFrame(tick)

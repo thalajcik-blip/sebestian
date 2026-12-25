@@ -68,7 +68,7 @@ export function rosePainting(film,{begin,many,whole,end}){
  canvas.id='rosePainting';canvas.hidden=true
  film.prepend(canvas)
  let picture=null,flowers=null,sheet=null
- if(painting){picture=new Image();picture.src='journal-art/'+painting;picture.decode?.().catch(()=>{})}
+ if(painting){picture=new Image();picture.crossOrigin='anonymous';picture.src='journal-art/'+painting;picture.decode?.().catch(()=>{})}
  function draw(t){
   const k=min(devicePixelRatio||1,1.5,1600/max(innerWidth,innerHeight)),w=Math.round(innerWidth*k),h=Math.round(innerHeight*k)
   if(canvas.width!==w||canvas.height!==h||!sheet){

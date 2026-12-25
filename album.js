@@ -4,8 +4,11 @@
 import {MathUtils} from 'three'
 import {scrollbar} from './scrollbar.js'
 
+const file=name=>`journal-art/${name.startsWith('evening-')?name:'family-'+name}.jpg`
+// The paintings of a memory, for ahead() in pictures.js.
+export const paintings=art=>art.filter(([,,,awaited])=>!awaited).map(([,name])=>file(name))
 const photo=([,name,title,awaited])=>awaited?`<div class="awaited" role="img" aria-label="${title}"><span>${title}</span></div>`:
- `<img src="journal-art/${name.startsWith('evening-')?name:'family-'+name}.jpg" width="1200" height="675" alt="${title}">`
+ `<img src="${file(name)}" width="1200" height="675" alt="${title}">`
 function illustrated(lines,art){
  return lines.map(([,text],i)=>{
   const picture=art.find(([line])=>line===i)
