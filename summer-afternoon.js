@@ -701,7 +701,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   hladik.stand(digger[0],digger[1],lerp(arriving,digger[2],grip))
   hladik.work({hands:[high,low],along:[bar,shaft],upright:true,grip,drop:grip*(.07+.2*bent+.03*over),stoop:grip*(.32+.38*bent+.1*over),shift:grip*(push-.05*bent),twist:grip*(.9*swing-.36),spread:.08*grip,walked:.02,stride:.9,at:v(low.x,low.y,low.z).addScaledVector(shaft,.6)})
  }
- const balance={end:Infinity,skip:'Přeskočit',
+ const balance={end:Infinity,mouse:true,skip:'Přeskočit',
   begin(){
    crew()
    lean=.18;speed=filled=caught=slips=wind=0;shovel=arrives;taken%=reach

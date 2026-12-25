@@ -109,13 +109,21 @@ function play(on){
  }
 }
 const capture=()=>{if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})}
-start.onclick=()=>{play(true);capture()}
+start.onclick=()=>{play(true);if(!story.mouse)capture()}
+// Scenes with buttons on the screen set the mouse free and take it back after.
+let free=false
+function pointer(){
+ if(free===story.mouse)return
+ free=story.mouse
+ if(!free)capture()
+ else document.exitPointerLock?.()
+}
 // The open sheet releases the pointer without pausing the game. A dialog tells
 // about its closing a moment later, when a game may already be open and need
 // the free mouse, so the pointer is taken back only when nothing is open.
-story.onclose=()=>{keys.clear();if(active&&!story.reading)capture()}
+story.onclose=()=>{keys.clear();if(active&&!story.reading&&!story.mouse)capture()}
 if(!touchDevice){
- document.onpointerlockchange=()=>{if(active&&!story.reading&&!document.pointerLockElement)play(false)}
+ document.onpointerlockchange=()=>{if(active&&!story.reading&&!story.mouse&&!document.pointerLockElement)play(false)}
  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
  document.onmousemove=e=>{
   if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)
@@ -193,6 +201,7 @@ function frame(dt){
  if(story.indoors&&!story.staged)story.house.camera(yaw,pitch,view)
  $('b').hidden=!view.firstPerson||story.staged
  story.update(dt,delta.length(),controls)
+ pointer()
  yaw=story.turned()??yaw
  light(dt)
  $('aside').textContent=story.busy?'':place()

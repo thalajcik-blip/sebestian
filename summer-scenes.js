@@ -231,6 +231,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   },
   get step(){return step},get time(){return time},
   get busy(){return !!step},get light(){return step?.light},get filming(){return !!step?.film},get lit(){return !!step?.lit},
+  // A step with buttons on the screen needs the free mouse.
+  get mouse(){return !!step?.mouse},
   // Films move Šebestián themselves, delta is his step in this frame.
   walk(dt,delta){step?.walk?.(dt,delta)},
   get staged(){return !!step&&!step.pray},get reading(){return !!step?.game?.open},

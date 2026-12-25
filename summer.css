@@ -206,6 +206,11 @@
 .flock[hidden]{display:none}.flock strong{font-style:normal;color:#ffd98f}
 .flock i{display:block;font:14px/1.3 system-ui;letter-spacing:.2em;color:#ffd98f}
 @media(max-width:740px) and (orientation:portrait){.flock{top:calc(max(18px,env(safe-area-inset-top)) + 62px);max-width:calc(100vw - 28px)}}
+/* A pear in the hand: how much of it was seen, and the field to turn it. */
+.pears b{position:static;padding:0}.pears>b{display:block;height:7px;margin:7px auto 1px;width:min(220px,50vw);border-radius:5px;overflow:hidden;background:#0008}
+.pears>b[hidden]{display:none}.pears b b{display:block;margin:0;height:100%;width:0;border-radius:5px;background:#c08a4d;transition:width .2s}.pears.seen b b{background:#ffd98f}
+.turning{position:fixed;inset:0;z-index:1;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.turning:active{cursor:grabbing}.turning[hidden]{display:none}
 .choice.row{grid-template-columns:repeat(var(--n),1fr)}
 .choice.row p{grid-column:1/-1}
 .choice.row button{justify-content:center}

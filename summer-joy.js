@@ -7,6 +7,7 @@ import {steering} from './summer-steering.js'
 import {choice} from './summer-choice.js'
 import {trail} from './summer-trail.js'
 import {me} from './summer-scenes.js'
+import {pearGame} from './summer-pears.js'
 import {ridge,yardSpot,total} from './summer-swallows.js'
 
 const {sin,cos,PI,hypot,atan2,min,max}=Math,{smoothstep,clamp,lerp}=T.MathUtils
@@ -161,7 +162,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
  // The engine calls a view without its step.
  scenes.napojit[0].view=scenes.napojit[0].view.bind(scenes.napojit[0])
 
- // C: pears. Each one is picked up and looked at before it goes in the basket.
+ // C: pears. Each one is turned in the hand before it goes in the basket.
  const sorted=new Set();let given=false,looking=0
  const good=()=>[...sorted].filter(i=>!wormy.includes(i)).length
  const fallen=pears.map(([x,z],i)=>{
@@ -170,33 +171,20 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   star(x,.42,z,()=>!sorted.has(i)&&!given)
   return m
  })
- const settle=i=>{const m=fallen[i];m.position.set(pears[i][0],.05,pears[i][1]);m.rotation.set(1.35,i*1.9,.2);m.scale.setScalar(1.3)}
- const basket=basketModel(player.bucket),ask=choice(touch,'Nasbírat padané hrušky')
- scenes.hruska=[{end:Infinity,skip:'Zpět do hry',
-  begin(){
-   const i=looking
-   ask.ask('Prohlédni si hrušku ze všech stran.',['Do košíku','Nechat ležet'],n=>{
-    const bad=wormy.includes(i),keep=!n&&!bad
-    if(keep||bad)sorted.add(i)
-    audio.rustle()
-    play.next()
-    fallen[i].visible=!keep
-    if(bad)tell(me,'Tuhle si nechá ježek.',said.worm)
-    if(good()===4)audio.discovery(true)
-    basket.fill(good());store()
-   },true)
+ const basket=basketModel(player.bucket)
+ const inspect=pearGame({play,touch,audio,place:i=>pears[i],
+  judged(i){
+   sorted.add(i);basket.fill(good());store()
+   if(good()===4&&!wormy.includes(i))audio.discovery(true)
+   return good()
   },
-  act(dt,t){
-   const m=fallen[looking],f=smoothstep(t,0,.6)
-   m.position.y=lerp(.05,1.05,f);m.rotation.set(1.35*(1-f)+.12*f,looking*1.9+t*1.15,.1);m.scale.setScalar(1.6)
-  },
-  view(who,t){
-   player.root.visible=false
-   const [x,z]=pears[looking]
-   shot([x+.1,1.2,z-.62],[x,1.06-.1*Number(cam.aspect<1),z],0,1.25)
-  },
-  visible:on=>ask.visible(on),
-  finish(){ask.hide();settle(looking)}}]
+  settled(i,answer){
+   fallen[i].visible=!answer||answer.worm
+   if(answer?.worm)tell(me,'Tuhle si nechá ježek.',said.worm)
+  }})
+ const {begin:lift}=inspect
+ inspect.begin=()=>{fallen[looking].visible=false;inspect.start(looking);lift.call(inspect)}
+ scenes.hruska=[inspect]
 
  // D: Šebestián as the horse, three laps around the well.
  let played=false
@@ -294,9 +282,9 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
  const giddy=[...Array(laps)].map(()=>[0,boy,'Hyjé, koníčku!',['lines-jenik-4',0,2.12]])
  const lapOf=()=>min(laps-1,Math.max(0,Math.floor((angle-start)/(2*PI))))
  scenes.formani=[
-  {pose:pulling,get end(){return again?0:Infinity},skip:'Vyjet',cut:'in',begin(){harness();card.hidden=again},visible:on=>{card.hidden=!on||again},
+  {pose:pulling,mouse:true,get end(){return again?0:Infinity},skip:'Vyjet',cut:'in',begin(){harness();card.hidden=again},visible:on=>{card.hidden=!on||again},
    act(){follow(0)},view(){team()},finish(){card.hidden=true}},
-  {pose:pulling,end:Infinity,skip:'Přeskočit hru',
+  {pose:pulling,mouse:true,end:Infinity,skip:'Přeskočit hru',
    begin(){again=false;note='';noted=0;document.body.classList.add('balancing');reins.show(true);laughter=audio.voices?.effects.start('horse-game',.3)},
    visible:on=>reins.show(on),
    // Jeník urges the horse on at the start of every lap, then it runs faster.
@@ -331,9 +319,9 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
     if(angle>=finish)play.next()
    },
    view(){chase()},finish(){reins.show(false);document.body.classList.remove('balancing');laughter?.(.8);laughter=null}},
-  {pose:pulling,lines:[[0,me,'Ten kůň je už starý, děti. Musí si odpočinout.']],voice:said.old,end:audio.voices?.length(said.old,4.8)??4.8,
+  {pose:pulling,mouse:true,lines:[[0,me,'Ten kůň je už starý, děti. Musí si odpočinout.']],voice:said.old,end:audio.voices?.length(said.old,4.8)??4.8,
    begin(){follow(0)},view(){team()}},
-  {pose:pulling,end:Infinity,skip:'Odpočinout si',cut:'in',
+  {pose:pulling,mouse:true,end:Infinity,skip:'Odpočinout si',cut:'in',
    begin(){
     if(!played){played=true;store()}
     if(gained&&!splashes)audio.discovery(true)
@@ -388,7 +376,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
    },true,wrong)
   }else guess.hide()
  }
- scenes.vlastovky=[{end:Infinity,skip:'Zpět do hry',cut:'in',live:caption,light:clear,
+ scenes.vlastovky=[{end:Infinity,mouse:true,skip:'Zpět do hry',cut:'in',live:caption,light:clear,
   begin(){
    twitter=audio.voices?.effects.start('swallows',.8)
    pos.set(yardSpot[0],0,yardSpot[1]);player.root.rotation.y=atan2(ridge.x-pos.x,ridge.z-pos.z)

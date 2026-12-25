@@ -16,6 +16,7 @@ import {finds} from './summer-finds.js'
 import {facts} from './summer-history.js'
 import {joy} from './summer-joy.js'
 import {row} from './summer-swallows.js'
+import {barn} from './spring-garden.js'
 import {afternoon,pipeMemory,aweMemory,wreathMemory} from './summer-afternoon.js'
 
 const morning=['marianka'],beforeNoon=['forman','sousedka']
@@ -201,6 +202,15 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
  home.birds=()=>search.book.found.has(7)
  chores=joy({play:scenes,done,early,parts,house:home,swallows:row(scene),well,submit,audio,touch,refresh,store,
   evening:()=>done.has('senk')})
+ // The barn lets people through to the orchard and back. A short dark moment
+ // covers the way between the two gates.
+ for(const [id,prompt,near,r,to] of [
+  ['naHumna','Projít stodolou na humna',barn.front,1.35,[1.7,20.5,Math.PI]],
+  ['naDvur','Projít stodolou na dvůr',barn.back,1.75,[0,9.7,0]]]){
+  const [x,z,facing]=to
+  scenes.scenes[id]=[{end:.45,cut:'out',begin(){audio.gateSound(false)}},{end:.45,cut:'in',begin(){scenes.land(x,z,facing+Math.PI)}}]
+  scenes.spots.push({near:()=>allowed()&&!home.inside&&scenes.close(...near,r),prompt:()=>prompt,act:()=>scenes.begin(id)})
+ }
  scenes.stored=store
  cards=facts({play:scenes,house:home,done,sisterAt:early.sisterAt,neighbourAt:early.neighbourAt,
   cast:{father:early.father,boy:early.boy,chasa:parts.cast.chasa,wagonAway:()=>early.horses.away},
@@ -224,7 +234,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
   get phase(){return phase},
   pose:delta=>scenes.prayer()??(parts.carry(delta)||chores.carry(delta)),
   turned:scenes.turned,walk:scenes.walk,get light(){return scenes.light??home.light},get lit(){return late.glowing},get shut(){return late.inside},get hush(){return scenes.hush},get elsewhere(){return scenes.elsewhere},get lively(){return scenes.lively},
-  get busy(){return scenes.busy},
+  get busy(){return scenes.busy},get mouse(){return scenes.mouse},
   get indoors(){return home.inside},house:home,openJournal:()=>search.open(),openCard:()=>cards.open(),
   // Holding E turns the windlass while there is somebody to water.
   get cranking(){return running&&!home.inside&&!story.reading&&chores.cranking},

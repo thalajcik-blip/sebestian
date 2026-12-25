@@ -61,7 +61,7 @@ export function answers(touch,play,view){
   return {ask:[0,who,ask],right:[0,me,right],wrong:[0,me,wrong],laugh:[0,who,laugh]}[stage]
  }
  return {
-  end:Infinity,skip:'Přeskočit rozhovor',live:said,
+  end:Infinity,mouse:true,skip:'Přeskočit rozhovor',live:said,
   get voice(){return voice},
   begin(){playing=true;round=0;tried=false;enter('ask')},
   finish(){playing=false;stage='';ui.hidden=true},
