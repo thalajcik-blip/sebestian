@@ -214,6 +214,7 @@ function tick(now){
 }
 loading(95)
 await score?.ready
+score?.rest()
 frame(0)
 // One lamp in a room, two at the tavern, a lantern more on the way home and
 // five during the evening class, when the tavern is lit as well.

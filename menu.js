@@ -14,6 +14,7 @@ for(const name of ['module','core']){
 // but let the code pass first.
 function fetchAhead(){
  const files=['kubinek.glb?light','tomas.glb?slim','atlas.png','tree.png','light.bin?barn-trees','world.json?school-tree']
+ if(spring)files.push('chapter-one-intro.mp3')
  if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones')
  for(const href of files){
   const link=document.createElement('link')
