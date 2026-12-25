@@ -76,7 +76,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  function woman(name,look,sister=false){
   const v=villager(scene,template,0,true,sister,{standing:true,z:0,yaw:0,look:{name,...look}})
   const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>v.pose(dt,pos,time,talking,bow,mouth,false),v.place,.42)
-  a.raise=v.raise
+  a.raise=v.raise;a.grasp=v.grasp
   return a
  }
  // Seated villagers keep the place they were built for.

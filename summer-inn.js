@@ -72,6 +72,75 @@ function glare(){
  return {shape:new T.PlaneGeometry(1.5,1.5),paint:new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending})}
 }
 
+// What people use here: jugs and bread on the tables, a tiled stove with its
+// bench, hats on pegs, onions on the beam and two saints painted on glass.
+function furnish(k,plank,root){
+ const clay=0x8f5430,glaze=0x3f5a33,cream=0xd8c79f
+ const turned=(c,x,y,z,points)=>k.piece(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),20),c,x,y,z)
+ function jug(x,z,c,s=1,y=top,turn=0){
+  turned(c,x,y,z,[[0,0],[.05,0],[.075,.05],[.078,.1],[.055,.165],[.044,.19],[.054,.215],[.048,.215],[.038,.19]].map(p=>p.map(v=>v*s)))
+  k.piece(new T.TorusGeometry(.045*s,.0085*s,7,16,PI*1.1),c,x+.066*s*cos(turn),y+.125*s,z-.066*s*sin(turn),0,turn,0)
+  k.piece(new T.CylinderGeometry(.0795*s,.0785*s,.014*s,20,1,true),cream,x,y+.088*s,z)
+ }
+ function loaf(x,z,a){
+  k.piece(new T.CylinderGeometry(.15,.15,.018,24),0x9a6f42,x,top+.009,z)
+  k.piece(new T.SphereGeometry(1,20,12).scale(.112,.062,.1),0x8a5428,x,top+.058,z,0,a)
+  for(let i=-1;i<=1;i++)k.piece(new T.SphereGeometry(1,8,6).scale(.045,.006,.007),0xd9b27a,x+.045*i*cos(a),top+.117-.012*i*i,z-.045*i*sin(a),0,a+1.2)
+  // A cut slice and the knife.
+  k.piece(new T.CylinderGeometry(.052,.052,.014,18).scale(1,1,.72),0xd9bd8c,x+.02,top+.026,z+.122,.1,a)
+  k.box(0xb8b3a6,x+.17,top+.006,z+.05,.016,.003,.13,0,.25);k.box(0x4b2f1b,x+.19,top+.009,z+.14,.019,.014,.09,0,.25)
+ }
+ function plate(x,z){turned(clay,x,top,z,[[0,.004],[.05,.004],[.086,.02],[.09,.017],[.05,0]]);k.piece(new T.TorusGeometry(.074,.0035,5,28),cream,x,top+.018,z,PI/2)}
+ jug(-2.52,.36,clay,1,top,2.4);loaf(-1.86,.47,.4);plate(-2.42,.2)
+ jug(2.12,1.86,glaze,.95,top,.6);loaf(2.5,1.8,-.5);plate(2.22,1.62)
+ jug(2.74,-.86,clay,.8,top,-.4)
+ jug(-.62,-1.42,glaze,1.1,.985,.8);jug(-.88,-1.5,clay,.95,.985,2.6)
+ for(let i=0;i<4;i++)turned(0xb0aa9b,-1.2-.1*(i%2),.985,-1.36-.1*(i>>1),[[0,0],[.028,0],[.034,.085],[.03,.085],[.026,.006]])
+ // Tiled stove in the corner by the window.
+ const sx=3.17,sz=2.88,tile=0x54704a,edge=0x41593a
+ k.box(0x8b6f52,sx,.14,sz,.86,.28,.84);k.box(edge,sx,.31,sz,.8,.07,.78)
+ k.box(0x33452e,sx,.86,sz,.67,1.06,.65);k.box(edge,sx,1.41,sz,.78,.07,.76)
+ k.box(0x33452e,sx,1.62,sz,.5,.36,.48);k.box(edge,sx,1.83,sz,.6,.06,.58);k.ball(tile,sx,1.88,sz,.2,.1,.19)
+ for(let r=0;r<4;r++)for(let i=0;i<3;i++){
+  const y=.47+r*.262,o=(i-1)*.222,c=(r+i)%2?tile:0x5f7d52
+  for(const [x,z,w,d] of [[sx+o,sz-.332,.208,.022],[sx-.342,sz+o*.97,.022,.202]]){
+   if(r===0&&i===1&&d<.1)continue
+   k.box(c,x,y,z,w,.246,d);k.ball(0x7f9a68,x-(d>.1?.012:0),y,z-(d<.1?.012:0),d<.1?.05:.008,.05,d<.1?.008:.05)
+  }
+ }
+ // The iron door with embers behind it.
+ k.box(0x26221e,sx,.47,sz-.345,.2,.22,.02);k.box(0x3a342e,sx,.47,sz-.36,.16,.18,.012);k.ball(0x7b7264,sx+.055,.47,sz-.372,.012)
+ for(let i=0;i<3;i++){
+  const e=new T.Mesh(new T.PlaneGeometry(.1,.012).rotateY(PI),new T.MeshBasicMaterial({color:new T.Color(2.2,.62,.12)}))
+  e.position.set(sx-.015,.43+.03*i,sz-.3665);root.add(e)
+ }
+ k.stick(0x3a342e,[sx+.1,1.8,sz+.1],[sx+.1,2.3,sz+.1],.06)
+ // Pegs with hats and a jacket on the right wall.
+ plank(3.6,1.72,-1.72,.03,.11,.92,.6)
+ for(let i=0;i<4;i++)k.stick(0x4a3020,[3.59,1.71,-2.08+.24*i],[3.5,1.74,-2.08+.24*i],.012,.015)
+ for(const [z,c,b] of [[-2.08,0x2b2522,0x6e3524],[-1.6,0x57452f,0x2a221c]]){
+  k.piece(new T.CylinderGeometry(.16,.165,.014,28),c,3.5,1.66,z,0,0,1.25)
+  k.piece(new T.CylinderGeometry(.078,.094,.11,22),c,3.452,1.677,z,0,0,1.25)
+  k.piece(new T.CylinderGeometry(.0955,.097,.024,22,1,true),b,3.482,1.667,z,0,0,1.25)
+ }
+ k.piece(new T.CylinderGeometry(.05,.19,.66,18,4).scale(.36,1,1),0x3a3431,3.53,1.37,-1.36);k.piece(new T.CylinderGeometry(.03,.045,.5,10),0x332e2b,3.5,1.4,-1.19,.12)
+ // Onions and garlic plaited on the beam over the counter.
+ for(const [x,z,c] of [[-2.35,-1.2,0xb5713a],[-2.35,-.98,0xe5dcc6],[2.35,-.1,0xb5713a]])for(let i=0;i<11;i++){
+  const a=i*2.4,y=low-.22-.045*i
+  k.ball(c,x+.034*cos(a),y,z+.034*sin(a),.03,.027,.03);k.stick(0xb59a62,[x,y+.05,z],[x+.02*cos(a),y+.02,z+.02*sin(a)],.004)
+ }
+ // Saint John of Nepomuk and Saint Florian, from the strip in the parlour.
+ const art=new T.TextureLoader().load('journal-art/holy-pictures.jpg')
+ art.colorSpace=T.SRGBColorSpace;art.anisotropy=4
+ const print=new T.MeshStandardMaterial({map:art,roughness:.5})
+ for(const [x,y,h,i] of [[2.5,1.62,.42,3],[3.08,1.56,.34,0]]){
+  const w=h*2/3,g=new T.PlaneGeometry(w,h),uv=g.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setX(j,(i+uv.getX(j))/5)
+  const m=new T.Mesh(g,print);m.position.set(x,y,-2.708);root.add(m)
+  for(const s of [-1,1]){plank(x+s*(w/2+.014),y,-2.715,.036,h+.064,.04,.5);plank(x,y+s*(h/2+.014),-2.715,w+.064,.036,.04,.5)}
+ }
+}
+
 export function inn(scene,wood){
  const root=new T.Group();root.position.y=level;root.visible=false;scene.add(root)
  const timber=[],k=kit()
@@ -92,6 +161,8 @@ export function inn(scene,wood){
  const wall=0xc6ab7d,soot=0xa5875c
  for(let i=0;i<22;i++)plank(0,-.03,-2.65+i*.28,7.4,.06,.272,.62+.09*sin(i*4))
  k.box(soot,0,low+.06,.3,7.4,.1,6.2)
+ // Earth under the boards, or the sky below would shine through the gaps.
+ k.box(0x1c120b,0,-.09,.3,7.4,.05,6.3)
  for(let i=-1;i<=1;i++)plank(i*2.35,low-.07,.3,.19,.21,6.1,.5)
  k.box(wall,0,1.15,-2.8,7.4,2.4,.12);k.box(wall,0,1.15,3.4,7.4,2.4,.12)
  for(const s of [-1,1])k.box(wall,s*3.68,1.15,.3,.12,2.4,6.3)
@@ -148,6 +219,7 @@ export function inn(scene,wood){
   }
   plank(x,.2,z,.9,.07,.05,.65)
  }
+ furnish(k,plank,root)
  const board=new T.Mesh(new T.PlaneGeometry(.62,.775),new T.MeshStandardMaterial({map:debts(),roughness:.95}))
  board.position.set(1.62,1.52,-2.735);root.add(board)
  for(const s of [-1,1]){plank(1.62+s*.33,1.52,-2.72,.05,.86,.05,.55);plank(1.62,1.52+s*.41,-2.72,.7,.05,.05,.55)}
@@ -193,10 +265,10 @@ export function inn(scene,wood){
  const puff=document.createElement('canvas');puff.width=puff.height=64
  const c=puff.getContext('2d'),soft=c.createRadialGradient(32,32,1,32,32,32)
  soft.addColorStop(0,'#fff0d880');soft.addColorStop(1,'#fff0d800');c.fillStyle=soft;c.fillRect(0,0,64,64)
- const haze=new T.SpriteMaterial({map:new T.CanvasTexture(puff),transparent:true,depthWrite:false,opacity:.065})
- const clouds=[0,1,2,3,4,5,6].map(i=>{const s=new T.Sprite(haze);s.scale.set(2.3,.9,1);root.add(s);return s})
+ const haze=new T.SpriteMaterial({map:new T.CanvasTexture(puff),transparent:true,depthWrite:false,opacity:.045})
+ const clouds=[0,1,2,3,4,5,6].map(i=>{const s=new T.Sprite(haze);s.scale.set(1.5,.7,1);root.add(s);return s})
  return {root,cups,top,update(time){
   flames.forEach((f,i)=>{const b=1+.14*sin(time*11+i*2)*sin(time*7.3+i);f.scale.set(.012,.026*b,.012)})
-  clouds.forEach((s,i)=>s.position.set(-2.6+i*.9+.3*sin(time*.13+i),1.75+.12*sin(i*2.6+time*.1),-1.1+((i*1.7)%3.6)+.2*cos(time*.11+i)))
+  clouds.forEach((s,i)=>s.position.set(-2.1+i*.7+.3*sin(time*.13+i),1.75+.12*sin(i*2.6+time*.1),-.9+((i*1.7)%2.9)+.2*cos(time*.11+i)))
  }}
 }

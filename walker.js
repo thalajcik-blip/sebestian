@@ -13,9 +13,11 @@ const advance=t=>t*t*(3-2*t)
 const V=T.Vector3
 export const packedWalkSpeed=1.63
 export const freeWalkSpeed=packedWalkSpeed*1.3
-export async function walker(scene,contact,onProgress,young=false){
+export async function walker(scene,contact,onProgress,young=false,dress){
  const {scene:model}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   .loadAsync('kubinek.glb?light',onProgress)
+ // Chapter II refines his clothes before the model is taken apart.
+ dress?.(model)
  const root=new T.Group()
  root.rotation.y=PI+.1
  scene.add(root)

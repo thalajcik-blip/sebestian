@@ -80,7 +80,7 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  const panes=lamps.children.filter(o=>o.isMesh),spills=lamps.children.filter(o=>o.isPointLight),bright=spills[0].intensity
  // The window goes dark without removing its lamp, which would need other shaders.
  function pane(i,on){panes[i].visible=on;spills[i].intensity=on?bright:0}
- const relight=()=>{pane(0,true);pane(1,true)}
+ const relight=()=>{pane(0,true);pane(1,true);lamps.userData.last=false}
  function front(t,off){
   const push=smoothstep(t,0,5),distance=min(5.2,max(2.95,3.8/play.cam.aspect))
   play.cam.position.set(.9-.42*push,1.52,-16.5+distance+.72*(1-push));play.cam.lookAt(0,1.22,-16.5)
@@ -239,5 +239,5 @@ export function films({play,lamps,late,host,drunkard,marianna,neighbour,garland,
  const card={get showing(){return dialog.open},onclose(){},fact,open(){dialog.showModal();document.exitPointerLock?.()}}
  dialog.onclose=()=>card.onclose()
  return {opening,closing,solo,relight,card,
-  window(t,off){pane(0,false);front(t,off)}}
+  window(t,off){lamps.userData.last=true;pane(0,false);front(t,off)}}
 }

@@ -103,6 +103,8 @@ function cutMap(){
 }
 
 let materials
+// Also worn by the standing trees, see orchard.js.
+export const oakBark=()=>matter()[0]
 function matter(){
  if(materials)return materials
  const [map,relief]=barkMaps(),face=cutMap()

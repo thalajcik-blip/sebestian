@@ -8,6 +8,7 @@ import {films,route} from './summer-films.js'
 import {trail} from './summer-trail.js'
 import {pit} from './summer-road.js'
 import {kit} from './spring-props.js'
+import {soft} from './summer-dusk.js'
 
 const {sin,cos,PI,atan2,hypot,min}=Math,{smoothstep,lerp}=T.MathUtils
 const keeper='Šenkýř',jakub='Jakub',wife='Sousedka',carter='Forman',boy='Jeník'
@@ -90,6 +91,25 @@ export function evening({play,house,done,early,late,lamps,wood}){
   return g
  }
  const held=lantern(),laid=lantern()
+ // Four of the men pray with a lit candle. Its light is only painted.
+ const halo=new T.SpriteMaterial({map:soft(1,[[0,'#ffd08acc'],[.2,'#ffa84a55'],[1,'#ff9a3a00']]),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+ const candles=[drunkard,chasa[0],chasa[3],father].map(a=>{
+  const g=new T.Group(),k=kit()
+  k.piece(new T.CylinderGeometry(.0105,.012,.26,12),0xf0e2bd,0,0,0)
+  k.piece(new T.CylinderGeometry(.034,.012,.016,16,1,true),0xe9dcc0,0,.045,0)
+  k.build(g).castShadow=false
+  const f=new T.Mesh(new T.SphereGeometry(1,10,8),flame),s=new T.Sprite(halo)
+  f.position.y=.158;f.scale.set(.009,.024,.009);s.position.y=.16;s.scale.setScalar(.42);g.add(f,s)
+  g.visible=false;scene.add(g)
+  return {a,g,f}
+ })
+ // Hands folded in front of the chest, or one above the other on a candle.
+ function fold(a){
+  const candle=candles.find(c=>c.a===a),{x,z}=a.root.position,yaw=a.yaw12
+  const at=(u,y,v)=>new T.Vector3(x+u*cos(yaw)+v*sin(yaw),y,z-u*sin(yaw)+v*cos(yaw))
+  a.work({hands:candle?[at(-.012,1.14,.33),at(.012,1.2,.33)]:[at(-.02,1.1,.3),at(.02,1.115,.31)]})
+  if(candle){candle.g.position.copy(at(0,1.25,.335));candle.g.visible=true}
+ }
  const bare=[drunkard,...chasa,father,soused]
  const hats=on=>{for(const a of bare)a.root.getObjectByName('cap').visible=on}
 
@@ -107,6 +127,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
   for(const [k,deg,r] of small)k.stand(...at(deg,r))
   kacenka.root&&late.hold(kacenka)
   if(!following){drunkard.stand(...jakubBy);drunkard.walk(0,0)}
+  woman.grasp([.4,1.62,.62])
   // Jeník lifts one lantern, the other stands under the cross.
   const [x,z,a]=at(-47,1.5)
   const [gx,gy,gz]=jenik.grip
@@ -115,6 +136,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
   laid.position.set(px-.55,0,pz+.5);laid.rotation.y=.4
   held.visible=laid.visible=true
   hats(false)
+  for(const [a,deg,r] of [...places12,...following?[]:[[drunkard,24,2.2]]])if(a.work){a.yaw12=at(deg,r)[2];fold(a)}
  }
  function stage(){
   room.root.visible=false
@@ -135,6 +157,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
  function byCross(t){
   const f=1+.05*sin(t*9)*sin(t*5.3)
   // In front of the lantern, or the flame would bleach Jeník's face.
+  candles.forEach(({f:tip},i)=>{tip.scale.y=.024*(1+.16*sin(t*11+i*2)*sin(t*7.3+i))})
   const y=held.rotation.y
   shine([held.position.x+.42*sin(y),held.position.y+.45,held.position.z+.42*cos(y),1.9*f,8],[laid.position.x-.12,.42,laid.position.z+.12,3*f,8])
  }
@@ -159,7 +182,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
 
  // Inside the inn. The camera and the people use its own floor.
  const inside=(a,b,push=0,reach=1.25)=>shot([a[0],a[1]+level,a[2]],[b[0],b[1]+level,b[2]],push,reach)
- const world=films({play,lamps,late,host,drunkard,marianna,neighbour,garland:early.garland,house,horses,wood,crowd:[drunkard,sister,woman,...places12.map(p=>p[0]),jenik,kacenka],extras:[late.staff,held,laid],gather,done})
+ const world=films({play,lamps,late,host,drunkard,marianna,neighbour,garland:early.garland,house,horses,wood,crowd:[drunkard,sister,woman,...places12.map(p=>p[0]),jenik,kacenka],extras:[late.staff,held,laid,...candles.map(c=>c.g)],gather,done})
  const [cup,elderCup]=room.cups,home=room.cups.map(c=>c.position.clone())
  const entering=route([[0,0,2.75],[2,0,1.05],[8.9,0,1.05],[11.2,1.72,.02]])
  // The murmur of the room lasts until they are outside.
@@ -253,17 +276,19 @@ export function evening({play,house,done,early,late,lamps,wood}){
   begin:meet,
   view(who,t){
    if(t<amen){
-    // From the cross back over the field, with the dark village behind.
-    const f=smoothstep(t,.5,amen)
-    shot([lerp(23.6,27.3,f),lerp(1.9,4.6,f),lerp(-11.4,-9.4,f)],[lerp(19.8,17.5,f),lerp(1.3,1.7,f),-13.3],0,1.2)
+    // First the faces in the light of the candles, then over their heads to
+    // the cross with its wreath and the evening fields.
+    if(t<4.85){shot([20.5-.012*t,1.5,-11.75],[18.2,1.18,-13.15],.012*t,1.25);return}
+    const f=smoothstep(t,4.85,amen)
+    shot([lerp(16.5,15.95,f),lerp(2.45,3.35,f),lerp(-14.1,-14.8,f)],[21,lerp(1.45,1.5,f),-12.7],0,1.06)
    }else world.window(t-amen,2.4)
   },
   finish(){world.relight()}}
  Object.assign(scenes,{
   senk:[{lines:[[0,me,'Pane Bože, dej mi správná slova.']],voice:['lines-sebestian-3',0,3.2],end:4,cut:'out',view:'prah'},talk,leave,out],
-  vecer:[{...hush,lines:signing,voice:['evening-1',0,10.75],end:11.2,cut:'in',begin:meet,act(dt,t){woman.raise(t>5.1?[.95,2.2,.85]:null)}},
+  vecer:[{...hush,lines:signing,voice:['evening-1',0,10.75],end:11.2,cut:'in',begin:meet,act(dt,t){woman.grasp(t>5.1?null:[.4,1.62,.62]);woman.raise(t>5.1?[.95,2.2,.85]:null)}},
    {...mark('vecer'),crowd:true,view(){closeTo(drunkard.root.position,1.44,1.3,.3)}},
-   {...hush,lines:twelve,voice:['evening-2',0,20.77],end:21.4,begin(){woman.raise(null)}},pray,world.closing],
+   {...hush,lines:twelve,voice:['evening-2',0,20.77],end:21.4,begin(){woman.raise(null);woman.grasp([.4,1.62,.62])}},pray,world.closing],
   zaver:[pray,world.closing],
   uvod:[world.opening]
  })

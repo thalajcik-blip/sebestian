@@ -7,7 +7,7 @@ const radial=(a,r,y)=>new V(r*sin(a),y,r*cos(a))
 
 // One indexed draw per material per tree. All points are local to the root.
 function batch(){
- const xyz=[],uv=[],rgb=[],indices=[]
+ const xyz=[],uv=[],rgb=[],indices=[],round=[]
  function vertex(p,u,v,c){
   xyz.push(p.x,p.y,p.z)
   uv.push(u,v)
@@ -19,11 +19,12 @@ function batch(){
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  if(round.length)g.setAttribute('round',new T.Float32BufferAttribute(round,4))
   g.setIndex(indices)
   g.computeVertexNormals()
   return g
  }
- return {vertex,indices,finish}
+ return {vertex,indices,round,finish}
 }
 
 export function grow(h,near,seed,spring){
@@ -54,6 +55,8 @@ export function grow(h,near,seed,spring){
     // Mirror a strip of actual bark from the base of the orchard texture.
     const u=.485+.038*cos(a*3+.19*sin(6*t+phase))
     const id=wood.vertex(v,u,.024+.132*Math.abs((t*length*1.3+phase)%2-1),shade)
+    // The oaks of the summer wear their own bark, wrapped around each limb.
+    if(spring==='summer')wood.round.push(cos(a),sin(a),t*length+phase,Math.max(1,Math.round(radii[1]*tau/.52)))
     if(!j)ring=id
     if(i){
      const n=(j+1)%sides
@@ -165,9 +168,9 @@ function leafMap(){
  return texture
 }
 
-export function orchard(trees,tree,add,overview,submit,appleTree,summer=null){
+export function orchard(trees,tree,add,overview,submit,appleTree,summer=null,oak=null){
  // Chapter II passes its share of dusk, a uniform that also marks the summer.
- const bark=new T.MeshStandardMaterial({map:tree,bumpMap:tree,bumpScale:.028,roughness:1,vertexColors:true})
+ const bark=new T.MeshStandardMaterial({map:tree,bumpMap:oak?null:tree,bumpScale:.028,roughness:1,vertexColors:true})
  const foliage=new T.MeshLambertMaterial({map:leafMap(),alphaTest:.39,vertexColors:true,side:T.DoubleSide})
  foliage.name='foliage'
  const fruit=new T.SphereGeometry(1,10,8)
@@ -178,6 +181,22 @@ export function orchard(trees,tree,add,overview,submit,appleTree,summer=null){
    shader.uniforms.overview=overview
    if(summer)shader.uniforms.dusk=summer
    shader.uniforms.nestDepth=nestDepth
+   if(oak&&mat===bark){
+    shader.uniforms.oakMap={value:oak.map};shader.uniforms.oakRelief={value:oak.bumpMap}
+    shader.vertexShader='attribute vec4 round;varying vec4 vRound;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRound=round;')
+    shader.fragmentShader='uniform sampler2D oakMap,oakRelief;varying vec4 vRound;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    // The furrows run along the limb. Of two angles whose seams lie opposite
+    // each other, the one that is smooth here gives the texture its scale.
+    float a0=atan(vRound.y,vRound.x)/6.28318,a1=fract(a0),turns=floor(vRound.w+.5);
+    float ax=dFdx(a0),bx=dFdx(a1),ay=dFdy(a0),by=dFdy(a1);
+    vec2 grain=vec2(vRound.z/1.15,a0*turns);
+    vec2 gx=vec2(dFdx(vRound.z)/1.15,(abs(ax)<abs(bx)?ax:bx)*turns),gy=vec2(dFdy(vRound.z)/1.15,(abs(ay)<abs(by)?ay:by)*turns);
+    diffuseColor.rgb*=textureGrad(oakMap,grain,gx,gy).rgb*vec3(1.75,1.72,1.7);
+    float relief=.014*textureGrad(oakRelief,grain,gx,gy).r;`).replace('#include <normal_fragment_maps>',`
+    vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
+    float det=dot(sx,r1);
+    normal=normalize(abs(det)*normal-(1.-smoothstep(9.,24.,length(vViewPosition)))*sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2));`)
+   }
    if(mat===foliage)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
     #include <lights_fragment_end>
     // Warm transmitted light on the shaded side of the leaf.

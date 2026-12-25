@@ -49,39 +49,79 @@ function stook(){
  return mesh
 }
 
-function dug(scene,obstacles){
+function dug(scene,obstacles,earth){
  const [x,z]=pit,k=kit()
  let seed=909
+ const tone=new T.Color(0x857058)
  const rand=()=>(seed=seed*16807%2147483647)/2147483647
  // The heap lies on the field side, ready to be shovelled back around the post.
  const heap=[x+1.25,z+.2]
- const soil=kit()
- soil.ball(0x6b4c33,1.25,-.03,.2,.74,.42,.95)
- for(let i=0;i<150;i++){
-  const a=rand()*2*PI,q=Math.sqrt(rand()),r=.05+.07*rand()
-  const lump=[1.25+.84*q*cos(a),.41*Math.sqrt(Math.max(0,1-q*q))-.01,.2+1.06*q*sin(a)]
-  soil.piece(new T.IcosahedronGeometry(r,0),[0x7a573a,0x5d422d,0x86643f,0x6f5136][i%4],...lump,rand()*3,rand()*3)
+ const grit=new T.MeshStandardMaterial({map:earth,vertexColors:true,roughness:1,side:T.DoubleSide})
+ const rough=(u,w)=>sin(u*9+1.3*sin(w*7))*sin(w*8+u*3)+.55*sin(u*21+w*9)*sin(w*18-u*6)+.3*sin(u*43-w*17)*sin(w*39+u*11)
+ // A sheet of dug earth shaped by place(q,a) => [x,y,z] and coloured by depth.
+ function sheet(around,across,place,parent,deep=0x735640,dry=0xc9b08e){
+  const g=new T.PlaneGeometry(1,1,around,across),p=g.attributes.position,tint=new Float32Array(3*p.count),c=new T.Color(),d=new T.Color(dry)
+  for(let i=0;i<p.count;i++){
+   const [u,y,w]=place(Math.floor(i/(around+1))/across,2*PI*(i%(around+1))/around)
+   p.setXYZ(i,u,y,w);g.attributes.uv.setXY(i,u/1.1,w/1.1+y*.6)
+   c.setHex(deep).lerp(d,T.MathUtils.clamp(.45+.32*rough(u*1.3,w*1.3),0,1)).toArray(tint,3*i)
+  }
+  g.setAttribute('color',new T.BufferAttribute(tint,3));g.computeVertexNormals()
+  const m=new T.Mesh(g,grit);m.castShadow=m.receiveShadow=true;parent.add(m)
  }
+ // Crumbled clods, rounder and smaller than they were dug.
+ function clod(k,r,color,u,y,w){
+  const g=new T.IcosahedronGeometry(r,1),p=g.attributes.position
+  for(let i=0;i<p.count;i++){
+   const n=1+.2*sin(p.getX(i)/r*4+u*50)*sin(p.getY(i)/r*3+w*40)
+   p.setXYZ(i,p.getX(i)*n,p.getY(i)*n*.72,p.getZ(i)*n)
+  }
+  g.computeVertexNormals();k.piece(g,color,u,y,w,0,rand()*6)
+ }
+ const crumbs=[0x7a5b41,0x634a36,0x8a6b4c,0x725540]
+ const mound=new T.Group();mound.position.set(x,0,z);scene.add(mound)
+ const heapTop=(q,a)=>{const u=.86*q*cos(a),w=1.1*q*sin(a);return .43*(1-T.MathUtils.smoothstep(q*(1+.1*sin(a*3)),0,1.02))+.032*rough(u*1.4,w*1.4)*(1-q*q)}
+ sheet(64,22,(q,a)=>[1.25+.92*q*cos(a),q===1?-.03:heapTop(q,a),.2+1.16*q*sin(a)],mound)
+ const soil=kit()
+ for(let i=0;i<64;i++){
+  const a=rand()*2*PI,q=.15+.88*Math.sqrt(rand())
+  clod(soil,.016+.034*rand()**2,crumbs[i%4],1.25+.92*q*cos(a),Math.max(0,heapTop(Math.min(q,1),a))+.004,.2+1.16*q*sin(a))
+ }
+ soil.build(mound)
  // Trampled rim and dark walls. The floor sits just above the ground plane,
  // so the walls are drawn as a shaded funnel instead of a real hole.
- for(let i=0;i<34;i++){
-  const a=i*2*PI/34
-  k.piece(new T.IcosahedronGeometry(.055+.035*rand(),0),i%2?0x7a573a:0x65482f,.43*cos(a),.015,.43*sin(a),i,i*2)
- }
+ const rim=new T.Group();rim.position.set(x,0,z);scene.add(rim)
+ sheet(72,8,(q,a)=>{const r=.4+.26*q+.02*sin(a*5)+.015*sin(a*9),u=r*cos(a),w=r*sin(a);return [u,q===1?-.01:(.052+.018*rough(u*2,w*2))*sin(PI*Math.min(1,.12+q*.88)),w]},rim)
+ for(let i=0;i<16;i++){const a=rand()*2*PI,r=.46+.24*rand();clod(k,.012+.022*rand(),crumbs[i%4],r*cos(a),.03,r*sin(a))}
+ k.build(rim)
  // Saturday's spade still stands in the heap.
  const tool=kit()
  tool.stick(0x8e6a42,[1.36,.36,.55],[1.52,1.42,.66],.019)
  tool.stick(0x8e6a42,[1.44,1.42,.7],[1.6,1.42,.62],.018)
  tool.box(0x6e6a63,1.35,.35,.54,.19,.27,.016,.1,-.45,-.13)
- const rim=k.build(scene,x,0,z),mound=soil.build(scene,x,0,z),spade=tool.build(scene,x,0,z)
+ const spade=tool.build(scene,x,0,z)
  // What is left once the pit has been filled and trampled around the post.
- const top=kit()
- top.ball(0x6b4c33,0,-.04,0,.62,.13,.6)
- for(let i=0;i<46;i++){
-  const a=i*2.4,q=.62*Math.sqrt((i+.5)/46)
-  top.piece(new T.IcosahedronGeometry(.045+.035*rand(),0),[0x7a573a,0x5d422d,0x86643f][i%3],q*cos(a),.06*(1-q),q*sin(a),i,i*2)
+ // Low, uneven and flattened by boots, it fades into the stubble at its edge.
+ const tamped=new T.Group();tamped.position.set(x,0,z);scene.add(tamped)
+ const flat=new T.PlaneGeometry(1,1,72,16),spots=flat.attributes.position,tint=new Float32Array(4*spots.count),shadeOf=new T.Color()
+ const bump=(u,w)=>.5*sin(u*9+1.3*sin(w*7))*sin(w*8+u*3)+.3*sin(u*23+w*11)*sin(w*19-u*8)
+ for(let i=0;i<spots.count;i++){
+  const a=2*PI*(i%73)/72,q=Math.floor(i/73)/16,r=q*(.98+.1*sin(a*3+1)+.06*sin(a*7)),u=r*cos(a),w=r*sin(a)
+  const n=bump(u,w),rise=1-T.MathUtils.smoothstep(q,.1,.92)
+  spots.setXYZ(i,u,.012+rise*(.085+.022*n),w)
+  shadeOf.setHex(0xc4ad8c).lerp(tone,.3+.3*n).toArray(tint,4*i)
+  tint[4*i+3]=1-T.MathUtils.smoothstep(q,.68,1)
+  flat.attributes.uv.setXY(i,u/1.3,w/1.3)
  }
- const tamped=top.build(scene,x,0,z)
+ flat.setAttribute('color',new T.BufferAttribute(tint,4));flat.computeVertexNormals()
+ const trodden=new T.Mesh(flat,new T.MeshStandardMaterial({map:earth,vertexColors:true,transparent:true,roughness:1,side:T.DoubleSide,depthWrite:false}))
+ trodden.receiveShadow=true;tamped.add(trodden)
+ const pebbles=kit()
+ for(let i=0;i<19;i++){
+  const a=i*2.4,q=.24+.62*rand(),s=.016+.026*rand()
+  pebbles.piece(new T.IcosahedronGeometry(1,1).scale(s,.6*s,.8*s),[0x9b8a72,0x7d6a55,0xb0a08a][i%3],q*cos(a),.02+.07*(1-T.MathUtils.smoothstep(q,.1,.9)),q*sin(a),0,i)
+ }
+ pebbles.build(tamped)
  const shade=document.createElement('canvas');shade.width=shade.height=128
  const c=shade.getContext('2d'),glow=c.createRadialGradient(64,64,8,64,64,64)
  glow.addColorStop(0,'#120b07');glow.addColorStop(.72,'#21150d');glow.addColorStop(.9,'#4b3421');glow.addColorStop(1,'#4b342100')
@@ -104,13 +144,13 @@ function dug(scene,obstacles){
  return fill
 }
 
-export function road(scene,submit,obstacles){
+export function road(scene,submit,obstacles,earth){
  let seed=1846
  const rand=()=>(seed=seed*16807%2147483647)/2147483647
  const blade=tuft(),leaf=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const petals=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const cornflower=daisy(0x2c2f7e,0x4a6fd8),poppy=daisy(0x231518,0xd8361f),chamomile=daisy(0xe9a91c,0xfffaf0)
- const clear=(x,z)=>hypot(x-pit[0],z-pit[1])>.95&&hypot(x-pit[0]-1.25,z-pit[1]-.2)>1.05
+ const clear=(x,z)=>hypot(x-pit[0],z-pit[1])>.95&&hypot(x-pit[0]-1.25,z-pit[1]-.2)>1.18
  // Grassy verges on both sides of the wheel tracks.
  for(let i=0;i<9000;i++){
   const x=14.9+rand()*4.6,z=-33+rand()*34.4,off=Math.abs(x-roadAt(z))
@@ -120,6 +160,16 @@ export function road(scene,submit,obstacles){
   if(i%17===0){
    const s=1+.5*rand(),kind=i%51===0?cornflower:i%34===0?poppy:chamomile
    submit(kind===chamomile?'daisy':'buttercup',kind,petals,x,h*.8,z,s,s,s,0xffffff,.3*sin(i),i,.3*cos(i))
+  }
+ }
+ // Poppies and cornflowers in loose clumps along the field.
+ for(let c=0;c<26;c++){
+  const z0=-27+27*rand(),side=rand()<.3?-1:1,x0=roadAt(z0)+side*(1.45+.5*rand())+(side>0?.9*rand():0),kind=c%3?poppy:cornflower
+  for(let i=0;i<9;i++){
+   const a=i*2.4,r=.62*Math.sqrt(i/9)*(.7+.6*rand()),x=x0+r*cos(a),z=z0+r*sin(a),h=.24+.2*rand(),s=.95+.5*rand()
+   if(!clear(x,z)||z>-1.8&&x<18.2)continue
+   submit('bankGrass',blade,leaf,x,0,z,.2,h*1.05,.2,0x8a9f4a,0,rand()*6)
+   submit('buttercup',kind,petals,x,h*.95,z,s,s,s,0xffffff,.35*sin(i+c),i,.35*cos(i+c))
   }
  }
  // Cut straw stands in drilled rows and pales towards the horizon.
@@ -134,5 +184,5 @@ export function road(scene,submit,obstacles){
   submit('stook',model.geometry,model.material,x,0,z,s,s,s,0xffffff,0,i*1.3)
   if(x<27)obstacles.push([x,0,z,1.05,1.1,1.05])
  }
- return {fill:dug(scene,obstacles)}
+ return {fill:dug(scene,obstacles,earth)}
 }

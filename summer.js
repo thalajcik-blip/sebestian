@@ -23,6 +23,9 @@ import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
 import {road,clearRoad,summerland} from './summer-road.js'
 import {tavern} from './tavern.js'
+import {oakBark} from './summer-logs.js'
+import {linen} from './summer-linen.js'
+import {evenfall} from './summer-dusk.js'
 import {pearTree} from './summer-joy.js'
 import {day} from './summer-day.js'
 
@@ -38,13 +41,13 @@ const audio=soundscape(trees,audioContext,true,null,recordings)
 loading(35)
 const player=await walker(scene,audio.contact,e=>{
  if(e.total>0)loading(35+32*e.loaded/e.total)
-},true)
+},true,linen)
 loading(68)
 const view=views(scene,cam,boxes,trees)
-const {seats}=orchard(trees,tree,add,view.overview,submit,null,scene.userData.dusk)
+const {seats}=orchard(trees,tree,add,view.overview,submit,null,scene.userData.dusk,oakBark())
 const water=bank(scene,submit,obstacles,cam,sun,touchDevice,true)
 garden(scene,submit,obstacles,true)
-const ground=road(scene,submit,obstacles)
+const ground=road(scene,submit,obstacles,maps[2])
 flush()
 furnish(add,maps)
 const ash=gardenBench(add,world)
@@ -52,7 +55,7 @@ plainBench(add,ash)
 obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepSeat.depth])
 belfry(add,maps,audio)
 wellStone(add)
-const lamps=tavern(scene,maps[1])
+const lamps=tavern(scene,maps[1]),nightly=evenfall(scene)
 const well=windlass(add,maps,audio,false)
 const windows=glazing()
 const birds=songbirds(scene,seats,fenceSeats),flock=swallows(scene)
@@ -148,8 +151,9 @@ window.onblur=()=>keys.clear()
 // Sun, sky light, sun colour and the share of dusk in the sky.
 const lighting={
  RANO:[.92,.95,0xffe2b4,.05],DOPOLUDNIE:[1.08,1.05,0xfff2d8,0],POLUDNIE:[1.18,1.15,0xfff7e8,0],
- POPOLUDNIE:[1,1,0xffe3b0,0],PODVECER:[.55,.74,0xffb26a,.42],VECER:[.2,.42,0xffa156,1]
+ POPOLUDNIE:[1,1,0xffe3b0,0],PODVECER:[.55,.74,0xffb26a,.42],VECER:[.2,.56,0xffa156,1]
 }
+const skylight=new T.Color(0xfffaff),moonlight=new T.Color(0xb3bbff)
 const daylight=[sun,scene.children.find(o=>o.isHemisphereLight)],full=daylight.map(l=>l.intensity)
 const sky=scene.background.clone(),mist=scene.fog.color.clone(),dusk=new T.Color(0x3a3040)
 const now=[1,1,0],tone=new T.Color(),density=scene.fog.density,spills=lamps.children.filter(o=>o.isPointLight)
@@ -168,13 +172,19 @@ function light(dt){
  scene.fog.density=density*haze
  daylight.forEach((lamp,i)=>{lamp.intensity=full[i]*now[i]})
  sun.color.lerp(tone.setHex(color),k)
+ // The light from above cools down after sunset and the daylit air clears.
+ // A room lit by its own candles keeps its warm haze.
+ const late=story.lit?0:now[2]
+ daylight[1].color.lerpColors(skylight,moonlight,late)
+ sun.userData.air=1-.8*late
  scene.userData.dusk.value=now[2]
  scene.userData.haze.value=T.MathUtils.clamp((haze-1)/2.4,0,1)
  scene.background.copy(sky).lerp(dusk,now[2])
  scene.fog.color.copy(mist).lerp(dusk,now[2])
  if(plain){scene.background.setHex(plain);scene.fog.color.setHex(plain)}
  // Nothing screens the open fields and the pond from the sun shafts.
- sun.userData.shafts=1-.78*Math.max(T.MathUtils.smoothstep(pos.z,17,20),T.MathUtils.smoothstep(pos.x,14,17))
+ sun.userData.shafts=(1-.85*now[2])*(1-.78*Math.max(T.MathUtils.smoothstep(pos.z,17,20),T.MathUtils.smoothstep(pos.x,14,17)))
+ nightly(performance.now()/1000,story.indoors||story.elsewhere||cut?0:evening,evening===1&&!cut&&!lamps.userData.last)
 }
 const place=()=>story.indoors?'Světnice · č. 30':pos.x>15&&pos.z<.6?'Cesta do Tvarožné':pos.z>20&&pos.x<1?'Sad za stodolou':pos.z>20?'Broďák':
  pos.z>17?'Za humny':pos.x>8.7?'Ulička za školou':pos.z<1?'Blažovická náves':'Kubínkův dvůr'
