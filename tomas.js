@@ -40,6 +40,9 @@ export async function roadman(scene,onProgress){
  root.rotation.y=.98
  let time=0,phase=0,pace=0,greet=0,noticed=false
  const direction=new V()
+ let hail=false
+ // Films place him elsewhere and let him wave for as long as they need.
+ function stage(x,z){home.set(x,0,z);p.copy(home);noticed=true}
  // One intentional beat per thought. The forearm follows the shoulder
  // and the wrist settles last. All times are seconds into meeting.mp3.
  const beats=[
@@ -67,6 +70,7 @@ export async function roadman(scene,onProgress){
   const d=p.distanceTo(player),busy=talk>=0
   if(!noticed&&d<4.2){noticed=true;greet=1.55}
   if(!busy&&d>5.6)noticed=false
+  if(hail){noticed=true;greet=Math.max(greet,.85)}
   const returning=!noticed&&p.distanceTo(home)>.03
   const step=noticed&&d>1.65&&p.distanceTo(home)<.82&&!busy
   direction.subVectors(returning?home:player,p)
@@ -101,5 +105,5 @@ export async function roadman(scene,onProgress){
    wrist.rotation.set(.08-.31*take-.16*turnPalm,.23*s+.42*take-.61*s*turnPalm,.21*sin(time*12)*greetArm+.09*s*turnPalm)
   }
  }
- return {root,palm,update,position:p}
+ return {root,palm,update,stage,hail(on){hail=on},position:p}
 }

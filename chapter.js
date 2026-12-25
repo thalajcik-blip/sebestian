@@ -15,24 +15,20 @@ const closing=[
  [4.5,'Tak tedy, vesničko moje…'],
  [6.8,'S Pánem Bohem!']
 ]
-// Camera positions and look targets in the live village, timed to the narrator.
-const shots=[
- // The opening crane move is relative to Šebestián on the courtyard path.
- [0,[-1.85,5.75,-3.35],[-.59,1.96,-1.46],[.07,1.38,-.1]],
- [7.6,[-.57,1.56,5.25],[-.89,1.32,4.98],[-2,.91,4.55]],
- [14.3,[.38,1.63,-5.43],[-.24,1.55,-5.67],[-2.78,1.23,-6.54]],
- [19.9,[-1.4,2.35,-8.7],[-2.2,1.95,-9.6],[-5,1.63,-16]],
- [25.2,[-.68,1.62,6.42],[.46,1.42,6.86],[.7,1.25,9]]
-]
 export const road=new Vector3(-7.75,0,-11.65)
+// The farewell is spoken in the middle of the closing film. Before it the player
+// sees who stays behind, after it the road.
+const lead=8.6,spoken=8.29,tail=8.4
 export function chapter(audio){
  const caption=document.querySelector('#dialogue'),film=document.querySelector('#film')
  const end=document.querySelector('#ending'),shade=film.querySelector('div'),title=film.querySelector('header')
- const origin=new Vector3(),target=new Vector3(),destination=new Vector3(-15,0,road.z)
+ const origin=new Vector3()
+ // Set by main.js once the people and the light of the films are ready.
+ let films=null,shot=null,step=0
  let state='',track,paused=false,t=0,fallback=false,stall=0
  function resume(){
   const current=track
-  if(current&&!paused&&!document.hidden&&!fallback)current.play().catch(err=>{
+  if(current&&!paused&&!document.hidden&&!fallback&&!current.ended&&(state!=='exit'||t>=lead))current.play().catch(err=>{
    if(track===current&&err.name!=='AbortError')fallback=true
   })
  }
@@ -52,6 +48,7 @@ export function chapter(audio){
   audio.dialogue(track)
   caption.dataset.speaker=exit?'Šebestián':'Vypravěč'
   title.hidden=exit
+  films.begin(exit)
   sync()
  }
  function finish(){
@@ -60,6 +57,8 @@ export function chapter(audio){
   track=null
   audio.dialogue(null)
   caption.hidden=film.hidden=true
+  shot?.leave?.();shot=null
+  films.finish(state==='exit')
   if(state==='exit'){
    state='end'
    end.oncancel=e=>e.preventDefault()
@@ -72,46 +71,37 @@ export function chapter(audio){
  }
  function update(dt,p){
   if(!track||paused||document.hidden)return
+  const exit=state==='exit',duration=exit?lead+spoken+tail:34.04
+  step=dt
   // Preserve the subtitles and shots even if media decoding is unavailable.
-  if(!fallback){
-   stall=track.currentTime>t?0:stall+dt
-   t=track.currentTime
+  const silent=fallback||exit&&(t<lead||track.ended||t>=lead+spoken)
+  if(silent){
+   const before=t
+   t+=dt
+   if(exit&&before<lead&&t>=lead)resume()
+  }else{
+   const now=(exit?lead:0)+track.currentTime
+   stall=now>t?0:stall+dt
+   t=Math.max(t,now)
    if(track.error||stall>3){fallback=true;track.pause()}
-  }else t+=dt
-  const exit=state==='exit',duration=exit?8.29:34.04
-  // Walk a third farther in the same shot so the farewell stays in sync.
-  if(exit)p.lerpVectors(origin,destination,Math.min(1,t/duration)*4/3)
-  if(track.ended||t>=duration){finish();return}
-  const text=(exit?closing:opening).findLast(([at])=>at<=t)[1]
-  if(caption.textContent!==text)caption.textContent=text
-  const cut=exit?t:Math.min(...shots.map(([at])=>Math.abs(t-at)))
-  shade.style.opacity=1-MathUtils.smoothstep(Math.min(cut,(duration-t)*(exit?.32:1)),0,.46)
+  }
+  if(!exit&&track.ended||t>=duration){finish();return}
+  const at=exit?t-lead:t
+  const text=exit&&(at<0||at>spoken)?'':(exit?closing:opening).findLast(([s])=>s<=at)[1]
+  caption.hidden=!text
+  if(text&&caption.textContent!==text)caption.textContent=text
+  const shots=films.shots(exit),next=shots.findLast(s=>s.at<=t)
+  if(next!==shot){shot?.leave?.();shot=next;shot.enter?.(p)}
+  shot.move?.(t-shot.at,p,dt)
+  const cut=Math.min(...shots.map(s=>s.soft?9:Math.abs(t-s.at)))
+  shade.style.opacity=1-MathUtils.smoothstep(Math.min(cut,(duration-t)*(exit?.2:1)),0,exit?.3:.4)
   title.style.opacity=1-MathUtils.smoothstep(t,5.6,7.3)
  }
  function frame(cam,p){
   if(!track)return
-  if(state==='intro'){
-   const i=shots.findLastIndex(([at])=>at<=t)
-   const [start,a,b,look]=shots[i]
-   const u=(t-start)/((shots[i+1]?.[0]??34.04)-start)
-   if(i===0){
-    // Ease into the portrait and keep the chapter title clear of his face.
-    const move=1-(1-u)**2
-    cam.position.fromArray(a).lerp(target.fromArray(b),move).add(origin)
-    target.fromArray(look).add(origin)
-    target.x+=.85*(1-move)*Math.min(1,cam.aspect)
-    target.y-=.53*(1-move)
-    cam.lookAt(target)
-    return
-   }
-   cam.position.fromArray(a).lerp(target.fromArray(b),u)
-   cam.lookAt(...look)
-  }else{
-   cam.position.set(origin.x+2.45-t*.39,1.43+t*.095,road.z-1.42)
-   cam.lookAt(p.x,.95,p.z)
-  }
+  shot?.view(t-shot.at,cam,p,origin,paused?0:step)
  }
- return {begin,finish,update,frame,get active(){return !!state},get ended(){return state==='end'},
+ return {begin,finish,update,frame,stage(all){films=all},get active(){return !!state},get ended(){return state==='end'},
   pause(on){paused=on;if(track)sync()},
   get historyTopic(){
    if(state!=='intro'||t<7.6)return null

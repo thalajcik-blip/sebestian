@@ -184,7 +184,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
   const meadow=sway(new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true}),'grass')
   if(location.search.includes('stats'))console.info('Grass blades',data.filter(v=>v[2]).length*7)
   let blade=tuft(),rock=new T.IcosahedronGeometry(.5,0),m=new T.MeshStandardMaterial({side:T.DoubleSide})
-  const grass=summer?[0x7d9a41,0xa2ab50,0xbdb45c,0x5f8339]:spring?[0x73a744,0x98bd50,0xb4ca6b,0x518735]:[0x82923b,0x989d48,0xb5ab60,0x697d37]
+  const grass=summer?[0x7d9a41,0xa2ab50,0xbdb45c,0x5f8339]:spring?[0x73a744,0x98bd50,0xb4ca6b,0x518735]:[0x94893a,0xb09a48,0xc6ab62,0x787a36]
   for(let [x,z,b,r,s,t] of data){
    if(Math.abs(x-doorstepSeat.x)<1.02+.1*r&&Math.abs(z-doorstepSeat.z-.22)<.7+.1*r)continue
    if(clearFind(x,z,r)||gate.clear(x,z)||onSteps(x,z))continue
@@ -194,7 +194,7 @@ export async function village(canvas,loading,touchDevice,spring=false,extension=
    if(b&&Math.hypot(x-3,z-5)<1.86)h*=.22
    submit(b?'grass':'stone',b?blade:rock,b?meadow:m,x,b?0:h*.4,z,b?.32:h*2,h,b?.32:h,b?grass[Math.floor(t*4)]:0x968267,b?0:s*.7,t*6,b?0:r*.6)
   }
-  const flutter=butterflies(scene,flowers(submit,free,grassMargin),free,register)
+  const flutter=butterflies(scene,flowers(submit,free,grassMargin,!spring),free,register)
   flush()
   return flutter
  }

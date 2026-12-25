@@ -35,6 +35,10 @@ import {soundscape} from './sound.js?levels'
 import {canvas,audioContext,loading} from './menu.js?three'
 import {walker,packedWalkSpeed,freeWalkSpeed} from './walker.js?levels'
 import {orchard} from './orchard.js?nestView'
+import {oakBark} from './summer-logs.js'
+import {linen} from './summer-linen.js'
+import {autumn} from './autumn.js'
+import {autumnFilms} from './autumn-films.js'
 import {views} from './view.js?hud'
 import * as T from 'three'
 import {furnish} from './details.js?books'
@@ -61,7 +65,7 @@ async function loadModel(index,load){
  return model
 }
 const [player,tom]=await Promise.all([
- loadModel(0,progress=>walker(scene,audio.contact,progress)),
+ loadModel(0,progress=>walker(scene,audio.contact,progress,false,linen)),
  loadModel(1,progress=>roadman(scene,progress))
 ])
 const books=bookPacking(scene,player,maps[1],audio)
@@ -93,10 +97,10 @@ function startGame(open){
  open()
 }
 const doorKeys=houseKeys(scene,player,audio)
-const conversation=meeting(scene,tom,player,doorKeys,audio,books,gate.leaf)
+const conversation=meeting(scene,tom,player,doorKeys,audio,books,gate.leaf,world.bench)
 const view=views(scene,cam,boxes,trees)
 const apples=appleTree(add,audio,()=>startGame(catching.open))
-const {seats:branches,crowns,nest,nestDepth,map:leafTexture}=orchard(trees,tree,add,view.overview,submit,apples)
+const {seats:branches,crowns,nest,nestDepth,map:leafTexture}=orchard(trees,tree,add,view.overview,submit,apples,null,oakBark(),scene.userData.dusk)
 const catching=harvest(scene,player,apples,audio,finishGame)
 flush()
 const birds=songbirds(scene,branches,fenceSeats,location.search.includes('stats'),()=>remark('birds'))
@@ -112,8 +116,8 @@ obstacles.push([doorstepSeat.x,0,doorstepSeat.z,doorstepSeat.width,.44,doorstepS
  [doorstepSeat.x,0,doorstepSeat.z+.38,.5,.5,.54])
 const music=benchMusic(world.bench,accordion(add,world.bench),audio,player,books)
 const firewood=chopping(scene,woodpile(add,maps),player,audio,finishGame)
-const prayer=chapelPrayer(scene,audio)
-const bell=belfry(add,maps,audio)
+const prayer=chapelPrayer(scene,audio,maps[1])
+const bell=belfry(add,maps,audio,true)
 wellStone(add)
 const well=windlass(add,maps,audio)
 const updateWindows=glazing()
@@ -443,6 +447,8 @@ function free(x,z){
  return passable(x,z)&&!feed.blocked(x,z)&&blockDistance(x,z)>.63
 }
 const windView=new V()
+const season=autumn(scene,sun,{trees,boxes,free,map:leafTexture})
+story.stage(autumnFilms({scene,player,tom,visits:conversation.visits,season}))
 const drift=fallingLeaves(crowns,leafTexture,add,free,location.search.includes('stats'))
 const cat=yardCat(scene,free,(p,q,pitch)=>{audio.meow(p,q,pitch);remark("cat")},location.search.includes('stats'))
 const diary=journal(finishGame,audio)
@@ -597,6 +603,8 @@ function tick(now){
  drift(dt,pos,cam.getWorldDirection(windView))
  if(flockQuiet>0)flockQuiet-=dt
  birds(dt,pos)
+ season.update(dt)
+ season.dim(prayer.calm)
  cat.update(dt,pos)
  hens(dt,pos,feed.food,feed.peck)
  updateWindows()

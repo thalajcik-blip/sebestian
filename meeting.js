@@ -27,12 +27,12 @@ const lines=[
  [73.1,'S almárkou na zádech a s takovým velikým srdcem'],
  [76.3,'ti ten svět určitě bude naslouchat.']
 ]
-export function meeting(scene,tom,player,keys,audio,books,gate){
+export function meeting(scene,tom,player,keys,audio,books,gate,bench){
  const sebJaw=articulation(player.root,true)
  const tomJaw=articulation(tom.root,false)
  let mouth=0,round=0
  sebJaw(0);tomJaw(0)
- const visits=neighbors(scene,tom,player,audio,books,sebJaw,()=>done,gate)
+ const visits=neighbors(scene,tom,player,audio,books,sebJaw,()=>done,gate,bench)
  const track=new Audio('meeting.mp3')
  track.preload='metadata'
  const caption=document.querySelector('#dialogue')

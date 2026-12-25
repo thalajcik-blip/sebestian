@@ -69,7 +69,8 @@ function wildflower(kind){
  return g
 }
 
-export function flowers(submit,free,margin){
+// In autumn only asters and hawkbits are left, in fewer places.
+export function flowers(submit,free,margin,autumn=false){
  const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.88})
  sway(material,'flower')
  const blooms=[]
@@ -83,8 +84,9 @@ export function flowers(submit,free,margin){
   for(let j=0;j<count;j++){
    const x=x0+(rand()-.5)*.98,z=z0+(rand()-.5)*1.1
    if(margin(x,z)<.18||!free(x,z)||Math.hypot(x-2,z+8)<1.86)continue
-   const kind=i%3,size=.77+rand()*.45
-   const matrix=submit('flower'+kind,models[kind],material,x,0,z,size,size*(kind===1?.88:1),size,0xffffff,rand()*.24-.12,rand()*6.28,rand()*.26-.13)
+   const kind=i%3,size=(.77+rand()*.45)*(autumn?.8:1)
+   if(autumn&&(kind===2||i%4>1))continue
+   const matrix=submit('flower'+kind,models[kind],material,x,0,z,size,size*(kind===1?.88:1),size,autumn&&!kind?0xb79be0:0xffffff,rand()*.24-.12,rand()*6.28,rand()*.26-.13)
    // The raised pollen disc is a landing pad on daisies and buttercups.
    if(kind!==2)blooms.push(models[kind].userData.pollen.clone().applyMatrix4(matrix))
   }

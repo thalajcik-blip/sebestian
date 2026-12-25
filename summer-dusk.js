@@ -35,22 +35,23 @@ export function evenfall(scene,more=[]){
   at(new T.Mesh(new T.PlaneGeometry(2.6,2.7),halo),.02,-.1)
  }
  const smoke=new T.SpriteMaterial({map:soft(2,[[0,'#fff'],[.5,'#fff8'],[1,'#fff0']]),transparent:true,depthWrite:false,opacity:0})
- const day=new T.Color(0xd9d6cc),night=new T.Color(0x6a6478)
+ const day=new T.Color(0xd9d6cc),night=new T.Color(0x6a6478),bright=new T.Color(0x8f9097)
  const drift=chimneys.flatMap(([x,y,z,o])=>Array.from({length:puffs},(_,i)=>{
   const s=new T.Sprite(smoke);s.visible=false;scene.add(s)
   return [s,x,y,z,i/puffs+o]
  }))
- // evening is the share of dusk, home says that candles are lit at home.
- return (t,evening,home)=>{
+ // evening is the share of dusk, home says that candles are lit at home and
+ // hearth how dense smoke rises by day, grey against the bright sky, as in the autumn of chapter III.
+ return (t,evening,home,hearth=0)=>{
   homes.visible=home
-  const on=evening>.2
-  smoke.opacity=.3*smoothstep(evening,.2,.45);smoke.color.lerpColors(day,night,evening)
+  const on=evening>.2||hearth>0
+  smoke.opacity=Math.max(hearth,.3*smoothstep(evening,.2,.45));smoke.color.lerpColors(hearth?bright:day,night,evening)
   for(const [s,x,y,z,o] of drift){
    s.visible=on
    if(!on)continue
    const f=(t*.055+o)%1
-   s.position.set(x+1.9*f*f+.14*sin(8*f+o*9),y+.05+3.4*f,z+.7*f*f)
-   s.scale.setScalar((.4+2.1*f)*smoothstep(f,0,.1)*(1-smoothstep(f,.65,1))+.001)
+   s.position.set(x+1.9*f*f+.14*sin(8*f+o*9),y+.05+(hearth?6.5:3.4)*f,z+.7*f*f)
+   s.scale.setScalar((.4+(hearth?3.4:2.1)*f)*smoothstep(f,0,.1)*(1-smoothstep(f,.65,1))+.001)
   }
  }
 }

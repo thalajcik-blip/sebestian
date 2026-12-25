@@ -649,6 +649,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    bend=lerp(bend,wave?-1.53:-1.89,raise)
    // One hand on something that stands on the table, such as a cup.
    if(s<0&&palm)[pitch,turnArm,spread,bend]=palm
+   // Folded hands of a man who prays without a table.
+   if(seat?.clasp&&bow)[pitch,turnArm,spread,bend]=[pitch,turnArm,spread,bend].map((v,i)=>lerp(v,seat.clasp[i],bow))
    shoulder.rotation.x=damp(shoulder.rotation.x,pitch,8,dt)
    shoulder.rotation.y=damp(shoulder.rotation.y,s*turnArm,8,dt)
    shoulder.rotation.z=damp(shoulder.rotation.z,s*spread,8,dt)

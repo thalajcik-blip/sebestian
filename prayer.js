@@ -1,13 +1,16 @@
 import * as T from 'three'
 import {cx,cz} from './chapel.mjs'
+import {chapelDecor} from './autumn-chapel.js'
 
 import {crossDuration} from './devotion.js?hat'
 const smooth=T.MathUtils.smoothstep
 const start=3.12,end=start+crossDuration,rise=end+5.9
-export function chapelPrayer(scene,audio){
+export function chapelPrayer(scene,audio,wood){
  const spot=new T.Vector3(cx+.16,0,cz-.15)
  const light=new T.PointLight(0xffcd8d,1.9,2.95)
- light.position.set(cx-.79,1.71,cz+.51)
+ light.position.set(cx-.83,1.6,cz+.42)
+ const candles=chapelDecor(scene,wood)
+ let clock=0
  scene.add(light)
  const pose={prayer:true,floorLift:.05,heading:-Math.PI/2}
  const near=p=>p.x<cx+.83&&p.x>cx-.68&&Math.abs(p.z-cz)<.85
@@ -16,7 +19,11 @@ export function chapelPrayer(scene,audio){
   if(t<0&&near(p)){t=0;audio.say("kneel","prayer")}
   else if(t>=end&&t<rise){t=rise;audio.say("farewell","leave")}
  }
+ // He came for quiet: the daylight steps back and the candles take over.
+ const calm=()=>t<0?0:smooth(t,.2,2.2)*(1-smooth(t,rise+1.8,rise+3.6))
  function update(dt,p){
+  clock+=dt;candles(clock)
+  light.intensity=1.9+(1.5+.2*Math.sin(clock*9.7)*Math.sin(clock*6.1))*calm()
   if(t<0)return null
   const before=t
   t+=dt
@@ -40,12 +47,19 @@ export function chapelPrayer(scene,audio){
  }
  function frame(cam){
   if(t<0)return
-  cam.position.set(cx-.78,1.22-.21*pose.kneel,cz+1.5)
-  cam.lookAt(cx+.04,.96-.32*pose.kneel,cz-.12)
+  const wide=Math.max(1,1/cam.aspect)
+  if(t<start-.1||t>rise+1.1){
+   // From the door over his shoulder to the altar and Our Lady.
+   cam.position.set(cx+1.02,1.66,cz+.5*wide);cam.lookAt(cx-1.5,1.42-.12*pose.kneel,cz-.04)
+  }else{
+   // Beside the altar, with the light of the candles on his face.
+   const near=.12*smooth(t,start,end+3)
+   cam.position.set(cx-.86+near,1.16,cz+(1.12-near)*Math.min(wide,1.32));cam.lookAt(cx+.02,.87,cz-.14)
+  }
  }
  function prompt(p){
   if(t<0)return near(p)?'E　·　Pokleknout a pomodlit se':''
   return t>=end&&t<rise?'E　·　Vstát':''
  }
- return {get completed(){return completed},get active(){return t>=0},prompt,interact,update,frame}
+ return {get calm(){return calm()},get completed(){return completed},get active(){return t>=0},prompt,interact,update,frame}
 }

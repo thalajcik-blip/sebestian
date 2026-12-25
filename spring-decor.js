@@ -7,7 +7,7 @@ import {soft} from './summer-dusk.js'
 
 const {sin,cos,PI}=Math,V=T.Vector3
 const dice=seed=>()=>(seed=seed*16807%2147483647)/2147483647
-function sheet(w,h,paint,color=true){
+export function sheet(w,h,paint,color=true){
  const c=document.createElement('canvas');c.width=w;c.height=h
  paint(c.getContext('2d'),w,h)
  const map=new T.CanvasTexture(c);if(color)map.colorSpace=T.SRGBColorSpace
@@ -15,7 +15,7 @@ function sheet(w,h,paint,color=true){
  return map
 }
 // Small coloured pieces joined into one mesh.
-function kit(){
+export function kit(){
  const parts=[]
  function piece(g,color,x=0,y=0,z=0,rx=0,ry=0,rz=0){
   if(g.index)g=g.toNonIndexed()
@@ -85,13 +85,13 @@ const candle=(k,x,y,z,h=.14)=>{
  k.piece(new T.CylinderGeometry(.0012,.0012,.014,5),0x20150e,x,y+.036+h,z)
  return y+.055+h
 }
-function posy(k,x,y,z){
+export function posy(k,x,y,z,tones=[0xfff4ea,0xf5b9c8,0x6f86c9,0xf0c04a]){
  k.turned(0x8f5430,x,y,z,[[0,0],[.045,0],[.07,.05],[.072,.09],[.045,.145],[.05,.175],[.044,.175],[.039,.145]])
  k.piece(new T.TorusGeometry(.0715,.004,5,24),0xe0cc9c,x,y+.08,z,PI/2)
  for(let i=0;i<17;i++){
   const a=i*2.4,r=.03+.1*Math.sqrt(i/17),h=.32-.55*r+.05*sin(i*3),tip=[x+r*cos(a),y+h,z+r*sin(a)]
   k.tube(0x5d7a38,[[x,y+.15,z],[x+r*.4*cos(a),y+h*.72,z+r*.4*sin(a)],tip],.0028)
-  const c=[0xfff4ea,0xf5b9c8,0x6f86c9,0xf0c04a][i%4]
+  const c=tones[i%4]
   for(let j=0;j<5;j++){const b=j*1.257+i;k.ball(c,tip[0]+.017*cos(b),tip[1],tip[2]+.017*sin(b),.0125,.006,.0125)}
   k.ball(0xe0a02c,tip[0],tip[1]+.004,tip[2],.007)
  }

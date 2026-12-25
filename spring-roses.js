@@ -6,9 +6,9 @@ function smoothstep(x,from,to){
  const t=min(1,max(0,(x-from)/(to-from)))
  return t*t*(3-2*t)
 }
-// A painting of the brotherhood in Zábrdovice shown before the roses. Put its
-// name here once the picture is in journal-art/.
-const painting=null
+// A painting of the brotherhood in Zábrdovice in journal-art/,
+// shown before the roses.
+const painting='brotherhood.jpg'
 
 // A folk rose as on the paintings on glass, seen from the front.
 function rose(size,seed){
@@ -68,7 +68,7 @@ export function rosePainting(film,{begin,many,whole,end}){
  canvas.id='rosePainting';canvas.hidden=true
  film.prepend(canvas)
  let picture=null,flowers=null,sheet=null
- if(painting){picture=new Image();picture.src='journal-art/'+painting}
+ if(painting){picture=new Image();picture.src='journal-art/'+painting;picture.decode?.().catch(()=>{})}
  function draw(t){
   const k=min(devicePixelRatio||1,1.5,1600/max(innerWidth,innerHeight)),w=Math.round(innerWidth*k),h=Math.round(innerHeight*k)
   if(canvas.width!==w||canvas.height!==h||!sheet){
@@ -122,7 +122,11 @@ export function rosePainting(film,{begin,many,whole,end}){
    x.globalAlpha=1-smoothstep(t,many-1.1,many-.2)
    if(x.globalAlpha>0){
     const z=max(w/picture.naturalWidth,h/picture.naturalHeight)*(1.02+.006*(t-begin)),pw=picture.naturalWidth*z,ph=picture.naturalHeight*z
-    x.drawImage(sheet,0,0);x.drawImage(picture,(w-pw)/2,(h-ph)/2,pw,ph)
+    x.drawImage(sheet,0,0);
+    // A narrow screen looks from the altar to Šebestián kneeling before it.
+    const focus=.3+.32*smoothstep(t,begin+1,many-1.3),left=pw>1.4*w?min(0,max(w-pw,w/2-focus*pw)):(w-pw)/2
+    // On a low one his face stays above the subtitles.
+    x.drawImage(picture,left,(h-ph)*(ph>1.1*h?.97:.5),pw,ph)
    }
   }
   x.globalAlpha=1

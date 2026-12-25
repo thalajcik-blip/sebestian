@@ -5,6 +5,12 @@ const V=T.Vector3,{sin,cos,PI}=Math
 const tau=2*PI
 const radial=(a,r,y)=>new V(r*sin(a),y,r*cos(a))
 
+// Leaves of late October: walnuts and limes in gold, others in rust.
+const turned={
+ gold:[0xd9a22b,0xe3b53c,0xc98a22,0xeac45a,0xb9962f,0xcf9a30,0x9f9634],
+ rust:[0xbd6a22,0xcf8429,0xa9531f,0xd89a35,0x9b5a24,0xc4772a,0x8f7a2e],
+ apple:[0x8c9634,0xa8a23c,0x7a8a30,0xc09f38,0x95903a,0xb58a30,0x6f8230]
+}
 // One indexed draw per material per tree. All points are local to the root.
 function batch(){
  const xyz=[],uv=[],rgb=[],indices=[],round=[]
@@ -27,7 +33,8 @@ function batch(){
  return {vertex,indices,round,finish}
 }
 
-export function grow(h,near,seed,spring){
+// autumn turns the leaves and thins them out, an apple tree stays greener.
+export function grow(h,near,seed,spring,autumn=null){
  const wood=batch(),leaves=batch()
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const rot=rand()*tau
@@ -56,7 +63,7 @@ export function grow(h,near,seed,spring){
     const u=.485+.038*cos(a*3+.19*sin(6*t+phase))
     const id=wood.vertex(v,u,.024+.132*Math.abs((t*length*1.3+phase)%2-1),shade)
     // In chapters I and II the trees wear their own bark, wrapped around each limb.
-    if(spring)wood.round.push(cos(a),sin(a),t*length+phase,Math.max(1,Math.round(radii[1]*tau/.52)))
+    if(spring||autumn)wood.round.push(cos(a),sin(a),t*length+phase,Math.max(1,Math.round(radii[1]*tau/.52)))
     if(!j)ring=id
     if(i){
      const n=(j+1)%sides
@@ -67,15 +74,18 @@ export function grow(h,near,seed,spring){
   }
   return path
  }
- const colors=(spring==='summer'?[0x47702c,0x6d9236,0x88a547,0x587f35,0x436a30,0x7a963c,0x95a04a]:spring?[0x4e862e,0x86b737,0xb6d55e,0x68a449,0x538638,0x99c445,0x749e32]:[0x566728,0x829330,0x879336,0xa0a33d,0xc0ad40,0xc7902d,0x617c32]).map(c=>new T.Color(c))
+ const colors=(autumn?turned[autumn]:spring==='summer'?[0x47702c,0x6d9236,0x88a547,0x587f35,0x436a30,0x7a963c,0x95a04a]:spring?[0x4e862e,0x86b737,0xb6d55e,0x68a449,0x538638,0x99c445,0x749e32]:[0x566728,0x829330,0x879336,0xa0a33d,0xc0ad40,0xc7902d,0x617c32]).map(c=>new T.Color(c))
  const tint=new T.Color()
  function leaf(p,a,size,light){
+  // Bare twigs come from the place, so that the branches keep their shape.
+  const gone=autumn&&Math.abs(sin(p.x*91.7+p.y*57.3+p.z*33.1)*437.5)%1<(autumn==='apple'?.1:.24)
   const dir=radial(a,1,rand()*1.25-.77).normalize().multiplyScalar(size)
   const side=radial(a+PI/2,size*.39,(rand()-.5)*size*.37)
   const mid=p.clone().addScaledVector(dir,.48)
   mid.y+=size*.09
   const end=p.clone().add(dir)
   tint.copy(colors[Math.floor(rand()*colors.length)]).multiplyScalar(light*(.76+rand()*.45))
+  if(gone)return
   const id=leaves.vertex(p,0,0,tint)
   leaves.vertex(mid.clone().sub(side),1,0,tint)
   leaves.vertex(end,1,1,tint)
@@ -221,7 +231,8 @@ export function orchard(trees,tree,add,overview,submit,appleTree,summer=null,oak
  let nest
  for(const [i,[x,z,h]] of trees.entries()){
   const near=Math.hypot(x,z+3)<16&&Math.abs(x)<9
-  const treeData=grow(h,near,1597+i*317,summer?'summer':!appleTree)
+  const treeData=grow(h,near,1597+i*317,summer?'summer':!appleTree,
+   appleTree&&oak?(x===3&&z===5?'apple':i%3===1?'rust':'gold'):null)
   const trunk=add(treeData.wood,bark,x,0,z)
   const canopy=add(treeData.leaves,foliage,x,0,z)
   if(near){

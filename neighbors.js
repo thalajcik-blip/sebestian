@@ -1,7 +1,8 @@
 import {familyDialogue} from './marianna.js?familyvoice'
 import {villager} from './villagers.js?faces'
 import {doorstepSeat} from './bench.js?seat'
-import {MathUtils} from 'three'
+import {shawl,fleece,loaf} from './autumn-people.js'
+import {MathUtils,Vector3} from 'three'
 const {smoothstep}=MathUtils
 // Each timestamp follows the actual recording, including the pauses for breath.
 const scripts=[
@@ -29,11 +30,17 @@ const scripts=[
  ]}
 ]
 const silent={open:0,round:0}
-export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
+// The hands rest on the knees and meet for the prayer.
+const resting={table:-.6,clasp:[-.1,-.8,.1,-1.45],look:{vest:0x6b4a30,trousers:0x3a332d}}
+export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate,bench){
  const caption=document.querySelector('#dialogue')
- const homes=scripts.map((s,i)=>({...s,...villager(scene,tom.root,s.x,i===0),done:false}))
+ const homes=scripts.map((s,i)=>({...s,...villager(scene,tom.root,s.x,i===0,false,i?resting:null),done:false}))
  const sister={x:-2.32,...villager(scene,tom.root,-2.32,true,true),done:false}
  const people=[...homes,sister]
+ shawl(homes[0].root);fleece(homes[1].root)
+ const bread=loaf(scene,player,sister,bench),fist=new Vector3()
+ // Her share of the way to him, right after she thanks him.
+ const given=()=>current===sister?Math.min(1,Math.max(0,(t-sister.lines[5][0]-.2)/3)):null
  const near=p=>!sister.done&&Math.abs(p.z-sister.root.position.z)<.72&&Math.hypot(p.x-sister.x,p.z-sister.root.position.z)<1.72?sister:homes.find(h=>Math.hypot(p.x-h.x,p.z-h.root.position.z)<2.55)
  let departure=0
  let current=null,paused=false,t=0,fallback=false,seb=false,bow=0,heading=0
@@ -73,6 +80,7 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
   current.track?.pause()
   if(current.track)current.track.onerror=null
   current.done=true
+  if(current===sister)bread.settle()
   current=null
   player.root.rotation.y=heading
   sebJaw(0)
@@ -121,6 +129,8 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
    const talking=current===h&&!seb
    h.pose(dt,p,current===h?t:-1,talking,current===h?bow:0,talking?voice:silent,h.done)
   }
+  if(!sister.done)bread.update(given())
+  else bread.update(null)
  }
  function frame(cam){
   if(!current)return
@@ -130,7 +140,9 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
    player.root.position.set(x+1.39,0,z-.1)
    player.root.rotation.y=-Math.PI/2+.07
    if(!paused)player.head.rotation.x+=-.12+.023*Math.sin(t*2.7)
-   if(t<4.1||t>current.duration-3){
+   const share=given()
+   if(share>0)player.reach(player.root.position,bread.fist(share,fist),0,0,player.root.rotation.y)
+   if(t<4.1||t>current.duration-3||share>0&&share<1){
     cam.position.set(x+.8,1.54,z-1.55*scale)
     cam.lookAt(x+.71,1.23,z)
    }else{
@@ -181,5 +193,5 @@ export function neighbors(scene,tom,player,audio,books,sebJaw,handedOver,gate){
   if(person===homes[0])return current&&t<7.47?'green_almarka':'books_and_spolky'
   return null
  }
- return {homes,sister,hint,historyTopic,prompt,start,finish,pause,update,frame,get active(){return !!current},get count(){return count()},get done(){return count()===2}}
+ return {homes,sister,bread,hint,historyTopic,prompt,start,finish,pause,update,frame,get active(){return !!current},get count(){return count()},get done(){return count()===2}}
 }
