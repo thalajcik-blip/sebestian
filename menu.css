@@ -196,6 +196,9 @@ main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidd
   background-image: url('loader-spring-walk.webp');
   animation: walking .9s steps(8) infinite;
 }
+/* The harvest wreath reaches further forward than the books. */
+[data-chapter="2"] .sprite { aspect-ratio: 214/321; }
+[data-chapter="2"] .sprite::before { background-image: url('loader-summer-walk.webp'); }
 @media (max-aspect-ratio: 1/1) {
   [data-chapter] main { background-position: center, 65% 85%; }
   /* Šebestián with both children, who walk on his left. */

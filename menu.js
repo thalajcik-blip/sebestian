@@ -108,10 +108,18 @@ if(summer){
  document.querySelector('main > em').textContent='Tři dubové kříže'
  loader.querySelector('small').textContent='Kapitola II　◆　Léto 1845'
  loader.querySelector('.loading-title').textContent='Tři dubové kříže'
- // Borrowed pictures until this chapter has its own: golden fields, green trees.
- for(const image of loader.querySelectorAll('.landscape image'))
-  if(/loader-(oak|birch)/.test(image.getAttribute('href')))image.setAttribute('href','loader-spring-birch.webp')
- new Image().src='loader-spring-walk.webp'
+ // The harvest road leads to the oak cross, which stands alone in the fields.
+ for(const image of loader.querySelectorAll('.landscape image')){
+  const kind=image.getAttribute('href').match(/loader-(\w+)/)[1]
+  if(kind==='landscape')image.setAttribute('href','loader-summer-landscape.webp')
+  else if(kind==='tower')for(const [key,value] of Object.entries({href:'loader-summer-cross.webp',x:690,y:-27,width:94,height:175}))image.setAttribute(key,value)
+  else if(kind==='birch'||kind==='oak'){
+   if(+image.getAttribute('x'))image.remove()
+   else image.setAttribute('href','loader-spring-birch.webp')
+  }
+ }
+ // He carries Marianna's wreath to the cross.
+ new Image().src='loader-summer-walk.webp'
  for(const key of document.querySelectorAll('#guide kbd')){
   const row=key.closest('div')
   // The journal, history cards and accordion are not part of this chapter yet.
@@ -122,7 +130,7 @@ if(summer){
 }
 const stages=summer?[
  [0,'Na strništích se zlatí klasy…'],
- [35,'V Tvarožné chystají pouť…'],
+ [35,'Marianka váže věnec…'],
  [75,'Vlaštovky se sbírají na hřebeni…'],
  [95,'Tesař dotesal dubový kříž…']
 ]:spring?[
