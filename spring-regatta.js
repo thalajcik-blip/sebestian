@@ -63,6 +63,8 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
  }
  const family=[duck(scene,false),duck(scene,true),duck(scene,true),duck(scene,true)]
  const pads=Array.from({length:4},()=>lily(scene,surface-.015))
+ // Until the first race gives them a place on the water they stay hidden.
+ for(const p of pads)p.visible=false
  // The arrow lies on the water and shows where the breath will send the boat.
  const head=new T.Shape([[0,1],[.2,.62],[.075,.65],[.045,0],[-.045,0],[-.075,.65],[-.2,.62]].map(p=>new T.Vector2(...p)))
  const arrow=flat(new T.ShapeGeometry(head).rotateX(PI/2),0xffffff,.8)
@@ -142,7 +144,7 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
   const free=slots.slice()
   for(const p of pads){
    const [x,z]=free.splice(Math.floor(rand()*free.length),1)[0]
-   p.position.x=x;p.position.z=z;p.rotation.y=rand()*6
+   p.position.x=x;p.position.z=z;p.rotation.y=rand()*6;p.visible=true
   }
   fleet.forEach((b,i)=>Object.assign(b,{x:startX,z:middle+[0,-.85,.85][i],vx:0,vz:0,heading:PI/2,wobble:0,stun:0,think:.35+.3*i,leg:0,place:0,slow:false,patience:1}))
   phase='ready';time=charge=rest=0;aim=PI/2;ranked=0;gust.t=-3.4;breath.t=9
@@ -451,5 +453,5 @@ export function regatta(scene,cam,boats,audio,touch,{voice,finish}){
  q('.again').onclick=start
  swim(0)
  return {start,update,swim,get open(){return phase!=='idle'},get fleet(){return fleet},
-  show(on){for(const o of [...family,...pads])o.visible=on}}
+  show(on){for(const o of [...family,...pads])o.visible=on&&!(pads.includes(o)&&!o.position.x)}}
 }

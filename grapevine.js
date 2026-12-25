@@ -130,6 +130,12 @@ export function grapevine(add,spring=false){
  }
  const material=()=>new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.84})
  stems.finish(material())
- leaves.finish(sway(material(),'leaves'))
+ const blades=material()
+ // Leaves right in front of the camera dissolve instead of filling the picture.
+ blades.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+   if(smoothstep(.9,2.1,vViewPosition.z)<=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;`)
+ }
+ leaves.finish(sway(blades,'leaves'))
  if(!spring)fruit.finish(material())
 }

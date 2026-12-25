@@ -1,4 +1,4 @@
-// The village at dusk in chapter II: candles behind the windows of the homes
+// The village at dusk in chapters I and II: candles behind the windows of the homes
 // and smoke from the evening fires. No lamps here, only glowing surfaces, so
 // that the number of point lights stays the same.
 import * as T from 'three'
@@ -18,7 +18,7 @@ export function soft(from,stops){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  return map
 }
-export function evenfall(scene){
+export function evenfall(scene,more=[]){
  const homes=new T.Group();homes.visible=false;scene.add(homes)
  const c=document.createElement('canvas');c.width=128;c.height=192
  const b=c.getContext('2d'),g=b.createRadialGradient(64,138,3,64,138,150)
@@ -28,10 +28,10 @@ export function evenfall(scene){
  const lit=new T.MeshBasicMaterial({map,color:new T.Color(1.9,1.25,.75)})
  // Light that spills on the plaster around the frame.
  const halo=new T.MeshBasicMaterial({map:soft(20,[[0,'#ff9a4044'],[.5,'#ff8a3016'],[1,'#ff8a3000']]),transparent:true,depthWrite:false,blending:T.AdditiveBlending})
- for(const [x,z,turn,w] of panes){
+ for(const [x,z,turn,w] of [...panes,...more]){
   const at=(o,d,q)=>{o.position.set(x+d*sin(turn),1.6775+q,z+d*cos(turn));o.rotation.y=turn;homes.add(o)}
   // Just in front of the dark back of the window, see windows.js.
-  at(new T.Mesh(new T.PlaneGeometry(w,1.325),lit),turn?-.167:-.182,0)
+  at(new T.Mesh(new T.PlaneGeometry(w,1.325),lit),turn>0?-.167:turn?-.15:-.182,0)
   at(new T.Mesh(new T.PlaneGeometry(2.6,2.7),halo),.02,-.1)
  }
  const smoke=new T.SpriteMaterial({map:soft(2,[[0,'#fff'],[.5,'#fff8'],[1,'#fff0']]),transparent:true,depthWrite:false,opacity:0})

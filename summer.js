@@ -26,6 +26,7 @@ import {tavern} from './tavern.js'
 import {oakBark} from './summer-logs.js'
 import {linen} from './summer-linen.js'
 import {evenfall} from './summer-dusk.js'
+import {unstuck} from './unstuck.js'
 import {pearTree} from './summer-joy.js'
 import {day} from './summer-day.js'
 
@@ -197,10 +198,12 @@ function frame(dt){
  const crank=story.cranking&&(keys.has('KeyE')||pad.held)
  if(well.approach(pos,dt,crank)){vel.setScalar(0);input.setScalar(0)}
  vel.lerp(input,1-Math.exp(-dt*10))
+ const open=story.indoors?story.house.passable:passable
+ if(!story.busy&&!crank)unstuck(pos,open)
  delta.copy(pos)
  for(const a of ['x','z']){
   pos[a]+=vel[a]*dt
-  if(!(story.indoors?story.house.passable:passable)(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
+  if(!open(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
  }
  delta.subVectors(pos,delta)
  story.walk(dt,delta)

@@ -55,8 +55,8 @@ export function grow(h,near,seed,spring){
     // Mirror a strip of actual bark from the base of the orchard texture.
     const u=.485+.038*cos(a*3+.19*sin(6*t+phase))
     const id=wood.vertex(v,u,.024+.132*Math.abs((t*length*1.3+phase)%2-1),shade)
-    // The oaks of the summer wear their own bark, wrapped around each limb.
-    if(spring==='summer')wood.round.push(cos(a),sin(a),t*length+phase,Math.max(1,Math.round(radii[1]*tau/.52)))
+    // In chapters I and II the trees wear their own bark, wrapped around each limb.
+    if(spring)wood.round.push(cos(a),sin(a),t*length+phase,Math.max(1,Math.round(radii[1]*tau/.52)))
     if(!j)ring=id
     if(i){
      const n=(j+1)%sides
@@ -168,8 +168,10 @@ function leafMap(){
  return texture
 }
 
-export function orchard(trees,tree,add,overview,submit,appleTree,summer=null,oak=null){
+export function orchard(trees,tree,add,overview,submit,appleTree,summer=null,oak=null,dusk=summer){
  // Chapter II passes its share of dusk, a uniform that also marks the summer.
+ // Chapter I passes it last and keeps its spring leaves. Its lower sun asks
+ // for a softer bark.
  const bark=new T.MeshStandardMaterial({map:tree,bumpMap:oak?null:tree,bumpScale:.028,roughness:1,vertexColors:true})
  const foliage=new T.MeshLambertMaterial({map:leafMap(),alphaTest:.39,vertexColors:true,side:T.DoubleSide})
  foliage.name='foliage'
@@ -179,7 +181,7 @@ export function orchard(trees,tree,add,overview,submit,appleTree,summer=null,oak
  for(const mat of [bark,foliage]){
   mat.onBeforeCompile=shader=>{
    shader.uniforms.overview=overview
-   if(summer)shader.uniforms.dusk=summer
+   if(dusk)shader.uniforms.dusk=dusk
    shader.uniforms.nestDepth=nestDepth
    if(oak&&mat===bark){
     shader.uniforms.oakMap={value:oak.map};shader.uniforms.oakRelief={value:oak.bumpMap}
@@ -191,8 +193,8 @@ export function orchard(trees,tree,add,overview,submit,appleTree,summer=null,oak
     float ax=dFdx(a0),bx=dFdx(a1),ay=dFdy(a0),by=dFdy(a1);
     vec2 grain=vec2(vRound.z/1.15,a0*turns);
     vec2 gx=vec2(dFdx(vRound.z)/1.15,(abs(ax)<abs(bx)?ax:bx)*turns),gy=vec2(dFdy(vRound.z)/1.15,(abs(ay)<abs(by)?ay:by)*turns);
-    diffuseColor.rgb*=textureGrad(oakMap,grain,gx,gy).rgb*vec3(1.75,1.72,1.7);
-    float relief=.014*textureGrad(oakRelief,grain,gx,gy).r;`).replace('#include <normal_fragment_maps>',`
+    diffuseColor.rgb*=${summer?'textureGrad(oakMap,grain,gx,gy).rgb':'mix(textureGrad(oakMap,grain,gx,gy).rgb,vec3(.3,.265,.22),.5)'}*vec3(1.75,1.72,1.7);
+    float relief=${summer?'.014':'.0065'}*textureGrad(oakRelief,grain,gx,gy).r;`).replace('#include <normal_fragment_maps>',`
     vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
     float det=dot(sx,r1);
     normal=normalize(abs(det)*normal-(1.-smoothstep(9.,24.,length(vViewPosition)))*sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2));`)
@@ -201,10 +203,10 @@ export function orchard(trees,tree,add,overview,submit,appleTree,summer=null,oak
     #include <lights_fragment_end>
     // Warm transmitted light on the shaded side of the leaf.
     vec3 sunDirection=mat3(viewMatrix)*normalize(vec3(-25.2,26.,-16.4));
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.65,.56,.25)*max(0.,-dot(normal,sunDirection))${summer?'*(1.-.9*dusk)':''};
+    reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.65,.56,.25)*max(0.,-dot(normal,sunDirection))${dusk?'*(1.-.9*dusk)':''};
    `)
    shader.vertexShader='varying vec3 eyeSpace;\n'+shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n eyeSpace=mvPosition.xyz;')
-   shader.fragmentShader=(summer?'uniform float dusk;':'')+'varying vec3 eyeSpace;uniform bool overview;uniform float nestDepth;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
+   shader.fragmentShader=(dusk?'uniform float dusk;':'')+'varying vec3 eyeSpace;uniform bool overview;uniform float nestDepth;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`
     #include <alphatest_fragment>
     // Clear only the camera side of the fork while inspecting the eggs.
     if(nestDepth>0. && -eyeSpace.z<nestDepth && length(eyeSpace.xy)<.225)discard;

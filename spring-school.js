@@ -1,5 +1,6 @@
 import {tavern} from './tavern.js'
 import {pupils} from './school-pupils.js'
+import {classroomDecor,limewash} from './spring-decor.js'
 import {daylight} from './spring-room.js'
 import * as T from 'three'
 import {villager} from './villagers.js?desk'
@@ -185,10 +186,10 @@ function bookcase(room,wood){
 export function classroom(room,template,wood,lantern){
  const oak=0xb58057,sky=daylight()
  const plank=(...args)=>box(room,...args,oak,wood)
- box(room,0,1.8,-2.5,8,3.8,.12,0xffe6be)
- for(const x of [-4,4])box(room,x,1.8,1.75,.1,3.8,8.5,0xf5dfbc)
+ box(room,0,1.8,-2.5,8,3.8,.12,0xffeccb,limewash(1))
+ for(const x of [-4,4])box(room,x,1.8,1.75,.1,3.8,8.5,0xf9e6c6,limewash(x))
  // The back wall with the door, seen when the camera faces the benches.
- box(room,0,1.8,5.94,8,3.8,.12,0xf5dfbc)
+ box(room,0,1.8,5.94,8,3.8,.12,0xf9e6c6,limewash(3))
  plank(0,.35,5.86,8,.7,.06)
  plank(.1,1.06,5.83,1.12,2.12,.07)
  for(const y of [.62,1.52])plank(.1,y,5.785,.94,.09,.03)
@@ -254,7 +255,7 @@ export function classroom(room,template,wood,lantern){
  pupils(pupilsGroup,desk)
  const light=new T.PointLight(0xffebce,13,9)
  light.position.set(-1.7,2.85,.54);room.add(light)
- return {teacher,pupilsGroup,sky,light,lamp}
+ return {teacher,pupilsGroup,sky,light,lamp,decor:classroomDecor(room,wood,sky)}
 }
 
 export function school(scene,template,wood,player,pos,cam,score,readMouth,refresh,lantern,pond,meal,audio){
@@ -272,7 +273,17 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  pond.place(room)
  let phase='chest',time=0,teacher,duration,interior,rose
  const lamps=tavern(scene,wood)
- const walk=new T.Vector3()
+ const walk=new T.Vector3(),glows=[]
+ // The lantern lights his way home after the meeting.
+ const torch=lantern.clone()
+ torch.getObjectByName('flame').visible=true
+ torch.position.set(0,-.4,0);torch.visible=false
+ const shine=new T.PointLight(0xffa34d,2.6,6.5,1.6)
+ shine.position.set(0,.2,.12);torch.add(shine)
+ player.bucket.add(torch)
+ // A slip in his fingers, shown while he hands it over.
+ const slip=box(room,0,0,0,.11,.003,.16,0xfff0cd);slip.visible=false
+ const from=new T.Vector3(),to=new T.Vector3()
  let walked=0
  const endCard=document.querySelector('#ending')
  const nextChapter=document.createElement('button')
@@ -314,7 +325,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   [25.93,'Učitel','A teď nám, pane Kubínku, něco přečtěte.'],
   [29.56,'Šebestián','Rád. Z letošní knížky od Dědictví…']
  ]
- const handing=10.04,handed=18.14
+ const handing=10.04,passing=13,handed=18.14,rest=new T.Vector3()
  function evening(){
   lamps.visible=true
   phase='ready'
@@ -323,14 +334,15 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   interior.pupilsGroup.visible=false
   rose=company(room,template,teacher,meal.grandmother.root)
   interior.sky.color?.setHex(0x31416f)
-  interior.light.intensity=4
+  // Candles take over: a low warm lamp fills the room, two light the faces.
+  interior.light.intensity=2.1;interior.light.color.setHex(0xffd09a)
+  interior.decor.evening()
+  // Under so warm a light the oak would turn red.
+  room.traverse(o=>{if(o.isMesh&&o.material.map===wood)o.material.color.lerp(new T.Color(0x86907a),.85)})
   interior.lamp.getObjectByName('flame').visible=true
   for(const x of [-1.34,1.34]){
-   box(room,x,.726,1.56,.04,.14,.04,0xffebae)
-   const flame=new T.Mesh(new T.SphereGeometry(.021),new T.MeshBasicMaterial({color:0xffe6a3}))
-   flame.position.set(x,.818,1.56);flame.scale.y=1.75;room.add(flame)
-   const glow=new T.PointLight(0xffb452,.61,4)
-   glow.position.set(x,.91,1.56);room.add(glow)
+   const glow=new T.PointLight(0xffc07a,1.7,5.5)
+   glow.position.set(x,1.12,1.5);room.add(glow);glows.push(glow)
   }
  }
  function enterClass(){
@@ -401,6 +413,8 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   refresh()
  }
  function update(dt,say,jaw,showSchool){
+  torch.visible=phase==='ending'||phase==='credits'
+  slip.visible=false
   if(phase==='lesson')return
   if(phase==='ending'||phase==='credits'){
    if(phase==='ending'){
@@ -432,6 +446,8 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
    if(time>=duration){interact(false);return}
    const [,who,text]=gathering.findLast(([at])=>time>=at)
    const mouth=readMouth(),quiet={open:0,round:0}
+   interior.decor.flicker(time)
+   glows.forEach((g,i)=>{g.intensity=1.7+.13*Math.sin(time*9+i*2)*Math.sin(time*6.1)})
    const group=who==='Všichni'
    const speaking=group||who==='Učitel'
    teacher.pose(dt,pupil,time,speaking,0,speaking?mouth:quiet,false)
@@ -450,11 +466,20 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
     cam.position.set(.2,71.4,-.1);cam.lookAt(.9,70.93,1.05)
    }else if(group){
     cam.position.set(-.5,71.95,-1.3);cam.lookAt(cam.aspect<1?-1.2:-.1,70.78,1.7)
-   }else if(time>=handing&&time<handed){
+   }else if(time>=handing&&time<passing){
+    // Close to the desk: his hand lays the first slip before the teacher.
+    const f=T.MathUtils.smoothstep(time,handing+.7,handing+2.2),up=T.MathUtils.smoothstep(time,handing+2.35,handing+2.95)
+    from.set(.86,70,.2)
+    to.set(.79,70.735+.17*(1-f)+.1*up,.48+.13*f-.14*up)
+    player.reach(from,to,.3,0,-.06,0)
+    if(f<1){slip.visible=true;slip.position.copy(to).add(rest.set(-.035,-70.045,.1));slip.rotation.set(.35-.3*f,.15,.75-.55*f)}
+    rose.hand(-9,f>=1)
+    cam.position.set(-.2-.3*Math.max(0,1.3-cam.aspect),71.12,.72);cam.lookAt(.82,70.81,.5)
+   }else if(time>=passing&&time<handed){
     // Pass along the benches while everyone receives a handwritten slip.
-    const pan=T.MathUtils.smoothstep(time,handing,handed),x=-1.75+3.5*pan
+    const pan=T.MathUtils.smoothstep(time,passing,handed),x=-1.75+3.5*pan
     cam.position.set(x*.62,71.62,-.12);cam.lookAt(x,70.86,1.75)
-    rose.hand(x+.35)
+    rose.hand(x+.35,true)
    }else{
     cam.position.set(.1,72.05,4.35);cam.lookAt(-.26,71.06,-.6)
    }
@@ -487,6 +512,8 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  return {prompt,interact,update,pupil,evening,restore,get ended(){return phase==='credits'||phase==='finished'},walkHome,
   // Pupils whisper behind the talk and the lesson, louder as they leave.
   get fire(){return phase==='meeting'},
+  // Only the tavern is still lit while the film looks at it.
+  get lateInn(){return phase==='ending'&&time>=innCue&&time<replyCue},
   get whispers(){return {talk:.4,lesson:.4,dismiss:.7}[phase]??0},
   get outside(){return phase==='ending'||phase==='credits'},
   get carrying(){return phase==='carry'||phase==='talk'||phase==='lesson'},

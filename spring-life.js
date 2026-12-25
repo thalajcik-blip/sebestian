@@ -32,16 +32,23 @@ export function springLife(scene,crowns,submit){
   const p=geometry.attributes.position
   // Ten five-vertex leaves per near twig; pick a point near the outer end.
   for(let i=40;i<p.count;i+=50){
-   if(rand()<.18)continue
+   if(rand()<.06)continue
    const base=new T.Vector3().fromBufferAttribute(p,i)
    base.x+=x;base.z+=z
    starts.push(base)
-   for(let j=0;j<6;j++){
-    const a=2.4*j,r=.042+.032*rand()
+   for(let j=0;j<8;j++){
+    const a=2.4*j,r=.046+.036*rand()
     submit('blossom',flower,mat,base.x+.093*cos(a),base.y+.05*sin(2*a),base.z+.093*sin(a),
      r,r,r,j%3?0xfff6ef:0xffcedf,rand()*PI,a,rand()*PI)
    }
   }
+ }
+ // Fallen petals lie in the grass, thickest under the crown.
+ const fallen=new T.CircleGeometry(1,6).rotateX(-PI/2)
+ fallen.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(24).fill(1),3))
+ for(const {x,z} of crowns)for(let i=0;i<420;i++){
+  const a=rand()*2*PI,r=.4+3.1*Math.sqrt(rand())*(.55+.45*rand()),s=.024+.018*rand()
+  submit('petal',fallen,mat,x+r*cos(a),.016+(i%3?0:.05+.1*rand()),z+r*sin(a),s,s,s*.66,i%3?0xfff3ea:0xffc4d3,.35*sin(i),rand()*PI,.35*cos(i))
  }
  const petals=new T.InstancedMesh(new T.CircleGeometry(.019,6),
   new T.MeshBasicMaterial({side:T.DoubleSide}),120)

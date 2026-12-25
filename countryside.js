@@ -73,7 +73,7 @@ const land=summer=>`
   c*=1.-.52*texture2D(shade,.5+p/192.).a;
   gl_FragColor=vec4(evening(mist(c,world)),1.);
  }`
-const sky=summer=>`
+const sky=clear=>`
  varying vec3 world;
  void main(){
   vec3 d=normalize(world-cameraPosition);
@@ -87,7 +87,7 @@ const sky=summer=>`
   // After sunset a warm band stays low above the hills.
   float glow=pow(max(0.,dot(normalize(vec3(d.x,0.,d.z)),vec3(-.84,0.,-.54))),2.);
   vec3 late=mix(mix(vec3(.17,.12,.17),vec3(.72,.3,.12),glow*.8+.1),vec3(.035,.045,.1),smoothstep(0.,.34,h));
-  ${summer?`// Orange above the hills, rose and then deep blue with the first stars.
+  ${clear?`// Orange above the hills, rose and then deep blue with the first stars.
   vec3 rim=mix(vec3(.2,.13,.2),vec3(1.15,.44,.13),glow*.85+.12);
   late=mix(rim,mix(vec3(.12,.1,.19),vec3(.42,.17,.2),glow),smoothstep(.02,.17,h));
   late=mix(late,vec3(.028,.05,.135),smoothstep(.12,.46,h));
@@ -140,7 +140,7 @@ export function countryside(scene,earth,mobile,spring=false){
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
  }`
  const dome=new T.Mesh(new T.SphereGeometry(290,48,24),new T.ShaderMaterial({
-  uniforms,vertexShader,fragmentShader:atmosphere+sky(summer),side:T.BackSide,depthWrite:false
+  uniforms,vertexShader,fragmentShader:atmosphere+sky(!!spring),side:T.BackSide,depthWrite:false
  }))
  dome.name='sky'
  dome.renderOrder=10

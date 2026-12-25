@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {rosaryModel} from './spring-find-models.js?carved'
 import {crucifixModel} from './spring-crucifix.js'
+import {writingCorner} from './spring-decor.js'
 
 // Soft outdoor silhouettes behind the small panes.
 export function daylight(){
@@ -506,6 +507,7 @@ export function roomSet(scene,wood){
   return mesh
  }
  furnish(room,wood,contact)
+ writingCorner(room,wood)
  room.userData.shadow=contact(0,0,1.35,.96)
  room.userData.shadow.visible=false
  const light=new T.PointLight(0xffedce,1.85,7)

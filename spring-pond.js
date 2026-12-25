@@ -163,6 +163,7 @@ export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,re
   boat.rotation.x=.05*Math.cos(t*2)
   boat.position.set(8.7+.22*Math.sin(t*.72),.076,22.8+.1*Math.cos(t))
   boat.rotation.y=.48
+  boat.visible=true
   if(phase!=='idle'){
    time=voiced?score.voiceTime():time+elapsed
    if(time>=stages[phase][1])interact()
@@ -176,7 +177,11 @@ export function pond(scene,cam,pos,player,water,touch,refresh,obstacles,score,re
   if(phase==='idle')return
   if(phase==='memory')showRider(time,stages.memory[1])
   else if(cue)say(cue[2]??me,cue[1])
-  if(chat){
+  if(phase==='hello'&&time<4.4){
+   // Over the children's shoulders to the boat Kačenka is proud of.
+   cam.position.set(10.05,1.95,19.35-.25*Math.max(0,1.3-cam.aspect));cam.lookAt(8.95,.55,22.6)
+  }else if(chat){
+   boat.visible=false
    cam.position.set(9.26,1.29,21.4+Math.max(2.24,2.1/cam.aspect))
    cam.lookAt(9.47,.85,21.44)
   }else{

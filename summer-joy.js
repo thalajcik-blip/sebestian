@@ -329,7 +329,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
      ['Ještě jednou!','Stačilo'],i=>{if(i)play.next();else{again=true;outcome.hide();play.begin('formani')}},true)
    },
    visible:on=>outcome.visible(on),act(){follow(0)},view(){team()},
-   finish(){outcome.hide();if(!again){park();land(1.1,-5,-1.9)}}}
+   finish(){outcome.hide();if(!again){park();land(.55,-3.9,-2.95)}}}
  ]
 
  // F: swallows on the ridge. Three rounds say how many sit there, then some

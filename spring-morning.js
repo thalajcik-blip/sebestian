@@ -16,6 +16,7 @@ import {villager} from './villagers.js?desk'
 import {actionPrompt} from './action-prompt.js'
 import {roadPin} from './road-pin.js'
 import {dock} from './hud-stack.js'
+import {rosePainting} from './spring-roses.js'
 
 const intro=[
  [0,'Na jaře roku 1844 rozkvetly blažovské sady jako každý rok.'],
@@ -75,6 +76,7 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
  const button=panel.querySelector('button'),article=$('article'),prompt=actionPrompt(article,touch)
  $('#film small').textContent='Kapitola I　◆　Jaro 1844'
  $('#film h2').textContent='Dům číslo 30'
+ const roses=rosePainting(film,{begin:roadAt,many:intro[4][0],whole:intro[5][0],end:arrivalAt})
  button.childNodes[1].textContent='Růže pro Blažovice'
  list.replaceChildren(list.firstElementChild)
  const ul=list.firstElementChild
@@ -447,11 +449,11 @@ export async function morning(scene,cam,player,pos,wood,obstacles,touch,score,re
    }
    return
   }
-  room.visible=time>=roomAt&&time<roadAt||time>=arrivalAt
+  roses(time)
+  room.visible=time>=roomAt
   player.root.visible=time>=arrivalAt
   if(time<roomAt)shot(time/roomAt,[1.6,8.4,11.8],[.9,2.2,7.8],[-2,1.6,5],[-3,1.5,4])
-  else if(time<roadAt)shot((time-roomAt)/(roadAt-roomAt),[.42,51.58,2],[.06,51.72,-1.23],[0,50.87,-.48],[-.23,51.88,-2.78])
-  else if(time<arrivalAt)shot((time-roadAt)/(arrivalAt-roadAt),[-1.4,2.35,-8.7],[-2.2,1.95,-9.6],[-5,1.63,-16],[-6,1.5,-16])
+  else if(time<arrivalAt)shot(Math.min(1,(time-roomAt)/(roadAt-roomAt)),[.42,51.58,2],[.06,51.72,-1.23],[0,50.87,-.48],[-.23,51.88,-2.78])
   else{
    house.begin()
    const progress=T.MathUtils.smoothstep(time,arrivalAt,introEnd)

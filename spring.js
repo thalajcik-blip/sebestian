@@ -22,6 +22,10 @@ import {furnish} from './details.js?books'
 import {yardCat} from './cat.js?kitten'
 import {poultry} from './chickens.js?voice'
 import {songbirds} from './birds.js?voice'
+import {linen} from './summer-linen.js'
+import {oakBark} from './summer-logs.js'
+import {evenfall} from './summer-dusk.js'
+import {unstuck} from './unstuck.js'
 
 const score=springScore(audioContext)
 const {render,scene,cam,world,tree,trees,boxes,obstacles,sun,probes,add,maps,
@@ -31,10 +35,10 @@ const audio=soundscape(trees,audioContext,true,score)
 loading(35)
 const player=await walker(scene,audio.contact,e=>{
  if(e.total>0)loading(35+32*e.loaded/e.total)
-},true)
+},true,linen)
 loading(68)
 const view=views(scene,cam,boxes,trees)
-const {seats,crowns}=orchard(trees,tree,add,view.overview,submit,null)
+const {seats,crowns}=orchard(trees,tree,add,view.overview,submit,null,null,oakBark(),scene.userData.dusk)
 const water=bank(scene,submit,obstacles,cam,sun,touchDevice)
 const season=springLife(scene,crowns,submit)
 flush()
@@ -45,6 +49,8 @@ belfry(add,maps,audio)
 wellStone(add)
 const well=windlass(add,maps,audio,false)
 const windows=glazing()
+// The homes and the school, whose panes face the green.
+const nightly=evenfall(scene,[-14.76,-13.28,-11.8,-8.2,-6.72,-5.24,-3.76].map(z=>[9,z,-Math.PI/2,.788]))
 const birds=songbirds(scene,seats,fenceSeats)
 const cat=yardCat(scene,passable,audio.meow,false,true)
 const hens=poultry(scene,passable,false,audio.poultry)
@@ -123,9 +129,10 @@ window.onblur=()=>keys.clear()
 const daylight=[sun,scene.children.find(o=>o.isHemisphereLight)].map(light=>[light,light.intensity])
 const lighting={
  RANO:[1,1,0xfff0ce],DOPOLUDNIE:[1.08,1.08,0xfff5e1],POLUDNIE:[1.16,1.18,0xfff9ef],
- POPOLUDNIE:[.89,.95,0xffdfae],VECER:[.21,.43,0xffa156]
+ POPOLUDNIE:[.89,.95,0xffdfae],VECER:[.2,.56,0xffa156]
 }
-const sky=scene.background.clone(),mist=scene.fog.color.clone(),dusk=new T.Color(0x584862)
+const sky=scene.background.clone(),mist=scene.fog.color.clone(),dusk=new T.Color(0x3a3040)
+const skylight=new T.Color(0xfffaff),moonlight=new T.Color(0xb3bbff)
 function frame(dt,elapsed=dt){
  const angle=house.orientation??story.turn
  if(angle!==null){
@@ -143,10 +150,12 @@ function frame(dt,elapsed=dt){
  const crank=story.wellReady()&&(keys.has('KeyE')||controls.input.held)
  if(well.approach(pos,dt,crank)){vel.setScalar(0);input.setScalar(0)}
  vel.lerp(input,1-Math.exp(-dt*10))
+ const open=house.inside?house.passable:passable
+ if(!story.busy&&!crank)unstuck(pos,open)
  delta.copy(pos)
  for(const a of ['x','z']){
   pos[a]+=vel[a]*dt
-  if(!(house.inside?house.passable:passable)(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
+  if(!open(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
  }
  delta.subVectors(pos,delta)
  step+=delta.length()*4.4
@@ -155,6 +164,7 @@ function frame(dt,elapsed=dt){
  const pose=meal.sitting?{sit:1,heading:-1.97,take:0,lift:0,sway:0}:
   turning?turning:
   story.hauling?{pail:true,tip:story.tipping,heading:story.pouring??(delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y)}:
+  classVisit.outside?{pail:true,tip:0,heading:player.root.rotation.y}:
   meal.carrying||classVisit.carrying?{meal:true,heading:classVisit.busy?-1.98:delta.lengthSq()?Math.atan2(delta.x,delta.z):player.root.rotation.y}:prayer
  player.update(classVisit.outside?classVisit.walkHome(delta,elapsed):classVisit.busy?classVisit.pupil:meal.sitting?meal.seated:pos,delta,dt,story.busy||!view.firstPerson,true,pose)
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.busy||house.inside)
@@ -164,8 +174,13 @@ function frame(dt,elapsed=dt){
  const levels=lighting[story.day]
  sun.color.setHex(levels[2])
  // Nothing screens the open orchard and pond, so the sun shafts would wash it out.
- sun.userData.shafts=T.MathUtils.lerp(1,.22,T.MathUtils.smoothstep(pos.z,17,20))
- const twilight=story.day==='VECER'?1:0
+ const twilight=story.day==='VECER'?1:0,late=story.indoors?0:twilight
+ sun.userData.shafts=(1-.85*twilight)*T.MathUtils.lerp(1,.22,T.MathUtils.smoothstep(pos.z,17,20))
+ // After sunset the light from above is cool and the daylit haze clears.
+ daylight[1][0].color.lerpColors(skylight,moonlight,late)
+ sun.userData.air=1-.8*late
+ scene.userData.dusk.value=twilight
+ nightly(performance.now()/1000,late,late>0&&!classVisit.lateInn)
  scene.background.copy(sky).lerp(dusk,twilight)
  scene.fog.color.copy(mist).lerp(dusk,twilight)
  daylight.forEach(([light,level],i)=>{light.intensity=level*(story.indoors?.58:levels[i])})
@@ -200,9 +215,9 @@ function tick(now){
 loading(95)
 await score?.ready
 frame(0)
-// One lamp in a room, two at the tavern, and five during the evening class,
-// when the tavern is lit as well.
-await draw.warm(1,2,5)
+// One lamp in a room, two at the tavern, a lantern more on the way home and
+// five during the evening class, when the tavern is lit as well.
+await draw.warm(1,2,3,5)
 await loading(100)
 play(true)
 requestAnimationFrame(tick)

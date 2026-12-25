@@ -118,7 +118,11 @@ html:not(.touch) body.remembering article:not(:empty){bottom:2dvh;padding-block:
 #journey li[hidden]{display:none}
 #journey li.locked{color:#c6b59b}
 #journey li.locked i{background:#1d130b70}
-body.epilogue>canvas{filter:brightness(.64) saturate(.8)}
+#rosePainting{position:absolute;inset:0;width:100%;height:100%}
+#rosePainting[hidden]{display:none}
+/* Subtitles sit right above the button, below the faces. */
+[data-chapter="1"]:not(.touch) body:not(.classView) #film[hidden]~#dialogue{bottom:max(13.5%,116px)}
+@media(max-height:500px) and (orientation:landscape){[data-chapter="1"].touch body:not(.classView) #film[hidden]~#dialogue{bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100vw - 430px)}}
 
 
 /* Timed strikes, matching the woodpile in the farewell chapter. */

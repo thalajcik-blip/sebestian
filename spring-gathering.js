@@ -135,5 +135,6 @@ export function gathering(room,template,teacher,grandmother){
    pose.speak(voice?voice.open:0)
   }
  }
- return {pose,hand(x){for(const s of slips)s.visible=s.position.x<x}}
+ return {pose,// first is the slip of the teacher, handed over in a close shot.
+  hand(x,first){slips.forEach((s,i)=>{s.visible=s.position.x<x||first&&i===guests.length+daughters.length})}}
 }
