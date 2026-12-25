@@ -357,7 +357,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   b.textContent=title;board.replaceChildren(dots,b,' '+text)
  }
  // Half of what the camera sees along the ridge, from as far as the yard allows.
- const reach=()=>4.6*Math.tan(cam.fov*PI/360)*cam.aspect
+ const span=()=>4.6*Math.tan(cam.fov*PI/360)*cam.aspect
  const caption=()=>stage==='watch'&&!round&&clock<3.6&&!retry?[0,me,'Už se sbírají. Za pár týdnů budou pryč.']:
   stage==='right'?[0,me,'Čtrnáct. Kolik jich asi doletí až tam, kam letí?']:undefined
  function prepare(){
@@ -396,7 +396,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   },
   act(dt){
    clock+=dt*(stage==='watch'&&retry?.7:1)
-   swallows.narrow(reach()<2.6)
+   swallows.narrow(span()<2.6)
    if(stage==='right')swallows.draw(quiet+clock)
    if(stage==='watch'){swallows.draw(clock);if(clock>=quiet)enter('pick')}
    if(stage==='good'){swallows.draw(quiet+clock);if(clock>2.2){round++;prepare();enter('watch')}}
@@ -408,9 +408,9 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   view(){
    if(stage==='pick')shot([pos.x-1.15,1.72,pos.z+.75],[pos.x,1.52,pos.z],0,1.4)
    else{
-    const d=clamp(4.6*2.75/reach(),3.6,4.6)
+    const d=clamp(4.6*2.75/span(),3.6,4.6)
     player.root.visible=false
-    if(reach()<2.6){cam.position.set(ridge.x+4.9,ridge.y+.25,ridge.z);cam.lookAt(ridge.x,ridge.y+.1,ridge.z)}
+    if(span()<2.6){cam.position.set(ridge.x+4.9,ridge.y+.25,ridge.z);cam.lookAt(ridge.x,ridge.y+.1,ridge.z)}
     else{cam.position.set(ridge.x+d,ridge.y+.35-.24*d,ridge.z+.1);cam.lookAt(ridge.x,ridge.y+.3,ridge.z)}
    }
   },
