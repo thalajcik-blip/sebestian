@@ -36,6 +36,7 @@ function hat(){
 
 export function dressCarter(root){
  const part=n=>root.getObjectByName(n),head=part('head').parent,body=part('shirt').parent,cap=part('cap')
+ part('collar').visible=false
  comb(root,'waves',straw);brows(root,straw);moustache(head)
  const holder=new T.Group(),made=hat().build(holder,'hat')
  cap.updateMatrix()

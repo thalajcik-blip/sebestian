@@ -6,12 +6,14 @@ import {hands} from './summer-hands.js'
 import {pieces} from './summer-lads.js'
 import {soft} from './summer-dusk.js'
 import {elevation,lane} from './countryside.js?summer'
+import {lateOrchard,grafts,firstApple} from './grafts.js'
 
 const {sin,cos,PI,min,max,atan2}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
 const silent={open:0,round:0}
 // The open country lies a little lower than the floor of the village.
 const ground=(x,z)=>max(0,elevation(x,z)+.026*smoothstep(-x,14,20))
 export function autumnFilms({scene,player,tom,visits,season}){
+ const trees=lateOrchard(scene),fruit=new V(...firstApple).add(new V(grafts[1][0],0,grafts[1][1]))
  const [,reader]=visits.homes,sister=visits.sister
  const book=openBook();book.visible=false;scene.add(book)
  // The farmer who sows in the field and later listens to the reading, and a
@@ -99,7 +101,17 @@ export function autumnFilms({scene,player,tom,visits,season}){
     const k=room(cam,1.2)
     look(cam,[lerp(.7,4.15,f),lerp(1.95,1.5,f),lerp(-10.4,-15.9+2.75*k,f)],[lerp(.1,5.1,f),lerp(1.65,1.12,f),lerp(-16.5,-15.8,f)])
    },leave(){sower.root.visible=listener.root.visible=book.visible=false}},
-  {at:25.2,view(t,cam,p,o){look(cam,[o.x-.52+.05*t,1.6,o.z-1.3+.05*t],[o.x-.06,1.47,o.z-.1])}},
+  // His decision has ripened, and so have the first apples on the trees that
+  // he grafted before chapter I. He takes one of them into his palm.
+  {at:25.2,enter(){trees.show(true);season.light(.3,0,.75)},
+   move(t){
+    const up=smoothstep(t,.3,1.7)
+    at.set(fruit.x+.68,0,fruit.z+.12);trees.shade(at.x,at.z)
+    player.reach(at,hand.set(fruit.x+.12*(1-up)+.02,fruit.y-.055-.4*(1-up),fruit.z-.01),.03,-.05,-PI/2)
+   },view(t,cam){
+    const f=smoothstep(t,0,4.4),k=room(cam,1.15)
+    look(cam,[lerp(-7.55,-8.35,f),lerp(1.75,1.6,f),fruit.z-lerp(3.5,2.05,f)*k],[lerp(-9.35,-9.05,f),lerp(1.3,1.42,f),fruit.z+.1])
+   },leave(){trees.show(false);season.light()}},
   // His palm on the lid of the green case.
   {at:29.9,move(t,p){
     hand.copy(table).add(at.set(.1,.735,.02));hand.y+=.16*(1-smoothstep(t,.1,1.1))

@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {me,everyone} from './summer-scenes.js'
 import {sis} from './summer-forenoon.js'
-import {inn,level,jakubSeat,jakubUp,elderSeats,keeperAt} from './summer-inn.js'
+import {inn,level,jakubSeat,jakubUp,elderSeats,keeperAt,counter} from './summer-inn.js'
 import {films,route} from './summer-films.js'
 import {trail} from './summer-trail.js'
 import {pit} from './summer-road.js'
@@ -191,11 +191,20 @@ export function evening({play,house,done,early,late,lamps,wood}){
  const entering=route([[0,0,2.75],[2,0,1.05],[8.9,0,1.05],[11.2,1.72,.02]])
  // The murmur of the room lasts until they are outside.
  let murmur=null
+ // The keeper leans his hands on the counter and lifts one of them a little
+ // while he talks, so no gesture reaches into the wood.
+ const rests=[-1,1].map(s=>new T.Vector3(keeperAt[0]+s*.3,level+counter+.085,keeperAt[1]+.4))
+ play.extras.push((dt,t)=>{
+  if(!room.root.visible)return
+  const h=rests[1],up=host.talking?.1+.035*sin(t*2.2):0
+  h.y+=(level+counter+.085+up-h.y)*(1-Math.exp(-dt*5))
+ })
  function enter(){
   murmur??=play.audio.voices?.effects.start('inn',1.2)
   world.solo(room.root,[player.root,drunkard.root,host.root,...elders.map(a=>a.root)])
   room.cups.forEach((c,i)=>c.position.copy(home[i]))
   host.stand(...keeperAt,false,level)
+  host.work({hands:rests})
   elders.forEach((a,i)=>a.stand(...elderSeats[i],true,level))
   drunkard.stand(...jakubSeat,true,level);drunkard.work(null);drunkard.walk(0,0);drunkard.reach(null)
  }

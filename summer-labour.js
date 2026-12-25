@@ -68,8 +68,10 @@ export function labour(root){
  })
  const legs=[-1,1].map(s=>{
   const mesh=part('leg'+s),leg=mesh.parent,boot=part('boot'+s).parent
-  return {s,mesh,leg,boot,home:leg.position.clone(),sole:new V(s*.07,-.74,0),
-   thigh:new V(0,-.39,0),shin:new V(s*.07,-.35,0),pole:new V(s*.3,0,1),angle:0,knee:null}
+  // The boot has to stay at the end of its trouser leg.
+  const sole=boot.position.clone(),thigh=new V(0,-.39,0)
+  return {s,mesh,leg,boot,home:leg.position.clone(),sole,
+   thigh,shin:sole.clone().sub(thigh),ahead:new V(s*.05,0,1),pole:new V(s*.3,0,1),angle:0,knee:null}
  })
  // The trousers bend smoothly around the knee.
  function flex(l,angle){
@@ -132,9 +134,10 @@ export function labour(root){
    const {s,leg,boot}=l
    footfall((p+(s>0?.5:0))%1,stance,reach,cycle,fall)
    leg.position.copy(l.home).add(shift);leg.position.z-=s*.11*yaw
-   target.set(lerp(l.home.x+l.sole.x,s*.115,m),l.home.y+l.sole.y+m*fall.y,m*fall.z).sub(leg.position)
+   target.set(lerp(l.home.x+l.sole.x,s*.105,m),l.home.y+l.sole.y+m*fall.y,lerp(l.sole.z,fall.z,m)).sub(leg.position)
    const angle=hinge(l.thigh,l.shin,Math.min(target.length(),.739),false)
-   point(leg.quaternion,l.thigh,l.shin,angle,target,l.pole)
+   // Walking knees point where he goes, not outwards as under a load.
+   point(leg.quaternion,l.thigh,l.shin,angle,target,l.ahead)
    flex(l,angle)
    boot.position.copy(l.shin).applyAxisAngle(X,angle).add(l.thigh)
    turned.copy(leg.quaternion).invert()
@@ -169,7 +172,7 @@ export function labour(root){
   for(const l of legs){
    const {s,leg,boot}=l,a=phase+(s>0?PI:0),up=stride*max(0,-sin(a))
    leg.position.copy(l.home).add(shift)
-   target.set(l.home.x+l.sole.x+s*spread,l.home.y+l.sole.y+.1*up,step*stride*cos(a)).sub(leg.position)
+   target.set(l.home.x+l.sole.x+s*spread,l.home.y+l.sole.y+.1*up,l.sole.z*(1-stride)+step*stride*cos(a)).sub(leg.position)
    const angle=hinge(l.thigh,l.shin,target.length(),false)
    point(leg.quaternion,l.thigh,l.shin,angle,target,l.pole)
    flex(l,angle)

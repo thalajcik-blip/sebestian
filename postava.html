@@ -44,7 +44,7 @@ if(neighbor){
  document.querySelector('#other').href='postava.html'
  document.querySelector('[download]').href='tomas.glb'
  document.querySelector('footer div').innerHTML=['Postava','Tvář','Šle','Záda','Boty','Profil'].map(t=>'<button>'+t+'</button>').join('')
- model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tomas.glb?slim')).scene
+ model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tomas.glb?collar')).scene
  scene.add(model)
 }else{
  const player=await walker(scene,()=>{})

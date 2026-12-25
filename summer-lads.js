@@ -385,6 +385,8 @@ export function dress(root,name,bench){
   const r=row(lo),a=Math.asin(clamp(x/r[1],-1,1))
   return at(a,lo,lift)
  }
+ // A scarf goes around the neckband alone.
+ part('collar').visible=name==='Jirka'
  const neck=(color,y,w,h)=>k.loft(color,[[y+h,w*.93,w*.95],[y+h/2,w,w*1.02],[y,w*1.02,w*1.04]],28)
  if(name==='Tonda'){
   // Black scarf with long ends, rosette with rosemary and two ribbons.

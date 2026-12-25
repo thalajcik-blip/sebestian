@@ -132,5 +132,5 @@ export function character(root,name){
  if(red)flush(part('head'),red)
  if(felt||cap===false)part('cap').visible=false
  if(felt)hat(head,felt)
- if(tie)kerchief(part('shirt').parent,tie)
+ if(tie){kerchief(part('shirt').parent,tie);part('collar').visible=false}
 }

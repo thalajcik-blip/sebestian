@@ -448,11 +448,13 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   if(seat.sits){fold=folding();fold(false)}
  }else if(!woman)root.position.set(x,folding()(true),doorstepSeat.z)
  // Bend the bodice, collar and trim along the same arc above the belt.
- // Only Marianna owns the modified shirt. The other villagers share the original.
+ // Only Marianna owns the modified shirt and collar. The other villagers share the original.
  const lean=.095
  if(sister){
   const shirt=part('shirt')
   shirt.geometry=shirt.geometry.clone()
+  const fall=part('collar')
+  fall.geometry=fall.geometry.clone()
   function curve(v){
    const h=v.y-.09
    if(h<=0)return

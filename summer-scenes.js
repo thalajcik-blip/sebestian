@@ -202,6 +202,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   for(const a of people){
    if(!a.on||!step&&!a.near(24))continue
    const talking=who===a.name||who===a.group||who===everyone&&a.near(7)
+   a.talking=talking
    a.pose(dt,step&&inScene(a)?time:-1,talking,talking?mouth:quiet,bow)
   }
   for(const f of extras)f(dt,clock)

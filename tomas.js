@@ -7,7 +7,7 @@ const {smoothstep,clamp,damp}=T.MathUtils
 const V=T.Vector3
 export async function roadman(scene,onProgress){
  const {scene:model}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  .loadAsync('tomas.glb?slim',onProgress)
+  .loadAsync('tomas.glb?collar',onProgress)
  const root=new T.Group()
  root.name='Tomáš'
  scene.add(root)
@@ -22,7 +22,7 @@ export async function roadman(scene,onProgress){
   }
   return pivot
  }
- const body=joint(root,0,.98,0,'shirt','braces')
+ const body=joint(root,0,.98,0,'shirt','braces','collar')
  const head=joint(body,0,.56,0,'head','cap','hair')
  joint(root,0,0,0,'waist')
  const limbs=[-1,1].map(s=>{

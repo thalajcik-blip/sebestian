@@ -13,6 +13,8 @@ const tables=[[-2.25,.4],[2.2,1.75],[2.35,-1]]
 export const jakubSeat=[2.35,-1.64,0],jakubUp=[1.45,-1.35,.9]
 export const elderSeats=[[-2.55,-.24,.1],[-1.95,1.04,PI-.1],[2.3,1.11,.1]]
 export const keeperAt=[-.15,-2.05,0]
+// Height of the top of the counter above the floor.
+export const counter=.985
 
 function debts(){
  const c=document.createElement('canvas');c.width=512;c.height=640

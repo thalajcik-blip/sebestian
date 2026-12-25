@@ -1,3 +1,4 @@
+import {collar} from './collar.mjs'
 import {ear} from './ear.mjs'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -58,14 +59,7 @@ const shirt=shape(linen,[
 ],.041)
 shape(skin,[[1.46,.103,.085],[1.519,.063,.068,0,-.013],[1.598,.055,.062,0,-.012],[1.643,.058,.065]])
 shape(linen,[[1.465,.118,.098],[1.5,.095,.089],[1.54,.088,.081]])
-for(const s of [-1,1]){
- // Folded collar points.
- grid(0xfaf0da,18,18,(u,t)=>{
-  const v=s>0?u:1-u
-  return [s*(.026+.059*v+t*(.054-.022*v)),1.521-.028*v-t*(.104-.079*v),.085-.049*v+t*(.061+.004*v)+.009*sin(PI*v)]
- })
- line(0xd2bc98,.0016,[[s*.026,1.521,.085],[s*.053,1.476,.127],[s*.08,1.417,.146],[s*.117,1.468,.101]])
-}
+// The turned-down part of the collar comes from collar.mjs.
 for(let i=0;i<4;i++){
  const [x,y,z]=shirt(0,.54+i*.092)
  oval(0xa98252,x,y,z+.003,.007,.007,.003)
@@ -357,6 +351,11 @@ for(const [name,geos] of parts){
  fitProportions(name,mesh.geometry)
  if(name==='head')Object.assign(mesh.userData,{bareFaceIndices,skinVertices:skull.position.count})
  mesh.name=name;root.add(mesh)
+}
+{
+ const g=root.getObjectByName('shirt').geometry.clone().translate(0,-.98,0)
+ const mesh=new T.Mesh(collar(g).translate(0,.98,0),root.getObjectByName('shirt').material)
+ mesh.name='collar';root.add(mesh)
 }
 globalThis.FileReader=class{async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend()}}
 // villagers.js and rozalie.js reshape this head into other people by vertex

@@ -3,10 +3,11 @@ import * as T from 'three'
 import {kit} from './spring-props.js'
 import {gates} from './barn.js'
 import {tuft} from './garden.js?canopy'
+import {grafts,youngTree} from './grafts.js'
+export {grafts}
 
 const {sin,cos,PI}=Math
 export const appleTree=[-3.6,24,7]
-export const grafts=[[-12.5,25.6],[-9.5,26.4],[-6.5,25.6]]
 export const barn={front:[gates.front,12.2],back:[gates.back,17.6]}
 export const ladderAt=[2.35,11.92]
 export const blooms=[
@@ -50,6 +51,7 @@ function flower(k,kind){
   }
  }
 }
+// A graft in its first spring. How it grows on is in grafts.js.
 function graft(scene,x,z,i){
  const k=kit()
  k.stick(0x71503a,[0,0,0],[.03,1.02,0],.03,.021)
@@ -75,7 +77,8 @@ function graft(scene,x,z,i){
  return {x,z,wet(f=1){soil.material.color.lerpColors(dry,damp,f);soil.material.roughness=1-.58*f}}
 }
 
-// In summer only the lasting parts remain: the fence, hen house, cart and grafts.
+// In summer only the lasting parts remain: the fence, hen house, cart and grafts,
+// which are a year older.
 export function garden(scene,submit,obstacles,summer=false){
  let seed=1846
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
@@ -152,7 +155,7 @@ export function garden(scene,submit,obstacles,summer=false){
   ...grafts.map(([x,z])=>[x,0,z,.12,1.4,.12]))
 
  if(summer){
-  grafts.forEach(([x,z],i)=>graft(scene,x,z,i))
+  grafts.forEach(([x,z],i)=>youngTree(scene,x,z,i,1845))
   return
  }
  const flowers=blooms.map(({at:[x,z]},i)=>{
