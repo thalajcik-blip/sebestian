@@ -16,7 +16,6 @@ main .menu-links{flex-wrap:wrap;column-gap:1.6rem;row-gap:0}
 #chapters :is(a,button):focus-visible{outline:3px solid #b8762f;outline-offset:3px}
 #chapters figure{position:relative;margin:0;overflow:hidden;aspect-ratio:16/10}
 #chapters img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.9);transform-origin:66% 78%}
-#chapters figure b{position:absolute;inset:auto auto 8px 8px;width:auto;height:auto;margin:0;white-space:nowrap;text-shadow:none;padding:4px 10px;font:600 11px/1.3 system-ui;letter-spacing:.03em;color:#fff6df;background:#8a3a22;border-radius:99px;box-shadow:0 1px 4px #21120766}
 #chapters em:empty{display:none}
 #chapters span{display:grid;gap:5px;padding:12px 16px 14px}
 #chapters small{color:#80512a}
@@ -30,7 +29,6 @@ main .menu-links{flex-wrap:wrap;column-gap:1.6rem;row-gap:0}
  #chapters img.trio{object-position:78% 50%;transform-origin:78% 78%}
  #chapters span{align-content:center;padding:10px 12px}
  #chapters strong{font-size:18px}
- #chapters figure b{inset:auto auto 6px 6px;padding:3px 8px;font-size:10px}
 }
 @media(max-width:520px){#chapters nav{grid-template-columns:1fr}}
 @media(min-width:521px) and (max-width:900px){#chapters nav{grid-template-columns:1fr 1fr}}
