@@ -47,7 +47,17 @@ export const CHAPTER_2_HINTS = [
     triggerKey: 'harmonica',
     title: 'Proč si přibalil harmoniku?',
     forKids: 'Když Šebestián přišel do dědiny, často zamířil ke kříži nebo k soše na návsi. Sundal almárku, položil klobouk na zem a poklekl. Pak vytáhl harmoniku a dal se do zpěvu. Někdy zpíval až do noci!',
-    context: 'Jančík nazývá harmoniku Šebestiánovou „nerozlučnou přítelkyní“. Doprovázel na ni nábožné písně a někdy lidem také předčítal. Životopis popisuje jeho zvyk na cestách, konkrétní melodie v minihře jsou naším výběrem.'
+    context: 'Jančík nazývá harmoniku Šebestiánovou „nerozlučnou přítelkyní“. Doprovázel na ni nábožné písně a někdy lidem také předčítal. Životopis popisuje jeho zvyk na cestách, konkrétní melodie v minihře jsou naším výběrem. Spisovatel Václav Kosmák ho jako chlapec slyšel. Vzpomínal, že Kubínek zpíval „brzo vysokým fistulovým hlasem, brzo zase hluboko“ a že píseň neměla nápěv, který by místní znali.',
+    source: 'Josef Jančík, Na toulkách Božích (Brno, 1941) · Václav Kosmák, Kukátka čili Život v obrazích (Brno, 1876), s. 229'
+  },
+  {
+    id: 'kosmak_boy',
+    triggerKey: 'kosmak_boy',
+    title: 'Jak ho viděl malý kluk?',
+    forKids: 'Jednou večer se po dědině rozneslo, že u kostela zpívá Kubínek. Malý Václav popadl čepici a běžel se podívat. Pod lípami klečel u kříže vousatý muž, vedle něj stála almárka a on hrál a zpíval, i když už vyšel měsíc. Václavovi se o něm v noci zdálo!',
+    context: 'Z kluka vyrostl kněz a spisovatel Václav Kosmák. Setkání popsal v knize Kukátka, která vyšla roku 1876, ještě za Kubínkova života. Stalo se to v Kosmákově rodné vsi, když už Šebestián putoval. Později ho Kosmák potkal na faře o Štědrém večeru, kdy si Kubínek obuškem otloukal led z bot. Napsal o něm, že je „jeden z nejšlechetnějších mužů, které zplodila Morava“.',
+    period: 'Na cestách · po roce 1848',
+    source: 'Václav Kosmák, Kukátka čili Život v obrazích (Brno, 1876), s. 228–233'
   },
   {
     id: 'blazovice_bell',

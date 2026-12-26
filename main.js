@@ -26,6 +26,7 @@ import {windlass} from './windlass.js?water'
 import {wellStone} from './well-stone.js'
 import {belfry} from './belfry.js?journey'
 import {cx,cz} from './chapel.mjs'
+import {oldCross} from './wayside-cross.js'
 import {paintTavern} from './folk.js?round'
 import {fallingLeaves} from './falling-leaves.js'
 import {yardCat} from './cat.js?kitten'
@@ -492,6 +493,7 @@ function currentHistoryTopic(){
  if(music.near(pos))return 'harmonica'
  if(Math.abs(pos.x-cx)<3.2&&Math.abs(pos.z-cz)<2.5)return 'blazovice_bell'
  if(pos.distanceTo(road)<2.6)return 'departure'
+ if(Math.hypot(pos.x-oldCross[0],pos.z-oldCross[1])<2.8)return 'kosmak_boy'
  return null
 }
 let prev=performance.now(),frames=[]

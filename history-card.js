@@ -1,10 +1,11 @@
-import {CHAPTER_2_HINTS} from './chapter-2-hints.js?bell1955'
+import {CHAPTER_2_HINTS} from './chapter-2-hints.js?kosmak'
 import {dock} from './hud-stack.js'
 
 const farewellIcons = {
   blazovice_bell: '<path d="M17 9V7a3 3 0 0 1 6 0v2M6 29c9-7 0-20 14-20s5 13 14 20v2H6zM16 31a4 4 0 0 0 8 0M5 13l-2 5m32-5 2 5"/>',
   farewell: '<path d="M4 18 20 5l16 13M8 16v19h24V16M15 35V19h10v16M21 27h1"/>',
   harmonica: '<path d="M4 10h7v20H4zM29 10h7v20h-7zM11 12h18v16H11zM15 10v20M20 10v20M25 10v20M7 15h1m-1 5h1m-1 5h1"/>',
+  kosmak_boy: '<path d="M13 36V9m-6 7h12M4 36h32M31 5a6 6 0 1 0 4 10 7 7 0 0 1-4-10"/><circle cx="26" cy="23" r="3"/><path d="M21 36v-5q0-4 5-4t5 4v5"/>',
   departure: '<path d="M5 9h30v25H5zM5 16h30M12 5v8M28 5v8M12 25h16m-5-5 5 5-5 5"/>',
   tomas_money: '<circle cx="20" cy="20" r="15"/><circle cx="20" cy="20" r="12" stroke-dasharray="1 3"/><path d="m16 17 5-4v14m-5 0h10"/>',
   books_and_spolky: '<path d="M20 12Q12 7 4 9v22q8-2 16 3 8-5 16-3V9q-8-2-16 3v22M9 15l6 1m-6 4 6 1m10-5 6-1m-6 6 6-1"/>',
@@ -49,6 +50,7 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
   document.body.append(badge,dialog)
   dock(badge)
   const el=q=>dialog.querySelector(q)
+  const jancik=el('[data-default]').innerHTML
   const section=el('section'),details=el('details')
   const seen=new Set()
   let topic=null,page=0,timers=[]
@@ -87,7 +89,10 @@ export function historyCard(onOpen,onClose,{cards=CHAPTER_2_HINTS,icons=farewell
     const links=el('[data-links]')
     const sources=card.sources||[]
     el('[data-default]').hidden=sources.length>0
+    // Cards with and without a source of their own share one line.
     if(card.source)el('[data-default]').textContent='Zdroj: '+card.source
+    else el('[data-default]').innerHTML=jancik
+    el('header small').textContent=card.period??period
     links.hidden=!sources.length
     links.replaceChildren()
     for(const {title,url} of sources){
