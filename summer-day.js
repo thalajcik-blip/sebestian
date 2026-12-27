@@ -231,6 +231,14 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
  }
  article.style.cssText='pointer-events:auto;cursor:pointer'
  article.onclick=interact
+ // Only in a trial, enter directly at the map and keep the normal return.
+ let preview=asked==='1'&&new URLSearchParams(location.search).has('forman')
+ if(preview){
+  const visit=scenes.scenes.forman
+  const index=visit.findIndex(s=>s.game)
+  visit[index].game.prepare()
+  scenes.scenes.forman=visit.slice(index)
+ }
  const story={
   resumed,complete,interact,openPledge,openAlbum,onclose(){},
   get phase(){return phase},
@@ -247,6 +255,7 @@ export async function day({scene,cam,pos,player,bench,obstacles,touch,audio,add,
   toggle(){if(!scenes.busy)button.click()},
   show(on){running=on;scenes.show(on);refresh()},
   update(dt,moved,controls){
+   if(preview&&running){preview=false;scenes.begin('forman')}
    if(advance())refresh()
    scenes.update(dt,moved)
    // The evening bell gives the prayer missed at noon a second chance.

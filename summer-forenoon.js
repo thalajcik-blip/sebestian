@@ -132,7 +132,7 @@ export function forenoon({play,touch,bound,template,bench,obstacles,audio,add,wo
  function bind(result){
   made=result;garland.bind(made);bound(made)
  }
- const chart=carterMap(audio,()=>{reopened();if(play.step?.game===chart)play.next()},touch)
+ const chart=carterMap(audio,()=>{reopened();if(play.step?.game===chart)play.next()})
 
  Object.assign(views,{
   marianka(who,t,first){
@@ -159,7 +159,10 @@ export function forenoon({play,touch,bound,template,bench,obstacles,audio,add,wo
  const vespers=()=>done.has('kriz')&&!done.has('senk')&&close(-7,-8,2.3)
  Object.assign(play.scenes,{
   marianka:[{lines:greeting,voice:['marianka-1',0,34.05],end:34.5,view:'marianka'},mark('marianka'),{game:weaving},{lines:advice,voice:['marianka-2',0,14],end:20.1,view:'marianka'}],
-  forman:[{lines:errand,voice:['forman-1',0,17.7],end:18.2,view:'forman'},{offer:'Podívat se na kolo',end:5,view:'wheel'},{memory:carterMemory,voice:['memory-forman',0,32.55],end:33.8},{game:chart},
+  forman:[{begin:chart.prepare,lines:errand,voice:['forman-1',0,17.7],end:18.2,view:'forman'},{offer:'Podívat se na kolo',end:5,view:'wheel'},
+   {memory:{...carterMemory,art:carterMemory.art.slice(0,3),lines:carterMemory.lines.slice(0,3)},voice:['memory-forman',0,20.05],end:20.05},
+   {game:chart},
+   {memory:{...carterMemory,art:[[0,...carterMemory.art[3].slice(1)]],lines:carterMemory.lines.slice(3).map(([at,text])=>[at-20.05,text])},voice:['memory-forman',20.05,32.55],end:13.75},
    {lines:offer,voice:['forman-2',0,38.85],end:39.4,view:'forman'},mark('forman')],
   sousedka:[{lines:sorrow,voice:['sousedka',0,30.3],end:30.8,view:'sousedka'},mark('sousedka')],
   // The Angelus while the noon bell rings. The camera stays with the player.

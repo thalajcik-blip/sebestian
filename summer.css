@@ -87,76 +87,69 @@
 :is(#carterMap,#journeyMap) text{fill:#6e4a28;font:italic 24px Georgia,serif}
 :is(#carterMap,#journeyMap) .land{font-size:34px;opacity:.5}
 :is(#carterMap,#journeyMap) .water{fill:#54757a;font-size:22px}
-:is(#carterMap,#journeyMap) .known circle{fill:var(--ink)}
-:is(#carterMap,#journeyMap) .known .start{fill:#8e2f1c}
-:is(#carterMap,#journeyMap) .known text{font-size:26px}
 :is(#carterMap,#journeyMap) .rose path{fill:#a4733a66;stroke:#6e4a28;stroke-width:2}
 :is(#carterMap,#journeyMap) .roads path{stroke:#a37a45;stroke-width:9;opacity:.6;stroke-dasharray:1 13}
 :is(#carterMap,#journeyMap) .bridge{stroke:#5b3a1e;stroke-width:4}
 :is(#carterMap,#journeyMap) .live{pointer-events:none}
 :is(#carterMap,#journeyMap) .driven{stroke:#8e2f1c;stroke-width:5;opacity:.75}
-#carterMap .ford>*{opacity:0;transition:opacity .3s}
-#carterMap .ford circle{fill:#f6e6bd;stroke:#54757a;stroke-width:3;opacity:.95}
-#carterMap .ford text{fill:#3f6167;font:bold 25px Georgia,serif;opacity:1}
-#carterMap .ford:is(.low,.flood) text{opacity:0}
-#carterMap .ford.low .open{opacity:1;fill:#b89a69;stroke:#5b3a1e;stroke-width:2}
-#carterMap .ford.flood circle{fill:#4d8493;stroke:#23525f}
-#carterMap .ford.flood .high{opacity:1;stroke:#eaf6f4;stroke-width:3.5}
-/* On the first leg only the rain is there to think about. */
-#carterMap.first .ford:not(.low,.flood)>*{opacity:0}
-#carterMap .bog{opacity:0;fill:#6b4a2b;transition:opacity .3s}#carterMap .bog.found{opacity:.85}
-#carterMap .ruts{stroke:#c7a878;stroke-width:3}
-#carterMap .wagon{stroke:#38200f;stroke-width:2.2}
 :is(#carterMap,#journeyMap) .shade{fill:#3a200d40;stroke:none}
-#carterMap .horse{fill:#8c5228}#carterMap .mane{fill:none;stroke-width:4}
-#carterMap .pole{stroke-width:3}#carterMap .box{fill:#b07b42}#carterMap .wheel{fill:#e6c88e}
-#carterMap .cargo{fill:#e2c78f;stroke-width:3.4;transition:fill .2s}
-#carterMap .rain{opacity:0;transition:opacity .8s}#carterMap .rain.here{opacity:1}
-#carterMap .cloud{fill:#8b979ca0;stroke:#5c6a72;stroke-width:3}
-#carterMap .shower{fill:#4f7a8c45;stroke:#4f7a8c90;stroke-width:2;stroke-dasharray:5 8}
-#carterMap .drift{fill:none;stroke:#4f6d7c;stroke-width:6;opacity:0}#carterMap .drifting .drift{opacity:.8}
-#carterMap .cloth{fill:#efe6d0;stroke:#4a3a28}#carterMap .fold{fill:none;stroke:#a8987a}
-#carterMap .falling,#carterMap .drips{fill:none;stroke:#3f7186;stroke-width:2.6;opacity:0}
-#carterMap .raining .falling{opacity:1;stroke-dasharray:7 6;animation:fall .4s linear infinite}
-#carterMap .dripping:not(.covered) .drips{opacity:1;stroke-dasharray:4 5;animation:fall .7s linear infinite}
-#carterMap .gauge{stroke:#3a2414;stroke-width:1.6;fill:#fbf1d6;transition:opacity .3s}#carterMap .level{fill:#4b86a0;stroke:none}
-#carterMap .drops{stroke:#3f7186;stroke-width:3;stroke-dasharray:9 7;animation:pour .5s linear infinite}
-@keyframes pour{to{stroke-dashoffset:-16}}@keyframes fall{to{stroke-dashoffset:-13}}
-#carterMap output{display:flex;gap:3px;align-items:center}
-#carterMap output svg{width:23px;height:25px;fill:#e2c78f;stroke:#4a2e16;stroke-width:3.5;border-radius:4px;background:linear-gradient(0deg,#5f93a8 var(--wet,0%),#0000 0)}
-#carterMap output .left{background:none}
-#carterMap output .dry{fill:#f2c14a;background:#48702f70}#carterMap output .soaked{fill:#7f929c}
-#carterMap footer{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px}
-#carterMap footer small{font:500 14px/1.35 system-ui;letter-spacing:0;text-transform:none;text-align:center;color:inherit}
-#carterMap footer .cover{display:flex;align-items:center;gap:9px;min-height:48px;padding:5px 20px 5px 13px;font-size:16px;color:#3c2412;background:#f1dca9;border:2px solid #7a4d27;touch-action:manipulation}
-#carterMap .cover svg{width:36px;height:38px;fill:#efe6d0;stroke:#4a2e16;stroke-width:3;stroke-linejoin:round}
-#carterMap .cover[aria-pressed=true]{background:#c9d6cf}
-#carterMap .cover span{min-width:8em;text-align:left}
-#carterMap .cover kbd{padding:2px 7px;border:1px solid #7a4d27;border-radius:5px;font:600 12px system-ui;background:#fff6dc}
-#carterMap .cover.wanted{border-color:#ffd884;background:#ffd772;animation:beckon .8s ease-in-out infinite alternate}
-@keyframes beckon{from{box-shadow:0 0 0 2px #ffd884}to{box-shadow:0 0 0 7px #ffd884aa}}
-#carterMap .sheet>*{grid-area:1/1}
-#carterMap .rules{position:relative;left:auto;bottom:auto;translate:none;width:min(440px,calc(100cqw - 16px));justify-self:center;text-align:left;user-select:none;-webkit-user-select:none}
-#carterMap .rules h3{margin:0 0 8px;font:italic 700 clamp(18px,3.4vh,23px)/1.2 Georgia,serif;text-align:center}
-#carterMap .rules li{grid-template-columns:clamp(74px,13vh,104px) 1fr;gap:14px;font:600 15px/1.35 system-ui}
-#carterMap .rules svg{width:100%;height:auto;fill:none;stroke:#38200f;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#carterMap .rules .cloth{opacity:0}#carterMap .rules .covered .cloth{opacity:1}
-#carterMap .rules .sun{fill:#ffc23d;stroke:#b87a1c;stroke-width:3}
-#carterMap .set{display:block;margin:10px auto 0;padding:11px 34px;font:600 15px system-ui;color:#fff9e9;background:#475337;border:1px solid #2f3a22;border-radius:22px}
-#carterMap .chart{cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}
-#carterMap .chart:active{cursor:grabbing}
-#carterMap .chart:focus-visible{outline:3px solid #ffd884;outline-offset:1px}
-#carterMap .home{position:absolute;translate:58% -40%;color:#7c2716;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif;pointer-events:none}
-:is(#carterMap,#journeyMap) .town{position:absolute;width:max(44px,9cqw);aspect-ratio:1;translate:-50% -50%;padding:0;background:none;border:0;border-radius:50%;color:var(--ink)}
-:is(#carterMap,#journeyMap) .town i{position:absolute;left:50%;top:50%;width:max(11px,2.1cqw);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;border:max(2px,.4cqw) solid var(--ink);border-radius:50%;background:#fbefcf;transition:scale .15s}
-:is(#carterMap,#journeyMap) .town{pointer-events:none}
-:is(#carterMap,#journeyMap) .town.lit i{background:#ffc23d;box-shadow:0 0 0 5px #ffc23d66,0 0 18px 8px #ffc23daa}
-:is(#carterMap,#journeyMap) .town.wrong{animation:astray .45s}
-:is(#carterMap,#journeyMap) .town svg{position:absolute;left:50%;bottom:58%;width:125%;translate:-50% 0;fill:#f3dfae;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;opacity:0;scale:.6;transform-origin:50% 100%;transition:opacity .3s,scale .3s}
-:is(#carterMap,#journeyMap) .town svg .hill{fill:#c5b176}
-:is(#carterMap,#journeyMap) .town span{position:absolute;left:50%;top:66%;translate:-50% 0;color:#3c2412;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif;text-shadow:0 0 4px #f8eac5,0 0 4px #f8eac5}
-:is(#carterMap,#journeyMap) .town:is(.seen,.near) svg{opacity:1;scale:1}
-:is(#carterMap,#journeyMap) .town.seen i{background:#8e2f1c}
+#carterMap{width:min(97vw,calc(133dvh - 180px),1000px);min-width:min(96vw,540px)}
+#carterMap .chart:focus{outline:none}
+:is(#carterMap,#journeyMap) .cartouche{position:absolute;top:9%;left:60%;width:26%;color:#653a1d;pointer-events:none}
+:is(#carterMap,#journeyMap) .cartouche small{font:700 max(10px,1.8cqw) system-ui;text-transform:uppercase;letter-spacing:.18em;color:#77471d}
+:is(#carterMap,#journeyMap) .cartouche strong{display:block;margin-top:.25em;font:italic 600 max(15px,3.8cqw)/1 Georgia,serif}
+#carterMap footer{display:flex;align-items:center;justify-content:center;gap:12px;font:500 15px/1.35 system-ui}
+#carterMap footer button{flex:none;padding:11px 20px}
+#carterMap footer button:hover{background:#5e7047}
+#carterMap footer button:disabled{opacity:.55}
+#carterMap .chart{container-type:inline-size}
+:is(#carterMap,#journeyMap) .stop{position:absolute;width:13%;height:17%;translate:-50% -69%;background:none;border:none;padding:0;color:#432714;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif}
+:is(#carterMap,#journeyMap) .stop img{width:100%;height:100%;object-fit:contain;display:block;transition:scale .18s;transform-origin:50% 90%}
+:is(#carterMap,#journeyMap) .stop span{position:absolute;left:50%;bottom:-6%;translate:-50% 0;background:#f8eacaed;padding:.13em .32em;border-radius:4px;box-shadow:0 1px 3px #643f1a55}
+:is(#carterMap,#journeyMap) .stop.visited span{background:#813622;color:#fff4dc}
+#carterMap .stop:is(:focus-visible,.hint){outline:2px dashed #963e19;outline-offset:3px;border-radius:12px}
+#carterMap .stop:enabled:is(:hover,:focus-visible,.hint) img{scale:1.16}
+#carterMap .stop.wrong{animation:miss .35s}
+@keyframes miss{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
+:is(#carterMap,#journeyMap) .brno{translate:-92% -90%}
+:is(#carterMap,#journeyMap) .blazovice{translate:-25% -40%}
+:is(#carterMap,#journeyMap) .vyskov{translate:3% -94%}
+#carterMap .chart[inert] .stop{opacity:.5;outline:none;transition:opacity .25s}
+#carterMap .chart[inert] .stop img{scale:1}
+#carterMap .cart{position:absolute;inset:0 auto auto 0;translate:-50% -92.5%;width:clamp(52px,12%,120px);aspect-ratio:2;overflow:hidden;pointer-events:none}
+#carterMap .cart .team,#carterMap .cart svg{position:absolute;inset:0;width:100%;height:100%}
+#carterMap .cart .team{clip-path:url(#wagonBody)}
+#carterMap .cart img{display:block;width:420%;max-width:none;height:auto}
+#carterMap .vista{position:relative;display:grid;place-items:center;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse,#fff5d9,#efdbad 75%,#cda769);box-shadow:inset 0 0 50px #8c5c2a70}
+#carterMap .vista>img{position:absolute;width:min(94cqh,94cqw);animation:arrive .65s ease-out}
+@keyframes arrive{from{opacity:0;transform:scale(.9)}}
+#carterMap .detail{position:absolute;aspect-ratio:16/9;width:min(100cqw,177.77cqh)}
+#carterMap .detail img{width:100%;display:block}
+#carterMap .detail button{position:absolute;translate:-50% -50%;padding:0;background:transparent;border:0}
+#carterMap .detail button:focus-visible{outline:3px solid #783014}
+#carterMap .wheel{width:min(185cqw,177.77cqh)}
+#carterMap .wheel button{rotate:var(--angle);width:7%;height:23%;border-radius:30%}
+#carterMap .wheel button.struck,#carterMap .wheel button:hover{background:#ffcf5355;box-shadow:inset 0 0 8px #feac31}
+#carterMap .wheel .bound:after{content:'';position:absolute;inset:23% 17%;border-radius:6%;background:repeating-linear-gradient(5deg,#52351a,#edcc89 3px,#86511e 6px);box-shadow:0 3px 4px #432714}
+#carterMap .mud button{width:clamp(40px,8%,52px);aspect-ratio:1;border:2px solid #fff3c7;border-radius:50%;background:#613315ed;color:#fff4d8;box-shadow:0 2px 6px #40250888;font:600 26px/1 system-ui;touch-action:manipulation}
+#carterMap .mud button:enabled.hint{background:#ffdf91;color:#3a240f;box-shadow:0 0 0 4px #a95a18}
+#carterMap .mud button:enabled:not(.hint):hover{background:#46230c}
+#carterMap .planks{display:grid;gap:5px}
+#carterMap .planks i,#carterMap .mud button:disabled{box-sizing:border-box;border-radius:2px;border:1px solid #452810;background:repeating-linear-gradient(#ca9051,#f0bd7d 3px,#a9763e 5px);box-shadow:0 3px 0 #53321c}
+#carterMap .planks i{width:65px;height:12px}
+#carterMap .planks .used{opacity:.2}
+#carterMap .mud button:disabled{width:11%;height:4%;aspect-ratio:auto;rotate:6deg}
+#carterMap .mud:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(105deg,transparent 0 39px,#63858736 40px,transparent 41px) 0 0/100% 20px;mask-image:repeating-linear-gradient(transparent 0 26px,#000 27px 38px);animation:drizzle .9s linear infinite}
+@keyframes drizzle{to{mask-position:-10px 152px}}
+@media(orientation:portrait){
+ #carterMap .mud{width:min(166cqw,177cqh);left:-4%}
+ #carterMap .sheet:has(.chart){background:radial-gradient(ellipse,#fff5d9,#efdbad 75%,#cda769)}
+ #carterMap .chart{box-shadow:none;background:transparent}
+ #carterMap .cartouche{top:auto;bottom:112%;left:20%;width:60%;line-height:1}
+ #carterMap .cartouche strong{position:absolute;top:calc(100% + 92cqw);width:100%;font-size:22px}
+ @container (max-aspect-ratio: 1/1){#carterMap .cartouche small{font-size:12px}}
+ @container (min-aspect-ratio: 1/1){#carterMap .cartouche{display:none}}
+}
 #wreathGame .hoop{width:min(100cqw,100cqh);height:min(100cqw,100cqh);touch-action:none;outline:0;user-select:none;-webkit-user-select:none}
 #wreathGame .hoop.pulling{cursor:grab}#wreathGame .hoop.pulling:active{cursor:grabbing}
 #wreathGame .hoop:focus-visible{border-radius:50%;box-shadow:0 0 0 3px #ffd88480}
@@ -188,11 +181,6 @@
 @media(max-width:740px) and (orientation:portrait){
  :is(#carterMap,#wreathGame){width:100vw;height:100dvh;border:0;border-radius:0;padding:max(8px,env(safe-area-inset-top)) 6px max(10px,env(safe-area-inset-bottom))}
  :is(#carterMap,#wreathGame) p{min-height:2.7em;align-content:center}
- /* The roads fill a tall screen, the empty margins of the map stay outside. */
- #carterMap .sheet{overflow:hidden;justify-items:start}
- #carterMap .chart{width:min(150cqw,133.33cqh);margin-left:max(-27cqw,calc((100cqw - 133.33cqh)*.54))}
- #carterMap .rules{justify-self:start;margin-left:8px}
- #carterMap .home{translate:-50% 155%}
 }
 @media(orientation:landscape) and (max-height:500px){
  :is(#carterMap,#wreathGame){width:100vw;height:100dvh;border:0;border-radius:0;padding:5px max(12px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
@@ -202,6 +190,8 @@
  :is(#carterMap,#wreathGame) p{grid-area:2/1;align-self:center;font-size:15px}
  :is(#carterMap,#wreathGame) .sheet{grid-area:1/2/4/3}
  #carterMap footer{flex-direction:column;gap:6px}
+ #carterMap footer button{padding:10px 12px}
+ #carterMap p{padding:5px 8px}
 }
 @media(orientation:landscape) and (max-height:500px){
  #wreathGame footer{display:grid;grid-template-columns:1fr 1fr;gap:6px}

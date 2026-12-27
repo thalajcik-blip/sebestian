@@ -241,7 +241,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   // Films move Šebestián themselves, delta is his step in this frame.
   walk(dt,delta){step?.walk?.(dt,delta)},
   get staged(){return !!step&&!step.pray},get reading(){return !!step?.game?.open},
-  get hush(){return !!step?.music},
+  get hush(){return !!step?.music||!!step?.game?.hush},
   // A film or a painted memory takes the player away from the village.
   get elsewhere(){return !!step?.film||!!step?.memory},
   // People close to the camera move, so the picture must not keep old frames.
