@@ -9,6 +9,7 @@ import {guard,guardName,route,inside} from './brno-guard.js'
 import {song} from './brno-song.js'
 import {shoulder,talk} from './brno-forenoon.js'
 import {me} from './summer-scenes.js'
+import {choice} from './summer-choice.js'
 import {blazej,vincek,ferda,matous} from './brno-prisoners.js'
 
 const {sin,cos,atan2,PI,hypot,min}=Math,{smoothstep}=T.MathUtils,V=T.Vector3
@@ -16,7 +17,17 @@ const {apolena:ap,lojzik:lo,anezka:an}=names,[cx,cz]=columnAt
 // Where he lays the flower, where he kneels and where the others stand.
 const rail=[-20.75,-2.42],knees=[-20.3,-1],facing=atan2(cx-knees[0],cz-knees[1])
 const around={anezka:[-18.75,-1.35],lojzik:[-21.75,-.55],apolena:[-21.35,.75]}
+// The constable stands over him while he plays the last five tones.
+const over5=[-19.45,-.25]
 const onlookers=[[-24.2,-.8],[-23.8,.9],[-22.9,2.4],[-21.5,3.3],[-20,3.7],[-17.4,4.3],[-24.9,2.5],[-22.4,4.4],[-20.6,5],[-16.7,-3.9]]
+// More of them come with every question he asks the constable.
+const nearer=[[[-23.1,-.4],[-22.7,1.2],[-20,2.5]],[[-22.3,1.9],[-18.3,2.9],[-23.4,-1.3]],[[-21.1,2.3],[-19.3,1.9],[-17.6,2.4]]]
+// The dispute is ours. He asks in any order, times follow the script.
+const questions=[
+ {ask:'A co trhovci?',end:15.4,lines:[[0,me,'Trhovci tu křičí od rána. Ti nepřekážejí?'],[3.62,guardName,'Ti mají zaplacené místo.'],[5.98,me,'Takže křičet za peníze se smí. A modlit se zadarmo ne.'],[11.27,ap,'Já to místo platím! A mně ten zpěv nevadí.']]},
+ {ask:'A co včera?',end:10.6,lines:[[0,me,'Včera tu klečelo celé město. A nikoho jste nezavřel.'],[4.45,guardName,'Včera byla slavnost. S povolením.'],[7.23,me,'A dneska už tu Panna Maria nestojí?']]},
+ {ask:'Komu překážím?',end:8,lines:[[0,me,'Komu tu překážím, pane strážníku?'],[2.78,guardName,'Lidé se zastavují!'],[4.73,me,'To je přece dobře. Jindy jen běží.']]}
+]
 export const villages={
  title:'Na každé návsi',where:'Na cestách',hint:'Zazpívej u sochy Panny Marie.',
  lines:[
@@ -101,6 +112,25 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   return pose
  }
 
+ // While they argue his hands are folded and the accordion lies on the paving.
+ // He turns on his knees to the constable.
+ const floor=new V(),flat2=new T.Quaternion()
+ function resting(way){
+  const s=sin(way),c=cos(way)
+  Object.assign(pose,{phase:3.12,kneel:1,place:1,release:1,lean:0,sign:99,join:1,bow:.02,case:rest,instrument:null,lift:1,key:4,press:0,extension:.02,position:floor,rotation:flat2,heading:way})
+  floor.set(pos.x+.6*s+.42*c,pos.y+.1,pos.z+.6*c-.42*s);flat2.setFromEuler(euler.set(-PI/2,way+.3,0,'YXZ'))
+  instrument.move(pose);instrument.root.visible=true
+  return pose
+ }
+ const toGuard=look(knees,route[0])
+ const arguing=()=>resting(toGuard)
+ // He goes red over the last question and is himself again on the way.
+ const cheeks=officer.man.root.getObjectByName('head');cheeks.material=cheeks.material.clone()
+ let red=0
+ function blush(f){red=f;cheeks.material.color.setRGB(1,1-.24*f,1-.22*f)}
+ const belt=new V()
+ function stern(){officer.man.root.updateMatrixWorld(true);officer.man.work({hands:[null,officer.man.root.localToWorld(belt.set(.25,.97,.13))]})}
+
  // ---- Cameras.
  const views={
   hra:()=>shot([-21.65,.98,-2.45],[-20.25,.62,-1],0,1.3),
@@ -125,7 +155,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   mouse:true,end:Infinity,live:()=>arrival>0&&arrival<4.2&&called?[0,guardName,'Hej, vy tam! Od té sochy se kliďte.']:tune.cue(),
   singing:tune.singing,pose:playing,
   begin(){document.body.classList.add('singing');tune.start(rounds);arrival=0;called=false},
-  finish(){document.body.classList.remove('singing');tune.stop();done.add('zpev');store(tune.tune);refresh()},
+  finish(){document.body.classList.remove('singing');tune.stop();store(tune.tune);refresh()},
   visible:on=>tune.visible(on),
   get skip(){return tune.mode==='listen'?'Dál':tune.free?'Přestat hrát':'Přeskočit písničku'},
   press(){
@@ -149,6 +179,33 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  const during={pose:playing,walk(dt){clock+=dt;tune.update(dt)}}
  const speak=(step,view)=>({...during,...step,view})
  const talking=who=>who===guardName?shot([-20.05,1.3,-1.95],[-18.3,1.5,.35],0,1.25):who===an?views[an]():shot([-21.15,1.15,-2.6],[-19.8,.9,-.9],0,1.25)
+ const above=()=>shot([-18.75,1.72,.5],[-20.25,.9,-.95],0,1.25)
+ const below=()=>shot([-20.95,1.1,-.5],[-18.45,1.4,.2],0,1.2)
+ const arguedView=who=>who===guardName?below():who===an?views[an]():who===ap?views[ap]():above()
+ const ask=choice(touch,'Spor se strážníkem'),asked=new Set()
+ let answer=null,since=0
+ function offer(){
+  answer=null
+  ask.ask('Na co se strážníka zeptáš?',questions.map(q=>q.ask),i=>{ask.hide();asked.add(i);answer=questions[i];since=0;folk.gather(nearer[asked.size-1],knees);refresh()},false,asked);refresh()
+ }
+ // He has an answer to everything, but looks at the people more and more.
+ function doubting(dt){
+  const n=asked.size,aside=answer&&!live(guardName)?[0,.35,-.55,.8][n]:.1*n
+  officer.rest(look(route[0],knees)+aside,dt)
+ }
+ const live=who=>answer?.lines.findLast(([t])=>since>=t)?.[1]===who
+ const dispute={
+  mouse:true,end:Infinity,crowd:true,pose:arguing,begin(){asked.clear();offer()},finish(){ask.hide();answer=null},visible:on=>ask.visible(on),
+  live:()=>answer?.lines.findLast(([t])=>since>=t),
+  get skip(){return answer?'Přeskočit odpověď':''},press(){if(answer)since=answer.end},
+  act(dt){
+   doubting(dt)
+   if(!answer||(since+=dt)<answer.end)return
+   if(asked.size===questions.length)play.next();else offer()
+  },
+  view(who){if(answer)arguedView(who);else shot([-21.75,1.75,-1.75],[-18.9,1.02,.15],0,1.3)}
+ }
+ const chuckle=()=>{for(let i=0;i<5;i++)audio.sing(150*(1.3-.07*i),'a',.11,{delay:.1+i*.2,level:.3,side:-.3,size:1})}
  const doorway=()=>shot([-7.4,1.75,8],[-2.9,1.35,5.9],0,1.35)
  let sounds=0
  Object.assign(scenes,{
@@ -175,10 +232,20 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
     view:()=>shot([-18.3,1.35,-2.35],[-20.4,.95,-1.1],.012*play.time,1.3)},
    {memory:villages,end:27,pose:playing,walk:during.walk,begin(){folk.gather(onlookers,knees,true);gathered()}},
    free,
-   speak(talk([guardName,'Slyšíte? Na náměstí se nehraje! Máte povolení?'],[me,'K modlitbě? To jsem nevěděl, že se na ni v Brně dává.'],[guardName,'Pane, já vás varoval. Půjdete se mnou do šatlavy.'],
-    [an,'Ale on nic neudělal!'],[me,'Neboj se, Anežko. Pan strážník dělá, co má. A já půjdu, kam mě pošlou.'],[guardName,'A tu skříňku si vezměte. Hlídat vám ji nebudu.']),talking),
-   {...during,end:Infinity,offer:'Vzít almárku a harmoniku',view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3)},
-   {...during,end:.5,cut:'out',view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3),finish(){leaveHat();rise()}},
+   speak({lines:[[0,guardName,'Slyšíte? Na náměstí se nehraje! Máte povolení?'],[3.62,me,'K modlitbě? To jsem nevěděl, že se na ni v Brně dává.']],end:7.6},talking),
+   // Only now his hands leave the accordion.
+   {end:1.5,crowd:true,pose:arguing,begin(){audio.packSound()},view:below,act:dt=>officer.rest(look(route[0],knees),dt)},
+   dispute,
+   {end:2.2,crowd:true,pose:arguing,begin:chuckle,view:()=>play.time<1.1?views.dav():below(),act(dt){officer.rest(look(route[0],knees),dt);stern();blush(smoothstep(play.time,.2,1.8))},finish(){blush(1)}},
+   {lines:[[0,guardName,'Dost! Předpis je předpis. Přestanete, nebo půjdete do šatlavy.'],[4.45,me,'Vy máte svůj předpis. Já mám taky jeden: Bez přestání se modlete.'],[10.15,guardName,'Takže nepřestanete.'],[11.68,me,'Ne. Ale utíkat vám nebudu. Jen tu písničku dokončím.']],end:16,crowd:true,pose:arguing,act:stern,view:arguedView},
+   // Five tones, nobody hurries him and nobody can take them away.
+   {mouse:true,end:Infinity,crowd:true,pose:playing,singing:tune.singing,offer:'',press(){},visible:on=>tune.visible(on),
+    begin(){document.body.classList.add('singing');officer.set(...over5,look(over5,knees));tune.finale(5)},finish(){document.body.classList.remove('singing');tune.stop();officer.set(...route[0],look(route[0],knees))},
+    walk(dt){clock+=dt;tune.update(dt)},act(){stern();if(tune.over)play.next()},view:()=>shot([-19.8,1.12,-2.75],[-20,1.02,-.6],0,1.3)},
+   {lines:[[0,me,'Tak. Teď můžeme jít.'],[2.37,an,'Ale on nic neudělal!'],[4.73,me,'Neboj se, Anežko. Pan strážník dělá, co musí. A já taky.'],[10.02,guardName,'A tu skříňku si vezměte. Hlídat vám ji nebudu.']],end:14,crowd:true,pose:arguing,view:arguedView,
+    act(dt){officer.rest(look(route[0],knees),dt);blush(1-smoothstep(play.time,1,9))}},
+   {end:Infinity,crowd:true,pose:arguing,offer:'Vzít almárku a harmoniku',begin(){blush(0)},view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3)},
+   {end:.5,cut:'out',pose:arguing,view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3),finish(){leaveHat();rise();done.add('zpev');store()}},
    {end:2.6,cut:'in',begin(){play.put(-19.5,-.35,look([-19.5,-.35],route[0]));audio.packSound()},view:()=>shot([-22.7,1.6,-1.2],[-19.3,.85,-.4],.02*play.time,1.3),
     finish(){play.land(-19.5,-.35,look([-19.5,-.35],route[1]));walk()}}],
   satlava:[{end:3,cut:'out',begin(){play.put(...inside,PI/2);officer.set(-3.55,7.2,PI-.5);sounds=0},view:doorway,
@@ -195,14 +262,14 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   on=true;step=1;line=0;quiet=1.4;strayed=0;officer.man.away();officer.set(...route[0],look(route[0],route[1]))
   folk.scatter();refresh()
  }
- const words=[[guardName,'Čtrnáct let sloužím. Ale člověka od modlitby jsem ještě nevedl.'],[me,'Tak jsme na tom stejně. Mě ještě od modlitby nevedli.']]
+ const words=[[guardName,'Čtrnáct let sloužím. Ale člověka od modlitby jsem ještě nevedl.'],[me,'Tak jsme na tom stejně. Mě ještě od modlitby nevedli.'],[guardName,'Proč jste prostě nepřestal? Měl byste pokoj.'],[me,'Já pokoj mám. Vy ho nemáte, pane strážníku.']]
  function escort(dt){
   const {p}=officer,far=hypot(pos.x-p.x,pos.z-p.z)
   if(!held&&hypot(pos.x-knees[0],pos.z-knees[1])>4.5)takeHat()
   if(step<route.length&&far<4.6){if(officer.towards(route[step],dt,1.35))step++}
   else officer.rest(step<route.length?look([p.x,p.z],[pos.x,pos.z]):look([p.x,p.z],inside)-.5,dt)
   quiet-=dt;strayed-=dt
-  if(far>8&&strayed<=0&&!play.speaking){strayed=11;tell(guardName,'Tudy, pane. Ať máme oba klid.')}
+  if(far>8&&strayed<=0&&!play.speaking){strayed=11;tell(guardName,'Tudy, pane.')}
   else if(quiet<=0&&line<words.length&&!play.speaking){tell(...words[line++]);quiet=.4}
  }
  // These come before greeting whoever stands close by.

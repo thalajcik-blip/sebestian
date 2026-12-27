@@ -134,7 +134,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   step?.begin?.()
   if(step?.voice)audio.voices?.say(...step.voice)
   if(step?.memory){
-   page.select(step.memory.title,step.memory.art)
+   page.select(step.memory.title,step.memory.art,step.memory.label)
    page.hidden=false;document.body.classList.add('remembering')
   }
   if(step?.game){document.exitPointerLock?.();step.game.show()}

@@ -9,7 +9,7 @@ import {director,me} from './summer-scenes.js'
 import {columnAt} from './brno-square.js'
 import {forenoon,buyers} from './brno-forenoon.js'
 import {afternoon,villages} from './brno-afternoon.js'
-import {night,haystack} from './brno-night.js'
+import {night,haystack,horses} from './brno-night.js'
 import {films,prague,trial as hearing} from './brno-films.js'
 import {joy} from './brno-joy.js'
 import {finds} from './brno-finds.js'
@@ -139,12 +139,13 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  const allowed=()=>running&&!scenes.busy&&!due&&!late.following
  fun=joy({play:scenes,folk,flock,touch,audio,done,dark,light:sun,allowed,refresh,store})
  search=finds({play:scenes,cell:dark.cell,done,audio,inside:()=>dark.inside,allowed,store})
+ scenes.spots.unshift(...dark.objections)
  const film=films({play:scenes,light,touch,audio,done,finished(){ended=true;if(!trial)saveFinished()}})
  scenes.spots.push({near:()=>done.has('klobouk')&&scenes.close(25.3,-1.1,2.7),prompt:()=>'Vyrazit z města a ukončit kapitolu',act(){quiet?.stop(.5);quiet=null;scenes.begin('zaver')}})
  // In the morning he may play by the statue once more, only softly.
  let quiet=null
  scenes.spots.push({near:()=>done.has('klobouk')&&!quiet&&scenes.close(...columnAt,5.6),prompt:()=>'Zahrát potichu',act(){
-  scenes.tell(me,'Slíbil jsem, že tu nebudu zpívat. Potichu to ale jde taky.')
+  scenes.tell(me,'Dneska jen potichu. Pan strážník má po noční.')
   quiet=audio.music(0,.16);if(quiet)setTimeout(()=>{quiet?.stop(1.5);quiet=null},14000)
  }})
  cards=facts({play:scenes,done,inside:()=>dark.inside,onclose:()=>{if(!film.card.showing)story.onclose()}})
@@ -152,7 +153,7 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  if(!dock(search.book.launch))launch.after(search.book.launch)
  if(saved?.finds)search.restore(saved.finds)
  fun.restore(saved?.joy)
- ahead(pages.flatMap(page=>paintings(page.art)))
+ ahead([...pages,horses].flatMap(page=>paintings(page.art)))
  let family=null
  const memories=album(touch,()=>[...family,...pages],seen)
  async function openAlbum(){

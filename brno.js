@@ -181,7 +181,8 @@ function frame(dt){
  }
  // Murmur of the square, quieter in the morning and after dark.
  audio.ambience('gathering',story.indoors||story.covered?0:.16*day.part.people)
- audio.update(pos,yaw,story.indoors?'room':null)
+ // The map of the journey has his accordion, so the music of the chapter waits.
+ audio.update(pos,yaw,story.indoors||story.covered?'room':null)
  advanceWind(dt)
  // Walking people would smear in the frames kept for a still camera.
  if(!story.covered)draw(true)

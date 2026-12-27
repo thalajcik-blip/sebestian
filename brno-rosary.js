@@ -10,32 +10,36 @@ const whole=[[0,'Zdrávas, Maria, milosti plná, Pán s tebou.'],[.4,'Požehnan�
 const reply=[[0,'Svatá Maria, Matko Boží, pros za nás hříšné'],[.55,'nyní i v hodinu smrti naší. Amen.']]
 const brief=[[0,'Zdrávas, Maria, milosti plná…']],amen=[[0,'…pros za nás hříšné. Amen.']]
 // long: the whole prayer. before and after hold who says what and for how long
-// the picture stays, joins the man who kneels down after this bead.
+// the picture stays, joins the man who kneels down after this bead. Before a
+// bead Šebestián says whom it is for. The script gives beads 4 and 8 to nobody.
+const me='Šebestián'
 const beads=[
- {long:true,after:[[ferda,'Nahlas, svaťoušku! Ať tě slyší i v nebi!',3.4,'smich']]},
- {after:[[vincek,'On vážně nepřestane!',2.6,'smich']]},
- {long:true,after:[[blazej,'To jsem naposled slyšel od mámy.',4.4,blazej]],joins:'blazej'},
- {after:[[vincek,'Blažeji, ty taky?',2.4,vincek]]},
- {after:[[vincek,'Jen abych se zahřál.',3.6,'vincek2']],joins:'vincek'},
+ {long:true,before:[[me,'Za Ferdův kabát.',1.9,'modlitba']],after:[[ferda,'Nahlas, svaťoušku! Ať tě slyší i v nebi!',3.4,'smich']]},
+ {before:[[me,'Za Vinckovu mámu.',2.4,'vincek2']]},
+ {long:true,before:[[me,'Za Blažeje. Ať má kde spát.',2.6,blazej]],after:[[blazej,'To jsem naposled slyšel od mámy.',4.4,blazej]],joins:'blazej'},
  {},
- {after:[[ferda,'No co. Stejně jsem prohrával.',4,ferda]],joins:'ferda'},
+ {before:[[me,'Za Vincka.',1.8,'vincek2']],after:[[vincek,'Jen abych se zahřál. A kvůli mámě.',3.9,'vincek2']],joins:'vincek'},
+ {before:[[me,'Za pana strážníka.',2,'modlitba'],[ferda,'Za toho, co tě zavřel?',2.2,ferda],[me,'Za toho taky.',1.8,'modlitba']],after:[[null,'',2.1,'dvere'],[null,'',1.8,'dvere2']]},
+ {before:[[me,'Za Ferdu.',1.8,ferda]],after:[[ferda,'Ten kabát byl po tátovi.',4,ferda]],joins:'ferda'},
  {},
- {after:[[null,'',3.4,'ticho']]},
- {long:true,last:true}
+ {before:[[me,'Za Matouše. A za toho, koho zbil.',3,'ticho']],after:[[null,'',2.6,'ticho'],[null,'',2.4,'ticho2']]},
+ {long:true,last:true,before:[[me,'Za nás za všechny.',2.1,'modlitba']]}
 ]
+// What the panel says while nobody speaks.
+const silent={dvere2:'Kroky za dveřmi se zastavily.',ticho:'Matouš zatne pěsti…',ticho2:'…a pak je povolí.'}
 const names={blazej,vincek,ferda,matous}
 // Vowels of a text, for the murmur until the recordings come.
 const murmur=text=>[...text.toLowerCase()].map(c=>({á:'a',a:'a',é:'e',ě:'e',e:'e',í:'i',i:'i',ý:'i',y:'i',ó:'o',o:'o',ú:'u',ů:'u',u:'u'})[c]).filter(Boolean)
 
-export function rosary({audio,touch,me}){
+export function rosary({audio,touch}){
  const ui=document.createElement('section')
  ui.id='rosary';ui.className='steering';ui.hidden=true;ui.setAttribute('aria-label','Růženec')
  ui.innerHTML=`<div><p role="status"></p><p class="string"><span aria-hidden="true">${'<i></i>'.repeat(10)}</span><output></output></p></div>
  <nav><button class="bead" aria-label="Držet zrno"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rail" cx="50" cy="50" r="44"/><circle class="ring" cx="50" cy="50" r="44" pathLength="100"/></svg><b></b></button><button class="retort" hidden>Odseknout</button></nav>`
  document.body.append(ui)
  const status=ui.querySelector('p'),string=[...ui.querySelectorAll('.string i')],output=ui.querySelector('output'),bead=ui.querySelector('.bead'),ring=ui.querySelector('.ring'),retort=ui.querySelector('.retort')
- let mode='',n=0,t=0,held=false,shown=true,joined=[],tries=0,said=0,beats=[],swallowed=0,rest=0
- const now=()=>beads[n],first=()=>now().long?8.6:2.7
+ let mode='',n=0,t=0,held=false,shown=true,joined=[],tries=0,said=0,beats=[],swallowed=0,rest=0,prayed=false
+ const now=()=>beads[n],first=()=>now().long?7.6:2.3
  const voiceOf={[me]:[146.8,.96,0],[blazej]:[110,.98,-.3],[vincek]:[164.8,1.04,.15],[ferda]:[130.8,1.03,.35],[matous]:[98,.84,.05]}
  function hum(who,text,from,to,at,level){
   // One syllable after another on a single tone, the last one lower.
@@ -54,6 +58,11 @@ export function rosary({audio,touch,me}){
   bead.disabled=mode==='listen'
  }
  const how=touch?'Drž zrno':'Drž zrno nebo mezerník'
+ // First whom the bead is for, then the prayer.
+ function turn(){
+  prayed=false;beats=(now().before??[]).map(([name,text,end,view])=>({end,view,cue:[0,name,text],singers:[name],intent:true}))
+  if(beats.length){mode='listen';enter();paint()}else wait()
+ }
  function wait(){mode='wait';t=0;said=-1;status.textContent=n===0?how+', dokud Šebestián nedomluví.':tries?'Ještě nedomluvil. Zkus to znovu.':how+'.';paint()}
  function press(){
   if(!shown||ui.hidden||mode!=='wait')return
@@ -69,10 +78,10 @@ export function rosary({audio,touch,me}){
   }else if(mode==='full')answer()
  }
  function answer(){
-  const one=now();tries=0;mode='listen';t=0;said=-1;beats=[]
+  const one=now();prayed=true;tries=0;mode='listen';t=0;said=-1;beats=[]
   const who=joined.map(id=>names[id]),lines=one.long?reply:amen
   if(one.last)beats.push({end:5.2,joins:'matous',view:matous},{end:6.4,lines:reply,singers:who,view:'vsichni'},{end:3.2,view:matous,cue:[0,matous,'Amen.'],singers:[matous],amen:true})
-  else if(who.length)beats.push({end:one.long?6:2.1,lines,singers:who,view:one.long?'spolu':'modlitba'})
+  else if(who.length)beats.push({end:one.long?5.4:1.8,lines,singers:who,view:one.long?'spolu':'modlitba'})
   else beats.push({end:one.long?2.2:1.3,view:'modlitba',quiet:true})
   for(const [name,text,end,view] of one.after??[])beats.push({end,view,cue:name&&[0,name,text],singers:name?[name]:[],jeer:view==='smich',laugh:view==='smich',joins:one.joins})
   status.textContent=who.length?'':'Nikdo neodpovídá.'
@@ -83,8 +92,8 @@ export function rosary({audio,touch,me}){
   retort.hidden=!b?.jeer;swallowed=0
   if(b?.joins&&!joined.includes(b.joins)){joined.push(b.joins);rest=0;api.onjoin(b.joins)}
   if(b?.singers?.length&&b.lines)status.textContent=b.singers.length>1?'Odpovídají '+['','','dva','tři','čtyři'][b.singers.length]+' hlasy.':'Odpovídá jeden hlas.'
-  else if(b?.view==='ticho')status.textContent='Všichni se podívali na Matouše.'
-  else if(!b?.quiet)status.textContent=''
+  else if(!b?.quiet)status.textContent=!b?.cue&&silent[b?.view]||''
+  if(b?.view==='dvere')api.onsteps()
  }
  bead.onpointerdown=e=>{e.preventDefault();press();try{bead.setPointerCapture(e.pointerId)}catch{}}
  bead.onpointerup=bead.onpointercancel=release;bead.oncontextmenu=e=>e.preventDefault()
@@ -94,8 +103,8 @@ export function rosary({audio,touch,me}){
  // A key or a finger let go outside the window counts as letting go.
  addEventListener('blur',release)
  const api={
-  onjoin(){},ondone(){},
-  start(){n=0;joined=[];tries=0;beats=[];held=false;ui.hidden=!shown;wait()},
+  onjoin(){},ondone(){},onsteps(){},
+  start(){n=0;joined=[];tries=0;beats=[];held=false;ui.hidden=!shown;turn()},
   stop(){mode='';ui.hidden=true;held=false},
   visible(on){shown=on;ui.hidden=!on||!mode;if(!on)release()},
   update(dt){
@@ -112,10 +121,11 @@ export function rosary({audio,touch,me}){
    if(b.lines&&b.singers.length){const [a,c,text,i]=part(b.lines,min(.999,t/b.end));if(i!==api.line){api.line=i;said=-1}hum(b.singers,text,a*b.end,c*b.end*.96,t,.3/Math.sqrt(b.singers.length))}
    if(t<b.end)return
    beats.shift()
-   if(beats.length){enter();return}
+   if(beats.length){enter();paint();return}
    retort.hidden=true
+   if(!prayed){wait();return}
    if(++n>=beads.length){mode='';ui.hidden=true;api.ondone();return}
-   wait()
+   turn()
   },
   cue(){
    if(mode==='hold')return [0,me,part(now().long?whole:brief,min(.999,t/first()))[2]]

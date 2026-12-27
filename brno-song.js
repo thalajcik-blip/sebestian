@@ -25,7 +25,7 @@ export function song({touch,audio,me,voices}){
  <nav>${tones.map((_,i)=>`<button class="${i<2?'low':'high'}" aria-label="${i<2?'Hluboký':'Vysoký'} tón ${i<2?i+1:i-1}">${touch?'':`<kbd>${i+1}</kbd>`}<i></i></button>`).join('')}</nav>`
  document.body.append(ui)
  const status=ui.querySelector('p'),dots=ui.querySelector('.count span'),output=ui.querySelector('output'),buttons=[...ui.querySelectorAll('button')]
- let mode='',round=0,tune=[],kept=[],beats=[],at=0,clock=0,idle=0,shown=true,rounds=[],joined=[],played=0,falsetto=false,choir=null
+ let mode='',round=0,tune=[],kept=[],beats=[],at=0,clock=0,idle=0,shown=true,rounds=[],joined=[],played=0,falsetto=false,choir=null,ending=0,rest=0
  // What the body of the player follows.
  const body={key:4,press:0,extension:0,low:0,high:0,since:9,open:false}
  function sound(i){
@@ -39,7 +39,7 @@ export function song({touch,audio,me,voices}){
  function paint(){
   ui.classList.toggle('listening',mode==='listen')
   output.textContent=choir?'Zpívají všichni':`Hlasy ${joined.length}/7`
-  const n=mode==='play'?rounds[round].count:0
+  const n=mode==='play'?rounds[round].count:mode==='last'?ending:0
   dots.innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<tune.length?'on':''}"></i>`).join('')
  }
  function play(){
@@ -65,13 +65,14 @@ export function song({touch,audio,me,voices}){
   paint()
  }
  function press(i){
-  if(!shown||ui.hidden||mode!=='play'&&mode!=='free')return
+  if(!shown||ui.hidden||!['play','free','last'].includes(mode)||mode==='last'&&tune.length>=ending)return
   falsetto=!falsetto
   sound(i);body.low=falsetto?0:1;body.high=falsetto?1:0
   // Once deep down, once in falsetto, and nobody can make out the words.
   audio.sing(tones[i]*(falsetto?2:.5),vowels[played%5],.5,{size:falsetto?1.12:.94,level:falsetto?.55:1})
   played++;idle=0
   if(mode==='play'){tune.push(i);paint();if(tune.length===rounds[round].count)answer()}
+  if(mode==='last'){tune.push(i);rest=0;paint();if(tune.length===ending)status.textContent=''}
  }
  buttons.forEach((b,i)=>{
   b.onpointerdown=e=>{e.preventDefault();press(i)}
@@ -95,8 +96,12 @@ export function song({touch,audio,me,voices}){
    else if(mode==='play'){if(!choir)joined=rounds.map(r=>r.who);round=rounds.length;play()}
   },
   say(text){status.textContent=text},
+  // The last n tones before he goes. Nothing can spoil them, nobody joins and
+  // the tune of the third round stays the one that is remembered.
+  finale(n){mode='last';ending=n;tune=[];beats=[];idle=rest=0;status.textContent='Dokonči písničku.';paint();ui.hidden=!shown},
+  get over(){return mode==='last'&&tune.length>=ending&&rest>1.6},
   update(dt){
-   clock+=dt;idle+=dt;body.since+=dt
+   clock+=dt;idle+=dt;rest+=dt;body.since+=dt
    const one=now()
    if(one){
     const before=at;at+=dt

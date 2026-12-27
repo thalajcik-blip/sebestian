@@ -76,9 +76,11 @@ export function memoryPage(heading,pictures){
  const figure=page.querySelector('figure')
  let art=pictures
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- function select(title,list){
+ // A story told outside the album brings its own small heading.
+ function select(title,list,label='Album vzpomínek'){
   if(art===list)return
   art=list
+  page.querySelector('small').textContent=label
   page.querySelector('h2').textContent=title
   figure.innerHTML=list.map(photo).join('')
  }

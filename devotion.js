@@ -183,11 +183,10 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
    else palm.quaternion.slerp(rotation,release)
    arm.solve(torso,0,freeHand?1:1-release,side<0?1-release:1-clasp)
   }
-  if(!action.instrument)return
   // Kneeling with the accordion: the case stands beside him and both hands
-  // hold the instrument in front of his chest.
-  carrier.position.copy(action.case)
-  carrier.quaternion.setFromAxisAngle(up,PI+.4)
+  // hold the instrument in front of his chest, or rest while he talks.
+  if(action.case){carrier.position.copy(action.case);carrier.quaternion.setFromAxisAngle(up,PI+.4)}
+  if(!action.instrument)return
   fingers.morphTargetInfluences[0]=0
   const {instrument,extension,handKey,press}=action
   for(const [arm,point] of [[right,local.set(-.113,.052+.023*handKey,.105-.006*press)],[left,centre.set(.152+extension,.15,.035)]]){

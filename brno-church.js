@@ -171,8 +171,9 @@ function weigh(k){
  })
  // The row of little shops under one roof along the west wall.
  k.at(x-w/2,0,z,-PI/2,()=>{
+  // The boards at the back cover the pilasters of the wall and their feet.
   const n=4,s=d/n
-  k.block('wood',0x7d6146,0,0,.5,d-.1,.85,.95);k.block('wood',0x6b5038,0,.8,.08,d-.1,1.7,.1)
+  k.block('wood',0x7d6146,0,0,.5,d-.1,.85,.95);k.block('wood',0x6b5038,0,.8,.12,d-.1,1.7,.2)
   k.face('tile',tile,[-d/2-.15,2.12,1.5],[d/2+.15,2.12,1.5],[d/2+.15,2.95,0],[-d/2-.15,2.95,0]);k.box('wood',oak,0,2.1,1.42,d+.2,.1,.1)
   for(let i=0;i<=n;i++){const a=-d/2+.06+i*(d-.12)/n;k.block('wood',oak,a,0,.96,.11,2.12,.11);k.block('wood',0x6b5038,a,.8,.5,.05,1.5,.9)}
   const cloth=[0xa8493c,0xe5dac2,0x4b6a72,0xc79648],rand=(i,j)=>((i*7+j*5)%11)/11

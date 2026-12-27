@@ -227,9 +227,10 @@ const swing=`
  void figure(inout vec3 p,inout vec3 n){
   float s=sin(gait.x)*gait.y,c=cos(gait.x)*gait.y;
   if(limb>.5&&limb<2.5){
-   float side=limb<1.5?1.:-1.,knee=.95*max(0.,side*c)*(1.-smoothstep(.42,.62,p.y));
-   float a=sin(knee),b=cos(knee);p.yz=vec2(.5,0.)+mat2(b,-a,a,b)*(p.yz-vec2(.5,0.));n.yz=mat2(b,-a,a,b)*n.yz;
-   float turn=-.4*side*s;a=sin(turn);b=cos(turn);p.yz=vec2(.92,0.)+mat2(b,a,-a,b)*(p.yz-vec2(.92,0.));n.yz=mat2(b,a,-a,b)*n.yz;
+   float side=limb<1.5?1.:-1.,bend=.95*max(0.,side*c),knee=bend*(1.-smoothstep(.42,.62,p.y));
+   // The shin folds back while the thigh swings ahead.
+   float a=sin(knee),b=cos(knee);p.yz=vec2(.5,0.)+mat2(b,a,-a,b)*(p.yz-vec2(.5,0.));n.yz=mat2(b,a,-a,b)*n.yz;
+   float turn=-.4*side*s-.3*bend;a=sin(turn);b=cos(turn);p.yz=vec2(.92,0.)+mat2(b,a,-a,b)*(p.yz-vec2(.92,0.));n.yz=mat2(b,a,-a,b)*n.yz;
   }else if(limb>2.5&&limb<4.5){
    float side=limb<3.5?1.:-1.,turn=.36*side*s;
    float a=sin(turn),b=cos(turn);p.yz=vec2(1.4,0.)+mat2(b,a,-a,b)*(p.yz-vec2(1.4,0.));n.yz=mat2(b,a,-a,b)*n.yz;
