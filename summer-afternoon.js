@@ -440,7 +440,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  // and back, pats it and turns to the carpenter.
  const comes=4.7,stops=6.6,bends=6.9,touches=7.9,leaves=10.3,risesBy=11.2
  const enters=[4.9,20.8],beside=[3.5,20.05],top=oakAt[1]+.09
- const grain=v(0,0,0),stance=v(0,0,0)
+ const grain=v(0,0,0)
  const uncover={end:12,skip:'Přeskočit',cut:'in',
   begin(){
    greeted=true;wear();idle();hladik.stand(hemFrom-.42,19.42,PI/2)
@@ -459,13 +459,13 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
      hands:[v(hem.x,hem.y,hem.z+.13),v(hem.x,hem.y,hem.z-.13)],grip:smoothstep(t,.1,.7)*(1-smoothstep(t,dropped,4.6)),at:t<4.2?v(x+.9,.4,19.35):null})
    }else{hladik.work(null);hladik.stand(...byFoot)}
    if(t<stops)return
-   const r=player.root.rotation,to=t<leaves+.5?PI:-PI/2-.2
-   if(t<bends||t>risesBy-.1)r.y+=atan2(sin(to-r.y),cos(to-r.y))*(1-Math.exp(-7*dt))
+   const r=player.root.rotation,to=t<risesBy?PI:-PI/2-.2
+   r.y+=atan2(sin(to-r.y),cos(to-r.y))*(1-Math.exp(-7*dt))
    if(t<bends||t>=risesBy)return
    const bent=smoothstep(t,bends,touches)*(1-smoothstep(t,leaves,risesBy)),pat=t>9.8?abs(sin(PI*(t-9.8)/.25))*(1-smoothstep(t,10.2,10.3)):0
    const along=clamp((t-touches)/1.8,0,1)
-   grain.set(lerp(pos.x+.27,pos.x+.08+.24*cos(2*PI*along),bent),lerp(.8,top+.07+.05*pat,bent),lerp(pos.z-.14,oakAt[2]+.02,bent))
-   player.reach(stance.copy(pos),grain,.85*bent,-.3,r.y)
+   grain.set(lerp(pos.x+.27,pos.x+.14+.21*cos(2*PI*along),bent),lerp(.8,top+.07+.05*pat,bent),lerp(pos.z-.14,oakAt[2]+.02,bent))
+   player.leanTo(pos,grain,r.y,.8*bent,-.3)
   },
   // The step has to reach the walk cycle, or he would glide.
   walk(dt,delta){

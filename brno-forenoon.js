@@ -38,6 +38,8 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
  const wear=on=>{player.root.userData.booksPacked=on}
 
  // ---- Cameras. One looks over a shoulder of whoever listens.
+ // In the hand shot he stands between the open case and the reader.
+ const besideCase={apolena:new V(-7.87,0,-3.2),lojzik:new V(-.85,0,-13.16),anezka:new V(8.79,0,-10.93)}
  const over=shoulder(shot)
  const tall={apolena:1.42,lojzik:1.12,anezka:1.02}
  for(const id of buyers){
@@ -51,28 +53,46 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
    else over(he,at,1,tall[id])
   }
   // From the side, while something goes from hand to hand.
-  views[id+'Hands']=(who,t)=>shot([mid[0]-dz/l*side*1.75,1.5,mid[1]+dx/l*side*1.75],[mid[0],1.02,mid[1]],.012*t,1.45)
+  const x=(besideCase[id].x+at[0])/2,z=(besideCase[id].z+at[1])/2
+  views[id+'Hands']=(who,t)=>shot([x-dz/l*side*1.65,1.64,z+dx/l*side*1.65],[x,1.04,z],.012*t,1.45)
  }
 
  // ---- A thing passed from one hand to the other.
  const from=new V(),to=new V(),chest=new V(),now=new V(),fist=new V()
- const heading=id=>{const {at,he}=spotsOf[id];return atan2(at[0]-he[0],at[1]-he[1])}
- function front(id){
-  const h=heading(id),{he}=spotsOf[id]
-  return chest.set(he[0]+.42*sin(h)+.12*cos(h),1.02,he[1]+.42*cos(h)-.12*sin(h))
+ const arc=(a,b)=>atan2(sin(b-a),cos(b-a))
+ function front(stance,h){
+  chest.set(.49*sin(h)-.16*cos(h),1.04,.49*cos(h)+.16*sin(h)).add(stance)
  }
  function give(id){
-  const book=wishes[id].book;let thing=null
+  const book=wishes[id].book,stance=besideCase[id],{turn,at}=spotsOf[id]
+  const out=new V(cos(turn),0,-sin(turn))
+  const bearing=p=>atan2(p.x-stance.x,p.z-stance.z)
+  const reader=atan2(at[0]-stance.x,at[1]-stance.z)
+  let thing=null,rack,feet
   return {end:3.1,view:id+'Hands',
-   begin(){from.copy(kase.shelf(book));thing=kase.take(book);audio.packSound('page')},
+   begin(){
+    from.copy(kase.shelf(book));thing=kase.take(book);audio.packSound('page')
+    rack=bearing(from)
+    feet=rack+arc(rack,reader)*.5+.28
+   },
    walk(){
-    const t=play.time,h=heading(id);cast.offer(id,t>.9)
-    to.copy(cast.palm[id]());front(id)
-    if(t<.6)now.copy(from)
-    else if(t<1.5)now.lerpVectors(from,chest,smoothstep(t,.6,1.5))
-    else now.lerpVectors(chest,to,smoothstep(t,1.5,2.2))
-    thing.position.copy(now);thing.rotation.set(.2,h+PI/2*smoothstep(t,.6,1.5),0)
-    if(t<2.65){fist.copy(front(id)).lerp(now,smoothstep(t,0,.5)*(1-smoothstep(t,2.3,2.65)));player.reach(pos,fist,.12*(1-smoothstep(t,.6,1.4)),0,h)}
+    const t=play.time,pick=smoothstep(t,0,.55),slide=smoothstep(t,.55,1)
+    const pivot=smoothstep(t,.92,1.72),offer=smoothstep(t,1.65,2.32),release=smoothstep(t,2.45,3)
+    cast.offer(id,t>.9)
+    to.copy(cast.palm[id]())
+    // Keep his feet planted and turn the free shoulder toward the book.
+    const hand=bearing(to),h=rack+arc(rack,hand)*pivot+.28
+    front(stance,h)
+    // Slide the spine clear before lifting the book and turning to the reader.
+    now.copy(from).addScaledVector(out,.31*slide).lerp(chest,pivot).lerp(to,offer)
+    thing.position.copy(now)
+    // Either short edge can lead. Avoid spinning a book half a turn in his grip.
+    const edge=cos(hand-turn)<0?hand+PI:hand
+    thing.rotation.set(0,turn+arc(turn,edge)*pivot,0)
+    // Grip the near edge, then let go only once the other palm supports it.
+    fist.copy(now).lerp(stance,.13).setY(now.y+.025).lerp(chest,1-pick*(1-release))
+    const bend=.04+Math.max(0,1.18-now.y)*.87*pick*(1-release)
+    player.leanTo(stance,fist,feet,bend,0,.7*(h-feet))
    },
    finish(){sold.add(book);hold(id,thing)}}
  }
@@ -80,12 +100,18 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
  let kept=null
  function hold(id,thing){kept={id,thing}}
  function flower(){
+  const stance=besideCase.anezka
   return {end:2.4,view:'anezkaHands',begin(){cast.flower.visible=true},
    walk(){
-    const t=play.time,h=heading('anezka');cast.offer('anezka',t<1.7)
-    from.copy(cast.palm.anezka());front('anezka');now.lerpVectors(from,chest,smoothstep(t,.8,1.6))
+    const t=play.time,take=smoothstep(t,0,.7),draw=smoothstep(t,.8,1.65)
+    cast.offer('anezka',t<1.7)
+    from.copy(cast.palm.anezka())
+    const h=atan2(from.x-stance.x,from.z-stance.z)+.28
+    front(stance,h)
+    now.lerpVectors(from,chest,draw)
     cast.flower.position.copy(now);cast.flower.rotation.set(.3,h,0)
-    fist.copy(chest).lerp(from,smoothstep(t,0,.6)*(1-smoothstep(t,.7,1.5)));player.reach(pos,fist,0,0,h)
+    fist.lerpVectors(chest,now,take)
+    player.leanTo(stance,fist,h,.05+.39*take*(1-draw))
    },
    finish(){cast.flower.visible=false}}
  }

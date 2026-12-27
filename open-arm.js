@@ -27,19 +27,24 @@ export function openArm(root,side,source,openHand,curled=false){
  })
  const shoulder=new V(),elbow=new V(),axis=new V(),pole=new V(),v=new V()
  const lower=new Q(),upper=new Q(),q=new Q(),up=new V(0,1,0)
- function solve(torso,brace=0,carrying=0,hold=0,seat=null,lift=0){
+ function solve(torso,brace=0,carrying=0,hold=0,seat=null,lift=0,limit=false){
   if(seat!==null)shoulder.set(side*.179,.503,.106)
   else shoulder.set(side*.207,.535,.113)
   shoulder.applyQuaternion(torso.quaternion).add(torso.position)
   const wrist=palm.position
   axis.subVectors(wrist,shoulder)
-  const d=Math.max(.001,axis.length())
+  let d=Math.max(.001,axis.length())
   axis.divideScalar(d)
   // Match the resting sleeve lengths while the hands carry the props.
   const upperLength=.302+carrying*(right?.018:.041)
   // When carrying the cane, solve to the grip and locate the wrist
   // on the forearm instead of inheriting the cane's rotation.
   const lowerLength=.288+carrying*(right?.018:.041)+.085*hold
+  // Keep the grip inside the two-link reach even during a pose transition.
+  if(limit&&d>upperLength+lowerLength-.005){
+   d=upperLength+lowerLength-.005
+   wrist.copy(shoulder).addScaledVector(axis,d)
+  }
   const along=(d*d+upperLength**2-lowerLength**2)/(2*d)
   pole.set(side*.67,-1,-.38)
   // With the hands low, bend behind the wrist in the sagittal plane.

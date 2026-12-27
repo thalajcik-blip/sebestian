@@ -154,8 +154,14 @@ export async function walker(scene,contact,onProgress,young=false,dress){
  let pending=false,originalYaw=null
  function reach(origin,target,bend=0,roll=0,heading=-PI/2,lift=0,climb=null){
   staged.origin.copy(origin);staged.target.copy(target)
-  Object.assign(staged,{bend,roll,heading,lift,climb})
+  Object.assign(staged,{bend,roll,heading,lift,climb,leanIn:false,twist:0})
   pending=true
+ }
+ // Reach from the hips as well as the knees, keeping a soft elbow.
+ function leanTo(origin,target,heading,bend,roll=0,twist=0){
+  reach(origin,target,bend,roll,heading)
+  staged.leanIn=true
+  staged.twist=twist
  }
  const target=new V()
  const length=belowGrip,axis=new V(0,-1,0),tip=new V(),plant=new V(),direction=new V()
@@ -282,7 +288,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
  }
  let planted=false,caneRun=0
  const restSleeve=new Float32Array(neutral.length)
- function support(u,stride,load,run,pull,rest){
+ function support(u,stride,load,run,pull,rest,forward=0){
   const recovery=clamp((u-.54)/.46,0,1)
   const lift=sin(PI*recovery)**2
   const reach=.35+pace*(.20+stride*(advance(recovery)-u))
@@ -300,7 +306,9 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   const x=T.MathUtils.lerp(.292+.012*load,.287,rest)
   const z=T.MathUtils.lerp(.355+.33*(tip.z-.24)-.012*load,.343,rest)
   const height=Math.sqrt(length*length-(tip.x-x)**2-(tip.z-z)**2)
-  grip.position.set(x,tip.y+height,z)
+  // Plant the cane ahead of him for the whole turn at the bookcase.
+  tip.z+=forward
+  grip.position.set(x,tip.y+height,z+forward)
   grip.quaternion.setFromUnitVectors(axis,direction.subVectors(tip,grip.position).normalize())
   plantedGrip.position.copy(grip.position)
   plantedGrip.quaternion.copy(grip.quaternion)
@@ -465,10 +473,13 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   const bendDown=action?.bend??pull?.bend??0
   const supportWeight=rest*(1-(pull?.reach||pull?.kneel||0))
   const upright=!action&&!pull
-  const lean=young ? .017+.032*pace+.083*run+(pull?.crank?.098*pull.reach:0):upright ? .065+.038*pace+.016*load+.048*run:
+  const leaning=action?.leanIn
+  const lean=leaning ? (young?.017:.13)+bendDown :
+   young ? .017+.032*pace+.083*run+(pull?.crank?.098*pull.reach:0):upright ? .065+.038*pace+.016*load+.048*run:
    .94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
   torso.rotation.set(lean,-.06*swing,-.033*shift-.082*load)
+  if(action?.twist)torso.quaternion.premultiply(directionQuat.setFromAxisAngle(up,action.twist))
   if(pull?.basket)torso.rotation.z-=.06*pull.side
   // Lean away from the weight of a full pail.
   if(pull?.pail)torso.rotation.z-=.055*(1-pull.tip)
@@ -523,7 +534,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   else{
    // Carry the cane higher progressively as the step length increases.
    caneRun+=(run-caneRun)*(1-Math.exp(-dt*10))
-   support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest)
+   support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest,leaning?.11:0)
   }
   if(action){
    hatArm.visible=false
@@ -531,7 +542,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    palm.position.copy(action.target)
    root.worldToLocal(palm.position)
    head.rotation.x+=clamp((1.45-palm.position.y)*.37-.24*bendDown,-.22,.39)
-   handling.solve(torso,1,0,1,1,action.lift)
+   handling.solve(torso,1,0,1,1,action.lift,leaning)
    palm.rotateY(action.roll)
   }
   if(pull?.pole&&young){
@@ -684,5 +695,5 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    leg.geometry.computeVertexNormals()
   }
  }
- return {update,reach,root,legs,grip,head,carry,bucket}
+ return {update,reach,leanTo,root,legs,grip,head,carry,bucket}
 }
