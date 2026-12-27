@@ -7,14 +7,22 @@ import {tailored,lips} from './village-cloth.js'
 const {sin,cos,PI}=Math
 const {smoothstep,clamp}=T.MathUtils
 // Small block-printed rosettes for the scarf and apron.
-function print(base){
+function print(base,apron=false){
  const tile=document.createElement('canvas')
- tile.width=tile.height=128
+ tile.width=128;tile.height=apron?1024:128
  const ctx=tile.getContext('2d')
- ctx.fillStyle=base;ctx.fillRect(0,0,128,128)
+ ctx.fillStyle=base;ctx.fillRect(0,0,128,tile.height)
  ctx.fillStyle='#edcd97'
- for(const c of [32,96]){
-  ctx.save();ctx.translate(c,c)
+ // The first UV row follows the hem on both standing and seated skirts.
+ if(apron){
+  for(const [y,h] of [[12,3],[20,6],[82,3],[91,2]])ctx.fillRect(0,y,128,h)
+  for(const x of [0,32,64,96,128]){
+   ctx.save();ctx.translate(x,54);ctx.rotate(PI/4)
+   ctx.fillRect(-8,-8,16,16);ctx.fillStyle=base;ctx.fillRect(-4,-4,8,8);ctx.restore()
+  }
+ }
+ for(let y=apron?96:0;y<tile.height-32;y+=128)for(const c of [32,96]){
+  ctx.save();ctx.translate(c,y+c)
   for(let i=0;i<5;i++){
    ctx.rotate(PI*.4)
    ctx.beginPath();ctx.ellipse(0,9,2,5,0,0,2*PI);ctx.fill()
@@ -388,8 +396,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     cord(body,0xc49b64,.003,[[s*.022,h,d],[0,h-.014,d+.005],[-s*.022,h,d]])
    }
   }
-  const apron=print(look.apron||(sister?'#586450':'#35516e'))
-  apron.repeat.set(7,10)
+  const apron=print(look.apron||(sister?'#586450':'#35516e'),true)
+  apron.repeat.set(7,1);apron.wrapT=T.ClampToEdgeWrapping
   if(seated){
    const floor=.76-seat.height/root.scale.y
    root.position.set(x,-floor*root.scale.y,seat.z)

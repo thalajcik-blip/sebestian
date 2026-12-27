@@ -13,7 +13,7 @@ const {soften}=await import('./villagers.js')
 const {lips}=await import('./village-cloth.js')
 const T=await import('three')
 
-const file=readFileSync(new URL('tomas.glb',import.meta.url)),triangles=2600
+const file=readFileSync(new URL('tomas.glb',import.meta.url)),triangles=3000
 const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),'')
 const source=scene.getObjectByName('head')
 await simplifier.ready
@@ -22,11 +22,23 @@ for(const [name,woman] of [['man',false],['woman',true]]){
  const face=new T.Mesh(source.geometry.clone());face.userData=source.userData
  soften(face,new T.Mesh(source.geometry.clone()),woman)
  lips(face.geometry,woman?.35:.7)
- const {position:p,color:c,normal:n}=face.geometry.attributes,index=new Uint32Array(face.geometry.index.array)
+ const {position:p,color:c,normal:n}=face.geometry.attributes
+ // Individual brow hairs collapse into specks at crowd resolution. Retain
+ // the lids, but reserve those triangles for the face and fit brows in game.
+ const raw=face.geometry.index.array,kept=[]
+ for(let i=0;i<raw.length;i+=3){
+  const v=raw[i]
+  // The headscarf and bonnet cover the ears. Exclude the separate pinnae
+  // so their relief cannot print through the fabric.
+  if(woman&&v>=face.userData.skinVertices&&p.getZ(v)<.04)continue
+  if(p.getZ(v)>.065&&p.getY(v)>1.684&&p.getY(v)<1.715&&Math.abs(c.getX(v)-(woman?.18:.12))<.0001)continue
+  kept.push(v,raw[i+1],raw[i+2])
+ }
+ const index=new Uint32Array(kept)
  // Colour counts almost as much as shape, so eyes and lips stay sharp.
  const looks=new Float32Array(p.count*6)
  for(let i=0;i<p.count;i++)looks.set([c.getX(i),c.getY(i),c.getZ(i),n.getX(i),n.getY(i),n.getZ(i)],i*6)
- const [thin,error]=simplifier.simplifyWithAttributes(index,p.array,3,looks,6,[.9,.9,.9,.12,.12,.12],null,triangles*3,.2)
+ const [thin,error]=simplifier.simplifyWithAttributes(index,p.array,3,looks,6,[.75,.75,.75,.055,.055,.055],null,triangles*3,.2)
  const used=new Map(),order=[]
  const faces=Uint16Array.from(thin,v=>{if(!used.has(v)){used.set(v,order.length);order.push(v)}return used.get(v)})
  const at=new Uint16Array(order.length*3),tint=new Uint8Array(order.length*3)

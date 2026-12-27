@@ -8,9 +8,8 @@ body{margin:0;background:radial-gradient(ellipse at 48% 42%,#686552,#2b3129 67%,
 <footer><span>Tažením otáčejte pohled · Kolečkem přibližte</span><div><button>Postava</button> <button>Tvář</button> <button>Almárka</button> <button>Chodidla</button> <button>Klobouk</button> <button>Hůl</button></div></footer>
 <script type="module">
 import * as T from 'three'
+import {linen} from './summer-linen.js'
 import {walker} from './walker.js?levels'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {roadman} from './tomas.js?slim'
 import {articulation} from './articulation.js?lip2'
 import {villager} from './villagers.js?portrait'
@@ -44,10 +43,10 @@ if(neighbor){
  document.querySelector('#other').href='postava.html'
  document.querySelector('[download]').href='tomas.glb'
  document.querySelector('footer div').innerHTML=['Postava','Tvář','Šle','Záda','Boty','Profil'].map(t=>'<button>'+t+'</button>').join('')
- model=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('tomas.glb?collar')).scene
- scene.add(model)
+ model=(await roadman(scene)).root
+ model.position.set(0,0,0);model.rotation.y=0
 }else{
- const player=await walker(scene,()=>{})
+ const player=await walker(scene,()=>{},undefined,false,linen)
  model=player.root
  model.rotation.y=0
  player.update(new T.Vector3(),new T.Vector3(),0,true,false,null)

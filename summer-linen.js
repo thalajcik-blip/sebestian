@@ -79,9 +79,25 @@ function collar(material){
  return mesh
 }
 const max0=v=>Math.max(0,v)
+// Keep the painted flower, hinges and straps intact. The green panels
+// have vertical grain, filtered at a distance to avoid shimmer on walks.
+function paintedWood(pack){
+ const m=pack.material=pack.material.clone()
+ m.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 vBoard;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBoard=position;')
+  shader.fragmentShader='varying vec3 vBoard;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float panel=step(diffuseColor.b*1.35,diffuseColor.g)*step(diffuseColor.r*.84,diffuseColor.g)*(1.-smoothstep(.085,.15,diffuseColor.r));
+   float u=(vBoard.x+vBoard.z-.155*vBoard.y)*106.;
+   float grain=u+1.1*sin(vBoard.y*8.+u*.16)+.27*sin(vBoard.y*21.+u*.42);
+   float detail=1.-smoothstep(.5,2.7,fwidth(grain));
+   diffuseColor.rgb*=1.+panel*(.056*sin(grain)+.045*sin(grain*2.7)+.025*sin(grain*6.))*detail;`)
+ }
+ m.customProgramCacheKey=()=>'painted-wood'
+}
 // Before the walker takes the model apart and remembers its shape.
 export function linen(model){
  const mesh=name=>model.getObjectByName(name)
+ paintedWood(mesh('pack'))
  for(const [name,part] of [['coat',0],['sleeve-1',1],['sleeve1',1],['leg-1',2],['leg1',2]]){
   const o=mesh(name),g=o.geometry,p=g.attributes.position
   // Compressed vertices are packed small, the cloth needs full floats.
