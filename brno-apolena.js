@@ -3,6 +3,7 @@
 // frill over parted black hair, a printed jacket, a crossed neckerchief and a
 // striped apron with a purse. Her face is full, with dark brows.
 import * as T from 'three'
+import {tailored} from './village-cloth.js'
 import {pieces} from './summer-lads.js'
 
 const {sin,cos,PI,abs}=Math,{smoothstep,lerp}=T.MathUtils
@@ -95,7 +96,7 @@ export function dressApolena(root){
   k.build(head,'cap-town')
  }
  // The jacket closes in front over the shirt. Its sleeves wear the same print.
- const print=new T.MeshStandardMaterial({map:calico(),roughness:.9,side:T.DoubleSide})
+ const print=new T.MeshStandardMaterial({map:calico(),roughness:.9,side:T.DoubleSide}),arm=tailored(print.clone(),'sleeve')
  const rows=[[-.075,.236,.186],[-.02,.222,.168],[.067,.226,.165],[.162,.21,.166],[.27,.218,.186],[.35,.222,.186],[.43,.206,.162],[.49,.18,.12],[.525,.115,.092]]
  {
   const g=new T.PlaneGeometry(1,1,72,rows.length-1),p=g.attributes.position
@@ -108,7 +109,7 @@ export function dressApolena(root){
   sleeve.geometry=sleeve.geometry.clone()
   const uv=new Float32Array(p.count*2)
   for(let i=0;i<p.count;i++){uv[2*i]=Math.atan2(p.getZ(i),p.getX(i)-s*.215)/(2*PI)*.55;uv[2*i+1]=p.getY(i)*1.7}
-  sleeve.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));sleeve.material=print
+  sleeve.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));sleeve.material=arm
  }
  root.getObjectByName('collar').visible=false
  // A cream neckerchief with a plum border, crossed and tucked in at the waist.

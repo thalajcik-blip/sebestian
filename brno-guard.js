@@ -4,6 +4,7 @@
 import * as T from 'three'
 import {pieces} from './summer-lads.js'
 import {hands} from './summer-hands.js'
+import {tailored} from './village-cloth.js'
 
 const {sin,cos,PI,min,hypot,atan2}=Math,{lerp}=T.MathUtils
 export const guardName='Strážník'
@@ -28,10 +29,10 @@ function coat(root){
  k.loft(0x3b2618,[[.004,.226,.186],[-.002,.231,.191],[-.05,.236,.195],[-.056,.23,.19]],48)
  k.cord(brass,.004,[[-.024,-.004,.193],[.024,-.004,.193],[.024,-.048,.196],[-.024,-.048,.196],[-.024,-.004,.193]],28)
  k.build(body,'coat')
- const dark=new T.MeshStandardMaterial({color:cloth,roughness:.95})
+ const dark=kind=>tailored(new T.MeshStandardMaterial({color:cloth}),kind,true),upper=dark('sleeve'),lower=dark('forearm')
  for(const s of [-1,1]){
-  root.getObjectByName('sleeve'+s).material=dark
-  for(const m of root.getObjectByName('forearm'+s).parent.children)if(m.isMesh&&!m.name)m.material=dark
+  root.getObjectByName('sleeve'+s).material=upper
+  for(const m of root.getObjectByName('forearm'+s).parent.children)if(m.isMesh&&!m.name)m.material=lower
  }
 }
 // A round cap with a leather peak.

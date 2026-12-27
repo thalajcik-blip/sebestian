@@ -2,6 +2,8 @@ import {doorstepSeat} from './bench.js?seat'
 import {beard} from './beard.js'
 import {sweeping} from './sweeping.js'
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {tailored,lips} from './village-cloth.js'
 const {sin,cos,PI}=Math
 const {smoothstep,clamp}=T.MathUtils
 // Small block-printed rosettes for the scarf and apron.
@@ -301,6 +303,28 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  function cord(parent,color,r,points){
   return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),24,r,5),color)
  }
+ // A waistcoat follows a smooth line through its rows and has a stitched,
+ // slightly raised border along both fronts, the armholes and the hem.
+ function waistcoat(rows,color,gap){
+  const n=80,m=44,path=new T.CatmullRomCurve3(rows.map(([y,w,d])=>new T.Vector3(w,y,d))),open=new T.CatmullRomCurve3(rows.map(r=>new T.Vector3(r[3]??gap,0,0)))
+  const g=new T.PlaneGeometry(1,1,n,m),p=g.attributes.position,c=new T.Vector3(),edges=[[],[]],hem=[]
+  for(let j=0;j<=m;j++){
+   path.getPoint(j/m,c);const o=open.getPoint(j/m).x
+   for(let i=0;i<=n;i++){
+    const a=o+(2*PI-2*o)*i/n
+    p.setXYZ(j*(n+1)+i,c.x*sin(a),c.y,c.z*cos(a))
+    if(i===0||i===n)edges[i?1:0].push(new T.Vector3(c.x*sin(a),c.y,c.z*cos(a)))
+    if(!j&&i%4===0)hem.push(new T.Vector3(c.x*sin(a),c.y,c.z*cos(a)))
+   }
+  }
+  // Rows run upwards here, so turn the sheet to face away from the body. The
+  // shadow bias follows the normal and would stripe a cloth facing inwards.
+  g.setIndex([...g.index.array].reverse());g.computeVertexNormals()
+  const parts=[g,...[...edges,hem].map(line=>new T.TubeGeometry(new T.CatmullRomCurve3(line),line===hem?60:44,.0032,5))]
+  parts.forEach((q,k)=>q.setAttribute('color',new T.BufferAttribute(new Float32Array(q.attributes.position.count*3).fill(k?.62:1),3)))
+  const vest=mesh(body,mergeGeometries(parts),color)
+  vest.material.vertexColors=true;tailored(vest.material,'vest',true)
+ }
  // Clothes are built in the same local coordinates as the moving joint.
  function cloth(parent,rows,color,gap=0,fold=0,map=null){
   const g=new T.PlaneGeometry(1,1,80,rows.length-1)
@@ -318,7 +342,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  const vest=look.vest||(sister?0x793c35:woman?0x253961:0x363b30)
  const cut=woman?.048:.28
  // A man may go without one, in his shirt.
- if(look.vest!==false)cloth(body,[[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
+ if(look.vest!==false)waistcoat([[-.04,.207,.148],[.067,.224,.16],[.162,.202,.152],[.29,.21,.17],[.37,.218,.173,woman?.32:.27],[.447,.20,.153,.53],[.498,.18,.114,.63],[.534,.106,.086,.64]],vest,cut)
  const arms=[-1,1].map(s=>{
   const shoulder=part('sleeve'+s).parent,elbow=part('forearm'+s).parent
   if(woman)fineHands(part,s,mesh,oval,seat?.wrists||(sister?stick&&s===-1:!seat),seat?.wrists)
@@ -326,12 +350,14 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    part('forearm'+s).visible=false
    const sleeve=mesh(elbow,new T.CylinderGeometry(.079,.045,.32,24),0xebe0c6)
    sleeve.position.set(.007*s,-.145,.03);sleeve.rotation.x=-.19
+   tailored(sleeve.material,'forearm')
   }
   return {s,shoulder,elbow}
  })
  const hair=part('hair')
  hair.material=new T.MeshStandardMaterial({color:woman?0x675449:look.hair||0x998e7c,roughness:1})
  face.geometry=face.geometry.clone()
+ if(!woman)lips(face.geometry,.54)
  const {position:p,color:c}=face.geometry.attributes
  let locks=null
  // Brows a shade darker than the hair.
@@ -427,7 +453,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
    })
    g.computeVertexNormals()
    const lap=mesh(root,g,look.trousers||0x443b34)
-   lap.name='lap'+s
+   lap.name='lap'+s;tailored(lap.material,'lap',true)
    return {leg:part('leg'+s),boot,up,down:up.clone().add(new T.Vector3(s*.047,floor,.38)),lap}
   })
   return on=>{
@@ -444,8 +470,12 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   // Only the trousers of the shared model need a colour of their own.
   for(const s of [-1,1]){
    const leg=part('leg'+s)
-   leg.material=new T.MeshStandardMaterial({color:look.trousers||0x443b34,roughness:.95})
+   leg.material=tailored(new T.MeshStandardMaterial({color:look.trousers||0x443b34}),'trousers',true)
   }
+  // The front of the trousers belongs to the belt and takes their colour.
+  const waist=part('waist');waist.geometry=waist.geometry.clone()
+  const {position:at,color:dye}=waist.geometry.attributes,wool=new T.Color(look.trousers||0x443b34)
+  for(let i=0;i<at.count;i++)if(at.getY(i)<.968&&dye.getX(i)>.046)dye.setXYZ(i,wool.r,wool.g,wool.b)
   if(seat.sits){fold=folding();fold(false)}
  }else if(!woman)root.position.set(x,folding()(true),doorstepSeat.z)
  // Bend the bodice, collar and trim along the same arc above the belt.

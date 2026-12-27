@@ -9,7 +9,8 @@ import {walkable} from './brno-ground.js'
 
 const {sin,cos,PI,hypot,atan2,exp,max,min,abs,sqrt}=Math,{smoothstep,lerp,damp}=T.MathUtils,V=T.Vector3
 const dice=seed=>()=>(seed=seed*16807%2147483647)/2147483647
-const BODY=0,LEG=1,ARM=3,HEAD=5,SKIRT=7
+// The face itself is FACE, everything else on the head HEAD. Both turn together.
+const BODY=0,LEG=1,ARM=3,HEAD=5,FACE=5.25,SKIRT=7
 const skin=0xe6b294
 
 async function heads(){
@@ -43,6 +44,7 @@ function tailor(){
   const n=g.attributes.position.count,c=g.attributes.color?.array??new Float32Array(3*n)
   if(!g.attributes.color){tone.set(color);for(let i=0;i<n;i++){const k=shade?shade(i):1;c.set([tone.r*k,tone.g*k,tone.b*k],3*i)}}
   g.setAttribute('color',new T.BufferAttribute(c,3));g.setAttribute('limb',new T.BufferAttribute(new Float32Array(n).fill(limb),1))
+  if(!g.attributes.grow)g.setAttribute('grow',new T.BufferAttribute(new Float32Array(n).fill(-1),1))
   list.push(g)
  }
  // Rings [height, half width, half depth, z, x], open at the front by `gap`.
@@ -84,9 +86,10 @@ function tailor(){
  return {put,loft,oval,tube,patch,sew}
 }
 
-// The bare head gets hair, whiskers or a scarf by lifting and dyeing its skin.
+// The bare head gets hair, whiskers or a scarf by lifting its skin. The attribute
+// grow is a signed distance to the hairline, so the shader dyes it with a sharp edge.
 function head(k,face,look,rand){
- const g=face.clone(),{position:p,color:c}=g.attributes,hair=new T.Color(look.hair),scarf=look.scarf&&new T.Color(look.scarf),t=new T.Color()
+ const g=face.clone(),{position:p,color:c}=g.attributes,scarf=!!look.scarf,edge=new Float32Array(p.count).fill(-1)
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=abs(x),ear=look.woman?0:smoothstep(u,.078,.086)*smoothstep(y,1.615,1.63)*(1-smoothstep(y,1.692,1.704))*(1-smoothstep(abs(z+.004),.026,.036))
   // The hairline: high on the forehead, down past the temples to the nape.
@@ -99,26 +102,26 @@ function head(k,face,look,rand){
   if(look.full)beard=max(beard,jaw*(1-smoothstep(y,1.592,1.602)),jaw*smoothstep(u,.05,.062)*(1-smoothstep(y,1.66,1.68))*(1-smoothstep(z,.075,.09)))
   if(look.moustache)beard=max(beard,exp(-(((y-1.6205)/.0075)**2))*(1-smoothstep(u,.034,.042))*smoothstep(z,.07,.08))
   beard*=1-ear
+  edge[i]=max(-1,min(1,max(look.bald||ear>.02?(cover-.5)*2:(y-line)/.024,look.moustache&&!look.chops&&!look.full?-1:(beard-.42)*2)))
   const grow=max(cover,beard),lift=scarf?.017*cover:.011*cover+.009*beard
   if(grow<.01)continue
   // Hair and scarf cover a woman's ears.
-  const wide=look.woman&&cover>.3?min(u,.0865)/max(u,.001):1,l=hypot(x,y-1.67,z)||1,cloth=scarf&&cover>.5,strand=cloth?.92+.1*sin(40*y+9*z):.8+.42*rand()
+  const wide=look.woman&&cover>.3?min(u,.0865)/max(u,.001):1,l=hypot(x,y-1.67,z)||1
   p.setXYZ(i,x*wide*(1+lift/l),y+(y-1.67)*lift/l-(look.full?.016*beard*(1-smoothstep(y,1.56,1.6)):0),z*(1+lift/l))
-  t.copy(cloth?scarf:hair).multiplyScalar(strand);c.setXYZ(i,lerp(c.getX(i),t.r,min(1,grow*1.4)),lerp(c.getY(i),t.g,min(1,grow*1.4)),lerp(c.getZ(i),t.b,min(1,grow*1.4)))
  }
- g.computeVertexNormals();k.put(g,0,HEAD)
+ g.computeVertexNormals();g.setAttribute('grow',new T.BufferAttribute(edge,1));k.put(g,0,FACE)
  k.loft(skin,[[1.43,.062,.06,-.012],[1.5,.051,.054,-.008],[1.585,.053,.056,-.006]],HEAD,{n:12})
 }
 function hand(k,x,y,z,limb,color=skin,turn=0){
  k.oval(color,x,y,z,.021,.047,.034,limb,8,turn);k.oval(color,x-Math.sign(x)*.012,y+.014,z+.03,.011,.026,.013,limb,6,turn)
 }
 const swinging=(k,s,color,cuff,glove,wide=1)=>{
- k.tube(color,[[s*.165,1.4,-.004,.055*wide],[s*.215,1.27,-.01,.054*wide],[s*.232,1.13,-.014,.047*wide],[s*.238,1.01,.024,.04*wide],[s*.234,.905,.07,.036*wide]],s>0?ARM:ARM+1)
+ k.tube(color,[[s*.08,1.385,-.004,.02],[s*.135,1.412,-.004,.04*wide],[s*.176,1.375,-.005,.057*wide],[s*.215,1.27,-.01,.054*wide],[s*.232,1.13,-.014,.047*wide],[s*.238,1.01,.024,.04*wide],[s*.234,.905,.07,.036*wide]],s>0?ARM:ARM+1)
  k.tube(cuff,[[s*.234,.912,.066,.034],[s*.232,.885,.08,.032]],s>0?ARM:ARM+1,8,1);hand(k,s*.231,.842,.098,s>0?ARM:ARM+1,glove)
 }
 // Bent in front of the body, to carry something.
 const bent=(k,s,color,cuff,glove,to=[s*.12,1.12,.24])=>{
- k.tube(color,[[s*.165,1.4,-.004,.055],[s*.225,1.27,-.01,.054],[s*.236,1.13,.01,.048],[lerp(s*.236,to[0],.55),lerp(1.12,to[1],.5),.14,.04],[to[0],to[1],to[2]-.05,.034]],BODY,9,10)
+ k.tube(color,[[s*.08,1.385,-.004,.02],[s*.135,1.412,-.004,.04],[s*.178,1.375,-.005,.057],[s*.225,1.27,-.01,.054],[s*.236,1.13,.01,.048],[lerp(s*.236,to[0],.55),lerp(1.12,to[1],.5),.14,.04],[to[0],to[1],to[2]-.05,.034]],BODY,9,14)
  k.oval(cuff,to[0]+s*.006,to[1],to[2]-.045,.036,.034,.02);hand(k,...to,BODY,glove,PI/2)
 }
 const chest=[[1,.172,.134],[1.12,.184,.142],[1.27,.206,.15],[1.37,.2,.132],[1.435,.145,.1],[1.47,.075,.075]]
@@ -223,7 +226,7 @@ function soldier(k,face,o,rand){
 }
 
 const swing=`
- attribute float limb;uniform vec4 gait;
+ attribute float limb,grow;uniform vec4 gait;varying vec3 vRest;varying float vLimb,vGrow;
  void figure(inout vec3 p,inout vec3 n){
   float s=sin(gait.x)*gait.y,c=cos(gait.x)*gait.y;
   if(limb>.5&&limb<2.5){
@@ -244,7 +247,20 @@ const swing=`
   p.y+=.022*(cos(gait.x*2.)-1.)*gait.y*step(2.5,limb+step(limb,.5)*9.);
  }
 `
-function costume(gait){
+// Folds of the cloth, hair with a clean edge and a faint weave.
+const surface=`
+ uniform vec3 hair;uniform float scarf,tash;varying vec3 vRest;varying float vLimb,vGrow;
+ float crease(vec3 p,float limb){
+  float a=atan(p.x,p.z),side=abs(p.x);
+  if(limb<.5)return (1.-smoothstep(1.3,1.42,p.y))*(1.-smoothstep(.22,.3,side))*(.0026*sin((p.y*.8-side*1.4)*48.+1.4*sin(a*3.))*smoothstep(.06,.15,side)+.0018*sin(p.y*45.+3.*sin(a*2.))*(1.-smoothstep(1.05,1.2,p.y)));
+  if(limb<2.5)return .0034*sin(p.y*46.+1.8*sin(a*2.))*exp(-pow((p.y-.52)/.11,2.))+.0026*sin(p.y*60.+2.*sin(a*2.))*(1.-smoothstep(.2,.34,p.y));
+  if(limb<4.5)return .003*sin(p.y*62.+1.8*sin(a*5.))*exp(-pow((p.y-1.14)/.11,2.));
+  if(limb<6.5)return 0.;
+  return .0022*sin(a*24.+2.*sin(p.y*5.))*smoothstep(.55,.95,p.y);
+ }
+`
+function costume(gait,look){
+ const hair={value:new T.Color(look.scarf??look.hair)},tash={value:+!!look.moustache},scarf={value:+!!look.scarf}
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide}),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
  for(const m of [material,depth]){
   const lit=m===material
@@ -252,7 +268,21 @@ function costume(gait){
    shader.uniforms.gait=gait
    shader.vertexShader=swing+shader.vertexShader.replace(lit?'#include <beginnormal_vertex>':'#include <begin_vertex>',lit?`#include <beginnormal_vertex>
     vec3 posed=position;figure(posed,objectNormal);`:'vec3 transformed=position,facing=vec3(0.);figure(transformed,facing);')
-   if(lit)shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','vec3 transformed=posed;')
+   if(!lit)return
+   Object.assign(shader.uniforms,{hair,scarf,tash})
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','vec3 transformed=posed;vRest=position;vLimb=limb;vGrow=grow;')
+   shader.fragmentShader=surface+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float near=1.-smoothstep(5.,18.,length(vViewPosition)),relief=near*crease(vRest,vLimb);
+    float round=atan(vRest.x,vRest.z+.01),strand=.45*sin(round*113.+5.*sin(vRest.y*47.))+.35*sin(round*71.-7.*sin(vRest.y*29.+1.))+.3*sin(round*187.+vRest.y*160.),soft=.006+fwidth(vGrow);
+    float grown=step(5.1,vLimb)*step(vLimb,5.4)*smoothstep(-soft,soft,vGrow+.045*(strand+.7*sin(vRest.x*610.+vRest.y*90.))*near*(1.-scarf));
+    // Too fine for the vertices of these small heads: a moustache hanging a little at its ends.
+    float mx=abs(vRest.x),my=vRest.y-1.6215+6.5*mx*mx,thick=.0068*(1.-smoothstep(.012,.041,mx))+.0008;
+    if(vLimb>5.1&&vLimb<5.4&&vRest.z>.06)grown=max(grown,tash*(1.-smoothstep(thick,thick+.0022,abs(my)+.0012*sin(vRest.x*900.)))*(1.-smoothstep(.037,.041,mx)));
+    vec3 dyed=hair*mix(.95+.2*strand*near,.95+.07*sin(vRest.y*70.+vRest.z*30.),scarf);
+    diffuseColor.rgb=mix(diffuseColor.rgb*(1.+24.*relief),dyed,grown);`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
+    float det=dot(sx,r1)*faceDirection;normal=normalize(abs(det)*normal-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2));`)
   }
   m.customProgramCacheKey=()=>'townsfolk'+lit
  }
@@ -291,7 +321,7 @@ export async function townsfolk(scene){
  const next=Object.fromEntries(Object.keys(spots).map(k=>[k,ways.filter(w=>w.includes(k)).map(w=>w.replace(k,''))]))
  function person([build,look],seed){
   const rand=dice(seed),k=tailor();build(k,faces[build===lady?'woman':'man'],look,rand)
-  const gait={value:new T.Vector4(rand()*6,0,0,0)},{material,depth}=costume(gait),mesh=new T.Mesh(k.sew(1),material),size=(look.size??(build===lady?.93:.985))*(.98+.04*rand())
+  const gait={value:new T.Vector4(rand()*6,0,0,0)},{material,depth}=costume(gait,look),mesh=new T.Mesh(k.sew(1),material),size=(look.size??(build===lady?.93:.985))*(.98+.04*rand())
   mesh.scale.setScalar(size);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.name=build.name
   // Swinging arms may leave the bounds of the resting figure.
   mesh.geometry.computeBoundingSphere();mesh.geometry.boundingSphere.radius*=1.15

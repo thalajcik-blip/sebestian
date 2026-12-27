@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {dressed} from './village-cloth.js'
 
 const {sin,cos,PI,atan2}=Math
 const {smoothstep,clamp,damp}=T.MathUtils
@@ -8,6 +9,7 @@ const V=T.Vector3
 export async function roadman(scene,onProgress){
  const {scene:model}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   .loadAsync('tomas.glb?collar',onProgress)
+ dressed(model)
  const root=new T.Group()
  root.name='Tomáš'
  scene.add(root)

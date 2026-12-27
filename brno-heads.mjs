@@ -10,6 +10,7 @@ globalThis.matchMedia=()=>({matches:false})
 const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js')
 const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js')
 const {soften}=await import('./villagers.js')
+const {lips}=await import('./village-cloth.js')
 const T=await import('three')
 
 const file=readFileSync(new URL('tomas.glb',import.meta.url)),triangles=2600
@@ -20,6 +21,7 @@ const parts=[],list=[]
 for(const [name,woman] of [['man',false],['woman',true]]){
  const face=new T.Mesh(source.geometry.clone());face.userData=source.userData
  soften(face,new T.Mesh(source.geometry.clone()),woman)
+ lips(face.geometry,woman?.35:.7)
  const {position:p,color:c,normal:n}=face.geometry.attributes,index=new Uint32Array(face.geometry.index.array)
  // Colour counts almost as much as shape, so eyes and lips stay sharp.
  const looks=new Float32Array(p.count*6)
