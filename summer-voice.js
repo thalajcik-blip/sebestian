@@ -10,7 +10,7 @@ const two={opening:2.5,'lines-sebestian':1,'marianka-1':1.5,'marianka-2':1.5,'ma
 
 // Chapter IV gets its recordings scene by scene, lines without one keep the
 // reading speed. It has no recorded sounds of its own yet.
-export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1}
+export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,apolena:0,lojzik:0,anezka:0}
 const silent={load(){},play(){},start:()=>()=>{}}
 
 export function voices(ctx,{chapter='two',files=two}={}){

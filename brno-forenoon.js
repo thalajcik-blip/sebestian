@@ -1,6 +1,6 @@
 // The morning on the square: nobody returns his greeting, the church is locked,
-// and three people each need one of the books he carries. Times are estimates
-// from the script until the recordings arrive.
+// and three people each need one of the books he carries. Every line brings its
+// part of a recording as [file, from, to, decibels].
 import * as T from 'three'
 import {friends,names,spotsOf} from './brno-friends.js'
 import {openCase,bookDialog} from './brno-books.js'
@@ -17,16 +17,17 @@ export const shoulder=shot=>(listener,speaker,side,height,aside=.62,back=.5)=>{
 }
 // How long a line takes to say.
 const spoken=text=>.9+text.split(/\s+/).length/2.4
-// Lines one after another, each as long as it takes to say.
+// Lines one after another, each as long as its recording [file, from, to,
+// decibels] or as it takes to say.
 export function talk(...lines){
  let t=0
- const timed=lines.map(([who,text])=>{const at=t;t+=spoken(text);return [at,who,text]})
+ const timed=lines.map(([who,text,voice])=>{const at=t;t+=voice?voice[2]-voice[1]+.12:spoken(text);return [at,who,text,voice]})
  return {lines:timed,end:t+.3}
 }
 const wishes={
- apolena:{book:'zpevnik',her:true,who:ap,text:'Já si při práci pořád něco broukám. Jenže znám jen první sloky!'},
- lojzik:{book:'slabikar',her:false,who:lo,text:'Mistr mi píše, co mám komu odnést. A já… já to někdy popletu.'},
- anezka:{book:'pribehy',her:true,who:an,text:'Bráška leží a pořád chce vyprávět. Já už žádnou pohádku neznám.'}
+ apolena:{book:'zpevnik',her:true,who:ap,text:'Já si při práci pořád něco broukám. Jenže znám jen první sloky!',voice:['apolena',0.1,6.55,2.5]},
+ lojzik:{book:'slabikar',her:false,who:lo,text:'Mistr mi píše, co mám komu odnést. A já… já to někdy popletu.',voice:['lojzik',2.05,7.6,3]},
+ anezka:{book:'pribehy',her:true,who:an,text:'Bráška leží a pořád chce vyprávět. Já už žádnou pohádku neznám.',voice:['anezka',15.88,21.25,3]}
 }
 export const buyers=Object.keys(wishes)
 
@@ -97,38 +98,38 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
  // ---- Scenes.
  const ask=id=>({game:{get open(){return shelf.open},show(){shelf.ask(wishes[id],()=>play.next())}},view:id})
  const start=id=>()=>{const {bench:[x,z],turn}=spotsOf[id];wear(false);kase.show(x,cast.seat,z,turn,sold)}
- const clue=id=>[wishes[id].who,wishes[id].text]
+ const clue=id=>[wishes[id].who,wishes[id].text,wishes[id].voice]
  const end=id=>({end:.05,view:id,begin(){kase.hide();cast.offer(id,false);wear(true);done.add(id);store();refresh();if(has(buyers))noon()}})
  const [first,second]=[folk.people[0],folk.people[5]]
  const door=new V(-6,1.32,-.05)
  Object.assign(scenes,{
-  prichod:[{...talk([me,'Pochválen buď Ježíš Kristus!']),end:4.6,crowd:true,
+  prichod:[{...talk([me,'Pochválen buď Ježíš Kristus!',['arrival',0.3,2.8,-5.5]]),end:4.6,crowd:true,
    begin(){
     play.put(25.4,-1.7,-PI/2)
     // Two gentlemen walk past him into the street he came from.
     for(const [one,x,z,lane] of [[first,22,-.3,.85],[second,20.7,.1,1.3]]){one.usual??=one.lane;Object.assign(one,{from:'h',to:'x',rest:0,lane,yaw:PI/2,pace:1});one.p.set(x,0,z)}
    },view:(who,t)=>shot([21.9,1.75,-3.1],[25.3,1.3,-1.4],.012*t,1.4)},
-   {...talk([me,'No… asi neslyšeli. Půjdu se nejdřív poklonit Pánu.']),view:t=>shot([23.3,1.62,-2.5],[25.4,1.46,-1.7],0,1.3),
+   {...talk([me,'No… asi neslyšeli. Půjdu se nejdřív poklonit Pánu.',['arrival',2.95,7.5,1]]),view:t=>shot([23.3,1.62,-2.5],[25.4,1.46,-1.7],0,1.3),
     // They have gone their way and turn up elsewhere.
     finish(){for(const [one,a,b] of [[first,'n','o'],[second,'a','b']]){one.lane=one.usual;Object.assign(one,{from:a,to:b});one.p.set(spotsAt[a][0],0,spotsAt[a][1])}play.land(25.4,-1.7,-PI/2)}}],
   dvere:[{end:2.3,view:(who,t)=>shot([-7.5,1.75,1.75],[-6.2,1.28,-.05],.02*t,1.3),
    begin(){play.put(-6.72,-.02,PI/2);pos.y=.3;setTimeout(()=>audio.lockSound(false),650)},
    walk(){const t=play.time,f=smoothstep(t,0,.5)*(1-smoothstep(t,1.8,2.3));fist.set(-6.45,1.25,.12).lerp(door,f);fist.y-=.05*Math.max(0,sin((t-.6)*9))*(t>.6&&t<1.7);player.reach(pos,fist,0,0,PI/2)},
    finish(){pos.y=0;const {he,at}=spotsOf.apolena;play.put(...he,...at)}},
-   {...talk([ap,'Tam se nedostanete, dědo! To už dávno není kostel.'],[me,'Jak to, není? Vždyť má věž.'],[ap,'Věž má. Ale uvnitř má vojsko sklad. Co já pamatuju, tak se tam nesloužila mše.'],
-    [me,'A kde se tady na náměstí lidé modlí?'],[ap,'Tady? Tady se prodává, dědo. A pospíchá.'],[me,'Tak začnu tím, co nesu na zádech. Máte ráda knížky, panímámo?']),view:'apolena'},
+   {...talk([ap,'Tam se nedostanete, dědo! To už dávno není kostel.',['church',0.25,3.95,-5]],[me,'Jak to, není? Vždyť má věž.',['church',4.15,7.2,1.5]],[ap,'Věž má. Ale uvnitř má vojsko sklad.',['church',7.35,10.85,-3]],[ap,'Co já pamatuju, tak se tam nesloužila mše.',['church',11.15,14.2,2.5]],
+    [me,'A kde se tady na náměstí lidé modlí?',['church',14.4,17.35,4]],[ap,'Tady? Tady se prodává, dědo. A pospíchá.',['church',17.42,21.65,-3]],[me,'Tak začnu tím, co nesu na zádech. Máte ráda knížky, panímámo?',['church',21.85,26.7,0]]),view:'apolena'},
    {end:.05,view:'apolena',begin(){done.add('kostel');store();refresh()}}],
   apolena:[{...talk(clue('apolena')),begin:start('apolena'),view:'apolena'},ask('apolena'),give('apolena'),
-   {...talk([ap,'Tady je jich! To mi vydrží do zimy.'],[me,'Nechcete se zapsat do Dědictví? Každý rok dostanete novou knížku.'],[ap,'To bude drahé, ne?'],
-    [me,'Dá se to po troškách. Zastavím se, kdykoli půjdu kolem.'],[ap,'Tak mě pište. Apolena od zdi.']),view:'apolena'},end('apolena')],
-  lojzik:[{...talk([me,'Copak to luštíš, chlapče?'],clue('lojzik')),begin:start('lojzik'),view:'lojzik'},ask('lojzik'),give('lojzik'),
-   {...talk([lo,'A nikomu to neřeknete, že ne? Já jsem Lojzík.'],[lo,'Ve škole jsem byl jen dvě zimy. Pak jsem musel do učení.'],
-    [me,'Já jako kluk tři roky učil ty nejmenší slabikovat. Víš, na co jsme přišli? Písmenko po písmenku.'],[lo,'A jak dlouho?'],
-    [me,'Víš, Lojzíku, učím se pořád. Peníze schovej. Zaplatíš tím, že ji přečteš.']),view:'lojzik'},end('lojzik')],
-  anezka:[{...talk([an,'Tyhle kytky zbyly od včerejška. Kupte si jednu, je za krejcar.'],[me,'A komu je včera lidé nosili?'],
-    [an,'Paní Marii na sloupu. Celé město tu bylo. A dneska už nikdo.'],[me,'Tak tady máš krejcar. Já jí jednu donesu.']),begin:start('anezka'),view:'anezka'},flower(),
+   {...talk([ap,'Tady je jich! To mi vydrží do zimy.',['apolena',6.66,9.3,-1.5]],[me,'Nechcete se zapsat do Dědictví? Každý rok dostanete novou knížku.',['apolena',9.36,14.6,1.5]],[ap,'To bude drahé, ne?',['apolena',14.68,16.3,4]],
+    [me,'Dá se to po troškách. Zastavím se, kdykoli půjdu kolem.',['apolena',16.32,20.5,1]],[ap,'Tak mě pište. Apolena od zdi.',['apolena',20.54,23.3,-2.5]]),view:'apolena'},end('apolena')],
+  lojzik:[{...talk([me,'Copak to luštíš, chlapče?',['lojzik',0,1.95,0]],clue('lojzik')),begin:start('lojzik'),view:'lojzik'},ask('lojzik'),give('lojzik'),
+   {...talk([lo,'A nikomu to neřeknete, že ne? Já jsem Lojzík.',['lojzik',8,11.4,4.5]],[lo,'Ve škole jsem byl jen dvě zimy. Pak jsem musel do učení.',['lojzik',11.6,15,3]],
+    [me,'Já jako kluk tři roky učil ty nejmenší slabikovat. Víš, na co jsme přišli? Písmenko po písmenku.',['lojzik',15.2,23.3,0.8]],[lo,'A jak dlouho?',['lojzik',23.45,24.45,0.5]],
+    [me,'Víš, Lojzíku, učím se pořád. Peníze schovej. Zaplatíš tím, že ji přečteš.',['lojzik',24.5,30.74,0.5]]),view:'lojzik'},end('lojzik')],
+  anezka:[{...talk([an,'Tyhle kytky zbyly od včerejška. Kupte si jednu, je za krejcar.',['anezka',0,4.9,2.3]],[me,'A komu je včera lidé nosili?',['anezka',5,7.15,1]],
+    [an,'Paní Marii na sloupu. Celé město tu bylo. A dneska už nikdo.',['anezka',7.2,12.45,1.3]],[me,'Tak tady máš krejcar. Já jí jednu donesu.',['anezka',12.55,15.82,-1]]),begin:start('anezka'),view:'anezka'},flower(),
    {...talk(clue('anezka')),view:'anezka'},ask('anezka'),give('anezka'),
-   {...talk([an,'Tahle má i obrázky! Přečtu mu ji dneska.']),view:'anezka'},end('anezka')]
+   {...talk([an,'Tahle má i obrázky! Přečtu mu ji dneska.',['anezka',21.28,24.68,0.5]]),view:'anezka'},end('anezka')]
  })
  for(const id of buyers)play.places[id]=[...spotsOf[id].he,...spotsOf[id].at]
 
@@ -140,7 +141,7 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
   prompt:()=>done.has(id)?'Pozdravit':'Promluvit si · '+names[id],
   act(){
    if(done.has(id))tell(names[id],later[id]?.()??greeting[id])
-   else if(!done.has('kostel'))tell(me,'Půjdu se nejdřív poklonit Pánu.')
+   else if(!done.has('kostel'))tell(me,'Půjdu se nejdřív poklonit Pánu.',['arrival',5.45,7.5,1])
    else play.begin(id)
   }})
  Object.assign(remarks,{run:'Kam ten spěch? To už jsem jako oni.',rest:'Tolik lidí, a nikdo nepozdraví.',stone:'Samý kámen. Ani kousek trávy.',column:'Panno Maria. Tak ty jsi tady zůstala venku.'})
