@@ -17,7 +17,8 @@ function illustrated(lines,art){
  }).join('')
 }
 
-// pages() returns {year,title,hint,lines,art}, found(i) tells whether the
+// pages() returns {year,title,hint,lines,art}, where replaces the line above the
+// title for a memory from elsewhere. found(i) tells whether the
 // memory has been seen. Until then the page shows only its hint.
 export function album(touch,pages,found){
  const dialog=document.createElement('dialog')
@@ -31,9 +32,9 @@ export function album(touch,pages,found){
  const [close,prev,next,back]=dialog.querySelectorAll('button')
  let page=0
  function render(){
-  const {year,title,hint,lines,art}=pages()[page]
+  const {year,where=year&&'Blažovice · '+year,title,hint,lines,art}=pages()[page]
   dialog.querySelector('nav span').textContent=(page+1)+' / '+pages().length
-  section.innerHTML=(year?'<small>Blažovice · '+year+'</small>':'')+(found(page)?
+  section.innerHTML=(where?'<small>'+where+'</small>':'')+(found(page)?
    '<h2>'+title+'</h2>'+illustrated(lines,art):
    '<h2>'+(year??title)+'</h2><p>'+hint+'</p>')
   section.scrollTop=0
@@ -104,6 +105,8 @@ export function memoryPage(heading,pictures){
   const caption=page.querySelector('p')
   if(caption.textContent!==lines[i][1]){
    caption.textContent=lines[i][1]
+   // A memory with several voices names who speaks.
+   if(lines[i][2])caption.dataset.speaker=lines[i][2];else delete caption.dataset.speaker
    const first=art[0][0]
    page.querySelector('footer').textContent=(i-first+1)+' / '+(lines.length-first)
   }

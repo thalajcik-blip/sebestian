@@ -4,10 +4,11 @@
 // Nothing is lost for good: a wet sack dries in the sun, and the sheet, mud and
 // fields only slow the wagon down. The first leg teaches the sheet alone, the
 // fords, the mud and more clouds come after it.
-const home=[748,504]
+// Chapter IV draws the same map for the way to Prague, see brno-map.js.
+export const home=[748,504]
 // said is heard in chapter-two-lines-sebestian.mp3 from and to these seconds.
 const later=[39.5,42.18]
-const towns=[
+export const towns=[
  {name:'Mikulov',clue:'Na jihu Moravy, zámek na kopci.',said:'Mikulov. Zámek bylo vidět z dálky.',heard:[28.32,31.05],at:[706,660],
   art:'<path d="M4 58Q22 34 50 32Q78 34 96 58Z" class="hill"/><path d="M30 38V22H44V14L50 6L56 14V22H70V38Z"/><path d="M28 22H46M54 22H72M36 38V30H40V38M60 38V30H64V38M48 20H52"/>'},
  {name:'Jihlava',clue:'Na západě, na hranici Moravy a Čech.',said:'Jihlava. Tam už byla zima.',heard:[31.07,33.42],at:[414,412],
@@ -29,7 +30,7 @@ const waters={
 const fords=[['jihlava',612],['jihlava',462],['sazava',448],['sazava',322]].map(([river,x])=>({river,at:samples(waters[river]).reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a)}))
 const bridge=[663,480]
 const [f1,f2,f3,f4]=fords.map(f=>f.at)
-const ways=[
+export const ways=[
  [home,[782,566],[764,628],[706,660]],
  [home,[706,492],bridge,[590,448],[500,398],[414,412]],
  [[706,660],[650,622],[604,582],f1,[584,470],[500,398]],
@@ -52,7 +53,7 @@ function samples(d){
  }
  return [...out,[x,y]]
 }
-function smooth(p){
+export function smooth(p){
  const out=[]
  for(let i=0;i<p.length-1;i++){
   const [a,b,c,d]=[p[Math.max(0,i-1)],p[i],p[i+1],p[Math.min(p.length-1,i+2)]]
@@ -68,7 +69,7 @@ function hills(list){
  return list.map(([x,y,s=1])=>`<path d="M${x-15*s} ${y}Q${x-6*s} ${y-17*s} ${x} ${y-15*s}Q${x+8*s} ${y-15*s} ${x+16*s} ${y}M${x+2*s} ${y-13*s}Q${x+3*s} ${y-6*s} ${x+8*s} ${y-2*s}" class="relief"/>`).join('')
 }
 const woods=list=>list.map(([x,y])=>`<path d="M${x} ${y}V${y-6}M${x-6} ${y-6}Q${x} ${y-22} ${x+6} ${y-6}Z" class="relief"/>`).join('')
-const chart=`<svg viewBox="0 0 1000 750" aria-hidden="true">
+export const chart=`<svg viewBox="0 0 1000 750" aria-hidden="true">
  <path d="M610 30Q560 120 600 200Q520 250 480 330Q440 370 445 440Q400 520 330 560Q300 620 240 660" class="border"/>
  ${river(waters.labe,8)}
  ${river('M40 720Q90 620 80 520Q110 420 84 320Q100 220 92 150Q110 100 122 72',6)}

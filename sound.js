@@ -10,6 +10,8 @@ import {grassMargin} from './terrain.js?houses'
 const random=(a,b)=>a+Math.random()*(b-a)
 const clamp=x=>Math.min(1,Math.max(0,x))
 
+// spring is false in the farewell, true in chapters I and II and 'town' in Brno,
+// where he walks on stone and people murmur.
 export function soundscape(trees,audioContext,spring=false,chapterScore=null,voices=null){
  let accordionBuffer, yard,catCall,chime,channel,decoded
  // One-second slots: meow, six calm clucks, four startled calls.
@@ -23,12 +25,13 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }).catch(err=>console.warn('Animal recordings unavailable',err))
  // Short recorded sounds. Each function below keeps its synthesized version
  // for a file that is missing or still loading.
- const recorded={}
+ const recorded={},town=spring==='town'
  const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page','quill']
  // The farewell never steps inside.
- if(spring)names.push('steps-wood','clap','stove','room-day','pond')
+ if(town)names.push('steps-wood','gathering')
+ else if(spring)names.push('steps-wood','clap','stove','room-day','pond')
  // Only chapter I races boats and goes to school.
- if(spring&&!voices)names.push('blow','ducks','classroom','hammer','gathering')
+ if(spring&&!voices&&!town)names.push('blow','ducks','classroom','hammer','gathering')
  // Firewood, apples, the house keys and the tomcat belong to the farewell.
  if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3',{priority:'low'}).then(r=>{
@@ -94,7 +97,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    recorded[name]=buffer
   }).catch(err=>console.warn('Recorded sound decode failed',name,err))
   // Chapter II hears the dance music in Šebestián's memories.
-  if(!spring||voices)fetch('accordion.mp3',{priority:'low'}).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
+  if(!spring||voices||town)fetch('accordion.mp3',{priority:'low'}).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data))
    .then(buffer=>{accordionBuffer=buffer})
    .catch(err=>console.error('Accordion recording unavailable',err))
   decoded=recording.then(data=>ctx.decodeAudioData(data)).then(buffer=>{chime=buffer})
@@ -216,7 +219,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   const z=pos.z-side*lateral*Math.sin(angle)+forward*Math.cos(angle)
   // Rooms lie high above the village and all have a plank floor.
   const indoors=pos.y>1
-  const grass=!indoors&&Math.hypot(x-2,z+8)>1.65?clamp((grassMargin(x,z)+.25)/.53):0
+  const grass=!indoors&&!town&&Math.hypot(x-2,z+8)>1.65?clamp((grassMargin(x,z)+.25)/.53):0
   const t=ctx.currentTime,pan=.21*side*Math.cos(angle-heading)
   const strength=random(.84,1.1)*pace*(1+.35*run)
   steps++
@@ -239,13 +242,19 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
     air(t+random(.006,.106),random(1450,4900),2,random(.028,.095)*strength,pan,random(.012,.047),.002)
    }
   }
-  if(!spring&&side<0&&run<.05){
+  if((!spring||town)&&side<0&&run<.05){
    taps++
    const tap=.064*strength*(1-.64*grass)
    const p=.36*Math.cos(angle-heading)
    air(t,1750,1.4,4*tap,p,.058,.001)
    for(const f of [493,1172,2310])note(t,f,f,f*.98,.083,tap*493/f,p,.001)
   }
+ }
+ // A flock of pigeons takes off, `d` metres away.
+ function flutter(d){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime,level=.5/(1+.3*d)
+  for(let i=0;i<22;i++)air(t+i*.052+random(0,.03),random(620,1350),1.1,level*(1-i/26),random(-.6,.6),.075,.012)
  }
  // 0 shuts out the wind, birds, hens, cat and bell, 1 lets them in again.
  function outdoors(level){
@@ -445,9 +454,10 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }
  // Retune the isolated opening G of the bench performance. Fade out
  // before the second attack, even when playing a lower, slower note.
+ // Above the six buttons n is a frequency.
  function reed(n){
   if(!ctx||!playing||!enabled||document.hidden)return
-  const t=ctx.currentTime,frequency=[261.63,293.66,329.63,349.23,392,440][n-1]
+  const t=ctx.currentTime,frequency=n>6?n:[261.63,293.66,329.63,349.23,392,440][n-1]
   if(!accordionBuffer||voices){
    note(t,frequency,frequency,frequency,.42,.14,0,.03)
    note(t,frequency*2,frequency*2,frequency*2,.4,.055,0,.03)
@@ -463,6 +473,32 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   gain.gain.linearRampToValueAtTime(0,t+.34)
   src.start(t,.493)
   src.stop(t+.35)
+ }
+ // One sung syllable: a buzzing voice through the resonances of a vowel. It
+ // stands in for the singers of Brno until they are recorded. size shortens
+ // the throat for women and children, off is how far beside the tone it lands.
+ const vowels={a:[760,1250,2600],e:[540,1850,2550],i:[330,2250,2950],o:[480,900,2500],u:[340,750,2400]}
+ function sing(frequency,vowel,duration,{size=1,level=1,side=0,off=0,delay=0}={}){
+  if(!ctx||!playing||!enabled||document.hidden)return
+  const t=ctx.currentTime+delay,hz=frequency*2**(off/1200),osc=ctx.createOscillator(),shake=ctx.createOscillator(),depth=ctx.createGain()
+  const out=ctx.createGain(),pan=ctx.createStereoPanner(),soft=ctx.createBiquadFilter()
+  osc.type='sawtooth'
+  // The voice slides up to its tone and starts to tremble a little later.
+  osc.frequency.setValueAtTime(hz*.955,t);osc.frequency.exponentialRampToValueAtTime(hz,t+.07)
+  shake.frequency.value=5.1+random(-.3,.3);depth.gain.setValueAtTime(0,t+.12);depth.gain.linearRampToValueAtTime(hz*.008,t+.35)
+  shake.connect(depth).connect(osc.frequency)
+  vowels[vowel].forEach((f,i)=>{
+   const band=ctx.createBiquadFilter(),part=ctx.createGain()
+   band.type='bandpass';band.frequency.value=f*size;band.Q.value=[5,8,9][i];part.gain.value=[1,.55,.25][i]
+   osc.connect(band).connect(part).connect(soft)
+  })
+  soft.type='lowpass';soft.frequency.value=3600;soft.connect(out).connect(pan).connect(talk)
+  pan.pan.value=side
+  const loud=.34*level,end=t+duration
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(loud,t+.05)
+  out.gain.setValueAtTime(loud*.9,Math.max(t+.06,end-.09));out.gain.linearRampToValueAtTime(0,end)
+  osc.onended=()=>pan.disconnect()
+  for(const o of [osc,shake]){o.start(t);o.stop(end+.02)}
  }
  // The left hand of the accordion, a bass note and then its chord.
  function bass(chord,low){
@@ -525,6 +561,9 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   else if(type==='paper'||type==='page'){
    air(t,2300,.65,.13,.15,.29,.05)
    air(t+.07,4200,.8,.065,0,.24,.055)
+  }else if(type==='tick'){
+   // The clock on the wall of the town hall.
+   note(t,1250,1100,900,.045,.07,.15,.002)
   }else if(type==='open'){
    note(t,246,326,203,.41,.035,-.2,.06)
    air(t,880,2,.073,-.2,.5,.07)
@@ -610,9 +649,9 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   return false
  }
  return {
-  voices,
+  voices,flutter,
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  outdoors,purr,discovery,gateSound,chop,reed,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,crank,crankStop,ambience,pond,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  outdoors,purr,discovery,gateSound,chop,reed,sing,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,crank,crankStop,ambience,pond,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

@@ -121,8 +121,9 @@ function kerchief(body,color){
  k.build(body,'kerchief',false)
 }
 
+// name is one of the people above or a description of the same shape.
 export function character(root,name){
- const {look,head:size,hair,cap,belly,flush:red,tie,hat:felt,tips:waxed}=people[name]
+ const {look,head:size,hair,cap,belly,flush:red,tie,hat:felt,tips:waxed}=people[name]??name
  const part=n=>root.getObjectByName(n),head=part('head').parent
  head.scale.set(...size)
  if(belly)stout(root,belly)

@@ -1,0 +1,242 @@
+// The afternoon by the column: a flower for Our Lady, a memory of the singing on
+// village greens, the song with three neighbours and the constable who leads
+// Šebestián away. Times are estimates from the script until the recordings come.
+import * as T from 'three'
+import {names,spotsOf} from './brno-friends.js'
+import {columnAt} from './brno-square.js'
+import {accordion} from './accordion.js'
+import {guard,guardName,route,inside} from './brno-guard.js'
+import {song} from './brno-song.js'
+import {shoulder,talk} from './brno-forenoon.js'
+import {me} from './summer-scenes.js'
+import {blazej,vincek,ferda,matous} from './brno-prisoners.js'
+
+const {sin,cos,atan2,PI,hypot,min}=Math,{smoothstep}=T.MathUtils,V=T.Vector3
+const {apolena:ap,lojzik:lo,anezka:an}=names,[cx,cz]=columnAt
+// Where he lays the flower, where he kneels and where the others stand.
+const rail=[-20.75,-2.42],knees=[-20.3,-1],facing=atan2(cx-knees[0],cz-knees[1])
+const around={anezka:[-18.75,-1.35],lojzik:[-21.75,-.55],apolena:[-21.35,.75]}
+const onlookers=[[-24.2,-.8],[-23.8,.9],[-22.9,2.4],[-21.5,3.3],[-20,3.7],[-17.4,4.3],[-24.9,2.5],[-22.4,4.4],[-20.6,5],[-16.7,-3.9]]
+export const villages={
+ title:'Na každé návsi',where:'Na cestách',hint:'Zazpívej u sochy Panny Marie.',
+ lines:[
+  [0,'Když přijdu do vesnice, najdu nejdřív kříž. Složím almárku, kleknu a zpívám.'],
+  [5.7,'Nejdřív přiběhnou děti. Pak ženy od plotny. A nakonec i chlapi, co se jen tak zastavili.'],
+  [13.07,'Někdy nás je dvacet, někdy padesát. Jedni zpívají, druzí jen poslouchají. Hodinu, dvě, dokud nevyjdou hvězdy.'],
+  [20.43,'Nikdo se neptá, proč to dělám. Proč by to mělo být v Brně jinak?']
+ ],
+ art:[[0,'green','Na kolenou u kříže na návsi',true],[1,'children','Děti přiběhnou první',true],[2,'stars','S lucernami pod prvními hvězdami',true]]
+}
+
+export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,cast,later}){
+ const {scene,player,pos,shot,tell,close,scenes,spots}=play,over=shoulder(shot)
+ const officer=guard(play),tune=song({touch,audio,me,voices:{
+  [me]:{octave:.5,size:.94},[an]:{octave:2,size:1.3,level:.3,side:.35},
+  [lo]:{octave:2,size:1.24,level:.5,side:-.35,off:38,delay:.05},[ap]:{octave:1,size:1.12,level:.8,side:-.12,delay:.02},
+  // The men of the night in the cell.
+  [blazej]:{octave:.5,size:.97,level:.6,side:-.3,off:-12,delay:.03},[vincek]:{octave:1,size:1.02,level:.4,side:.15,off:14},
+  [ferda]:{octave:.5,size:1.03,level:.5,side:.35,off:9,delay:.02},[matous]:{octave:.5,size:.84,level:.7,side:.05,off:-6,delay:.04}}})
+ folk.others.push({p:officer.man.root.position,mesh:{id:0},still:true,pace:0,rest:0})
+ const instrument=accordion((g,m)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;scene.add(o);return o},{x:0,z:0})
+ instrument.root.visible=false
+ const look=(from,to)=>atan2(to[0]-from[0],to[1]-from[1])
+
+ // ---- Friends by the column.
+ const {actors}=cast
+ function gathered(){
+  for(const [id,at] of Object.entries(around))actors[id].stand(...at,look(at,knees)+(id==='anezka'?-.25:.12))
+ }
+ function home(){for(const id of Object.keys(around))actors[id].stand(...spotsOf[id].at,spotsOf[id].yaw)}
+ // He ran here from the shops with his empty basket.
+ const basket=new T.Group();basket.visible=false;scene.add(basket)
+ {
+  const straw=new T.MeshStandardMaterial({color:0xa98350,roughness:.95,side:T.DoubleSide})
+  const bowl=new T.Mesh(new T.LatheGeometry([[0,0],[.13,0],[.155,.09],[.17,.17],[.18,.18]].map(p=>new T.Vector2(...p)),20),straw)
+  const handle=new T.Mesh(new T.TorusGeometry(.168,.009,6,20,PI),straw);handle.position.y=.17
+  bowl.position.y=handle.position.y-.17-.33;handle.position.y=-.16
+  bowl.castShadow=handle.castShadow=true;basket.add(bowl,handle)
+ }
+ function carried(){
+  const a=actors.lojzik;a.root.updateMatrixWorld(true)
+  a.root.localToWorld(basket.position.set(...a.grip));basket.rotation.y=a.root.rotation.y
+ }
+ // ---- The hat stays on the ground until Anežka takes it.
+ const worn=player.root.getObjectByName('hat'),hat=worn.clone();hat.matrixAutoUpdate=false;hat.visible=false;scene.add(hat)
+ let held=false
+ function leaveHat(){worn.updateWorldMatrix(true,false);hat.matrix.copy(worn.matrixWorld);hat.matrixWorldNeedsUpdate=true;hat.visible=true;held=false}
+ const part=new T.Matrix4(),upright=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,-PI/2,PI/2)),grip=new V()
+ worn.updateMatrix();const own=worn.matrix.clone()
+ function takeHat(){
+  const a=actors.anezka;held=true;a.stand(-19.6,-.95,look([-19.6,-.95],[-14,2]));a.lift(true)
+ }
+ function carryHat(){
+  const a=actors.anezka;a.root.updateMatrixWorld(true);a.root.localToWorld(grip.set(...a.grip))
+  // She holds it by the brim, the crown away from her. upright turns the
+  // model the way devotion.js does when the hat sits on a head.
+  hat.matrix.makeTranslation(grip.x,grip.y,grip.z).multiply(part.makeRotationY(a.root.rotation.y)).multiply(part.makeRotationX(PI/2-.25))
+   .multiply(part.makeTranslation(-.03,-.015,.15)).multiply(upright).multiply(own)
+  hat.matrixWorldNeedsUpdate=true;hat.visible=true
+ }
+
+ // ---- Kneeling, first with empty hands, then with the accordion.
+ const pose={prayer:true,heading:facing},hold=new V(),euler=new T.Euler()
+ function down(t){
+  const phase=min(3.12,t)
+  return Object.assign(pose,{phase,kneel:smoothstep(phase,.72,1.9),place:smoothstep(phase,.89,2.14),release:smoothstep(phase,2.28,3.12),
+   lean:smoothstep(phase,1.42,2.14)*(1-smoothstep(phase,2.35,3.09)),sign:0,join:0,bow:0,instrument:null,case:null})
+ }
+ const rest=new V(-.75,.41,-.45),rotation=new T.Quaternion(),place=new V()
+ let clock=0
+ function playing(way=facing){
+  const {key,press,extension,low,high}=tune.body,sway=sin(clock*1.7)
+  Object.assign(pose,{phase:3.12,kneel:1,place:1,release:1,lean:0,sign:99,join:1,case:rest,instrument:instrument.root,lift:1,key,press,extension,position:place,rotation,
+   // He sinks with a low tone and rises with a high one.
+   bow:.2+.1*sway+.45*low-.32*high})
+  pose.handKey=(pose.handKey??key)+(key-(pose.handKey??key))*.3
+  const s=sin(way),c=cos(way),aside=-.05-.17*extension,ahead=.4
+  pose.heading=way
+  place.set(pos.x+s*ahead+c*aside,pos.y+.6+.006*sway-.03*low+.03*high,pos.z+c*ahead-s*aside)
+  rotation.setFromEuler(euler.set(-.06,way,.04*sway+.05*(high-low),'YXZ'))
+  instrument.move(pose);instrument.root.visible=true
+  return pose
+ }
+
+ // ---- Cameras.
+ const views={
+  hra:()=>shot([-21.65,.98,-2.45],[-20.25,.62,-1],0,1.3),
+  zpev:()=>shot([-18.2,2.9,2.7],[-20.7,1.15,-1.9],0,1.35),
+  [an]:()=>shot([-20,1.2,-2.45],[-18.75,.74,-1.35],0,1.25),
+  [lo]:()=>shot([-21.35,1.3,-2.5],[-21.8,.86,-.55],0,1.25),
+  [ap]:()=>shot([-22.95,1.55,-.95],[-21.35,1.12,.75],0,1.25),
+  dav:()=>shot([-20.6,1.75,-2.3],[-21.5,1.45,2.4],0,1.25),
+  dav2:()=>shot([-20.2,1.75,-2.3],[-19.9,1.4,2.6],0,1.25),
+  prichod:()=>shot([-20.9,1.55,-1.95],[-17.6,1.12,.8],0,1.25)
+ }
+ const rounds=[
+  {count:3,who:an,after:[['Pán','Co to tu vyvádí? To je divadlo?','dav'],['Druhý pán','Rozumíte mu někdo? Já ani slovo.','dav2']]},
+  {count:4,who:lo,after:[['Dáma','Schau, wie er kniet!','dav2'],['Učeň','Hele, bosej dědek!','dav']]},
+  {count:5,who:ap,after:[['Stará paní','Nechte ho. Vždyť se modlí.','dav']]}
+ ]
+ const flower=cast.flower,railTop=1.02,fist=new V(),palm=new V(),laid=new V(rail[0]-.05,railTop,cz+2.55)
+ function flat(){flower.position.copy(laid);flower.rotation.set(PI/2-.05,0,.5);flower.visible=true}
+ // The constable while the music goes on.
+ let arrival=0,called=false
+ const free={
+  mouse:true,end:Infinity,live:()=>arrival>0&&arrival<4.2&&called?[0,guardName,'Hej, vy tam! Od té sochy se kliďte.']:tune.cue(),
+  singing:tune.singing,pose:playing,
+  begin(){document.body.classList.add('singing');tune.start(rounds);arrival=0;called=false},
+  finish(){document.body.classList.remove('singing');tune.stop();done.add('zpev');store(tune.tune);refresh()},
+  visible:on=>tune.visible(on),
+  get skip(){return tune.mode==='listen'?'Dál':tune.free?'Přestat hrát':'Přeskočit písničku'},
+  press(){
+   if(!tune.free)tune.skip()
+   else if(called)play.next()
+   else tune.come=true
+  },
+  view:()=>(called||tune.free&&officer.man.on?views.prichod:views[tune.view]??views.hra)(),
+  walk(dt){
+   clock+=dt;tune.update(dt)
+   if(!tune.free)return
+   // He comes after a few tones, or when nobody plays any more.
+   if(!officer.man.on&&(tune.played>=6||tune.idle>9||tune.come)){tune.come=false;officer.set(-13.2,2.2,-PI/2)}
+  },
+  act(dt){
+   if(!officer.man.on||!tune.free)return
+   if(officer.towards(route[0],dt,1.45)){officer.rest(look(route[0],knees),dt);called=true}
+   if(called){arrival+=dt;if(arrival>8.5)play.next()}
+  }
+ }
+ const during={pose:playing,walk(dt){clock+=dt;tune.update(dt)}}
+ const speak=(step,view)=>({...during,...step,view})
+ const talking=who=>who===guardName?shot([-20.05,1.3,-1.95],[-18.3,1.5,.35],0,1.25):who===an?views[an]():shot([-21.15,1.15,-2.6],[-19.8,.9,-.9],0,1.25)
+ const doorway=()=>shot([-7.4,1.75,8],[-2.9,1.35,5.9],0,1.35)
+ let sounds=0
+ Object.assign(scenes,{
+  kvet:[{end:.5,cut:'out',view:()=>shot([pos.x+2,1.7,pos.z+2],[cx,2.6,cz],0,1.2)},
+   {end:3.2,cut:'in',begin(){light.set('odpoledne');play.put(...rail,PI);flower.visible=true;player.root.userData.booksPacked=true},
+    view:()=>shot([-19.45,1.5,-2.75],[-20.85,1.14,-2.7],.01*play.time,1.25),
+    walk(){
+     const t=play.time
+     fist.set(rail[0]-.1,1.12,rail[1]-.36).lerp(palm.copy(laid).setY(laid.y+.05),smoothstep(t,.5,1.5))
+     if(t<1.7){flower.position.copy(fist);flower.rotation.set(.3+1.2*smoothstep(t,.7,1.5),0,.5*smoothstep(t,.7,1.5))}else flat()
+     fist.y+=.06*smoothstep(t,1.7,2.2);player.reach(pos,fist,.1*smoothstep(t,.5,1.5)*(1-smoothstep(t,2,3)),0,PI)
+    },finish:flat},
+   {...talk([me,'Svatý Šebestián. Můj patron. Tak i tebe tu mají.']),view:()=>shot([-19.05,1.5,-1.75],[-20.38,3.62,-4.38],.02*play.time,1.35)},
+   {...talk([me,'A tahle s věncem růží… svatá Rozálie. Babičko, kdybys to viděla.']),view:()=>shot([-21.75,1.4,-2.85],[cx+.15,.84,cz+1.35],.015*play.time,1.2)},
+   {end:2.7,begin(){play.put(...rail,.9)},view:()=>shot([-22.6,1.6,-1.7],[-18.6,1,-1.1],0,1.25),
+    act(){
+     const a=actors.lojzik,f=smoothstep(play.time,-.6,2.4),x=-13+(-19.35+13)*f,z=2.6+(-1.55-2.6)*f,gone=hypot(x+13,z-2.6)
+     a.stand(x,z,look([-13,2.6],[-19.35,-1.55]));a.walk(gone*PI/.55,f<.995?min(1.2,.25+5*(1-f)):0);a.lift(true);basket.visible=true;carried()
+    },finish(){actors.lojzik.stand(-19.35,-1.55,look([-19.35,-1.55],rail));play.put(...rail,look(rail,[-19.35,-1.55]))}},
+   {...talk([lo,'Vždyť je to jenom socha, strýčku. Nač tu vlastně je?'],[me,'To je dobrá otázka, Lojzíku. Dobře si ji schovej.']),act:carried,
+    view:who=>who===me?over([-19.35,-1.55],rail,-1,1.5):over(rail,[-19.35,-1.55],1,1.1,.95,.15),
+    finish(){done.add('kvet');store();refresh();actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees));play.land(-20.1,-.6,PI-.2)}}],
+  zpev:[{end:3.7,pose:down,begin(){play.put(...knees,facing);for(const a of Object.values(actors))a.lift?.(false);basket.visible=false;actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees))},
+    view:()=>shot([-18.3,1.35,-2.35],[-20.4,.95,-1.1],.012*play.time,1.3)},
+   {memory:villages,end:27,pose:playing,walk:during.walk,begin(){folk.gather(onlookers,knees,true);gathered()}},
+   free,
+   speak(talk([guardName,'Slyšíte? Na náměstí se nehraje! Máte povolení?'],[me,'K modlitbě? To jsem nevěděl, že se na ni v Brně dává.'],[guardName,'Pane, já vás varoval. Půjdete se mnou do šatlavy.'],
+    [an,'Ale on nic neudělal!'],[me,'Neboj se, Anežko. Pan strážník dělá, co má. A já půjdu, kam mě pošlou.'],[guardName,'A tu skříňku si vezměte. Hlídat vám ji nebudu.']),talking),
+   {...during,end:Infinity,offer:'Vzít almárku a harmoniku',view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3)},
+   {...during,end:.5,cut:'out',view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3),finish(){leaveHat();rise()}},
+   {end:2.6,cut:'in',begin(){play.put(-19.5,-.35,look([-19.5,-.35],route[0]));audio.packSound()},view:()=>shot([-22.7,1.6,-1.2],[-19.3,.85,-.4],.02*play.time,1.3),
+    finish(){play.land(-19.5,-.35,look([-19.5,-.35],route[1]));walk()}}],
+  satlava:[{end:3,cut:'out',begin(){play.put(...inside,PI/2);officer.set(-3.55,7.2,PI-.5);sounds=0},view:doorway,
+    act(dt,t){if(t>.7&&sounds<1){sounds=1;audio.gateSound(false)}}},
+   {end:5.2,black:true,view:doorway,begin(){sounds=0},act(dt,t){
+     for(const [i,[at,play]] of [[.9,()=>audio.gateSound(true)],[2.6,()=>audio.lockSound(true)],[3.9,()=>audio.lockSound(false)]].entries())if(sounds===i&&t>=at){sounds=i+1;play()}
+    },finish(){officer.man.away();done.add('satlava');store();folk.scatter();home();hat.visible=held=false;refresh()}}]
+ })
+ function rise(){instrument.root.visible=false;player.root.userData.hatless=true}
+
+ // ---- On the way with the constable.
+ let step=0,on=false,quiet=0,line=0,strayed=0
+ function walk(){
+  on=true;step=1;line=0;quiet=1.4;strayed=0;officer.man.away();officer.set(...route[0],look(route[0],route[1]))
+  folk.scatter();refresh()
+ }
+ const words=[[guardName,'Čtrnáct let sloužím. Ale člověka od modlitby jsem ještě nevedl.'],[me,'Tak jsme na tom stejně. Mě ještě od modlitby nevedli.']]
+ function escort(dt){
+  const {p}=officer,far=hypot(pos.x-p.x,pos.z-p.z)
+  if(!held&&hypot(pos.x-knees[0],pos.z-knees[1])>4.5)takeHat()
+  if(step<route.length&&far<4.6){if(officer.towards(route[step],dt,1.35))step++}
+  else officer.rest(step<route.length?look([p.x,p.z],[pos.x,pos.z]):look([p.x,p.z],inside)-.5,dt)
+  quiet-=dt;strayed-=dt
+  if(far>8&&strayed<=0&&!play.speaking){strayed=11;tell(guardName,'Tudy, pane. Ať máme oba klid.')}
+  else if(quiet<=0&&line<words.length&&!play.speaking){tell(...words[line++]);quiet=.4}
+ }
+ // These come before greeting whoever stands close by.
+ spots.unshift(
+  {near:()=>has(['anezka','lojzik','apolena'])&&!done.has('kvet')&&light.settled&&hypot(pos.x-cx,pos.z-cz)<4.9&&pos.z>cz-1,prompt:()=>'Položit květ',act:()=>play.begin('kvet')},
+  {near:()=>done.has('kvet')&&!done.has('zpev')&&close(...knees,1.7),prompt:()=>'Pokleknout',act:()=>play.begin('zpev')},
+  {near:()=>on&&step>=route.length&&close(...inside,1.9),prompt:()=>'Vejít do strážnice',act(){on=false;play.begin('satlava')}})
+ Object.assign(later,{
+  anezka:()=>done.has('klobouk')?'Bráška už sedí v posteli a čte si sám.':done.has('zpev')?'Klobouk vám pohlídám.':done.has('kvet')?'Paní Maria má zase kytku.':null,
+  lojzik:()=>done.has('sbohem')?'Vincek přijde do pekárny. Naučíme se číst spolu!':done.has('zpev')?'Já na to pořád myslím. Nač tu ta socha je.':null,
+  apolena:()=>done.has('sbohem')?'Pustili vás! Já to věděla.':done.has('zpev')?'Já si to budu broukat celý den.':null
+ })
+ // A saved game comes back in the middle of the afternoon.
+ if(done.has('kvet'))flat()
+ if(done.has('kvet')&&!done.has('zpev'))actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees))
+ if(done.has('zpev')){
+  rise()
+  if(!done.has('satlava')){gathered();walk();takeHat()}
+  else if(done.has('klobouk'))player.root.userData.hatless=false
+  else if(done.has('sbohem'))takeHat()
+ }
+ return {
+  get voices(){return done.has('zpev')?3:0},
+  // The night borrows the constable, the music and the hat.
+  officer,tune,playing,instrument,during:dt=>{clock+=dt},
+  waitWithHat(){takeHat();carryHat()},
+  hatBack(){held=hat.visible=false;player.root.userData.hatless=false;actors.anezka.lift(false)},
+  scatterFriends:home,
+  get following(){return on},
+  // Where he stands when the game is opened again.
+  start:done.has('klobouk')?[-19.9,.6,-1.1-PI]:done.has('sbohem')?[-5.2,6.4,-PI/2]:done.has('zpev')?[-19.5,-.35,look([-19.5,-.35],route[1])]:done.has('kvet')?[-19.9,.6,PI-.2]:null,
+  update(dt){
+   if(on&&!play.busy)escort(dt)
+   if(held)carryHat()
+  }
+ }
+}

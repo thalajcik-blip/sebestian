@@ -74,13 +74,15 @@ export function layeredShadows(renderer,sun){
   try{native.call(map,lights,scene,camera)}
   finally{for(const mesh of hidden)mesh.castShadow=true}
  }
- let resting=0
+ let resting=0,course=0
  map.render=function(lights,scene,camera){
   if(!due||!lights.length)return
   due=false
   still=[];moving=[];look++
   collect(scene)
   if(still.length!==resting)stale=true
+  // A scene that moves the sun raises this number.
+  if((sun.userData.course??0)!==course){course=sun.userData.course;stale=true}
   resting=still.length
   if(stale||!cache){
    // Three.js creates a missing map, so both layers have the same format.

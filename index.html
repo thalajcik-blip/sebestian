@@ -1,6 +1,6 @@
 <!doctype html><html lang="cs"><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Šebestián · S almárkou na cestách</title>
 <link rel="stylesheet" href="touch.css?three">
-<link rel="stylesheet" href="chapter.css">
+<link rel="stylesheet" href="chapter.css?fact">
 <link rel="stylesheet" href="packing.css?lift">
 <link rel="stylesheet" href="chopping.css?knot">
 <link rel="stylesheet" href="melody.css?duet"><link rel="stylesheet" href="harvest.css?wind">
@@ -14,7 +14,7 @@
 </style>
 <script>
   const chapter=new URLSearchParams(location.search).get('chapter')
-  if(chapter==='1'||chapter==='2')document.documentElement.dataset.chapter=chapter
+  if(['1','2','4'].includes(chapter))document.documentElement.dataset.chapter=chapter
 </script>
 <link rel="stylesheet" href="spring-mysteries.css?desk">
 <link rel="stylesheet" href="menu.css?three">

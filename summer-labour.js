@@ -153,12 +153,12 @@ export function labour(root){
  }
  // drop and shift move the hips down and forward, stoop bends the back, twist
  // turns it. walked is the distance covered so far and stride 0 to 1 how far
- // the boots stand apart along it, step is how far each boot reaches. hands and look are points in the world.
+ // the boots stand apart along it, kneel 1 puts him on both knees, step is how far each boot reaches. hands and look are points in the world.
  function apply(){
   if(!pose){if(gait)pace(gait);return}
   worn=true
   const palms=root.userData.palms
-  const {drop=0,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at}=pose
+  const {kneel=0,drop=.42*kneel,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at}=pose
   spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
   for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
   const phase=walked*PI/(2*step)
@@ -172,14 +172,14 @@ export function labour(root){
   for(const l of legs){
    const {s,leg,boot}=l,a=phase+(s>0?PI:0),up=stride*max(0,-sin(a))
    leg.position.copy(l.home).add(shift)
-   target.set(l.home.x+l.sole.x+s*spread,l.home.y+l.sole.y+.1*up,l.sole.z*(1-stride)+step*stride*cos(a)).sub(leg.position)
+   target.set(l.home.x+l.sole.x+s*spread,l.home.y+l.sole.y+.1*up-.07*kneel+.05*sin(PI*kneel),l.sole.z*(1-stride)+step*stride*cos(a)-.37*kneel).sub(leg.position)
    const angle=hinge(l.thigh,l.shin,target.length(),false)
    point(leg.quaternion,l.thigh,l.shin,angle,target,l.pole)
    flex(l,angle)
    boot.position.copy(l.shin).applyAxisAngle(X,angle).add(l.thigh)
    // The sole stays flat on the ground and tips only while it is lifted.
    turned.copy(leg.quaternion).invert()
-   boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(.45*up,s*(.1+spread),0)))
+   boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(.45*up+2.6*kneel,s*(.1+spread)*(1-kneel),0)))
   }
   if(!hands&&!at)return
   root.updateWorldMatrix(true,false);body.updateMatrixWorld(true)

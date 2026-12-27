@@ -1,0 +1,40 @@
+<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Šebestián Kubínek · Velké náměstí</title>
+<style>
+body{margin:0;background:#c9d6dc;color:#fff3dc;font:16px Georgia;overflow:hidden}canvas{display:block}footer{position:absolute;left:4%;right:4%;bottom:4%;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font:600 11px system-ui;letter-spacing:.12em;text-transform:uppercase}button{color:inherit;padding:11px 15px;border:1px solid #fff4;background:#191e19b0;font:inherit;letter-spacing:inherit;text-transform:uppercase;cursor:pointer}button:hover{background:#fff3dc;color:#23271e}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<footer></footer>
+<script type="module">
+// Preview of the square of chapter IV. Drag to turn, wheel to come closer.
+import * as T from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {walker} from './walker.js?levels'
+import {square} from './brno-square.js'
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.05,200),r=new T.WebGLRenderer({antialias:true})
+r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05
+document.body.prepend(r.domElement)
+scene.background=new T.Color(0xc9d9e2);scene.fog=new T.Fog(0xd5dcd8,50,150)
+scene.add(new T.HemisphereLight(0xdbe8f5,0xb49f80,1.55))
+const sun=new T.DirectionalLight(0xffe6c0,3.3);sun.position.set(-45,51,36);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096)
+Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:150});sun.shadow.normalBias=.05;scene.add(sun)
+const parts=square(scene)
+// Stand-ins for the lime trees by the main guard.
+const leaf=new T.InstancedMesh(new T.PlaneGeometry(.34,.24),new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9}),4*1100),o=new T.Object3D(),c=new T.Color();let n=0
+for(const [x,z] of [[-1.2,11.6],[2.6,12],[6.2,11.7],[9.9,11.9]]){
+ const trunk=new T.Mesh(new T.CylinderGeometry(.1,.17,2.6,9),new T.MeshStandardMaterial({color:0x6d5a47,roughness:1}));trunk.position.set(x,1.3,z);trunk.castShadow=true;scene.add(trunk)
+ for(let i=0;i<1100;i++){const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1),d=.62+.4*Math.random();o.position.set(x+1.5*d*Math.sin(b)*Math.cos(a),3.75+1.65*d*Math.cos(b),z+1.5*d*Math.sin(b)*Math.sin(a));o.rotation.set(Math.random()*6,Math.random()*6,0);o.updateMatrix();leaf.setMatrixAt(n,o.matrix);leaf.setColorAt(n++,c.setHSL(.22+.05*Math.random(),.36,.24+.16*Math.random()))}
+}
+leaf.castShadow=leaf.receiveShadow=true;scene.add(leaf)
+const player=await walker(scene,()=>{});player.update(new T.Vector3(-7.4,0,-.9),new T.Vector3(),0,true,false,null);player.root.rotation.y=1.9
+const controls=new OrbitControls(cam,r.domElement);controls.maxPolarAngle=Math.PI*.56;controls.maxDistance=95
+const views={
+ 'Jako na rytině':[-31.5,3.4,7.5,-10,5.4,-4,62],
+ 'Od severozápadu':[-31,1.75,-17,-8,5.6,-2],'Západní průčelí':[-17.5,1.7,3,-5,8,-.4],'Portál':[-11,1.7,1.4,-5.6,3,0],'Od jihu':[-6,1.8,21,4,6.2,0],'Strážnice':[-7.2,1.7,10.4,-2.3,1.9,6.2],'Závěr kostela':[25,1.8,-3.4,10,5.4,0],'Váha a kašna':[14,1.75,-12,0,3.7,-10],
+ 'Sloup':[-26.6,1.7,.7,-21.3,6,-5.5],'Svatá Rozálie':[-21.5,1.5,-1.1,-21.5,1.5,-5.5],'Svatí':[-23.9,3.2,-1.7,-21.3,3.6,-5.5],'Panna Maria':[-25.4,10.6,-4.1,-21.5,10.9,-5.5],'Domy':[-14,1.7,8,-8,5.5,24],'Shora':[-44,44,38,-4,0,1]}
+function view(v){cam.fov=v[6]??50;cam.updateProjectionMatrix();cam.position.set(v[0],v[1],v[2]);controls.target.set(v[3],v[4],v[5]);controls.update();draw()}
+const draw=()=>r.render(scene,cam);controls.addEventListener('change',draw)
+for(const name in views){const b=document.createElement('button');b.textContent=name;b.onclick=()=>view(views[name]);document.querySelector('footer').append(b)}
+window.onresize=()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();draw()}
+window.onresize();view(Object.values(views)[0])
+window.__b={views,view,cam,r,scene,parts}
+</script></html>

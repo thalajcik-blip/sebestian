@@ -76,6 +76,7 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   edge.x-=.104*sin(PI*take)
   edge.z+=.22*sin(PI*take)
  }
+ const up=new V(0,1,0)
  const local=new V(),centre=new V(),rotation=new Q(),pose=new T.Euler()
  const floorRotation=new Q().setFromAxisAngle(new V(1,0,0),-PI/2)
  const pack=torso.getObjectByName('pack')
@@ -115,9 +116,11 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   const on=!!action
   left.show(on);right.show(on)
   if(!action?.prayer&&brim.parent!==head)wear()
+  // In Brno the hat stays lying by the column.
+  brim.visible=!root.userData.hatless
   hatArm.visible=sleeve.visible=grip.visible=!on
   const equipped=root.userData.booksPacked!==false
-  carrier.visible=equipped&&!!(action?.music||action?.basket)
+  carrier.visible=equipped&&!!(action?.music||action?.basket||action?.case)
   pack.visible=equipped&&!carrier.visible
   if(!on)return
   if(action.basket){
@@ -179,6 +182,18 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
    if(side>0)palm.quaternion.copy(rotation)
    else palm.quaternion.slerp(rotation,release)
    arm.solve(torso,0,freeHand?1:1-release,side<0?1-release:1-clasp)
+  }
+  if(!action.instrument)return
+  // Kneeling with the accordion: the case stands beside him and both hands
+  // hold the instrument in front of his chest.
+  carrier.position.copy(action.case)
+  carrier.quaternion.setFromAxisAngle(up,PI+.4)
+  fingers.morphTargetInfluences[0]=0
+  const {instrument,extension,handKey,press}=action
+  for(const [arm,point] of [[right,local.set(-.113,.052+.023*handKey,.105-.006*press)],[left,centre.set(.152+extension,.15,.035)]]){
+   arm.palm.position.copy(root.worldToLocal(instrument.localToWorld(point)))
+   arm.palm.quaternion.identity()
+   arm.solve(torso,0,0,1,1)
   }
  }
 }

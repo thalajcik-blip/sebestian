@@ -167,6 +167,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   return spot()?.prompt()??''
  }
  function interact(){
+  if(step?.press)return step.press()
   if(step){if(!step.game&&!step.pray)next();return}
   spot()?.act()
  }
@@ -196,14 +197,16 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   if(!cue)uttered=null
   else if(own&&uttered!==cue){uttered=cue;audio.voices?.say(...own)}
   const mouth=who&&voice&&audio.voices?.has(voice[0])&&(own||cue[0]<voice[2]-voice[1])?audio.articulation():who?{open:.19+.12*sin(16*clock),round:0}:quiet
-  jaw(who===me||who===everyone?mouth.open:0,0)
+  // Several people may sing one line, step.singing(name) tells whose mouth moves.
+  const sings=name=>!!step?.singing?.(name),song={open:.3+.1*sin(9*clock),round:.4}
+  jaw(sings(me)?song.open:who===me||who===everyone?mouth.open:0,0)
   const bow=step?.bow?bowed():0
   const inScene=a=>step?.live||step?.crowd||step?.lines?.some(l=>l[1]===a.name)
   for(const a of people){
    if(!a.on||!step&&!a.near(24))continue
    const talking=who===a.name||who===a.group||who===everyone&&a.near(7)
    a.talking=talking
-   a.pose(dt,step&&inScene(a)?time:-1,talking,talking?mouth:quiet,bow)
+   a.pose(dt,step&&inScene(a)?time:-1,talking,sings(a.name)?song:talking?mouth:quiet,bow)
   }
   for(const f of extras)f(dt,clock)
   if(step?.pray)say(time<3.93?me:null,step.pray)
@@ -217,7 +220,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   }
   if(!step)return
   const {cut=''}=step,ease=.45
-  curtain.style.opacity=Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
+  curtain.style.opacity=step.black?1:Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
   if(step.pray)return
   const view=step.view??steps.slice(0,index).findLast(s=>s.view)?.view
   ;(typeof view==='function'?view:views[view])?.(who,time,index===0&&cue===step.lines?.[0])

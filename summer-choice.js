@@ -1,4 +1,4 @@
-// A question with two or three answers under it, in the look of #answers.
+// A question with two to five answers under it, in the look of #answers.
 export function choice(touch,label){
  const ui=document.createElement('section')
  ui.className='choice';ui.hidden=true
@@ -7,7 +7,7 @@ export function choice(touch,label){
  let buttons=[],visible=true,asking=false
  const press=i=>{const b=buttons[i];if(asking&&visible&&b&&!b.disabled)b.onclick()}
  addEventListener('keydown',e=>{
-  const i=['Digit1','Digit2','Digit3'].indexOf(e.code.replace('Numpad','Digit'))
+  const i=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(e.code.replace('Numpad','Digit'))
   if(i>=0&&!e.repeat)press(i)
  })
  return {

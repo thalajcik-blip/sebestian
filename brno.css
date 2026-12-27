@@ -1,0 +1,214 @@
+/* Chapter IV: the open case with four books. */
+#bookcase{box-sizing:border-box;width:min(720px,95vw);max-height:96dvh;padding:clamp(12px,2.6dvh,24px) clamp(14px,3vw,28px);overflow:auto;overscroll-behavior:contain;color:#fff3d6;border:0;border-radius:10px;background:linear-gradient(#5d6b43,#46522f);box-shadow:0 14px 54px #211207a8,inset 0 0 0 5px #39442a,inset 0 0 0 7px #c99b56;text-align:center}
+#bookcase::backdrop{background:#180f0b9c}
+#bookcase h2{margin:0 0 4px;font:italic clamp(20px,3.6dvh,30px)/1.15 Georgia,serif}
+#bookcase p{margin:0 auto clamp(8px,1.8dvh,16px);max-width:560px;font:clamp(15px,2.4dvh,19px)/1.35 Georgia,serif;text-wrap:balance}
+#bookcase p strong{display:block;margin-bottom:2px;font:600 12px system-ui;letter-spacing:.16em;text-transform:uppercase;color:#f0cf94}
+#bookcase p q{quotes:"„" "“"}
+#bookcase p.again{animation:clueAgain .7s}
+@keyframes clueAgain{40%{color:#ffd884;transform:scale(1.03)}}
+#bookcase .shelves{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#bookcase .book{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;margin:0;padding:12px 8px 10px;color:#fff3d6;text-transform:none;letter-spacing:0;border:0;border-radius:4px;cursor:pointer;background:linear-gradient(#8f6638,#7a552d);box-shadow:inset 0 9px 16px #2b190a80,inset 0 -5px 0 #b88a52}
+#bookcase .book svg{width:min(100px,72%);height:auto;filter:drop-shadow(2px 4px 4px #1d10068c);transition:transform .2s}
+#bookcase .book span{display:block;font:14px/1.3 system-ui}
+#bookcase .book strong{font:600 clamp(14px,2.2dvh,17px)/1.2 Georgia,serif}
+#bookcase .book small{display:block;margin-top:3px;font:13px/1.3 system-ui;letter-spacing:0;text-transform:none;color:#f6e3bf;opacity:1}
+#bookcase .book kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-right:6px;border-radius:4px;background:#2f2112;color:#fff3d6;font:700 12px system-ui}
+#bookcase.asking .book:hover:not(:disabled) svg,#bookcase.asking .book:focus-visible svg{transform:translateY(-6px) rotate(-1.5deg)}
+#bookcase .book:focus-visible,#bookcase .close:focus-visible{outline:3px solid #ffe49b;outline-offset:2px}
+#bookcase:not(.asking) .book{cursor:default}
+#bookcase .book:disabled{opacity:1;cursor:default}
+#bookcase .book:disabled:not(.gone) :is(svg,span){opacity:.5}
+#bookcase .book.gone :is(svg,span){visibility:hidden}
+#bookcase .book.back svg{animation:bookBack .5s}
+@keyframes bookBack{30%{transform:translateY(-14px)}}
+#bookcase output{display:block;min-height:1.4em;margin-top:10px;font:italic clamp(15px,2.3dvh,18px)/1.35 Georgia,serif;color:#ffe3a6}
+#bookcase:not(.asking) output{display:none}
+#bookcase .close{min-height:44px;margin:12px 0 0;padding:8px 26px;font:600 14px system-ui;letter-spacing:.04em;color:#3b2918;background:#f6e3b8;border:0;border-radius:7px;cursor:pointer}
+#bookcase .close[hidden]{display:none}
+@media(max-width:560px){
+ #bookcase .shelves{grid-template-columns:1fr 1fr}
+ #bookcase .book svg{width:auto;height:min(108px,15dvh)}
+}
+@media(max-height:480px){
+ #bookcase{width:min(860px,96vw)}
+ #bookcase h2{display:none}
+ #bookcase .book{flex-direction:row;padding:8px;text-align:left}
+ #bookcase .book svg{width:auto;height:min(74px,20dvh)}
+ #bookcase .shelves{grid-template-columns:1fr 1fr;gap:8px}
+ #bookcase output{margin-top:5px}
+}
+@media(prefers-reduced-motion:reduce){#bookcase :is(p,svg){animation:none!important;transition:none}}
+.touch #pledgeButton{min-height:44px}
+
+/* Five buttons of the accordion, two dark low ones and three pale high ones. */
+#tones{flex-direction:column;gap:12px}
+#tones>div{min-width:min(330px,80vw);text-align:center}
+#tones p{justify-content:center;margin:0;font:600 15px/1.4 system-ui;letter-spacing:0}
+#tones .count{justify-content:space-between;min-height:18px;margin-top:4px}
+#tones .count span{display:flex;gap:7px}
+#tones .count i{flex:none;box-sizing:border-box;width:13px;height:13px;border:2px solid #f0cf94;border-radius:50%;background:none}
+#tones .count i.on{background:#f0cf94}
+#tones output{font:600 13px system-ui;color:#f0cf94;font-variant-numeric:tabular-nums}
+#tones nav{display:flex;gap:clamp(8px,2.4vw,16px)}
+#tones button{flex-direction:column;gap:3px;box-sizing:border-box;min-width:0;width:clamp(56px,15vw,72px);height:clamp(56px,15vw,72px);padding:0;border-radius:50%;border:3px solid #c58c48;transition:transform .08s,box-shadow .08s}
+#tones button i{flex:none;width:18px;height:18px;border-radius:50%}
+#tones .low{background:radial-gradient(circle at 38% 32%,#8a4f34,#4c2417)}
+#tones .low i{background:#2c130b80}
+#tones .high{background:radial-gradient(circle at 38% 32%,#fff6df,#dcbf8c)}
+#tones .high i{background:#8d673580}
+#tones button.held{transform:translateY(3px) scale(.95);background:#ffe49b;box-shadow:0 0 0 4px #ffd65c80,0 0 22px #ffd65c}
+#tones.listening nav{opacity:.72}
+.touch #tones button i{width:22px;height:22px}
+body.singing #film[hidden]~#dialogue{bottom:auto!important;top:max(5%,calc(env(safe-area-inset-top) + 14px))}
+@media(max-height:480px){
+ #tones{flex-direction:row}
+ #tones>div{min-width:0;width:150px}
+ #tones nav{gap:9px}
+ #tones button{width:54px;height:54px}
+ .touch #tones{left:calc((100vw - 190px)/2)}
+}
+
+/* The rosary: ten beads on a string and the one he holds. */
+#rosary{flex-direction:column;gap:12px}
+#rosary>div{min-width:min(340px,84vw);text-align:center}
+#rosary p{justify-content:center;min-height:21px;margin:0;font:600 15px/1.4 system-ui;letter-spacing:0;text-wrap:balance}
+#rosary .string{justify-content:space-between;margin-top:5px}
+#rosary .string span{display:flex;gap:6px;align-items:center;background:linear-gradient(#a27843,#a27843) center/100% 2px no-repeat}
+#rosary .string i{flex:none;box-sizing:border-box;width:13px;height:13px;border-radius:50%;background:#4a2d1c;border:2px solid #8b6238}
+#rosary .string i.on{background:#f0cf94;border-color:#f0cf94}
+#rosary .string i.now{border-color:#ffe49b;box-shadow:0 0 0 3px #ffd65c59}
+#rosary output{font:600 13px system-ui;color:#f0cf94;font-variant-numeric:tabular-nums}
+#rosary nav{display:flex;align-items:center;gap:14px;min-height:92px}
+#rosary .bead{position:relative;box-sizing:border-box;min-width:0;width:92px;height:92px;padding:0;border:0;border-radius:50%;background:none}
+#rosary .bead b{position:absolute;inset:14px;box-sizing:border-box;width:auto;height:auto;border:0;margin:0;padding:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#a3683f,#5a3019 60%,#3a1d0f);box-shadow:0 4px 12px #0009;transition:transform .15s}
+#rosary .bead.held b{transform:scale(.9)}
+#rosary .bead.full b{background:radial-gradient(circle at 36% 30%,#ffe9b4,#c98f3c 60%,#8a5a20)}
+#rosary .bead.wanted{box-shadow:none}
+#rosary .bead.wanted b{box-shadow:0 0 0 4px #ffd65c80,0 0 22px #ffd65c90}
+#rosary .bead:disabled{opacity:.6;cursor:default}
+#rosary svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#rosary circle{fill:none;stroke-width:7}
+#rosary .rail{stroke:#1f150ec9}
+#rosary .ring{stroke:#ffdf8c;stroke-dasharray:0 100}
+#rosary .retort{height:48px;font:600 15px system-ui}
+
+/* Shadows: a drag anywhere on the picture leads the figure. */
+#shade{position:fixed;inset:0;z-index:2;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#shade[hidden]{display:none}
+#shade .steering{flex-direction:row}
+#shade .steering p{margin:0;font:600 15px/1.4 system-ui;letter-spacing:0;text-wrap:balance}
+#shade .steering>div{max-width:min(320px,58vw)}
+#shade button{font:600 16px system-ui}
+
+/* Five pictures of Saint Roch. */
+#roch{box-sizing:border-box;width:min(820px,95vw);max-height:96dvh;padding:clamp(12px,2.6dvh,24px) clamp(12px,2.6vw,26px);overflow:auto;overscroll-behavior:contain;color:#38281a;border:0;border-radius:8px;background:linear-gradient(#fbf0d3,#ecd9ab);box-shadow:0 14px 54px #211207a8;text-align:center}
+#roch::backdrop{background:#120b07b0}
+#roch h2{margin:0 0 4px;font:italic clamp(20px,3.6dvh,30px)/1.15 Georgia,serif}
+#roch p{margin:0 auto clamp(8px,1.6dvh,14px);min-height:2.7em;display:grid;place-items:center;max-width:600px;font:clamp(15px,2.4dvh,19px)/1.35 Georgia,serif;text-wrap:balance}
+#roch :is(ol,.loose){display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0;padding:0;list-style:none}
+#roch li{position:relative;display:grid;place-items:center;aspect-ratio:136/112;border:2px dashed #a9825c;border-radius:4px;background:#d9c18c50}
+#roch li i{font:italic 26px Georgia,serif;color:#8a653c}
+#roch li:has(.card){border-color:transparent}
+#roch li:has(.card) i{display:none}
+#roch .loose{margin-top:12px;min-height:60px}
+#roch .card{position:relative;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:3px;background:none;box-shadow:0 3px 9px #3c220d70;cursor:pointer;letter-spacing:0;transition:transform .15s}
+#roch .card svg{display:block;width:100%;height:auto;border-radius:3px}
+#roch .card kbd{position:absolute;left:6px;top:6px;display:grid;place-items:center;min-width:22px;height:22px;border-radius:4px;background:#2f2112;color:#fff3d6;font:700 12px system-ui}
+#roch .loose .card:nth-child(odd){transform:rotate(-1.6deg)}
+#roch .loose .card:nth-child(even){transform:rotate(1.3deg)}
+#roch .loose .card:is(:hover,:focus-visible){transform:translateY(-4px)}
+#roch .card.laid{cursor:default;opacity:1;box-shadow:none}
+#roch .card.no{animation:sway .32s 2}
+#roch :is(.card,.close):focus-visible{outline:3px solid #a45a1e;outline-offset:2px}
+#roch .close{min-height:46px;margin:14px 0 0;padding:8px 28px;font:600 15px system-ui;letter-spacing:.02em;color:#fff3d6;background:#5a331c;border:0;border-radius:7px;cursor:pointer}
+#roch .close[hidden]{display:none}
+@media(max-width:620px){#roch :is(ol,.loose){grid-template-columns:repeat(6,1fr);gap:8px}#roch :is(li,.loose .card){grid-column:span 2}#roch :is(li,.loose .card):nth-child(4){grid-column:2/span 2}}
+@media(max-height:480px){#roch h2{display:none}#roch :is(ol,.loose){max-width:620px;margin-inline:auto}#roch p{min-height:1.4em}#roch .close{margin-top:8px}}
+
+/* Fourteen crosses: a glowing place on the wall for the next one. */
+#stations{position:fixed;inset:0;z-index:2;pointer-events:none}
+#stations[hidden],#stations [hidden]{display:none}
+#stations .spot{position:absolute;width:76px;height:76px;margin:0;padding:0;translate:-50% -50%;border-radius:50%;border:3px solid #ffe49b;background:#ffd65c26;box-shadow:0 0 24px #ffd65c80;pointer-events:auto;cursor:pointer;animation:waiting 1.5s infinite alternate}
+@keyframes waiting{to{box-shadow:0 0 34px #ffd65ccc;transform:scale(1.06)}}
+#stations .spot:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#stations p{position:absolute;left:50%;bottom:max(17%,120px);translate:-50% 0;width:max-content;max-width:90vw;margin:0;padding:7px 20px;border-radius:18px;background:#1c140ed0;color:#fff4dc;font:italic clamp(16px,2.5vh,21px)/1.35 Georgia,serif;text-align:center}
+#stations p:empty{display:none}
+#stations .skip{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;margin:0;padding:8px 16px;border:1px solid #ae805388;border-radius:10px;background:#1f150ec9;color:#fff4dc;font:600 14px system-ui;letter-spacing:0;pointer-events:auto;cursor:pointer}
+#journey.eighth{animation:eighth 1.5s 4 alternate}
+@keyframes eighth{to{filter:brightness(1.35) drop-shadow(0 0 16px #ffd65c)}}
+@media(prefers-reduced-motion:reduce){#stations .spot,#journey.eighth,#roch .card.no{animation:none}}
+
+/* The old map as a film and a walk to Prague. */
+#journeyMap{--ink:#5a3a1e;position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ background:repeating-linear-gradient(90deg,#2c170a38 0 1px,transparent 1px 7px,#ffdfa50d 7px 9px,transparent 9px 23px),radial-gradient(ellipse at 45% 30%,#8a5c34,#6a4226 60%,#44281a)}
+#journeyMap[hidden]{display:none}
+#journeyMap[data-mode=cesta]{cursor:grab}#journeyMap[data-mode=cesta]:active{cursor:grabbing}
+/* On a small screen the map stays large and slides along with him. */
+#journeyMap .chart{position:absolute;left:0;top:0;width:max(min(97vw,129dvh),min(760px,230vw));aspect-ratio:4/3;container-type:inline-size;overflow:hidden;border-radius:2px;
+ background:linear-gradient(90deg,#0000 32.8%,#80582a30 33.1%,#fff6d940 33.5%,#0000 34%,#0000 66%,#80582a30 66.3%,#fff6d940 66.7%,#0000 67.2%),linear-gradient(#0000 49.6%,#80582a30 50%,#fff6d940 50.4%,#0000 50.9%),radial-gradient(ellipse at 45% 42%,#f8eac5,#ecd5a0 70%,#cfa968);
+ box-shadow:0 6px 26px #170c05a0,inset 0 0 50px #8c5c2a70}
+#journeyMap .known{display:none}
+#journeyMap .snow{transition:none}
+#journeyMap .snow ellipse{fill:url(#drift);opacity:0}
+#journeyMap.winter .snow ellipse{opacity:.72;transition-delay:0s!important}
+#journeyMap.melting .snow ellipse{transition:opacity 1.5s,transform 1.5s;transform-box:fill-box;transform-origin:center;transform:scale(.45)}
+#journeyMap .extra path{stroke:#a37a45;stroke-width:9;opacity:.6;stroke-dasharray:1 13}
+#journeyMap.winter .roads path{stroke:#8d7a66;opacity:.75}
+#journeyMap .village>g{opacity:0;transform:scale(.2);transform-origin:0 7px;transition:opacity .35s,transform .45s cubic-bezier(.3,1.6,.5,1)}
+#journeyMap .village.on>g{opacity:1;transform:none}
+#journeyMap .village path{stroke:#7c2716;stroke-width:3.6}
+#journeyMap .town.brno span{left:-4%;top:34%;translate:-100% 0}
+#journeyMap .town.vyskov span{left:96%;top:40%;translate:0 0}
+#journeyMap .town.blazovice span{color:#7c2716}
+#journeyMap .town.mikulov{opacity:.75}
+#journeyMap .walker{stroke:#38200f;stroke-width:1.8}
+#journeyMap .leg{stroke:#e8dcc0;stroke-width:6}
+#journeyMap .shirt{fill:#f3ead4}#journeyMap .sleeve{stroke:#e3d6b8;stroke-width:5.5}
+#journeyMap .case{fill:#3f6242}#journeyMap .panel{stroke:#e0b25a;stroke-width:1.4}#journeyMap .strap{stroke:#7a4d27;stroke-width:2.2}
+#journeyMap .face{fill:#dba884}#journeyMap .beard{fill:#8a7a68}#journeyMap .hat{fill:#2b221c}#journeyMap .stick{stroke:#6b4522;stroke-width:3}
+#journeyMap.winter .shirt{fill:#a5764a}#journeyMap.winter .sleeve{stroke:#8f6239}#journeyMap.winter .leg{stroke:#4a3222}
+#journeyMap .flakes{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s}
+#journeyMap.winter .flakes{opacity:.95}
+#journeyMap .flakes i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 4px #fff8;animation:flake linear infinite}
+#journeyMap:not(.winter,.melting) .flakes i{animation:none}
+@keyframes flake{to{transform:translate(-13vw,108vh)}}
+#journeyMap p{position:absolute;left:50%;top:max(16px,calc(env(safe-area-inset-top) + 8px));translate:-50% 0;box-sizing:border-box;width:max-content;max-width:min(620px,calc(100vw - 140px));margin:0;padding:8px 20px;border-radius:18px;background:#2a180de6;color:#fff4dc;font:italic clamp(15px,2.2vh,19px)/1.35 Georgia,serif;text-align:center;text-wrap:balance}
+#journeyMap p:is([hidden],:empty){display:none}
+body.mapping #film[hidden]~#dialogue{bottom:max(116px,17%)!important}
+#memoryPage p:empty{visibility:hidden}
+#memoryPage p[data-speaker]::before{content:attr(data-speaker);display:block;margin-bottom:3px;font:600 11px system-ui;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+[data-chapter="4"] body:has(#ending[open]) :is(#dialogue,article,#journey,#hudStack,#view,aside){display:none}
+@media(prefers-reduced-motion:reduce){#journeyMap .flakes{display:none}#journeyMap :is(ellipse,.village>g){transition:none!important}}
+
+/* The keyhole of the church door, two panes of darkness around it. */
+#keyhole{position:fixed;inset:0;pointer-events:none}
+#keyhole[hidden]{display:none}
+#keyhole svg{width:100%;height:100%;filter:drop-shadow(0 0 14px #000)}
+
+/* Five names for the saints share one row, on a narrow screen three. */
+.choice[aria-label="Svatí na sloupu"]{width:min(900px,94vw)}
+.choice[aria-label="Svatí na sloupu"] button{padding:10px 8px;gap:8px;line-height:1.15}
+@media(max-width:760px){.choice[aria-label="Svatí na sloupu"].row{grid-template-columns:repeat(6,1fr);gap:7px}.choice[aria-label="Svatí na sloupu"] button{grid-column:span 2}.choice[aria-label="Svatí na sloupu"] button:nth-of-type(n+4){grid-column:span 3}}
+
+/* Pigeons: the ring around the button fills while they calm down. */
+#feeding,#letter{position:fixed;inset:0;z-index:2;pointer-events:none}
+#feeding[hidden],#letter[hidden],#feeding [hidden]{display:none!important}
+#feeding p,#letter p{position:absolute;left:50%;top:max(7%,20px);translate:-50% 0;width:max-content;max-width:88vw;box-sizing:border-box;margin:0;padding:8px 20px;border-radius:18px;background:#1c140ed0;color:#fff4dc;font:italic clamp(16px,2.4vh,20px)/1.35 Georgia,serif;text-align:center;text-wrap:balance}
+#feeding p:empty{display:none}
+#feeding .scatter{--calm:0;position:absolute;right:max(7%,28px);bottom:max(24%,112px);width:128px;height:128px;margin:0;padding:10px;border:0;border-radius:50%;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:grid;place-content:center;gap:4px;color:#38281a;text-transform:none;letter-spacing:0;font:600 16px/1.15 Georgia,serif;
+ background:radial-gradient(#fdf3da 0 60%,#eed9ac 61% 62%,#0000 63%),conic-gradient(#e7ae3c calc(var(--calm)*1turn),#2c1a0fb8 0);box-shadow:0 4px 18px #0007}
+#feeding .scatter::after{content:attr(data-count);font:700 15px system-ui;color:#8a4c1d}
+#feeding .scatter.ready{box-shadow:0 0 26px #ffd65cb0}
+#feeding .scatter:not(.ready) span{opacity:.6}
+#feeding .scatter:focus-visible{outline:3px solid #fff;outline-offset:3px}
+:is(#feeding,#letter) .skip{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;margin:0;padding:8px 16px;border:1px solid #ae805388;border-radius:8px;background:#1c140ec0;color:#fff4dc;font:600 14px system-ui;letter-spacing:0;text-transform:none;pointer-events:auto;cursor:pointer}
+@media(max-aspect-ratio:1){#feeding .scatter{right:auto;left:50%;translate:-50% 0;bottom:max(13%,96px)}}
+
+/* The letter V is drawn right on the wall behind it. */
+#letter svg{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(62vh,82vw);aspect-ratio:1;overflow:visible;pointer-events:auto;touch-action:none;cursor:crosshair}
+#letter .guide{fill:none;stroke:#2a211a;stroke-width:4;stroke-dasharray:.1 6.5;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+#letter .coal{fill:none;stroke:#1b1815;stroke-width:6;stroke-dasharray:1;stroke-linecap:round}
+#letter circle{fill:#ffd65c;stroke:#5a3a1e;stroke-width:1.2}
+#letter text{font:700 9px system-ui;fill:#38281a;pointer-events:none}
+body:has(#keyhole:not([hidden])) :is(#dialogue,article){z-index:3}

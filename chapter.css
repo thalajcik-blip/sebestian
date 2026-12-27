@@ -15,3 +15,4 @@
 @media(max-height:500px){#film header{top:5%;left:13%}#film h2{font-size:24px}#film:not([hidden])~#dialogue{padding:6px 12px;bottom:20%}}
 #places #roadPin{width:max-content;height:auto;padding:7px 12px;border-radius:20px;letter-spacing:.04em;background:#ffdea0;color:#332211;box-shadow:0 2px 9px #24170ba6}
 #places.roadOnly span:not(#roadPin){display:none}
+#ending .fact{background:none;border:0;box-shadow:none;color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:14px;letter-spacing:0;text-transform:none;min-height:44px}

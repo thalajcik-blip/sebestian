@@ -80,21 +80,21 @@
  background:linear-gradient(90deg,#0000 32.8%,#80582a30 33.1%,#fff6d940 33.5%,#0000 34%,#0000 66%,#80582a30 66.3%,#fff6d940 66.7%,#0000 67.2%),linear-gradient(#0000 49.6%,#80582a30 50%,#fff6d940 50.4%,#0000 50.9%),radial-gradient(ellipse at 45% 42%,#f8eac5,#ecd5a0 70%,#cfa968);
  box-shadow:0 6px 18px #2b1509a0,inset 0 0 50px #8c5c2a70
 }
-#carterMap .chart>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#carterMap .river{stroke:#7f9a9c;opacity:.75}
-#carterMap .relief{stroke:#8f6b3f;stroke-width:2;opacity:.6}
-#carterMap .border{stroke:#a4472f;stroke-width:4;stroke-dasharray:14 9;opacity:.6}
-#carterMap text{fill:#6e4a28;font:italic 24px Georgia,serif}
-#carterMap .land{font-size:34px;opacity:.5}
-#carterMap .water{fill:#54757a;font-size:22px}
-#carterMap .known circle{fill:var(--ink)}
-#carterMap .known .start{fill:#8e2f1c}
-#carterMap .known text{font-size:26px}
-#carterMap .rose path{fill:#a4733a66;stroke:#6e4a28;stroke-width:2}
-#carterMap .roads path{stroke:#a37a45;stroke-width:9;opacity:.6;stroke-dasharray:1 13}
-#carterMap .bridge{stroke:#5b3a1e;stroke-width:4}
-#carterMap .live{pointer-events:none}
-#carterMap .driven{stroke:#8e2f1c;stroke-width:5;opacity:.75}
+:is(#carterMap,#journeyMap) .chart>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
+:is(#carterMap,#journeyMap) .river{stroke:#7f9a9c;opacity:.75}
+:is(#carterMap,#journeyMap) .relief{stroke:#8f6b3f;stroke-width:2;opacity:.6}
+:is(#carterMap,#journeyMap) .border{stroke:#a4472f;stroke-width:4;stroke-dasharray:14 9;opacity:.6}
+:is(#carterMap,#journeyMap) text{fill:#6e4a28;font:italic 24px Georgia,serif}
+:is(#carterMap,#journeyMap) .land{font-size:34px;opacity:.5}
+:is(#carterMap,#journeyMap) .water{fill:#54757a;font-size:22px}
+:is(#carterMap,#journeyMap) .known circle{fill:var(--ink)}
+:is(#carterMap,#journeyMap) .known .start{fill:#8e2f1c}
+:is(#carterMap,#journeyMap) .known text{font-size:26px}
+:is(#carterMap,#journeyMap) .rose path{fill:#a4733a66;stroke:#6e4a28;stroke-width:2}
+:is(#carterMap,#journeyMap) .roads path{stroke:#a37a45;stroke-width:9;opacity:.6;stroke-dasharray:1 13}
+:is(#carterMap,#journeyMap) .bridge{stroke:#5b3a1e;stroke-width:4}
+:is(#carterMap,#journeyMap) .live{pointer-events:none}
+:is(#carterMap,#journeyMap) .driven{stroke:#8e2f1c;stroke-width:5;opacity:.75}
 #carterMap .ford>*{opacity:0;transition:opacity .3s}
 #carterMap .ford circle{fill:#f6e6bd;stroke:#54757a;stroke-width:3;opacity:.95}
 #carterMap .ford text{fill:#3f6167;font:bold 25px Georgia,serif;opacity:1}
@@ -107,7 +107,7 @@
 #carterMap .bog{opacity:0;fill:#6b4a2b;transition:opacity .3s}#carterMap .bog.found{opacity:.85}
 #carterMap .ruts{stroke:#c7a878;stroke-width:3}
 #carterMap .wagon{stroke:#38200f;stroke-width:2.2}
-#carterMap .shade{fill:#3a200d40;stroke:none}
+:is(#carterMap,#journeyMap) .shade{fill:#3a200d40;stroke:none}
 #carterMap .horse{fill:#8c5228}#carterMap .mane{fill:none;stroke-width:4}
 #carterMap .pole{stroke-width:3}#carterMap .box{fill:#b07b42}#carterMap .wheel{fill:#e6c88e}
 #carterMap .cargo{fill:#e2c78f;stroke-width:3.4;transition:fill .2s}
@@ -147,16 +147,16 @@
 #carterMap .chart:active{cursor:grabbing}
 #carterMap .chart:focus-visible{outline:3px solid #ffd884;outline-offset:1px}
 #carterMap .home{position:absolute;translate:58% -40%;color:#7c2716;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif;pointer-events:none}
-#carterMap .town{position:absolute;width:max(44px,9cqw);aspect-ratio:1;translate:-50% -50%;padding:0;background:none;border:0;border-radius:50%;color:var(--ink)}
-#carterMap .town i{position:absolute;left:50%;top:50%;width:max(11px,2.1cqw);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;border:max(2px,.4cqw) solid var(--ink);border-radius:50%;background:#fbefcf;transition:scale .15s}
-#carterMap .town{pointer-events:none}
-#carterMap .town.lit i{background:#ffc23d;box-shadow:0 0 0 5px #ffc23d66,0 0 18px 8px #ffc23daa}
-#carterMap .town.wrong{animation:astray .45s}
-#carterMap .town svg{position:absolute;left:50%;bottom:58%;width:125%;translate:-50% 0;fill:#f3dfae;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;opacity:0;scale:.6;transform-origin:50% 100%;transition:opacity .3s,scale .3s}
-#carterMap .town svg .hill{fill:#c5b176}
-#carterMap .town span{position:absolute;left:50%;top:66%;translate:-50% 0;color:#3c2412;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif;text-shadow:0 0 4px #f8eac5,0 0 4px #f8eac5}
-#carterMap .town:is(.seen,.near) svg{opacity:1;scale:1}
-#carterMap .town.seen i{background:#8e2f1c}
+:is(#carterMap,#journeyMap) .town{position:absolute;width:max(44px,9cqw);aspect-ratio:1;translate:-50% -50%;padding:0;background:none;border:0;border-radius:50%;color:var(--ink)}
+:is(#carterMap,#journeyMap) .town i{position:absolute;left:50%;top:50%;width:max(11px,2.1cqw);aspect-ratio:1;translate:-50% -50%;box-sizing:border-box;border:max(2px,.4cqw) solid var(--ink);border-radius:50%;background:#fbefcf;transition:scale .15s}
+:is(#carterMap,#journeyMap) .town{pointer-events:none}
+:is(#carterMap,#journeyMap) .town.lit i{background:#ffc23d;box-shadow:0 0 0 5px #ffc23d66,0 0 18px 8px #ffc23daa}
+:is(#carterMap,#journeyMap) .town.wrong{animation:astray .45s}
+:is(#carterMap,#journeyMap) .town svg{position:absolute;left:50%;bottom:58%;width:125%;translate:-50% 0;fill:#f3dfae;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;opacity:0;scale:.6;transform-origin:50% 100%;transition:opacity .3s,scale .3s}
+:is(#carterMap,#journeyMap) .town svg .hill{fill:#c5b176}
+:is(#carterMap,#journeyMap) .town span{position:absolute;left:50%;top:66%;translate:-50% 0;color:#3c2412;font:bold clamp(12px,2.7cqw,21px)/1 Georgia,serif;text-shadow:0 0 4px #f8eac5,0 0 4px #f8eac5}
+:is(#carterMap,#journeyMap) .town:is(.seen,.near) svg{opacity:1;scale:1}
+:is(#carterMap,#journeyMap) .town.seen i{background:#8e2f1c}
 #wreathGame .hoop{width:min(100cqw,100cqh);height:min(100cqw,100cqh);touch-action:none;outline:0;user-select:none;-webkit-user-select:none}
 #wreathGame .hoop.pulling{cursor:grab}#wreathGame .hoop.pulling:active{cursor:grabbing}
 #wreathGame .hoop:focus-visible{border-radius:50%;box-shadow:0 0 0 3px #ffd88480}
@@ -215,7 +215,7 @@
 }
 /* Without the joystick a low screen has room for the lines beside the button, below the faces. */
 @media(orientation:landscape) and (max-height:500px){
- [data-chapter="2"].touch body.talking #film[hidden]~#dialogue{--edge:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));left:calc((100vw - 220px)/2);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 7px);max-width:calc(100vw - 236px - 2*var(--edge))}
+ :is([data-chapter="2"],[data-chapter="4"]).touch body.talking #film[hidden]~#dialogue{--edge:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));left:calc((100vw - 220px)/2);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 7px);max-width:calc(100vw - 236px - 2*var(--edge))}
 }
 /* Black between two shots of a scene. */
 #curtain{position:fixed;inset:0;background:#0f0b08;opacity:0;pointer-events:none}
@@ -325,4 +325,3 @@
 .steering p strong{white-space:nowrap;margin-left:auto;font-variant-numeric:tabular-nums}
 #journal .plates:has(.awaited){grid-template-rows:100%}
 #journal .plates .awaited{width:auto;height:100%;aspect-ratio:1;padding:12px;border-radius:50%;font:italic 17px Georgia}
-#ending .fact{background:none;border:0;box-shadow:none;color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:14px;letter-spacing:0;text-transform:none;min-height:44px}

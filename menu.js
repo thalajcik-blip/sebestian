@@ -13,9 +13,12 @@ for(const name of ['module','core']){
 // The largest files start on their way before the modules that ask for them,
 // but let the code pass first.
 function fetchAhead(){
- const files=['kubinek.glb?whiskers','tomas.glb?collar','atlas.png','tree.png','light.bin?barn-trees','world.json?school-tree']
- files.push('journal-art/holy-pictures.jpg','journal-art/butterflies.png')
- if(spring)files.push('chapter-one-intro.mp3','journal-art/ferdinand.jpg','journal-art/brotherhood.jpg')
+ const files=['kubinek.glb?whiskers','tree.png']
+ // The town of chapter IV shares neither the village nor its people.
+ if(!town)files.push('tomas.glb?collar','atlas.png','light.bin?barn-trees','world.json?school-tree')
+ if(!town)files.push('journal-art/holy-pictures.jpg','journal-art/butterflies.png')
+ if(town)files.push('brno-heads.bin','tomas.glb?collar')
+ else if(spring)files.push('chapter-one-intro.mp3','journal-art/ferdinand.jpg','journal-art/brotherhood.jpg')
  else if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones','journal-art/ferdinand.jpg')
  else files.push('krejcar.jpg')
  for(const href of files){
@@ -42,6 +45,7 @@ start.onclick=async()=>{
   }
   if(spring)await import('./spring.js?three')
   else if(summer)await import('./summer.js')
+  else if(town)await import('./brno.js')
   else await import('./main.js?three')
  }catch(error){
   journey.cancel()
@@ -62,7 +66,7 @@ const loader=document.querySelector('#journeyLoader')
 const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const chapter=document.documentElement.dataset.chapter
-const spring=chapter==='1',summer=chapter==='2'
+const spring=chapter==='1',summer=chapter==='2',town=chapter==='4'
 import('./chapters.js?three').catch(error=>console.warn('Chapter menu unavailable',error))
 import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',error))
 if(spring){
@@ -128,7 +132,31 @@ if(summer){
   else if(key.textContent==='I'){row.querySelector('dt').textContent='Arch se jmény';key.textContent='R'}
  }
 }
-const stages=summer?[
+// In the making. Only the address ?chapter=4 leads here.
+if(town){
+ document.title='Šebestián · Nač tu sochu máte?'
+ document.querySelector('main > small').textContent='Brno　◆　Srpen 1850'
+ document.querySelector('main > em').textContent='Nač tu sochu máte?'
+ loader.querySelector('small').textContent='Kapitola IV　◆　Léto 1850'
+ loader.querySelector('.loading-title').textContent='Nač tu sochu máte?'
+ for(const file of ['spring-home.css?board','summer.css','brno.css']){
+  const sheet=document.createElement('link')
+  sheet.rel='stylesheet';sheet.href=file
+  document.head.append(sheet)
+ }
+ // R opens the case here and V the album, the accordion has no key of its own.
+ for(const key of document.querySelectorAll('#guide kbd')){
+  const row=key.closest('div')
+  if(key.textContent==='F'){row.querySelector('dt').textContent='Almárka s knihami';key.textContent='R'}
+  if(key.textContent==='J'){const more=row.cloneNode(true);more.querySelector('dt').textContent='Album vzpomínek';more.querySelector('kbd').textContent='V';row.after(more)}
+ }
+}
+const stages=town?[
+ [0,'Almárka je plná knížek…'],
+ [35,'Cesta vede do Brna…'],
+ [75,'Kramářky otvírají krámky…'],
+ [95,'Na náměstí se slétají holubi…']
+]:summer?[
  [0,'Na strništích se zlatí klasy…'],
  [35,'Marianka váže věnec…'],
  [75,'Vlaštovky se sbírají na hřebeni…'],
