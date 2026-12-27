@@ -5,6 +5,7 @@ import {canvas,audioContext,loading} from './menu.js?three'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {walker} from './walker.js?levels'
 import {soundscape} from './sound.js?levels'
+import {voices,four} from './summer-voice.js'
 import {views} from './view.js?hud'
 import {post} from './post.js?levels'
 import {advanceWind,windShadows} from './breeze.js?canopy'
@@ -23,7 +24,8 @@ loading(5)
 const render=new T.WebGLRenderer({canvas,antialias:false})
 render.shadowMap.enabled=true;render.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
-const audio=soundscape(limes,audioContext,'town')
+const recordings=voices(audioContext,{chapter:'four',files:four})
+const audio=soundscape(limes,audioContext,'town',null,recordings)
 const bark=await new T.TextureLoader().loadAsync('tree.png')
 loading(15)
 const day=daylight(scene)
@@ -57,6 +59,9 @@ light()
 const sunlight={sun:day.sun,sky:day.sky,shut:day.shut,get name(){return day.part.name},set(key,first){if(first&&parts[fixed])return;part=key;light()}}
 const obstacles=[]
 const story=await townDay({scene,cam,pos,player,obstacles,folk,flock,touch:touchDevice,audio,light:sunlight})
+// Only the prologue needs its voice at once.
+if(!story.resumed)await recordings?.ready
+recordings?.rest()
 if(story.resumed&&!story.jailed){const [x,z,facing]=story.start??[-15,3.2,-1.1-Math.PI];pos.set(x,0,z);yaw=facing-Math.PI;player.root.rotation.y=yaw+Math.PI}
 // People keep clear of the camera of a scene.
 if(story.jailed)yaw=story.turned()

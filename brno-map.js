@@ -12,8 +12,10 @@ const towns={
  jihlava:{...places.jihlava,said:'Jihlava. Zase zima, jako tenkrát.'},
  caslav:{...places.caslav,said:'Tady jsem kdysi vozil obilí vojákům.'},
  kolin:{...places.kolin,said:'Kolín. Dál už to neznám.'},
- praha:{...places.praha,said:'A tohle je Praha. Pane Bože, tolik věží!'}
+ praha:{...places.praha,said:'A tohle je Praha. Tady vám je tolik věží!'}
 }
+// Where each town is in the recording lines-map.
+const spoken={brno:[0,5.25],jihlava:[5.5,9],caslav:[9.02,11.95],kolin:[12.2,15],praha:[15.2,19.72]}
 const stops=['brno','jihlava','caslav','kolin','praha']
 const last=smooth([[268,112],[226,142],[164,154],[100,140]]),onward=smooth([[684,478],[716,452],[764,444],[812,424]])
 // A line with its length at every point.
@@ -60,7 +62,7 @@ export function journeyMap(audio,touch){
  document.querySelector('#film').before(ui)
  const q=s=>ui.querySelector(s),map=q('.chart'),note=q('p'),walker=q('.walker'),driven=q('.driven'),legs=[...ui.querySelectorAll('.leg')],man=q('.man'),stick=q('.stick')
  const spots=Object.fromEntries(Object.keys(towns).map(id=>[id,q('.'+id)])),shrines=[...ui.querySelectorAll('.village')]
- let mode='',way=winter,s=0,speed=0,facing=-1,gone=0,step=0,wait=0,idle=0,time=0,said=null,shown=true,pointer=null,target=null,trail=[],music=null,refused=0
+ let mode='',way=winter,s=0,speed=0,facing=-1,gone=0,step=0,wait=0,idle=0,time=0,said=null,saying=0,shown=true,pointer=null,target=null,trail=[],music=null,refused=0
  const keys=new Set()
  const see=(id,on=true)=>spots[id].classList.toggle('visited',on)
  let destination=null
@@ -127,7 +129,7 @@ export function journeyMap(audio,touch){
    const id=stops[step++],{said:text}=towns[id]
    destination=null;s=marks[step-1];spots[id].classList.remove('lit');see(id);audio.packSound('place')
    // He looks around for a moment, the last town ends the way.
-   said=[me,text];wait=step===stops.length?1e9:1.2;time=0;idle=0;speed=0
+   said=[0,me,text,['lines-map',...spoken[id]]];saying=audio.voices?.length(said[3],0,.15)||1.4+text.split(' ').length/2.4;wait=step===stops.length?1e9:1.2;time=0;idle=0;speed=0
    if(step<stops.length)ask();else hint('')
   }
  }
@@ -180,8 +182,8 @@ export function journeyMap(audio,touch){
   visible(on){shown=on;ui.hidden=!on||!mode;if(!on){keys.clear();release()}},
   get on(){return !!mode},
   // What he says in a town, and whether he has said it in the last one.
-  cue(){return said&&time<1.4+said[1].split(' ').length/2.4?[0,...said]:undefined},
-  get done(){return step===stops.length&&time>4.6},
+  cue(){return said&&time<saying?said:undefined},
+  get done(){return step===stops.length&&time>saying+.5},
   update(dt){
    if(!mode)return
    time+=dt;walking=false

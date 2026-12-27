@@ -1,6 +1,6 @@
 // The opening of chapter IV on the map and its end: Vyškov on the map and in the
-// album, the evening road and the last card. Narration follows the times of the
-// script until there are recordings.
+// album, the evening road and the last card. The prologue is recorded, the end
+// follows the times of the script until it is too.
 import * as T from 'three'
 import {journeyMap} from './brno-map.js'
 import {eveningRoad} from './brno-evening.js'
@@ -10,22 +10,22 @@ const {smoothstep,lerp}=T.MathUtils,{PI,min,max}=Math
 const narrator='Vypravěč',first='První pán',second='Druhý pán'
 const winter=[
  [0,narrator,'Po Novém roce 1848 zamířil Šebestián s almárkou na zádech až do Prahy.'],
- [6.12,narrator,'Šel ke kanovníku Václavu Pešinovi. Ten vedl Dědictví svatojánské, spolek, který vydával dobré české knihy.'],
- [13.07,narrator,'Byla zima. A cesta byla dlouhá.']
+ [6.95,narrator,'Šel ke kanovníku Václavu Pešinovi. Ten vedl Dědictví svatojánské, spolek, který vydával dobré české knihy.'],
+ [15.7,narrator,'Byla zima. A cesta byla dlouhá.']
 ]
 export const prague={
  title:'Cesta do Prahy',where:'Praha · 1848',hint:'V zimě půjdeš s almárkou až do Prahy.',
  lines:[
   [0,'Ve čtrnácti jsem po té cestě vozil obilí pro vojsko. Teď jsem šel pěšky a v almárce zbývalo jen pár knížek.'],
-  [9.45,'Pan kanovník Pešina mě přijal. A já mu řekl, že chci nosit knihy lidem, kteří si pro ně sami nepřijdou.'],
-  [18.48,'Zpátky jsem šel pomaleji. Almárka byla plná a cesta do kopce.'],
-  [23.77,'Ale tak lehko mi u srdce nebylo, co jsem byl na světě.']
+  [8.1,'Pan kanovník Pešina mě přijal. A já mu řekl, že chci nosit knihy lidem, kteří si pro ně sami nepřijdou.'],
+  [14.95,'Zpátky jsem šel pomaleji. Almárka byla plná a cesta do kopce.'],
+  [20.2,'Ale tak lehko mi u srdce nebylo, co jsem byl na světě.']
  ],
  art:[[0,'winter-road','Zimní cesta s vrbami, Šebestián jde proti větru',true],[1,'canon','Pokoj plný knih a starý kněz za stolem',true],[2,'full-case','Otevřená almárka s novými knihami',true],[3,'prague','Zimní Praha s věžemi, malá postava na mostě',true]]
 }
 const melted=[
- [.6,narrator,'Třetí rok chodil od vesnice k vesnici. A kde našel kříž, tam zpíval, a lidé s ním.'],
- [8.38,narrator,'V srpnu roku 1850 došel do Brna. Den předtím byla velká mariánská slavnost.']
+ [0,narrator,'Třetí rok chodil od vesnice k vesnici. A kde našel kříž, tam zpíval, a lidé s ním.'],
+ [7.55,narrator,'V srpnu roku 1850 došel do Brna. Den předtím byla velká mariánská slavnost.']
 ]
 const onward=[[0,narrator,'Brněnská policie mu nakonec takové modlení na náměstí zakázala.'],[4.45,narrator,'A Šebestián? Ten šel dál. I do Vyškova.']]
 // The question comes from the testimony of František Liška, the gentlemen's
@@ -52,12 +52,13 @@ export function films({play,light,touch,audio,done,finished}){
  film.querySelector('div').style.opacity=0
  header.querySelector('small').textContent='Kapitola IV　◆　Léto 1850';header.querySelector('h2').textContent='Nač tu sochu máte?'
  const title=f=>{film.hidden=f<=0;header.style.opacity=f}
+ const heard=(name,length,unheard,rest)=>({voice:[name,0,length],end:audio.voices?.length([name,0,length],unheard,rest)??unheard})
  const onMap=extra=>({live:undefined,visible:v=>map.visible(v),act(dt){map.update(dt)},...extra})
  scenes.uvod=[
-  onMap({lines:winter,end:16.4,skip:'Přeskočit vyprávění',cut:'in',begin(){map.start('zima')}}),
+  onMap({lines:winter,...heard('opening-1',19.33,19.4,.7),skip:'Přeskočit vyprávění',cut:'in',begin(){map.start('zima')}}),
   onMap({end:Infinity,mouse:true,skip:'Přeskočit cestu',begin(){map.start('cesta')},live:()=>map.cue(),act(dt){map.update(dt);if(map.done)play.next()}}),
-  onMap({memory:prague,end:29.2}),
-  onMap({lines:melted,end:15.8,cut:'out',skip:'Přeskočit vyprávění',begin(){map.start('jaro')},finish(){map.hide()}}),
+  onMap({memory:prague,...heard('memory-prague',23.64,29.2,1.4)}),
+  onMap({lines:melted,...heard('opening-2',14.6,15.8,1),cut:'out',skip:'Přeskočit vyprávění',begin(){map.start('jaro')},finish(){map.hide()}}),
   {end:5.6,cut:'in',skip:'Pokračovat',begin(){play.put(26.4,-1.7,-PI/2)},view:(who,t)=>{shot([28.6-.16*t,4.6-.12*t,-1.1],[8,3.2,-1.2],0,1.25);title(smoothstep(t,.3,1.4)*(1-smoothstep(t,4.4,5.5)))},
    visible(v){film.hidden=!v},finish(){title(0)}},
   ...scenes.prichod

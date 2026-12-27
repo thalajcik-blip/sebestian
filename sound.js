@@ -111,7 +111,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   tunes=volume(ctx,'music',master)
   talk=volume(ctx,'voices',master)
   speech=narrator(ctx,talk,location.search.includes("stats"))
-  score=chapterScore??(voices?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
+  score=chapterScore??(voices&&!town?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
   chapterScore?.output.connect(master)
   if(chapterScore)monitorVoice(chapterScore.meter)
   if(voices){voices.output.connect(master);monitorVoice(voices.meter)}
@@ -458,7 +458,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function reed(n){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime,frequency=n>6?n:[261.63,293.66,329.63,349.23,392,440][n-1]
-  if(!accordionBuffer||voices){
+  if(!accordionBuffer||voices&&!town){
    note(t,frequency,frequency,frequency,.42,.14,0,.03)
    note(t,frequency*2,frequency*2,frequency*2,.4,.055,0,.03)
    return
