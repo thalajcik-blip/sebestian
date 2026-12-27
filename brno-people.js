@@ -282,9 +282,9 @@ const cast=[
 ]
 // Places people walk between and which of them are joined. A third number is the
 // direction in which someone may stop to look at something.
-export const spots={a:[-29,-17],b:[-13,-17],c:[-2,-17],d:[4,-17.2],e:[4.4,-9.2],f:[11.4,-7.6],g:[19.4,-6.9],h:[22.5,-1],i:[21.5,6],j:[17,13],k:[13.5,19.5],l:[5,20],m:[0,19.5],n:[-9,19.5],o:[-10,8.5],p:[-26.5,8],q:[-12,3],r:[-27.5,-4],s:[-9.6,-.6],t:[-8.9,-8],u:[0,26],v:[-2,-25],w:[-37,-4],x:[30,-1],y:[-26.2,2],z:[-14.6,-6.5],A:[-22,15.5],B:[-16.4,1.6]}
-export const ways='ab bc cd de ef fg gh hi ij jk kl lm mn no oq py yr ra qs st tb mu cv rw hx bz zt zs zB yB Bq pA An'.split(' ')
-const stops={t:PI/2,z:-PI/2,o:-2.2,e:2.3,r:1.9,q:-2.6,n:-2.4,k:.3,b:PI}
+export const spots={a:[-29,-17],b:[-13,-17],c:[-2,-17],d:[4,-17.2],e:[4.4,-9.2],f:[11.4,-7.6],g:[19.4,-6.9],h:[22.5,-1],i:[21.5,6],j:[17,13],k:[13.5,19.5],l:[5,20],m:[1,18],n:[-7.6,13.8],o:[-10,8.5],p:[-19,6],q:[-12,3],r:[-27.5,-4],s:[-9.6,-.6],t:[-8.9,-8],u:[24,43],v:[-2,-25],w:[-37,-4],x:[30,-1],y:[-26,.6],z:[-14.6,-6.5],A:[-12,8],B:[-16.4,1.6],C:[19,27],D:[24,33],E:[-12.4,19.4]}
+export const ways='ab bc cd de ef fg gh hi ij jk kl lm mn no oq py yr ra qs st tb cv rw hx bz zt zs zB yB Bq pA An kC lC jC CD Du nE'.split(' ')
+const stops={t:PI/2,z:-PI/2,o:-2.2,e:2.3,r:1.9,q:-2.6,n:-.6,k:-2.8,b:PI}
 
 export async function townsfolk(scene){
  const faces=await heads(),people=[],root=new T.Group();root.name='townsfolk';scene.add(root)

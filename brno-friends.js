@@ -2,6 +2,7 @@
 // Šebestián puts down his case. Places are shared with the scenes.
 import * as T from 'three'
 import {masonry} from './brno-masonry.js'
+import {apolenaLook,dressApolena} from './brno-apolena.js'
 
 export const names={apolena:'Apolena',lojzik:'Lojzík',anezka:'Anežka'}
 // at and yaw of the person, he: where Šebestián talks, bench with the case.
@@ -16,7 +17,8 @@ function PI(k){return k*Math.PI}
 const seat=.44
 
 export function friends(scene,play){
- const apolena=play.woman(names.apolena,{scarf:'#8c4a3c',knot:0x6d3329,vest:0x2f4a4c,apron:'#5d6f86',skirt:0x4b372c,belt:0x7a3a30,hair:0x5a4334})
+ const apolena=play.woman(names.apolena,apolenaLook)
+ dressApolena(apolena.root)
  const lojzik=play.kid(names.lojzik,false,{scale:.0118,hair:0x6b4a2b,light:0x8f6a40,trousers:0x4d4a46,vest:0xd9cfb8})
  const anezka=play.kid(names.anezka,true,{scale:.0104,hair:0xa87838,light:0xc99a55,skirt:0x5b6f8c,apron:0xf0e6cf,vest:0x4f6b52,ribbon:0x4f79a8})
  const cloth=c=>new T.MeshStandardMaterial({color:c,roughness:.9,side:T.DoubleSide})

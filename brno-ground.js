@@ -1,6 +1,6 @@
 // Where one can walk on the square of chapter IV. Everything solid is a convex
 // outline or a circle with a height, so the camera uses the same list.
-import {columnAt,fountainAt,lamps,stands,limes,outline} from './brno-square.js'
+import {columnAt,fountainAt,lamps,stands,limes,outline,streets} from './brno-square.js'
 import {spotsOf,flowersAt} from './brno-friends.js'
 
 const {hypot,sin,cos,min,max,PI}=Math
@@ -27,13 +27,15 @@ export const solids=[
 ]
 // The striped roofs of the two stands, only in the way of the camera.
 const covers=stands.map(([x,z,yaw])=>turned(x,z,yaw,1.5,1.05,2.8))
-// The first steps of the streets.
-export const streets=[[-4,0,-27,-19],[-2.3,2.3,22,30],[-40,-32,-5.8,-2.2],[25,33,-3,1]]
+// The first steps of the streets, from two metres inside the square.
+const lanes=streets.map(([x,z,yaw,w])=>turned(x-2*sin(yaw),z-2*cos(yaw),yaw,w/2,4,0))
 const inside=(x,z,gap)=>outline.every(([a,b],i)=>{
  const [c,d]=outline[(i+1)%outline.length],l=hypot(c-a,d-b)
  return ((c-a)*(z-b)-(d-b)*(x-a))/l>gap
 })
-const open=(x,z,gap)=>inside(x,z,gap)||streets.some(([a,b,c,d])=>x>a+gap&&x<b-gap&&z>c+gap&&z<d-gap)
+const open=(x,z,gap)=>inside(x,z,gap)||lanes.some(s=>distance(s,x,z)<-gap)
+// Beyond the edge, where the streets lead nowhere.
+export const away=(x,z)=>!inside(x,z,-.2)
 // Distance to an outline, negative inside.
 function distance(s,x,z){
  if(s.r)return hypot(x-s.x,z-s.z)-s.r

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {girlHead,girlSkirt,girlLeg,girlChest,girlSleeve,girlArm,girlLap} from './spring-girl.js'
+import {jawDrop,girlHead,girlSkirt,girlLeg,girlChest,girlSleeve,girlArm,girlLap} from './spring-girl.js'
 import {boyHead,boyLeg,boyChest,boyLap} from './spring-boy.js'
 
 const {sin,cos,PI}=Math
@@ -61,6 +61,14 @@ function model(parent){
 // Jeník in both chapters. Red hair, so that nobody takes him for young Šebestián.
 export const jenikLook={hair:0xa84a18,light:0xcf7030,trousers:0x4a3d30}
 
+// The opening of a mouth that speaks without a recording: syllables of uneven
+// length and strength, closed lips between them and a pause after a few words.
+export function babble(t){
+ const beat=t*4.3+.55*sin(t*2.1)+.35*sin(t*5.3+1),n=Math.floor(beat),f=beat-n,r=k=>{const v=sin(n*127.1+k*311.7)*43758.5453;return v-Math.floor(v)}
+ const words=T.MathUtils.smoothstep(sin(t*1.9)+.6*sin(t*3.1+2),-1.25,-.7)
+ return (.1+(.28+.5*r(1))*sin(PI*Math.min(1,f*(1.05+.25*r(2))))**1.4)*words
+}
+
 export function child(scene,girl,look={}){
  const root=new T.Group(),head=new T.Group()
  // Everything above the belt leans and turns around the hips.
@@ -70,7 +78,7 @@ export function child(scene,girl,look={}){
  root.position.set(girl?8.46:9.42,0,girl?21.5:21.56)
  root.scale.setScalar(look.scale||(girl?.01:.009))
  if(!girl)head.scale.setScalar(1.055)
- const {lips,lids,plaits=[]}=(girl?girlHead:boyHead)(head,look,model)
+ const {lips,lids,chin,plaits=[]}=(girl?girlHead:boyHead)(head,look,model)
  const legs=model(root)
  for(const s of [-1,1])girl?girlLeg(legs,s,s*6,s*1.8):boyLeg(legs,look,s,s*8,s*3.2)
  // From here on the vertices belong to the skirt.
@@ -129,18 +137,32 @@ export function child(scene,girl,look={}){
  }
  const phase=girl?0:2.34
  let turn=0
- // The open mouth comes forward between the lips.
- const shut=lips.position.z,speak=f=>{lips.scale.y=f;lips.position.z=shut+.72*T.MathUtils.smoothstep(f,.1,.3)}
- speak(.1)
+ // f from 0 to 1 opens the jaw. The upper lip stays, so the mouth grows down
+ // from it and gets narrower. It comes forward to stay in front of the chin.
+ const {x:middle,y:seam,z:shut}=lips.position
+ function mouth(f){
+  chin(f)
+  lips.scale.set(1-.2*f,.1+.62*f,1)
+  lips.position.set(middle,seam-.5*jawDrop*f,shut+.5*f*(2-f))
+ }
+ // Lips have weight: they follow the voice in two soft steps and never jump.
+ let lead=0,open=0,last=0
+ function speak(goal){
+  const now=performance.now()/1000,dt=Math.min(.05,now-last);last=now
+  lead=T.MathUtils.damp(lead,T.MathUtils.clamp(goal,0,1),goal>lead?19:13,dt)
+  open=T.MathUtils.damp(open,lead,22,dt)
+  mouth(open<.004?0:open)
+ }
+ mouth(0)
  const blink=t=>{if(lids)lids.visible=(t+1.7*sin(t*.23)+root.position.x)%4.1<.13}
  function pose(t,talking,chat,dt,opening){
   if(seated.visible)return
   turn=T.MathUtils.damp(turn,chat?1:0,6,dt)
   root.rotation.y=(girl?.25:-.37)+turn*(girl?.61:1.04)
-  head.rotation.x=.25-turn*(girl?.45:.61)+.035*sin(2*t+phase)+(talking?.032*sin(8*t):0)
+  head.rotation.x=.25-turn*(girl?.45:.61)+.035*sin(2*t+phase)+(talking?.02*sin(4.6*t)+.012*sin(7.1*t):0)
   head.rotation.y=.21*turn+.086*sin(t+phase)
   head.rotation.z=.045*sin(t*1.41+phase)
-  speak(talking?.1+.76*(opening??Math.abs(sin(12*t))):.1)
+  speak(talking?opening??babble(t):0)
   blink(t)
  }
 
@@ -149,7 +171,7 @@ export function child(scene,girl,look={}){
  pose.lift=on=>{raised=on;arms[0].elbow.quaternion.copy(on?lifted:arms[0].folded)}
  // Between the bent fingers, in metres of the frame.
  pose.grip=[-5.2,72.7,27].map(v=>v*root.scale.x)
- pose.speak=opening=>speak(.1+.76*opening)
+ pose.speak=speak
  // Seated listeners breathe and follow whoever stands at the front.
  pose.listen=(t,turn)=>{
   head.rotation.set(.02*sin(1.3*t+root.position.x*7)-.05,turn+.05*sin(.7*t+root.position.x*4),.025*sin(.9*t+root.position.x*5))
@@ -201,7 +223,7 @@ export function child(scene,girl,look={}){
    root.position.set(seat,.385-.53*root.scale.y*100,row)
    root.rotation.y=Math.PI
    head.rotation.set(0,0,0)
-   speak(.1)
+   lead=open=0;mouth(0)
   }else root.position.set(girl?8.46:9.42,0,girl?21.5:21.56)
  }
  return pose

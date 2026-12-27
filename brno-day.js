@@ -129,8 +129,8 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say})
  // With the third book given the bells ring and the sun stands over the roofs.
  let due=false
- scenes.scenes.poledne=[{end:.6,cut:'out',view:(who,t)=>scenes.shot([-29.5,1.7,6.4],[-12.5,6.6,-3],0,1.2)},
-  {end:5.2,cut:'in',begin(){light.set('poledne');bell=audio.ring(0);fun.noon();refresh()},view:(who,t)=>scenes.shot([-29.5,1.7,6.4],[-12.5,6.6,-3],.01*t,1.2)}]
+ scenes.scenes.poledne=[{end:.6,cut:'out',view:(who,t)=>scenes.shot([-26.5,3.3,1.4],[-12.5,6.6,-3],0,1.2)},
+  {end:5.2,cut:'in',begin(){light.set('poledne');bell=audio.ring(0);fun.noon();refresh()},view:(who,t)=>scenes.shot([-26.5,3.3,1.4],[-12.5,6.6,-3],.01*t,1.2)}]
  const early=forenoon({play:scenes,folk,touch,audio,done,sold,has,refresh,store,noon(){due=true}})
  const sun={set:light.set,get settled(){return !due&&!scenes.busy}}
  late=afternoon({play:scenes,folk,touch,audio,light:sun,done,has,refresh,store,cast:early.cast,later:early.later})

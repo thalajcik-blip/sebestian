@@ -13,7 +13,7 @@ import {oakBark} from './summer-logs.js'
 import {linen} from './summer-linen.js'
 import {unstuck} from './unstuck.js'
 import {square,limes,columnAt,fountainAt} from './brno-square.js'
-import {walkable,reach} from './brno-ground.js'
+import {walkable,reach,away} from './brno-ground.js'
 import {daylight,parts} from './brno-light.js'
 import {townsfolk} from './brno-people.js'
 import {pigeons} from './brno-pigeons.js'
@@ -143,8 +143,6 @@ const place=()=>near(columnAt,5.2)?'Mariánský sloup':near(fountainAt,4.2)?'Ka�
  pos.x<-5&&pos.x>-9&&pos.z<-3?'Krámky u zdi':pos.x>-6&&pos.x<12&&pos.z>7.9&&pos.z<13?'Městská strážnice':'Velké náměstí'
 const apart=(x,z)=>obstacles.every(([a,,b,w,,d])=>Math.abs(x-a)>w/2+.3||Math.abs(z-b)>d/2+.3)
 const open=(x,z)=>walkable(x,z)&&folk.free(x,z)&&apart(x,z)
-// The first steps of the streets lead nowhere.
-const away=(x,z)=>x<-33.9||z<-21.2||z>24.2||x>27.2
 function frame(dt){
  const pad=controls.input
  input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()

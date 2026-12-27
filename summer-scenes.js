@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {articulation} from './articulation.js?lip2'
 import {villager} from './villagers.js?standing'
-import {child} from './spring-children.js'
+import {child,babble} from './spring-children.js'
 import {labour} from './summer-labour.js'
 import {memoryPage} from './album.js'
 
@@ -97,7 +97,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   const a=actor(name,frame,(dt,time,talking,mouth)=>{
    const turn=T.MathUtils.clamp(atan2(sin(atan2(pos.x-frame.position.x,pos.z-frame.position.z)-yaw),Math.cos(atan2(pos.x-frame.position.x,pos.z-frame.position.z)-yaw)),-1,1)
    c.listen(clock,a.near(5)?turn:.3)
-   c.speak(mouth.open*2.4)
+   c.speak(mouth.guess?babble(clock+frame.position.x):.85*(1-Math.exp(-2.4*mouth.open)))
   },(x,z,r,_,y)=>{yaw=r;frame.position.set(x,y,z);frame.rotation.set(0,r,0);c.walk(0,0)},.34)
   a.walk=c.walk;a.speak=c.speak;a.hold=c.hold;a.lift=c.lift;a.grip=c.grip
   a.face=r=>{yaw=r;frame.rotation.y=r}
@@ -196,7 +196,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   const own=cue?.[3],voice=own??(step??comment)?.voice
   if(!cue)uttered=null
   else if(own&&uttered!==cue){uttered=cue;audio.voices?.say(...own)}
-  const mouth=who&&voice&&audio.voices?.has(voice[0])&&(own||cue[0]<voice[2]-voice[1])?audio.articulation():who?{open:.19+.12*sin(16*clock),round:0}:quiet
+  const mouth=who&&voice&&audio.voices?.has(voice[0])&&(own||cue[0]<voice[2]-voice[1])?audio.articulation():who?{open:.19+.12*sin(16*clock),round:0,guess:true}:quiet
   // Several people may sing one line, step.singing(name) tells whose mouth moves.
   const sings=name=>!!step?.singing?.(name),song={open:.3+.1*sin(9*clock),round:.4}
   jaw(sings(me)?song.open:who===me||who===everyone?mouth.open:0,0)

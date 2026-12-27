@@ -353,8 +353,9 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   part('cap').visible=false
   hair.visible=false
   soften(face,lining,look.young??sister)
-  kerchief(head,mesh,oval,cord,sister,look)
-  for(const s of [-1,1]){
+  // A townswoman brings her own cap and jacket.
+  if(look.kerchief!==false)kerchief(head,mesh,oval,cord,sister,look)
+  if(look.laces!==false)for(const s of [-1,1]){
    cord(body,0xb55b42,.003,[[s*.027,.06,.16],[s*.027,.26,.171],[s*.04,.35,.174],[s*.101,.423,.141],[s*.118,.487,.096]])
    for(let j=0;j<6;j++){
     const h=.092+j*.04,d=.158+.014*j/5

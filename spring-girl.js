@@ -163,7 +163,7 @@ export function girlHead(head,look,model){
   strand(add,light,f=>.13*(1-f)+.03,[[s*8.3,4.6,4.4],[s*9.25,2.4,4.5],[s*9.2,-.6,4],[s*8.75,-3.2,4.3]],4,10)
   strand(add,hair,f=>.12*(1-f)+.03,[[s*7.6,5.2,5.5],[s*8.75,3.4,5.6],[s*8.9,1.2,5.1]],4,8)
  }
- body.finish()
+ const skull=body.finish()
 
  // Each plait hangs from its own joint, so that it can swing.
  const plaits=[-1,1].map(s=>{
@@ -194,11 +194,30 @@ export function girlHead(head,look,model){
   return joint
  })
 
- return {...lively(head,model),plaits}
+ return {...lively(head,model,skull),plaits}
 }
 
-// What moves in a face: closed lids for a blink and the mouth.
-export function lively(head,model){
+// The lower lip and the chin go down with the jaw, which hangs at the ears.
+export const jawDrop=1.3
+function jaw(skull){
+ const p=skull.geometry.attributes.position,d=new Float32Array(p.count*3)
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),front=smoothstep(z,1.5,7)
+  if(y>-5.6||y<-9.75||!front)continue
+  // Full on the lip and the chin, fading to the corners of the mouth, the
+  // cheeks and the throat.
+  const lip=smoothstep(-y,5.62,5.95),corner=1-smoothstep(abs(x),lerp(1.1,4.2,smoothstep(-y,5.7,7.2)),lerp(2.3,7.6,smoothstep(-y,5.7,7.2)))
+  const f=lip*corner*front
+  d[3*i+1]=-jawDrop*f;d[3*i+2]=-.34*f
+ }
+ skull.geometry.morphTargetsRelative=true
+ skull.geometry.morphAttributes.position=[new T.BufferAttribute(d,3)]
+ skull.updateMorphTargets()
+ return f=>{skull.morphTargetInfluences[0]=f}
+}
+
+// What moves in a face: closed lids for a blink, the jaw and the mouth.
+export function lively(head,model,skull){
  const shut=model(head)
  for(const s of [-1,1]){
   shut.oval(0xe2a27f,3.42*s,-.3,8.1,2.02,1.34,1.12,0,0,.36*s)
@@ -215,7 +234,7 @@ export function lively(head,model){
  })
  const lips=inside.finish()
  lips.position.set(0,-5.66,face(0,-5.66).z+.02);lips.castShadow=false
- return {lips,lids}
+ return {lips,lids,chin:jaw(skull)}
 }
 
 // Skirt, petticoat and apron with its embroidery. They move with the legs.

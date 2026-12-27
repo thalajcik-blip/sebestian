@@ -6,7 +6,7 @@ import {onQuality} from './settings.js'
 import {walkable} from './brno-ground.js'
 
 const {sin,cos,PI,hypot,atan2,random,max,min}=Math,{smoothstep,lerp}=T.MathUtils
-const places=[[12.6,-11],[-12.4,-3.6],[-17.4,3.4],[5,14.6],[18,7.6],[-6,-15],[-22.6,13]]
+const places=[[12.6,-11],[-12.4,-3.6],[-17.4,3.4],[5,14.6],[18,7.6],[-6,-15],[14.5,24.5]]
 function piece(list){
  const c=new T.Color()
  return mergeGeometries(list.map(([color,x,y,z,a,b,d,pitch=0])=>{

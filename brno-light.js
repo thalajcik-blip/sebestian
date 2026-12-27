@@ -2,7 +2,7 @@
 // sun only moves at a cut, because everything at rest keeps its shadows.
 import * as T from 'three'
 import {glow} from './brno-masonry.js'
-import {lamps,outline} from './brno-square.js'
+import {lamps,outline,streets} from './brno-square.js'
 
 const {sin,cos,PI}=Math,V=T.Vector3
 // From the compass (0 is north, 90 east) and the height above the roofs.
@@ -20,7 +20,7 @@ export function daylight(scene){
  Object.assign(sun.shadow.camera,{near:1,far:135})
  // The shadow map covers just what can be seen: the square with its fronts, the
  // first steps of the streets and the tower. Only its extent across the rays counts.
- const seen=[...outline.flatMap(([x,z])=>[new V(x,0,z),new V(x,11.5,z)]),...[[-2,-27],[0,30],[-40,-4],[33,-1]].map(([x,z])=>new V(x,0,z)),new V(-3.9,26,0)]
+ const seen=[...outline.flatMap(([x,z])=>[new V(x,0,z),new V(x,11.5,z)]),...streets.map(([x,z,yaw])=>new V(x-6*sin(yaw),0,z-6*cos(yaw))),new V(-3.9,26,0)]
  const across=new T.Matrix4(),at=new V(),origin=new V()
  function fit(){
   const c=sun.shadow.camera,xs=[],ys=[]

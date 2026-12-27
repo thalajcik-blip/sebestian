@@ -8,27 +8,33 @@ import {column} from './brno-column.js'
 
 const {sin,cos,PI,hypot,atan2,abs,min,max}=Math
 export const columnAt=[-21.5,-5.5],fountainAt=[8.2,-14.2]
-// The edge of the square, clockwise seen from above. As on the old views there is
-// a wide open space between the column in the west and the church.
-export const outline=[[-34,-21],[10,-21],[27,-5],[27,4],[17,24],[-26,24],[-34,13]]
-export const lamps=[[-17.7,-1.6],[-9.2,3.8],[18.2,-9.2],[-5.5,14]]
-export const stands=[[-19,10.4,.5,0xa8493c],[-14.6,14.6,.35,0x4b6a72]]
+// The edge of the square, clockwise seen from above: a triangle as on the map of
+// the town. The north and the east are straight, the long front in the south-west
+// slants from the column to the narrow end in the south-east. As on the old views
+// there is a wide open space between the column and the church.
+export const outline=[[-34,-21],[27,-21],[27,40],[21,40],[-34,-2.2]]
+export const lamps=[[-17.7,-1.6],[-9.2,3.8],[18.2,-9.2],[-4.5,13],[21.5,24]]
+export const stands=[[-13.4,11.2,2.42,0xa8493c],[-1.1,20.7,2.56,0x4b6a72]]
+// A point of the slanting front so many metres from its western end, and where
+// the narrow street leaves it.
+const slope=hypot(55,42.2),along=s=>[-34+55*s/slope,-2.2+42.2*s/slope],alley=30.3
 // Four limes in front of the main guard, with their heights.
 export const limes=[[-1.1,12.2,5.1],[2.5,12.5,5.5],[6,12.3,5.2],[8.9,12.6,5.4]]
 // Corners of the square and what stands between them, walking with the houses on
 // the left hand: [from, to, [kind, share of the length, colour]…].
 const sides=[
  [[-4,-21],[-34,-21],[['F1',5,0xe2cfa6],['F2',5.2,0xc9c9b4],['F1',4.8,0xd9b48c],['F3',5.2,0xe3d9c2],['F2',5,0xdcc49a],['F1',4.8,0xc7bfa8]]],
- [[10,-21],[0,-21],[['F3',5,0xd8c3a0],['F2',5,0xb9c2b8]]],
- [[27,-5],[10,-21],[['corner',5.6,0xe0d2b2],['F2',6.2,0xe6d7b4],['F3',5.6,0xc9cbb8],['F1',5.6,0xcfae92]]],
- [[27,4],[27,1],[['F1',3,0xc7bfa8]]],
- [[17,24],[27,4],[['F2',5.6,0xd7bd94],['F3',5.8,0xc5c8b9],['F1',5.4,0xe3d3ad],['F2',5.6,0xdcc8a4]]],
- [[2.3,24],[17,24],[['F2',5,0xe4d8bb],['F1',4.9,0xcda98a],['F3',4.8,0xd6cdb4]]],
- [[-26,24],[-2.3,24],[['F2',4.8,0xd9c39c],['F1',4.7,0xc6c8b6],['F3',4.9,0xe5d3ac],['F1',4.5,0xdccba6],['F3',4.8,0xbcc3b4]]],
- [[-34,13],[-26,24],[['F1',4.5,0xe0c79c],['F2',4.7,0xd3c6b0],['F1',4.4,0xcfa98c]]],
- [[-34,-2.2],[-34,13],[['F2',5.1,0xc8cbbb],['F1',5,0xe5d5b0],['F3',5.1,0xd8bf98]]],
+ [[27,-21],[0,-21],[['F1',5.3,0xcfae92],['F2',5.6,0xe6d7b4],['F3',5.4,0xc9cbb8],['F1',5.2,0xd8c3a0],['F2',5.4,0xb9c2b8]]],
+ [[27,-3],[27,-21],[['corner',6.2,0xe0d2b2],['F3',5.8,0xd6cdb4],['F1',6,0xdcc8a4]]],
+ [[27,40],[27,1],[['F2',5.6,0xd7bd94],['F3',5.8,0xc5c8b9],['F1',5.4,0xe3d3ad],['F2',5.6,0xdcc8a4],['F1',5.4,0xcda98a],['F3',5.6,0xe4d8bb],['F1',5.4,0xc7bfa8]]],
+ [[-34,-2.2],along(alley-2.3),[['F2',4.8,0xc8cbbb],['F1',4.6,0xe5d5b0],['F3',4.9,0xd8bf98],['F1',4.6,0xe0c79c],['F2',4.8,0xd3c6b0],['F1',4.5,0xcfa98c]]],
+ [along(alley+2.3),[21,40],[['F2',4.8,0xd9c39c],['F1',4.7,0xc6c8b6],['F3',4.9,0xe5d3ac],['F1',4.5,0xdccba6],['F3',4.8,0xbcc3b4],['F2',4.7,0xe4d8bb],['F1',4.6,0xd6b792],['F2',4.7,0xc9c9b4]]],
  [[-34,-21],[-34,-5.8],[['F1',5,0xd6b792],['F3',5.1,0xe3d9c2],['F2',5.1,0xc3c6b2]]]
 ]
+// The first steps of the streets: middle of the mouth, way out, width and, for
+// the wall on the left and on the right of someone looking out, where it starts.
+// Beside a slanting or a parallel front it starts at once, elsewhere behind a house.
+export const streets=[[-2,-21,0,4],[24,40,PI,6,0,0],[...along(alley),PI-atan2(42.2,55),4.6],[-34,-4,PI/2,3.6,0,5.1],[27,-1,-PI/2,4]]
 const roofs=[0x967060,0x836153,0xa57b67],cream=0xeee4cd,edge=0xd0c2a5,oak=0x5a3c26
 
 // One house of width w whose front looks to +z from z=0.
@@ -147,8 +153,8 @@ export function square(root){
   }
  }
  // Streets: two walls and a house across the end.
- for(const [x,z,yaw,w] of [[-2,-21,0,4],[0,24,PI,4.6],[-34,-4,PI/2,3.6],[27,-2,-PI/2,5]])k.at(x,0,z,yaw,()=>{
-  for(const s of [-1,1])for(let i=0;i<2;i++)k.at(s*(w/2+.06),0,-7.6-i*5,-s*PI/2,()=>house(k,i?'F1':'F2',5,[0xd3bf9a,0xc4c3b0,0xdcc8a4][(i+s+3)%3],rand,false))
+ for(const [x,z,yaw,w,left=5.1,right=5.1] of streets)k.at(x,0,z,yaw,()=>{
+  for(const s of [-1,1])for(let from=s<0?left:right,i=0;from+i*5<15;i++)k.at(s*(w/2+.06),0,-from-2.5-i*5,-s*PI/2,()=>house(k,i?'F1':'F2',5,[0xd3bf9a,0xc4c3b0,0xdcc8a4][(i+s+3)%3],rand,false))
   for(const [u,kind,color] of [[-6.6,'F1',0xd6b792],[1,'F3',0xcfc0a4],[8.6,'F2',0xc8cbbb]])k.at(u,0,-17,0,()=>house(k,kind,7.6,color,rand,false))
  })
  tallTower(k)
@@ -157,7 +163,7 @@ export function square(root){
  // Cobbles, with worn paths where the carts and the people go: around the church
  // and from the street in the west past the column.
  const line=[[-40,-4],[-27,1.5],[-13,2.5]],track=(x,z)=>min(...[0,1].map(i=>{const [a,b]=line[i],[c,d]=line[i+1],t=max(0,min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2)));return hypot(x-a-(c-a)*t,z-b-(d-b)*t)}))
- const ground=new T.PlaneGeometry(112,98,190,166).rotateX(-PI/2).translate(-3.5,0,1.5),p=ground.attributes.position,c=new Float32Array(3*p.count),base=new T.Color(0xb3a894),worn=new T.Color(0xcfc4ab),wet=new T.Color(0x8d8576),t=new T.Color()
+ const ground=new T.PlaneGeometry(112,116,190,197).rotateX(-PI/2).translate(-3.5,0,10.5),p=ground.attributes.position,c=new Float32Array(3*p.count),base=new T.Color(0xb3a894),worn=new T.Color(0xcfc4ab),wet=new T.Color(0x8d8576),t=new T.Color()
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i),n=sin(x*.7+2*sin(z*.31))*sin(z*.6+1.7*sin(x*.23)),ring=min(abs(hypot((x-3)/1.4,z)-12.6),track(x,z))
   t.copy(base).lerp(worn,.35+.25*n+.4*Math.max(0,1-ring/2.6)).lerp(wet,.5*Math.max(0,1-abs(hypot(x-fountainAt[0],z-fountainAt[1])-1.5)/1.2));t.toArray(c,3*i)

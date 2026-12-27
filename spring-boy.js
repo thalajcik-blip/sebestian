@@ -50,8 +50,7 @@ export function boyHead(head,look,model){
   const b=i*1.256+.3,x=whorl[0]+.6*cos(b),z=whorl[1]+.6*sin(b)
   strand(add,i%2?light:hair,f=>.62*(1-f)**.8+.03,[[x,11.4,z],[x+1.1*cos(b),13.2,z+1.1*sin(b)],[x+2.6*cos(b),14+.4*sin(i*2),z+2.6*sin(b)]],5,8)
  }
- body.finish()
- return lively(head,model)
+ return lively(head,model,body.finish())
 }
 
 export function boyLeg({add,oval,form},look,s,x,z){
