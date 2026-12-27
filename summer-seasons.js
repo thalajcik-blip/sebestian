@@ -3,7 +3,8 @@
 // a small landscape of its own high above the village, turned so that the sun
 // of the village shines on it from the left front.
 import * as T from 'three'
-import {rise,bend,dice,plain,strip,trees,woods,cottage,place,evening,chimneys,snowfall} from './landscapes.js'
+import {rise,bend,dice,plain,strip,trees,woods,place,evening,chimneys,snowfall} from './landscapes.js'
+import {hamlet,shadeYards} from './summer-cottages.js'
 import {armAt,roofAt,timber} from './summer-timber.js'
 import {wreath} from './summer-wagon.js'
 import {kit} from './spring-props.js'
@@ -39,6 +40,7 @@ export function winterCross(scene){
   // Furrows show through the snow of the fields.
   const field=smoothstep(abs(x-bend(z)),2.2,4)*smoothstep(-z,3,9)
   c.copy(snow).lerp(hollow,.22+.2*sin(x*.6+2*sin(z*.3))*sin(z*.45)+.34*field*max(0,sin((x+.35*z)*2.2)))
+  shadeYards(c,x,z)
  })
  for(const s of [-.45,.45])strip(k,s,.1,0xa9b9da,.024)
  // Somebody walked from the road to the cross and back.
@@ -71,7 +73,7 @@ export function winterCross(scene){
  k.piece(new T.ConeGeometry(.13,.09,4),iron,lx,.415,lz,0,PI/4);k.piece(new T.TorusGeometry(.05,.007,6,16),iron,lx,.485,lz)
  k.piece(new T.CylinderGeometry(.02,.022,.1,10),0xf0e2bd,lx,.165,lz)
  lit.ball(0xffffff,lx,.25,lz,.018,.042,.018)
- const smokes=[[-13,-25,5.4,.12],[-5.6,-28,6,-.1],[3.6,-30,5.2,.08],[11.5,-26,6,-.2],[20,-30,5.4,-.3]].map(a=>cottage(k,lit,...a,true))
+ const smokes=hamlet(k,lit)
  // Snow on a fence along the road.
  for(let i=0;i<11;i++){
   const z=1.5-2.1*i,x=bend(z)-1.7,y=rise(x,z),z2=z-2.1,x2=bend(z2)-1.7,y2=rise(x2,z2)
@@ -102,6 +104,7 @@ export function springCross(scene){
   // Narrow fields of young grain and one ploughed strip beyond the meadow.
   const far=smoothstep(-z,10,13)*smoothstep(abs(x-bend(z)),1.6,2.4),n=((Math.floor((x+.22*z)/5.2)%4)+4)%4
   c.lerp([young,meadow,soil,dark][n],far*.85)
+  shadeYards(c,x,z)
  })
  strip(k,0,1,0xa58a5e,.012);strip(k,0,.2,0x7f9440,.02)
  for(const s of [-.45,.45])strip(k,s,.11,0x84694a,.024)
@@ -120,7 +123,7 @@ export function springCross(scene){
   else{for(let j=0;j<7;j++)k.ball(c,x+.026*cos(j*.898),y+.004,z+.026*sin(j*.898),.016,.007,.016);k.ball(c===0xf4c832?0xd98a1a:0xf0b02a,x,y+.008,z,.012)}
   k.ball(0x6f9a3c,jx+.6*r*cos(a+.5),.3+.05*sin(i),jz+.6*r*sin(a+.5),.045,.008,.016,0,-a,.6)
  }
- for(const a of [[-14,-26,5.4,.12],[-6.4,-30,6,-.1],[4.2,-31,5.2,.08],[13,-27,6,-.2]])cottage(k,null,...a,false)
+ hamlet(k,null)
  k.build(root).castShadow=false
  shadow(root,0x24380f,.5)
  // The leaves of the grown trees become petals, a few stay green.
