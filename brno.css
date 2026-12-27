@@ -182,13 +182,16 @@ body.singing #film[hidden]~#dialogue{bottom:auto!important;top:max(5%,calc(env(s
 #journeyMap p:is([hidden],:empty){display:none}
 body.mapping #film[hidden]~#dialogue{bottom:max(116px,17%)!important}
 @media(orientation:landscape) and (min-height:501px){
- body.mapping #film[hidden]~#dialogue{bottom:2%!important;max-width:calc(100vw - 460px)}
+ body.mapping #film[hidden]~#dialogue{bottom:2%!important;max-width:calc(100vw - 520px)}
+ /* The key waits in the corner, beside the subtitles under the map. */
+ html:not(.touch) body.mapping article:not(:empty){left:auto;right:16px;bottom:2%;transform:none}
  #journeyMap p{top:1%;max-width:calc(100vw - 150px);font-size:15px}
 }
 @media(orientation:landscape) and (max-height:500px){
  #journeyMap .chart{left:32%;top:50%;width:min(62vw,126dvh)}
  #journeyMap p,body.mapping #film[hidden]~#dialogue{left:81%!important;width:35vw;max-width:35vw!important;font-size:14px;padding:6px;box-sizing:border-box}
  #journeyMap p{top:62px}
+ html:not(.touch) body.mapping article:not(:empty){left:81%;bottom:5%}
  body.mapping #film[hidden]~#dialogue{top:50%;bottom:auto!important;transform:translate(-50%,-50%)}
  #journeyMap:has(~#dialogue:not([hidden]):not(:empty)) p{visibility:hidden}
 }
