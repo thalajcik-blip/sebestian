@@ -29,7 +29,7 @@ const saints=[
 // The way of the hat around the church to the fountain.
 const gale=[[-11.2,4.6],[-10.5,.4],[-9.9,-5.2],[-8.2,-9.2],[-7.2,-12.2],[-2.6,-14],[2.6,-13.4],[5.5,-14.1]]
 const start=[-11.4,5.2,.7],float=[fx-1.12,fz+.05]
-const ladyAt=[15,-10.3,-PI/4],ladyFront=[14.1,-9.4]
+const ladyAt=[15,-10.3,-PI/4],ladyFront=[14.22,-9.52]
 const feeding=[10.7,-15.7],flockAt=[12.7,-15]
 
 // allowed() tells that nothing else goes on, inside() that he is in the cell.
@@ -134,17 +134,39 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   shot([mx-dz/l*s*2.3,1.6,mz+dx/l*s*2.3],[mx,1.25,mz],.012*t,1.35)}
 
  // ---- B: a picture speaks every language.
- const dame=folk.guest('lady',{dress:0x5d5273,trim:0xece2cf,hair:0x5a3a24,shawl:0x2f5a55,flounce:true,ribbon:0x4d3a66},...ladyAt,1850)
- const card=smallPicture();card.scale.setScalar(1.5);scene.add(card)
- const ladyView=who=>who===lady?over(ladyFront,ladyAt,1,1.5,1,.1):over(ladyAt,ladyFront,-1,1.48),gift=new V(),lap=new V()
- const inLap=()=>lap.set(ladyAt[0]+.29*sin(ladyAt[2]),1.13*dame.size,ladyAt[1]+.29*cos(ladyAt[2]))
- play.places.pani=[...ladyFront,ladyAt[0],ladyAt[1]]
+ const dame=folk.guest('lady',{reaching:true,dress:0x5d5273,trim:0xece2cf,hair:0x5a3a24,shawl:0x2f5a55,flounce:true,ribbon:0x4d3a66},...ladyAt,1850)
+ const card=smallPicture(),edges=[new V(),new V()],withdraw=new V()
+ dame.mesh.rotation.y=dame.yaw
+ dame.mesh.add(card);card.scale.setScalar(1.65)
+ const ladyView=who=>who===lady?over(ladyFront,ladyAt,1,1.22,1,.1):over(ladyAt,ladyFront,-1,1.48)
+ // The card stays in the lady's coordinate system, face towards her.
+ // Both gloves meet its edges before he releases the lower corner.
+ function givePicture(t){
+  const offer=smoothstep(t,.05,1.14),take=smoothstep(t,.46,1.22)
+  const release=smoothstep(t,1.36,2.32),read=smoothstep(t,1.52,2.64)
+  card.visible=true
+  card.position.set(.17*(1-offer),1.16+.15*offer+.043*sin(PI*offer)-.055*read,
+   lerp(.89,.46,offer)-.15*read)
+  card.rotation.set(.16+.48*read,PI,-.13*(1-offer),'YXZ')
+  for(const [i,s] of [[0,1],[1,-1]])card.localToWorld(edges[i].set(-s*.041,-.015,0))
+  folk.lead(dame,edges,take)
+  dame.bowed=.34*smoothstep(t,.48,1.85)
+  if(release<1){
+   card.localToWorld(fist.set(-.012,-.056,-.014))
+   dame.mesh.localToWorld(withdraw.set(.24,.96,1.03))
+   fist.lerp(withdraw,release)
+   player.leanTo(pos,fist,dame.yaw+PI,.09*offer*(1-release),.35)
+  }
+ }
  const asked=talk([lady,'Haben Sie das auch auf Deutsch?',['lady',0,1.86,2.9]],[me,'Německé knížky nemám, milostpaní. Ale tenhle obrázek rozumí každé řeči.',['lady',1.88,7.8,-.8]])
  scenes.pani=[
-  {...asked,crowd:true,view:ladyView},
-  {end:2.4,crowd:true,begin(){card.visible=true;audio.packSound('page')},view:(who,t)=>shot([13.35,1.55,-11.1],[14.62,1.1,-9.9],.012*t,1.3),
-   walk(){const t=play.time,h=player.root.rotation.y,p=palm(),f=smoothstep(t,.6,1.6);gift.copy(p).lerp(inLap(),f);card.position.copy(gift);card.rotation.set(-.55*f,h+PI*f,0);fist.copy(p).lerp(gift,.6);player.reach(pos,fist,.05,0,h)}},
-  {...talk([lady,'Ach… wie schön. Děkuji.',['lady',7.82,10.95,4.5]]),crowd:true,view:ladyView,act(){card.position.copy(inLap())},finish(){card.visible=false;finish('picture')}}
+  {...asked,crowd:true,begin(){play.put(...ladyFront,dame.yaw+PI)},view:ladyView},
+  {end:2.7,crowd:true,begin(){audio.packSound('page')},
+   view:(who,t)=>shot([14.23,1.69,-11.32],[14.61,1.25,-9.91],.018*t,1.3),
+   walk(){givePicture(play.time)}},
+  {...talk([lady,'Ach… wie schön. Děkuji.',['lady',7.82,10.95,4.5]]),crowd:true,view:ladyView,
+   begin(){givePicture(2.7)},act(dt,t){dame.bowed=.34*(1-smoothstep(t,.85,1.75))+.13*sin(PI*smoothstep(t,2,2.8))},
+   finish(){dame.bowed=0;finish('picture')}}
  ]
 
  // ---- E: noon rings from other towers, Saint Nicholas has no bells.
@@ -289,7 +311,9 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
    ]
   },
   get state(){return {...did}},
-  restore(s){for(const id in did)did[id]=!!s?.[id];dark.roch.ahead=did.saints;letters(did.letter)}
+  restore(s){for(const id in did)did[id]=!!s?.[id];dark.roch.ahead=did.saints;letters(did.letter)
+   if(did.picture){givePicture(2.7);dame.bowed=0}
+  }
  }
 }
 const vincekId='vincek'

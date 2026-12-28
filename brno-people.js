@@ -265,7 +265,10 @@ function lady(k,face,o,rand){
   swinging(k,-1,dress,trim,skin,.92);bent(k,1,dress,trim,skin,[.17,1.1,.2])
   k.loft(0xa07a48,[[.86,.12,.09,.12,.27],[.9,.15,.115,.12,.27],[1,.165,.13,.12,.27],[1.02,.17,.135,.12,.27]],BODY,{n:16,fold:.02,folds:16});k.tube(0x8a6436,[[.27,1.01,.24,.009],[.265,1.15,.17,.009],[.27,1.16,.08,.009],[.27,1.01,0,.009]],BODY,5,10)
   for(let i=0;i<9;i++)k.oval([0xb8432f,0xd9a441,0x7f9348,0xe8dcc0][i%4],.27+.1*sin(i*2.4),1.02,.12+.08*cos(i*2.4),.04,.036,.04,BODY,6)
- }else for(const s of [-1,1])bent(k,s,dress,trim,0xe9dcc4,[s*.035,1.09,.2])
+ }else for(const s of [-1,1]){
+  if(o.reaching)swinging(k,s,dress,trim,0xe9dcc4,.92)
+  else bent(k,s,dress,trim,0xe9dcc4,[s*.035,1.09,.2])
+ }
  if(o.shawl){
   const gap=j=>[.8,.62,.52,.46,.36][j]
   k.loft(o.shawl,[[.93,.285,.235,-.05,0,gap(0)],[1.13,.262,.205,-.03,0,gap(1)],[1.31,.238,.165,-.012,0,gap(2)],[1.4,.188,.128,-.01,0,gap(3)],[1.455,.095,.082,-.012,0,gap(4)]],BODY,{n:30,fold:.03,folds:8,gap:.3,bend:(a,j)=>j?0:-.16*max(0,-cos(a))})
