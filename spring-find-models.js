@@ -439,56 +439,105 @@ export function bankModel(){
 
 // Head towards +z, paws on y=0.
 export function hedgehogModel(){
- const group=new T.Group(),k=sculpt(),random=dice(909)
- const fur=(x,y,z,nx,ny)=>tint(tint(0x8f6d4b,0xd1b189,smoothstep(z,.06,.15)),0x5b412b,.55*smoothstep(-ny,-.1,.8)+.12*sin(x*700+z*400))
- k.ball(fur,0,.064,-.005,.074,.057,.108,0,0,0,26)
- k.limb((x,y,z,nx,ny,nz)=>{
-  // A dark mask runs from the eyes to the nose.
-  const mask=smoothstep(z,.115,.172)*(1-smoothstep(abs(x),.012,.026))*max(0,ny+.35)
-  return tint(fur(x,y,z,nx,ny),0x4a3322,mask)
- },[[0,.066,.06],[0,.063,.1],[0,.055,.135],[0,.05,.163],[0,.053,.186]],t=>lerp(.056,.0072,t**.74),22,18)
- k.ball(0x15100e,0,.0555,.1885,.0092,.0078,.008);k.ball(0xffffff,.0025,.0605,.194,.0018)
+ const group=new T.Group(),body=new T.Group(),head=new T.Group(),random=dice(909)
+ group.add(body);body.add(head)
+ const fur=(x,y,z,nx,ny)=>tint(0xe3c598,0x765034,.36+.42*ny+.09*sin(x*738+z*479))
+ const trunk=sculpt()
+ trunk.ball((x,y,z,nx,ny)=>tint(0xa98259,0x473326,smoothstep(ny,-.72,.1)),0,.068,-.006,.078,.058,.11,0,0,0,28)
+ trunk.build(matter(.93),body)
+ // Round cheeks taper into the mobile muzzle. The neck turns under the ruff.
+ const k=sculpt(),neck=new V(0,.068,.066)
+ k.limb((x,y,z,nx,ny)=>{
+  const mask=smoothstep(z,.106,.161)*(.47+.53*smoothstep(ny,-.75,.2))
+  const eye=1-smoothstep(hypot(y-.071,z-.118),.006,.023)
+  return tint(fur(x,y,z,nx,ny),0x463023,max(mask,.86*eye))
+ },[[0,.068,.049],[0,.067,.088],[0,.061,.118],[0,.048,.147],[0,.046,.169]],
+  t=>[.011+.048*(1-smoothstep(t,.12,1)),.011+.038*(1-smoothstep(t,.15,1))],28,26)
+ const eyes=sculpt(),snout=sculpt()
+ snout.ball(0x201916,0,0,0,.011,.0085,.009,0,0,0,14)
+ snout.ball(0xffead0,.003,.005,.006,.0018,.0014,.0016,0,0,0,7)
+ const nose=snout.build(matter(.32),head)
  for(const s of [-1,1]){
-  k.ball(0x0d0a09,s*.0232,.073,.1385,.0066);k.ball(0xffffff,s*.0258,.0765,.1435,.0016)
-  k.ball((x,y,z,nx,ny,nz)=>nz>.35?0xb98a72:0x7b5b40,s*.0405,.09,.094,.0115,.0125,.005,-.25,s*.7)
-  for(let i=0;i<5;i++)k.stick(0x3a2a1f,[s*.011,.05,.166],[s*(.036+.004*i),.044+.007*i,.168-.006*i],.0005,.0002,4)
-  k.stick(0x4a3021,[s*.002,.047,.178],[s*.013,.0455,.16],.0011,.0007,5)
-  for(const z of [-.062,.066]){
-   k.ball(fur,s*.046,.021,z,.0145,.02,.017)
-   k.ball(0x8d6a4b,s*.05,.007,z+.011,.0115,.0065,.0175)
-   for(const t of [-1,0,1])k.stick(0x2c201a,[s*.05+t*.005,.006,z+.025],[s*.05+t*.0065,.0015,z+.034],.0015,.0006,5)
+  eyes.ball(0x140f0b,s*.034,0,.121,.008,.008,.008)
+  eyes.ball(0xfff5dd,s*.038,.0035,.127,.0019,.0019,.0019,0,0,0,8)
+  k.ball(0x5f422e,s*.046,.094,.089,.015,.016,.006,-.28,s*.76)
+  k.ball(0xbb8266,s*.048,.095,.092,.011,.012,.004,-.28,s*.76)
+  k.ball(0x84533b,s*.05,.093,.094,.007,.008,.003,-.28,s*.76)
+  k.limb(0x33211b,[[0,.037,.164],[s*.011,.036,.155],[s*.017,.036,.144]],()=>.0009,6,5)
+  for(let i=0;i<5;i++){
+   k.limb(0x4c3828,[[s*.012,.047,.155],[s*.029,.048+.003*i,.163-.004*i],
+    [s*(.041+.004*i),.037+.007*i,.166-.006*i]],t=>.00068-.00045*t,5,4)
+  }
+  // Short guard hairs soften the edge between the face and the spines.
+  for(let i=0;i<115;i++){
+   const a=random()*PI,b=.08+.039*random(),r=.057-.38*(b-.08)
+   const x=s*r*sin(a),y=.065+.8*r*cos(a)
+   k.stick(i%3?0x99704d:0xc9a475,[x*.88,y,b],[x*1.07,y-.004,b-.014],.0013,.0001,3)
   }
  }
- k.build(matter(.86),group)
+ k.build(matter(.9),head).geometry.translate(-neck.x,-neck.y,-neck.z)
+ head.position.copy(neck)
+ const gaze=eyes.build(matter(.25),head)
+ gaze.position.set(0,.072-neck.y,-neck.z)
+ const legs=[]
+ for(const s of [-1,1])for(const z of [-.061,.059]){
+  const foot=sculpt()
+  foot.ball((x,y)=>tint(0x513425,0x977150,smoothstep(y,0,.04)),0,.033,-.003,.014,.032,.015,-.17,0,0,12)
+  foot.ball(0x69432e,0,.008,.009,.012,.007,.017,0,0,0,12)
+  for(let j=-2;j<=2;j++){
+   const toe=.025-.0015*abs(j)
+   foot.ball(0x89604a,j*.0048,.006,toe-.002,.003,.004,.006,0,j*.09,0,7)
+   foot.stick(0x382820,[j*.0048,.006,toe],[j*.0055,.0015,toe+.007],.0016,.0005,5)
+  }
+  legs.push({mesh:foot.build(matter(.82),group),s,z})
+ }
  // About a thousand banded spines, swept back from a fringe on the brow.
- const spine=new T.ConeGeometry(.0018,1,4,4,true).translate(0,.5,0),sp=spine.attributes.position,bands=[]
+ const spine=new T.ConeGeometry(.0025,1,4,4,true).translate(0,.5,0),sp=spine.attributes.position,bands=[]
  for(let i=0;i<sp.count;i++){
-  const t=sp.getY(i),c=tint(t<.45?tint(0xcbb189,0x3b2a1d,t/.45):0x33241a,0xf0dfbd,smoothstep(t,.72,.94))
+  const t=sp.getY(i),c=tint(t<.45?tint(0xcbb189,0x3b2a1d,t/.45):0x33241a,0xd2b68d,smoothstep(t,.68,.94))
   bands.push(c.r,c.g,c.b)
  }
  spine.setAttribute('color',new T.Float32BufferAttribute(bands,3))
  const list=[]
  for(let i=0;i<1500;i++){
   const v=1-(i+.5)/1500*1.22,a=i*2.399963
-  if(v<-.16)continue
+  if(v<-.21)continue
   const r=sqrt(max(0,1-v*v)),x=r*cos(a),z=r*sin(a)
   if(z>.7+.24*v||z>.93)continue
   list.push([x,v,z])
  }
  const coat=new T.InstancedMesh(spine,matter(.62),list.length),o=new T.Object3D(),dir=new V()
  list.forEach(([x,v,z],i)=>{
-  o.position.set(.07*x,.066+.056*v,.106*z-.004)
+  o.position.set(.076*x,.067+.057*v,.108*z-.006)
   dir.set(x*.95,v*.85+.22,z*.75-.62).addScaledVector(new V(random()-.5,random()-.5,random()-.5),.42).normalize()
   o.quaternion.setFromUnitVectors(up,dir)
-  o.scale.set(1,.037+.013*random()-.012*smoothstep(z,.3,.8),1)
+  const width=.85+.33*random()
+  o.scale.set(width,.025+.013*random()-.009*smoothstep(z,.3,.8),width)
   o.updateMatrix();coat.setMatrixAt(i,o.matrix)
  })
- coat.castShadow=coat.receiveShadow=true;group.add(coat)
+ coat.castShadow=coat.receiveShadow=true;body.add(coat)
  // Last year's leaf stuck on its back.
  const leaf=sculpt()
- leaf.blade((x,y,z)=>tint(0xb5652a,0xdca04a,.5+.5*sin(z*500+x*300)),.052,.032,place(-.03,.146,-.035,.25,.7,.1),.13)
- leaf.stick(0x7a4520,[-.03,.146,-.035],[-.043,.151,-.024],.0011,.0007,5)
- leaf.build(matter(.8),group)
+ leaf.blade((x,y,z)=>tint(0xb5652a,0xdca04a,.5+.5*sin(z*500+x*300)),.052,.032,place(-.03,.14,-.035,.14,.7,.1),.13)
+ leaf.stick(0x7a4520,[-.03,.14,-.035],[-.043,.142,-.024],.0011,.0007,5)
+ const tuft=leaf.build(matter(.8),body)
+ group.userData.move=(t,phase,pace,sniff,look)=>{
+  const rock=sin(phase)*pace
+  body.position.set(.002*rock,.0022*pace*sin(phase*2)+.0014*sin(t*4.8),0)
+  body.rotation.z=.034*rock
+  tuft.rotation.x=.025*rock
+  head.rotation.set(.03*sin(phase*2)*pace+sniff*(.27+.055*sin(t*13)),look+.045*rock,.065*look,'YXZ')
+  nose.position.set(.001*sin(t*16),.048-neck.y+.0017*sin(t*21),.172-neck.z+.001*sin(t*18))
+  gaze.scale.y=1-.93*max(0,1-abs(t%3.73-1.6)/.095)
+  for(const {mesh,s,z} of legs){
+   // During stance the paw travels backwards by the distance the body covers.
+   const u=(phase/(2*PI)+(s<0?.5:0)+(z<0?.42:0))%1
+   const swing=max(0,(u-.56)/.44),lift=sin(PI*swing)*pace
+   const stride=u<.56?.5-u/.56:smoothstep(swing,0,1)-.5
+   mesh.position.set(s*(.041+.003*lift),.012*lift,z+.07*stride*pace)
+   mesh.rotation.x=.23*lift
+  }
+ }
  return group
 }
 

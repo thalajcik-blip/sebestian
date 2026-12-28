@@ -37,12 +37,30 @@ function hedgehog(scene,p){
  const animal=hedgehogModel()
  animal.name='Hedgehog'
  scene.add(animal)
- return t=>{
-  // A short patrol along the fence, turning at each end.
-  const u=t*.22%2,side=u<1?1:-1
-  p.x=-9.2+(u<1?u:2-u)*1.1-.55
-  animal.position.set(p.x,.008*Math.abs(sin(t*13)),p.z)
-  animal.rotation.set(0,side*PI/2+.12*sin(t*3),.05*sin(t*13))
+ const {smoothstep,damp}=T.MathUtils
+ let clock=0,route=0,phase=0,pause=0,watch=0
+ return (dt,observing)=>{
+  clock+=dt
+  watch=observing?watch+dt:0
+  // Stop to smell the path once during the journal close-up.
+  const curious=smoothstep(watch,.38,.9)*(1-smoothstep(watch,2.14,2.78))
+  pause=damp(pause,curious,12,dt)
+  const speed=1-pause
+  route+=dt*speed
+  const side=route%12<6?1:-1,u=route%6
+  // Ease into a half turn towards the open ground, away from the fence.
+  const turn=smoothstep(u,4,5.55),bend=sin(PI*turn)
+  const walk=Math.min(u,4),ramp=Math.min(walk,4-walk)
+  const straight=Math.min(1,ramp/.4)
+  const travelled=ramp<.4?ramp*ramp/.8:ramp-.2
+  p.x=-9.2+side*((walk<2?-1:1)*(.54-.3*travelled)+.055*bend*cos(PI*turn))
+  p.z=31.45-.055*bend
+  const pace=speed*(straight+.68*bend)
+  phase+=dt*2*PI*.3*pace/.125
+  const look=side*cos(PI*turn)
+  animal.position.set(p.x,0,p.z)
+  animal.rotation.y=PI+side*PI*(turn-.5)+.035*sin(phase)*pace
+  animal.userData.move(clock,phase,pace,pause+.2*(1-pace)*(1-pause),look*(.37*pause+.09*sin(clock*3)))
  }
 }
 
@@ -80,7 +98,7 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
   [new V(2.93,50.72,1.94),1.05,new V(-.19,.29,.05),true],
   [new V(-2.93,2.8,9.58),1.95,new V(.4,.03,.22)],
   [shore,1.2,new V(-.03,.155,.085)],
-  [hog,1.75,new V(.14,.17,-.44)],
+  [hog,1.75,new V(.035,.107,-.36)],
   [new V(1.6,6.2,-18.6),5,new V(-1.7,.12,.75),false,new V(1.6,0,-14.2)],
   [new V(-2.45,.49,7.34),1.05,new V(.085,.185,.028)]
  ].map(([p,r,shot,inside=false,stand=p],id)=>{
@@ -118,7 +136,7 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
   restore(list){for(const id of list)if(entries[id])book.found.add(id);book.count();settle()},
   update(dt,elapsed,inside,on){
    time+=dt
-   if(!inside){patrol(time);clapper(time);swallows.userData.update(time)}
+   if(!inside){patrol(dt,inspection?.id===5);clapper(time);swallows.userData.update(time)}
    current=null
    let best=Infinity
    for(const t of targets){
@@ -142,6 +160,7 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
    if(inspection.remaining<=0){close();return}
    player.root.visible=false
    aim.copy(inspection.p)
+   if(inspection.id===5)aim.y-=.018
    cam.position.copy(aim).addScaledVector(inspection.shot,1/Math.min(1,cam.aspect))
    cam.lookAt(aim)
   }

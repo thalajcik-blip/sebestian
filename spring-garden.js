@@ -91,7 +91,8 @@ export function garden(scene,submit,obstacles,summer=false){
   // The hedgehog keeps a trodden run along the fence.
   if(z>30.95&&x>-10.3&&x<-8.1&&i%9)continue
   const strip=x>-14.6&&x<-1.6&&Math.abs(z-29.5)<1
-  const h=(strip?.2:.1)+.24*rand()
+  const path=!summer&&z>30.69&&z<31.66&&x>-10.25&&x<-8.15
+  const h=((strip?.2:.1)+.24*rand())*(path?.045:1)
   submit('bankGrass',blade,leaf,x,0,z,.42,h,.42,(summer?[0xc6bc66,0x8a9f4a,0xa5a552]:[0xc2cb69,0x8db04f,0x8db04f])[i%3],0,rand()*6)
   if(strip?i%2===0:i%19===0)submit('daisy',dot,petal,x,h*.9,z,.03,.02,.03,[0xfffada,0xffbc22,0x8f86d8,0xf08fae][Math.floor(rand()*4)])
  }
