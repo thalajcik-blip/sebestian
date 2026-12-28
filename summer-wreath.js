@@ -24,6 +24,10 @@ const arc=(from,to,r=rim)=>{const p=i=>{const a=-PI/2+i*2*PI/slots;return (middl
 // The twine is firm between these two pulls.
 const firm=[.55,.85]
 
+// Her lines in chapter-two-wreath.mp3: start, end and decibels.
+const said={ask:[.1,2.25,.5],ear:[2.35,5.2,1.5],daisy:[5.35,8.4,1.2],leaf:[8.55,11.8,1.8],tansy:[11.95,14.75,1.2],good:[14.9,17.3,3.5],loose:[17.45,20.12,1],pull:[18.95,20.12,1],
+ weak:[20.25,21.5,1],slow:[21.6,23.65,0],firm:[23.75,25.42,.3],back:[25.5,30.4,1.8],holds:[30.5,34.75,.8],ribbon:[34.88,39.1,2.2]}
+
 export function wreathGame(audio,touch,closed){
  const board=document.createElement('dialog')
  board.id='wreathGame'
@@ -34,7 +38,14 @@ export function wreathGame(audio,touch,closed){
   <path class="shown"/><g class="twine"></g><circle class="next" r="38"/><g class="bunches"></g><g class="tied"></g><g class="middle"></g></svg></div><footer></footer>`
  document.body.append(board)
  const q=s=>board.querySelector(s),hoop=q('.hoop'),note=q('p'),footer=q('footer'),bunches=q('.bunches'),middlePart=q('.middle'),next=q('.next'),twine=q('.twine')
- const tell=(title,text='')=>{const b=document.createElement('strong');b.textContent=title;note.replaceChildren(b,' '+text)}
+ // Marianna says what stands there, without the parts about clicking. What
+ // repeats with every pair of bunches is spoken in full only the first time.
+ const heard=new Set()
+ function tell(title,text='',line){
+  const b=document.createElement('strong');b.textContent=title;note.replaceChildren(b,' '+text)
+  if(line)audio.voices?.say('wreath',...line)
+ }
+ const first=(id,line,again)=>{const known=heard.has(id);heard.add(id);return known?again:line}
  let pattern=[],placed=0,tied=0,misses=0,mode='',ribbon=null,pull=0,pulling=false,frame=0,last=0,drag=null,flying=false,result=null
  // Which bunch belongs to a slot: hers, the same again, backwards, hers again.
  const wanted=i=>pattern[i>>2===2?3-i%4:i%4]
@@ -70,13 +81,13 @@ export function wreathGame(audio,touch,closed){
  function start(){
   pattern=Object.keys(kinds)
   for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pattern[i],pattern[j]]=[pattern[j],pattern[i]]}
-  placed=tied=4;misses=pull=0;pulling=flying=false;ribbon=result=null
+  heard.clear();placed=tied=4;misses=pull=0;pulling=flying=false;ribbon=result=null
   bunches.innerHTML=twine.innerHTML=q('.tied').innerHTML=''
   for(let i=0;i<4;i++)put(i,pattern[i])
   wrap(2);wrap(4);straw(4)
   q('.shown').setAttribute('d',arc(.1,3.9,258));q('.shown').style.display=''
   bundles()
-  tell('Podáš mi, co přijde do věnce?',touch?'Pokračuj podle vzoru. Ťukni na kytici, nebo ji přetáhni na věnec.':'Pokračuj podle vzoru. Klikni na kytici, nebo ji přetáhni na věnec.')
+  tell('Podáš mi, co přijde do věnce?',touch?'Pokračuj podle vzoru. Ťukni na kytici, nebo ji přetáhni na věnec.':'Pokračuj podle vzoru. Klikni na kytici, nebo ji přetáhni na věnec.',said.ask)
   choose()
  }
  function place(kind){
@@ -85,7 +96,7 @@ export function wreathGame(audio,touch,closed){
    misses++
    audio.packSound('paper')
    hoop.classList.remove('wrong');void hoop.getBoundingClientRect();hoop.classList.add('wrong')
-   tell('Tahle teď ne.',`Teď přijde ${{ear:'klas',daisy:'heřmánek',leaf:'dubový list',tansy:'vratič'}[wanted(placed)]}.`)
+   tell('Tahle teď ne.',`Teď přijde ${{ear:'klas',daisy:'heřmánek',leaf:'dubový list',tansy:'vratič'}[wanted(placed)]}.`,said[wanted(placed)])
    render()
    return
   }
@@ -95,32 +106,32 @@ export function wreathGame(audio,touch,closed){
   audio.packSound('place')
   if(placed-tied===2){
    mode='pull';pull=0
-   tell('Drží jen tak tak.','Utáhni motouz: podrž a pusť v zeleném.')
+   tell('Drží jen tak tak.','Utáhni motouz: podrž a pusť v zeleném.',first('loose',said.loose,said.pull))
    render();hoop.focus({preventScroll:true})
-  }else{if(placed!==5||!misses)tell('Tak, tak.','A co přijde teď?');render()}
+  }else{if(placed!==5||!misses)tell('Tak, tak.','A co přijde teď?',first('good',said.good));render()}
  }
  function bind(){
   for(const b of board.querySelectorAll('.loose'))b.classList.remove('loose')
   tied=placed;wrap(placed);audio.pluck?.(3)
   if(placed===8){
-   tell('Věnec roste.','Teď stejný vzor pozpátku, ať se k sobě kytky otočí.')
-   audio.voices?.say('lines-marianka',1.85,4.42)
+   tell('Věnec roste.','Teď stejný vzor pozpátku, ať se k sobě kytky otočí.',said.back)
    choose()
   }else if(placed===12){
    mode='ribbon';q('.shown').style.display='none';render()
-   tell('To drží!','Zbytek dovážu sama. Jakou stuhu na něj dáme?')
+   tell('To drží!','Zbytek dovážu sama. Jakou stuhu na něj dáme?',said.holds)
    footer.className='bundles ribbons'
    footer.innerHTML=Object.entries(ribbons).map(([id,[name,color]])=>`<button class="bundle" data-ribbon="${id}"><svg viewBox="-62 -32 124 132" aria-hidden="true"><g class="bow" fill="${color}">${bow}</g></svg><span>${name}</span></button>`).join('')+'<button class="done" hidden>Dát věnec Mariance</button>'
-  }else{tell('Drží.','Pokračujeme.');choose()}
+  }else{tell('Drží.','Pokračujeme.',said.firm);choose()}
  }
  function tie(id){
+  const chosen=!result
   ribbon=id
   if(!result){for(let i=12;i<16;i++){put(i,wanted(i));if(i%2)wrap(i+1)}straw(16);bunches.querySelectorAll('g.bunch').forEach((g,i)=>{if(i>11)g.classList.add('hers')})}
   result={pattern:[...pattern],ribbon:id}
   q('.tied').innerHTML=`<g class="bow" fill="${ribbons[id][1]}" transform="translate(300 482)scale(.85)">${bow}</g>`
   for(const b of footer.querySelectorAll('.bundle'))b.classList.toggle('chosen',b.dataset.ribbon===id)
   audio.packSound('open')
-  tell('Ta se k němu hodí.','Na kříži ho uvidí každý, kdo půjde kolem.')
+  tell('Ta se k němu hodí.','Na kříži ho uvidí každý, kdo půjde kolem.',chosen?said.ribbon:undefined)
   footer.querySelector('.done').hidden=false
  }
  // Pulling the twine.
@@ -146,8 +157,8 @@ export function wreathGame(audio,touch,closed){
   const f=pull;pull=0
   if(f>=firm[0]&&f<=firm[1]&&snapped!==true){for(const b of board.querySelectorAll('.loose'))b.style.translate='';bind();return}
   show();audio.packSound('paper')
-  if(f<firm[0])tell('Ještě je volný.','Podrž motouz o chvilku déle.')
-  else tell('Pomalu, ať se nezlomí stonky.','Pusť dřív, v zeleném poli.')
+  if(f<firm[0])tell('Ještě je volný.','Podrž motouz o chvilku déle.',said.weak)
+  else tell('Pomalu, ať se nezlomí stonky.','Pusť dřív, v zeleném poli.',said.slow)
  }
  hoop.onpointerdown=e=>{if(e.button)return;e.preventDefault();hoop.focus({preventScroll:true});try{hoop.setPointerCapture(e.pointerId)}catch{};grab()}
  hoop.onpointerup=hoop.onpointercancel=hoop.onlostpointercapture=()=>release()

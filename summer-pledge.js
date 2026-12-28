@@ -87,5 +87,5 @@ export function pledge(touch){
   if(on)dialog.show()
   else{dialog.close();for(const li of items)li.classList.remove('fresh')}
  }
- return {dialog,launch,show,sign,get open(){return dialog.open&&!signing},get signing(){return signing}}
+ return {dialog,launch,show,sign,get open(){return dialog.open&&!signing},get signing(){return signing},get fresh(){return items.some(li=>li.classList.contains('fresh'))}}
 }

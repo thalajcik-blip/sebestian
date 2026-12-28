@@ -229,11 +229,14 @@ export function evening({play,house,done,early,late,lamps,wood}){
    else if(t>invited&&t<invited+5.8)inside([.15,1.68,1.35],[2.1,1.12,-1.15],.02*(t-invited),1.1)
    else inside([2.85,1.42,-1.35],[1.72,1.5,.02],0,1.1)
   }}
+ const slide=(from,loud)=>{slid=true;play.audio.voices?.effects.start('cup',.08,[from,2.3],loud)}
+ let slid=false
  const leave={...ofRoom,lines:decision,voice:['jakub-2',0,6.11],crowd:true,end:6.6,
-  begin(){enter();pos.set(1.72,level,.02);player.root.rotation.y=facing(2.35,-1.64)},
+  begin(){slid=false;enter();pos.set(1.72,level,.02);player.root.rotation.y=facing(2.35,-1.64)},
   act(dt,t){
    // The arm needs a moment to follow, so the cup starts later.
    const f=smoothstep(t,1.1,2),g=smoothstep(t,1.22,2.12)
+   if(!slid&&t>=1.22)slide(.8,1)
    drunkard.reach(t<2.65?onCup.map((a,i)=>lerp(a,pushed[i],f)):null)
    cup.position.x=lerp(2.143,1.953,g);cup.position.z=lerp(-.973,-.996,g)
    if(t>2.8)drunkard.stand(...jakubUp,false,level)
@@ -244,7 +247,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
   }}
  const goodbye=route([[0,1.2,.3],[1,.6,.9],[3.6,0,2.7]]),after=route([[0,1.35,-.5],[1,1.05,.25],[4.4,.05,2.3]]),place=new T.Vector3(),stride=new T.Vector3()
  const out={...ofRoom,crowd:true,end:4.6,cut:'out',skip:'Pokračovat',
-  begin(){enter();pos.set(1.2,level,.3);drunkard.walked=0;drunkard.yaw=.6},
+  begin(){slid=false;enter();pos.set(1.2,level,.3);drunkard.walked=0;drunkard.yaw=.6},
   walk(dt,delta){goodbye(play.time,delta,pos,level)},
   act(dt,t){
    after(t,stride,place,level)
@@ -254,6 +257,7 @@ export function evening({play,house,done,early,late,lamps,wood}){
    drunkard.stand(place.x,place.z,drunkard.yaw,false,level)
    drunkard.walk(drunkard.walked*2*PI/1.2,1)
    // One of the old men puts his cup away.
+   if(!slid&&t>=2)slide(.5,.6)
    elderCup.position.z=.16+.4*smoothstep(t,2,3.2)
   },
   view(who,t){inside([-1.05,1.85,-.75],[-.75,1.05,1.7],.012*t,1.12)},

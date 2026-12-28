@@ -106,7 +106,11 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
 
  const views={},scenes={},places={},spots=[],remarks={},extras=[]
  let steps=null,index=0,step=null,time=0,tune=null,clock=0,on=false
- const mark=id=>({sign:true,end:3.5,begin(){complete(id);sheet.sign(true)},finish(){sheet.sign(false)}})
+ // The pen writes the fresh names and their crosses in the rhythm of the styles.
+ const strokes=[.4,.85,1.4,1.7,2]
+ let written=0
+ const mark=id=>({sign:true,end:3.5,begin(){complete(id);sheet.sign(true);written=0},
+  act(dt,t){while(sheet.fresh&&t>=strokes[written]){written++;audio.scratch()}},finish(){sheet.sign(false)}})
  function put(x,z,towards,z2){
   pos.set(x,0,z)
   player.root.rotation.y=z2===undefined?towards:atan2(towards-x,z2-z)
@@ -209,7 +213,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    a.pose(dt,step&&inScene(a)?time:-1,talking,sings(a.name)?song:talking?mouth:quiet,bow)
   }
   for(const f of extras)f(dt,clock)
-  if(step?.pray)say(time<3.93?me:null,step.pray)
+  // A prayer is one text, or lines with their recordings.
+  if(step?.pray&&!step.lines)say(time<3.93?me:null,step.pray)
   else if(cue?.[2])say(who,cue[2])
   else say(null)
   if(step?.memory){

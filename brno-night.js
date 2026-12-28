@@ -1,7 +1,8 @@
 // The night in the cell: the rosary with four prisoners, the good Samaritan in
 // shadows, the pictures of Saint Roch, fourteen crosses in charcoal and singing
-// until the morning, then the way out with an eighth voice. Lines follow the
-// times of the script until the recordings arrive.
+// until the morning, then the way out with an eighth voice. The evening up to
+// the rosary plays its recordings, every line cut out as [file, from, to,
+// decibels]. The lines after it follow the script until theirs arrive.
 import * as T from 'three'
 import {jail,level,strawAt,caseAt,crossAt,wall} from './brno-jail.js'
 import {prisoners,seats,prays,blazej,vincek,ferda,matous} from './brno-prisoners.js'
@@ -22,15 +23,19 @@ export const haystack={
  title:'Noc ve stohu',where:'Na cestách',hint:'V šatlavě si složíš almárku na slámu.',
  lines:[
   [0,'Slámy se nebojím. Když mě ještě nikdo neznal, spával jsem ve stohu.'],
-  [5.7,'V noci tam šustily myši a ráno mě budil mráz. Ale nad hlavou jsem měl celé nebe.'],
-  [13.48,'A když mi pak lidé nabídli postel, stejně jsem si lehl na zem. Už jsem to jinak neuměl.']
+  [5.45,'V noci tam šustily myši a ráno mě budil mráz. Ale nad hlavou jsem měl celé nebe.'],
+  [12.4,'A když mi pak lidé nabídli postel, stejně jsem si lehl na zem. Už jsem to jinak neuměl.']
  ],
  art:[[0,'haystack','Stoh v měsíčním světle, z něj kouká kraj almárky',true],[1,'sky','V slámě pod hvězdami, na prsou kniha',true],[2,'floor','Teplá světnice s postelí, a slamník na zemi',true]]
 }
 // The answer to Blažej. Three pictures that do not go into the album.
+// Its lines come from three men, so each brings its own part of the recording.
+const thieves=talk([me,'Mně jednou v noci odvedli zloději koně.',['memory-horses',0,3,2.4]],[vincek,'A chytils je?',['memory-horses',3.13,4.45,0]],[me,'Prosil jsem je, ať mi nechají aspoň jednoho. Vzali i toho.',['memory-horses',4.6,9.65,5.4]],
+ [ferda,'A cos udělal?',['memory-horses',9.8,11.1,6]],[me,'Klekl jsem si a modlil se za ně.',['memory-horses',11.3,14.02,5.7]])
+const told=thieves.lines.map(([at,who,,voice])=>[at,who,'',voice])
 export const horses={
  title:'Zloději koní',label:'Šebestián vypráví',
- lines:[[0,'Mně jednou v noci odvedli zloději koně.',me],[3.62,'A chytils je?',vincek],[5.57,'Prosil jsem je, ať mi nechají aspoň jednoho. Vzali i toho.',me],[10.85,'A cos udělal?',ferda],[12.8,'Klekl jsem si a modlil se za ně.',me]],
+ lines:thieves.lines.map(([at,who,text])=>[at,text,who]),
  art:[[0,'horses-night','Noční dvůr v Blažovicích, tmavé postavy vedou koně ze stáje',true],[2,'horses-gate','Šebestián ve vratech s otevřenýma rukama, poslední kůň odchází',true],[4,'horses-dawn','Prázdná stáj za svítání, Šebestián klečí na slámě',true]]
 }
 // What the fourteen stations are called. The walls show crosses only.
@@ -137,9 +142,19 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const merry=n=>(n===blazej||n===vincek||n===ferda)&&Math.sin(clock*11+n.length)>-.2
 
  // ---- Evening: the prisoners, the haystack, the rosary.
- const met=[[0,ferda,'Podívejme! Přivedli nám svaťouška i s oltářem.'],[3.62,me,'Svaťoušek. Toho slova jsem se kdysi bál víc než strašidla. Už ne.'],[9.32,vincek,'Za co sedíš, dědo? A kdo ti vzal boty?'],[13.77,me,'Za písničku. A boty v létě nenosím.'],
-  [17.38,ferda,'Za písničku! A kolik ti za ni dají? Rok?'],[21.83,me,'To ví Pán Bůh. A za co jste tu vy?'],[26.7,vincek,'Za bochník.'],[28.23,ferda,'Za karty. Prohrál jsem i kabát.'],[31.43,me,'Já taky jednou prohrál. Vím, jak je to potom zima.'],
-  [36.3,blazej,'Mě berou vždycky, když nemám kde spát. A Matouš se popral. Ten ti nic neřekne.']]
+ const met=talk([ferda,'Podívejme! Přivedli nám svaťouška i s oltářem.',['jail-1',0,4.25,-2]],[me,'Svaťoušek. Toho slova jsem se kdysi bál víc než strašidla. Už ne.',['jail-1',4.3,10.15,2.3]],[vincek,'Za co sedíš, dědo? A kdo ti vzal boty?',['jail-1',10.25,13.1,3.5]],
+  [me,'Za písničku. A boty v létě nenosím.',['jail-1',13.2,16.38,.8]],[ferda,'Za písničku! A kolik ti za ni dají? Rok?',['jail-1',16.42,20.8,-.5]],[me,'To ví Pán Bůh. A za co jste tu vy?',['jail-1',20.85,23.7,2.9]],[vincek,'Za bochník.',['jail-1',23.78,24.75,5]],
+  [ferda,'Za karty. Prohrál jsem i kabát.',['jail-1',24.8,27.6,3.5]],[me,'Já taky jednou prohrál. Vím, jak je to potom zima.',['jail-1',27.63,31.2,1]],[blazej,'Mě berou vždycky, když nemám kde spát. A Matouš se popral. Ten ti nic neřekne.',['jail-1',31.25,38.33,.8]])
+ // Blažej speaks about Matouš in the second half of his line.
+ const aboutMatous=met.lines.at(-1)[0]+3.55
+ const prayed=talk([me,'Pane Bože, tady to nejde jako doma. Zpívali tři a mě zavřeli.',['jail-2',.05,5.35,3.2]],[me,'Tak co tu mám dělat?',['jail-2',5.4,7.2,6]])
+ const seeds=talk([me,'Jedno zrno padlo na cestu.',['jail-2',7.35,9.95,4.5]],[me,'Druhé na skálu.',['jail-2',10.05,11.65,7.5]],[me,'Třetí do trní.',['jail-2',11.75,13.25,8.5]],[me,'Až čtvrté do dobré půdy.',['jail-2',13.35,15.5,6]])
+ const objection=talk([ferda,'A proč bychom tě měli poslouchat? Farář nejsi.',['ferda',0,3.45,-2.7]],[me,'Nejsem. Sedím na stejné slámě jako vy.',['ferda',3.6,7.1,1.3]],[ferda,'A co za to chceš? Nikdo nedělá nic za nic.',['ferda',7.15,11.2,.3]],
+  [me,'Nic. Měl jsem dům a pole a prodal jsem je. Kdybych chtěl vydělat, sedím doma.',['ferda',11.27,18,-.9]],[ferda,'A k čemu ti to modlení bylo?',['ferda',18.08,20.2,4.3]],
+  [me,'Když jsem prohrál peníze, táta se za mě nepřestal modlit. Dlouho jsem o to nestál. Jako ty teď.',['ferda',20.3,27.55,1.2]],[ferda,'A pomohlo to?',['ferda',27.62,28.95,7]],[me,'Karty už v ruce nemám. Jeho růženec ano.',['ferda',29,32.82,1]])
+ const doubts=talk([vincek,'A pustí nás za to?',['vincek',.03,1.38,2.9]],[me,'Nepustí. Ani mě ne.',['vincek',1.4,3.72,4.5]],[vincek,'Tak k čemu to je?',['vincek',3.77,5.35,11.5]],
+  [me,'Dveře ti to neotevře. Ale nebudeš za nimi sám.',['vincek',5.45,9.6,7]],[vincek,'Máma ani neví, kde jsem.',['vincek',9.9,11.87,8.5]])
+ const beadsAt=objection.lines.at(-1)[0]-.6
  const myFace=()=>see([-1.35,1.5,.5],[-2.75,1.42,0])
  let sound=0
  const sounds=(t,...plan)=>{while(plan[sound]&&t>=plan[sound][0])plan[sound++][1]()}
@@ -199,35 +214,34 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  scenes.cela=[
   {end:3.6,cut:'in',crowd:true,view:()=>see([2.9,1.75,.25],[-3.2,1.15,0],.01*play.time),begin(){sound=0;state();cell.open();here(-2.85,0,PI/2);post(-4.55,.1,PI/2);refresh()},
    act(dt,t){if(t>.7)cell.door=0;if(t>2)officer.man.away();sounds(t,[1.5,()=>audio.gateSound(true)],[2.6,()=>audio.lockSound(false)])}},
-  {lines:met,end:43,crowd:true,view:(who,t)=>who===me?myFace():who===blazej&&t>39.6?face[matous]():t<1.6?wide():face[who]?.(),finish(){free(-2.6,.1,PI/2+.5)}}
+  {...met,end:met.end+.5,crowd:true,view:(who,t)=>who===me?myFace():who===blazej&&t>aboutMatous?face[matous]():t<1.6?wide():face[who]?.(),finish(){free(-2.6,.1,PI/2+.5)}}
  ]
  scenes.ruzenec=[
   {end:2.8,view:()=>see([-.75,1.45,-.35],[-2.1,.62,1.35]),begin(){here(-2,.72,.05)},
    act(dt,t){if(t>1&&!kase.root.visible){closedCase(false);audio.packSound()}},finish(){closedCase(false)}},
-  {memory:haystack,end:22},
+  {memory:haystack,voice:['memory-haystack',0,18.4],end:19.8},
   {end:4.6,cut:'in',begin(){here(...prays,PI/2);cell.look('sero')},pose:t=>(search.heading=PI/2,search.phase=.6*smoothstep(t,.8,1.9)*(1-smoothstep(t,3.4,4.4)),search),view:()=>see([.55,1.55,-.5],[-.85,1.46,.05],.012*play.time)},
-  {lines:[[0,me,'Pane Bože, tady to nejde jako doma. Zpívali tři a mě zavřeli.'],[5.7,me,'Tak co tu mám dělat?']],end:11,pose:down,view:()=>see([.3,1.05,-.6],[-.85,1.02,.05],.014*play.time)},
-  {lines:[[0,me,'Jedno zrno padlo na cestu.'],[2.2,me,'Druhé na skálu.'],[3.7,me,'Třetí do trní.'],[5.28,me,'Až čtvrté do dobré půdy.']],end:8.4,crowd:true,pose:()=>kneeling(),view:(who,t)=>face[t<2.2?blazej:t<3.7?vincek:t<5.28?ferda:matous]()},
-  {lines:[[0,me,'Zdá se mi, že se málo modlíváte. Jinak byste se sem nedostali. Nuže, klekněte, pomodlíme se růženec.'],[7.78,ferda,'Slyšeli jste ho? My a růženec!']],end:10.6,crowd:true,
+  {...prayed,end:prayed.end+1.9,pose:down,view:()=>see([.3,1.05,-.6],[-.85,1.02,.05],.014*play.time)},
+  {...seeds,end:seeds.end+.6,crowd:true,pose:()=>kneeling(),view:(who,t)=>face[[blazej,vincek,ferda,matous][seeds.lines.findLastIndex(([at])=>t>=at)]??blazej]()},
+  {...talk([me,'Zdá se mi, že se málo modlíváte. Jinak byste se sem nedostali. Nuže, klekněte, pomodlíme se růženec.',['jail-2',15.62,22.78,.3]],[ferda,'Slyšeli jste ho? My a růženec!',['jail-2',22.8,26.75,-3.3]]),crowd:true,
    view:who=>who===me?see([.75,1.6,.45],[-.85,1.45,.05]):face[ferda]()},
   {end:2.8,crowd:true,singing:merry,begin:laugh,view:beds},
   // Nobody kneels. He stays on his feet and does not blink.
   {end:3.4,crowd:true,act:(dt,t)=>alone(smoothstep(t,.5,1.9)),view:backView,finish(){alone(1);challenged=true;free(-.3,.1,PI/2);refresh()}}
  ]
  scenes['namitka-ferda']=[
-  {lines:[[0,ferda,'A proč bychom tě měli poslouchat? Farář nejsi.'],[4.03,me,'Nejsem. Sedím na stejné slámě jako vy.'],[7.65,ferda,'A co za to chceš? Nikdo nedělá nic za nic.'],[12.52,me,'Nic. Měl jsem dům a pole a prodal jsem je. Kdybych chtěl vydělat, sedím doma.'],
-    [19.47,ferda,'A k čemu ti to modlení bylo?'],[23.08,me,'Když jsem prohrál peníze, táta se za mě nepřestal modlit. Dlouho jsem o to nestál. Jako ty teď.'],[31.28,ferda,'A pomohlo to?'],[33.23,me,'Karty už v ruce nemám. Jeho růženec ano.']],end:37.4,crowd:true,
-   begin(){stands('ferda');audio.packSound('page')},walk(){if(play.time>32.4)showBeads(32.6)},view:facing('ferda',ferda)},
+  {...objection,end:objection.end+.6,crowd:true,
+   begin(){stands('ferda');audio.packSound('page')},walk(){if(play.time>beadsAt)showBeads(beadsAt)},view:facing('ferda',ferda)},
   {end:2.8,crowd:true,begin(){beadsOf.visible=false},view:()=>see([1.25,1.32,.3],[1.66,.84,.86],.02*play.time),finish(){leaveTalk('ferda')}}
  ]
- scenes['namitka-vincek']=[{lines:[[0,vincek,'A pustí nás za to?'],[2.78,me,'Nepustí. Ani mě ne.'],[5.15,vincek,'Tak k čemu to je?'],[7.93,me,'Dveře ti to neotevře. Ale nebudeš za nimi sám.'],[12.38,vincek,'Máma ani neví, kde jsem.']],end:16,crowd:true,
+ scenes['namitka-vincek']=[{...doubts,end:doubts.end+1.6,crowd:true,
   begin(){stands('vincek')},view:facing('vincek',vincek),finish(){leaveTalk('vincek')}}]
  scenes['namitka-blazej']=[
-  {lines:[[0,blazej,'Nech nás, dědo. Kázat nám chodili jiní. A zloděj zůstal zloděj.']],end:5.2,crowd:true,begin(){stands('blazej')},view:facing('blazej',blazej)},
-  {memory:horses,end:17.4},
+  {...talk([blazej,'Nech nás, dědo. Kázat nám chodili jiní. A zloděj zůstal zloděj.',['blazej-1',.1,5.7,1.4]]),crowd:true,begin(){stands('blazej')},view:facing('blazej',blazej)},
+  {memory:horses,end:thieves.end+1.2,view:()=>facing('blazej',blazej)(me),live:()=>told.findLast(([at])=>play.time>=at)},
   {end:3.4,crowd:true,cut:'in',act:(dt,t)=>alone(1-.42*smoothstep(t,.6,2.4)),view:backView},
-  {lines:[[0,blazej,'Za zloděje?'],[1.53,me,'Mně vzali koně. Oni přišli o víc.'],[5.15,blazej,'Za mě se nikdo nemodlil třicet let.'],[8.77,me,'Tak dneska ano.']],end:11.8,crowd:true,view:facing('blazej',blazej)},
-  {lines:[[0,me,'Klečet nikdo nemusí. Já se budu modlit a vy mi řekněte, za koho.'],[6.12,ferda,'Za můj kabát!'],[8.07,me,'Dobře. První zrno za Ferdův kabát.']],end:11.6,crowd:true,begin(){heard.add('blazej');men.sit('matous');here(...prays,PI/2)},
+  {...talk([blazej,'Za zloděje?',['blazej-2',0,1.8,-2.4]],[me,'Mně vzali koně. Oni přišli o víc.',['blazej-2',1.95,5.25,4.7]],[blazej,'Za mě se nikdo nemodlil třicet let.',['blazej-2',5.38,8.6,-1]],[me,'Tak dneska ano.',['blazej-2',8.68,10.15,0]]),crowd:true,view:facing('blazej',blazej)},
+  {...talk([me,'Klečet nikdo nemusí. Já se budu modlit a vy mi řekněte, za koho.',['blazej-2',10.22,15.58,-2]],[ferda,'Za můj kabát!',['blazej-2',15.62,17.25,-4]],[me,'Dobře. První zrno za Ferdův kabát.',['blazej-2',17.28,21,-1.3]]),crowd:true,begin(){heard.add('blazej');men.sit('matous');here(...prays,PI/2)},
    view:who=>who===me?see([.75,1.6,.45],[-.85,1.45,.05]):face[ferda]()},
   // They laugh again, but not at him.
   {end:2.2,crowd:true,singing:merry,begin(){laugh(.5)},view:beds},

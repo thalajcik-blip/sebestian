@@ -391,7 +391,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const rises=2.85
  let greeted=false
  const welcome={lines:master,voice:['tesar',0,9.75],end:10.2,view:'tesar',cut:'out',
-  begin(){greeted=false;wear();hladik.stand(...rest,true);taking=true;cupped.show(true);cupped.hold('loose')},
+  begin(){audio.voices?.effects.prepareRoad();greeted=false;wear();hladik.stand(...rest,true);taking=true;cupped.show(true);cupped.hold('loose')},
   act(dt,t){
    if(t<rises)return
    if(!greeted){greeted=true;hladik.stand(...risen);hladik.root.userData.palms=[null,v(.008,-.295,.061)]}
@@ -441,10 +441,13 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const comes=4.7,stops=6.6,bends=6.9,touches=7.9,leaves=10.3,risesBy=11.2
  const enters=[4.9,20.8],beside=[3.5,20.05],top=oakAt[1]+.09
  const grain=v(0,0,0)
+ const effects=audio.voices?.effects
+ let cloth=null,patted=false
  const uncover={end:12,skip:'Přeskočit',cut:'in',
   begin(){
    greeted=true;wear();idle();hladik.stand(hemFrom-.42,19.42,PI/2)
    pos.set(5.75,0,20.75);player.root.rotation.y=PI+.9
+   cloth=null;patted=false
   },
   act(dt,t){
    // He bends for the hem, straightens up with it and walks backwards.
@@ -452,6 +455,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    const x=lerp(hemFrom,hemTo,f),low=max(down,lay),busy=t>.9&&t<dropped
    hem.set(x+.02,lerp(.86,.1,max(1-smoothstep(t,.95,1.5),smoothstep(t,3.4,3.95))),19.42)
    canvas.pull(f,busy?hem:null)
+   if(!cloth&&t>=1.4&&t<2)cloth=effects?.start('canvas')
+   if(!patted&&t>=10.02){patted=true;effects?.start('oak-pat')}
    if(t<4.7){
     const tug=sin(PI*f)
     hladik.stand(x-.42,19.42,PI/2)
@@ -480,7 +485,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    if(t<comes)shot([3.7,1.95,23.3],[2.65,.62,19.5],.012*t)
    else shot([5.85,1.52,20.15],[3.55,.82,19.85],.008*(t-comes),1.25)
   },
-  finish(){canvas.pull(1);idle();hladik.stand(...byFoot);pos.set(beside[0],0,beside[1]);player.root.rotation.y=-PI/2-.2}
+  finish(){cloth?.(.2);canvas.pull(1);idle();hladik.stand(...byFoot);pos.set(beside[0],0,beside[1]);player.root.rotation.y=-PI/2-.2}
  }
 
  // Loading: two men take the arms and one the foot. They bend down, lift from
@@ -538,6 +543,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   father.stand(x+1.35*ax,z+1.35*az,atan2(ax,az),true,.5)
   franta.stand(x+.75*ax+.36*az,z+.75*az-.36*ax,atan2(ax,az),false,.75)
  }
+ let rolling=null,snorted=false
  const ride={end:6.2,skip:'Přeskočit',cut:'inout',
   begin(){
    idle();hladik.away();soused.away()
@@ -546,8 +552,11 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    drivers()
    pos.set(18.9,0,-14.5)
    player.root.rotation.y=-.5
+   snorted=false;rolling=effects?.start('wagon-road',.4,[],5)
   },
-  act(dt){horses.drive(1.2*dt);drivers()},
+  act(dt,t){horses.drive(1.2*dt);drivers();if(!snorted&&t>3){snorted=true;effects?.start('horse-snort')}},
+  // The wagon comes to rest over the cut.
+  finish(){if(rolling){rolling(.5);effects.start('wagon-stop',.2,[],2.5)}rolling=null},
   view(who,t){shot([19.55,1.75,-12.6],[17.35,1.25,-5.6-.5*t])}
  }
  // The raising: ropes on both sides, two men under the timber.
@@ -642,20 +651,42 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  // The men pull together on the player's word. Every pull takes in rope by
  // whole or half reaches, so between them both hands always hold it.
  const slowly=[0,me,'Pomalu, chlapi. Ať stojí rovně.',['lines-sebestian-2',25.42,27.6]]
- const crying=[0,everyone,'Hej – rup!']
+ // The men shout beside the voices, so the carpenter can judge the last pull
+ // over their next "Hej". The panel shows his words, the empty line of his
+ // only moves his mouth.
+ const hej=[0,everyone,'Hej…'],rup=[0,everyone,'rup!']
+ const shouts=[[3.02,4.15,4.28,5.12],[5.22,6.3,6.44,7.3],[7.38,8.45,8.6,9.45],[9.5,10.58,10.68,11.5],[11.61,12.7,12.82,13.71]]
+ const verdicts={clean:[0,1.3,-1.6],good:[1.4,2.75,-.7],early:[2.95,5.3,1],late:[5.45,7.78,.9],stands:[7.88,8.79,-1],perfect:[8.79,11.35,0]}
+ // The oak groans under every pull, then settles in the pit.
+ const groans=[[0,1.42],[1.6,3.08],[3.2,4.68]]
+ let settled=false
+ let shout=0,shouting=null,judge=null,taut=null
+ const strain=()=>{taut?.(.15);taut=effects?.start('rope-tighten');if(!taut)audio.creak(true,{x:0,z:0})}
+ function verdict(id,after){
+  const line=verdicts[id]
+  judge={from:raise.time+after,to:raise.time+after+line[1]-line[0],cue:[0,carpenter,'',['lines-tesar-2',...line]]}
+  return judge.to-raise.time
+ }
  let hauled=0,gaining=0,taken=0
  const raise={end:Infinity,skip:'Přeskočit',crowd:true,
   begin(){
-   crew();hauled=gaining=taken=0
+   crew();hauled=gaining=taken=0;shout=0;judge=null;settled=false;raise.time=0
    document.body.classList.add('balancing')
-   team.start((grade,clean)=>{
+   team.start((grade,last)=>{
     hauled=taken;gaining=grade==='weak'?.5:1
-    if(grade==='clean')audio.pluck(2*clean)
-    audio.creak(true,{x:0,z:0});audio.thud()
-   })
+    if(grade==='clean')audio.pluck(2*team.clean)
+    shouting?.(.05);shouting=effects?.start('heave',.01,shouts[shout++%5].slice(2))
+    strain();if(!effects?.start('oak-raise',.01,groans[shout%3]))audio.thud()
+    if(last)return
+    const over=verdict(grade==='weak'?team.early?'early':'late':grade,.75)
+    return grade==='weak'&&audio.voices?.has('lines-tesar-2')?over-1.45:0
+   },()=>{shouting=effects?.start('heave',.01,shouts[shout%5].slice(0,2))})
    raise.act(0,0)
   },
-  live(){return raise.time<2.5?slowly:team.crying?crying:null},
+  live(){
+   const t=raise.time
+   return t<2.5?slowly:judge&&t>=judge.from&&t<judge.to?judge.cue:team.crying?rup:team.calling?hej:null
+  },
   visible(on){team.visible(on)},
   act(dt,t){
    raise.time=t
@@ -665,15 +696,17 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    const fall=flat*(1-f)
    ropes(fall,(team.weak?.05:.012)*sin(t*(team.weak?7:2.3))*effort*sin(PI*min(.9,f+.1)),taken,()=>.22+.78*effort)
    for(const [a,side] of pushers)prop(a,side,fall,smoothstep(t,.1,1))
-   if(team.standing){if(team.perfect)audio.discovery(true);play.next()}
+   if(team.done&&!settled){settled=true;effects?.start('oak-raise',.01,[4.8,6.5]);audio.thud()}
+   if(team.done&&!judge?.last){verdict(team.clean===3?'perfect':'stands',0);judge.last=true}
+   if(team.standing&&t>judge.to+.15){if(team.perfect)audio.discovery(true);play.next()}
   },
-  finish(){team.stop();document.body.classList.remove('balancing')},
+  finish(){team.stop();shouting?.(.2);taut?.(.8);shouting=taut=null;document.body.classList.remove('balancing')},
   view(who,t){along(t)||shot([14.9,2.05,-10.4],[19.6,.55+.75*team.lifted,-12.9],.05*team.lifted+.025*team.effort)}
  }
  // Twelve seconds of holding the plumb line while the pit is filled. Beyond
  // the green field the men catch the cross and a part of the work is lost.
  const steady=[0,me,'Držte! Ještě kousek.',['lines-sebestian-2',27.7,29.45]]
- let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0,reached=0
+ let lean=0,speed=0,filled=0,caught=0,slips=0,shovel=0,wind=0,reached=0,breeze=null,blades=0,soils=0,gales=0,cut=false
  // The carpenter goes round to the heap and throws the soil back in.
  const round=[[20.12,-13.4],[20.2,-14.15],[20.9,-14.55],[21.5,-14.2]],scoop=1.45,arrives=2.4
  // Left hand on the shaft and right hand on the crossbar, from the carpenter
@@ -706,7 +739,8 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    crew()
    lean=.18;speed=filled=caught=slips=wind=0;shovel=arrives;taken%=reach
    // The wind blows to the side the arm goes to when the cross leans.
-   cross.stand(pit,0,.3);gale.begin(on(0,armAt,0).sub(v(px,0,pz)))
+   cross.stand(pit,0,.3);breeze=null;blades=soils=gales=0;cut=false
+   gale.begin(on(0,armAt,0).sub(v(px,0,pz)),()=>{breeze=effects?.start('gust',.01,gales++%2?[3,6]:[0,2.8])})
    ropes(0,0,taken);prop(father,1,0,1)
    gauge.show(true);document.body.classList.add('balancing')
   },
@@ -725,11 +759,13 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
     speed+=(1.5*calm*lean+2.7*gauge.pull-1.1*speed+calm*(.3*sin(wind*1.3)+.2*sin(wind*2.9+1)+1.75*gale.push))*dt
     lean+=speed*dt
     filled+=dt/12
-    if(abs(lean)>1){caught=2;slips++;filled*=.7;audio.creak(true,{x:0,z:0})}
+    if(abs(lean)>1){caught=2;slips++;filled*=.7;strain()}
    }
    // The thud comes with the soil. During a slip the carpenter waits.
    if(caught<=0||shovel>.05)shovel-=dt
-   if(shovel<=0){shovel+=scoop;audio.thud()}
+   // The blade goes into the heap first, the soil falls later.
+   if(!cut&&shovel<=.7*scoop){cut=true;effects?.start('shovel',.01,[.6*(blades%3),.6*(blades++%3)+.45])}
+   if(shovel<=0){shovel+=scoop;cut=false;if(!effects?.start('shovel',.01,soils++%2?[3,3.7]:[2,2.5]))audio.thud()}
    // They haul during a slip, then finish the reach and hold on.
    taken=caught>0?taken+.5*dt:min(reach/2*Math.ceil(taken/reach*2-1e-6),taken+.4*dt)
    ropes(0,.14*lean,taken,side=>min(1,.28+.75*max(0,-side*lean)+(caught>0?.25:0)))
@@ -747,6 +783,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    if(filled>=1)play.next()
   },
   finish(){
+   taut?.(.5);breeze?.(.4);taut=breeze=null
    gauge.show(false);gale.end();document.body.classList.remove('balancing')
    cross.stand(pit);cross.tie(null);ground.fill(1);upright(true)
    idle();cupped.show(false);father.stand(19.8,-12.3,2.1);hladik.stand(21.5,-14.1,-.68)
@@ -761,13 +798,18 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
  const railUp=ladder.at(1).sub(ladder.at(0)),footing=v(0,0,0),hand=v(0,0,0),holding=v(0,0,0),middle=v(0,0,0)
  const levels=[[ladder.at(0).x-.3,0],...[0,1].map(i=>{const p=ladder.at(rung(i));return [p.x-.13,p.y+.02]})]
  const starts=[.7,2],stepping=1.15,hanging=3.5,hooked=5.1,letting=5.7
+ // When a bare foot lands on a rung.
+ const landings=starts.flatMap(t=>[t+.42,t+1.1])
+ let treads=0
  const climbing={end:8.4,skip:'Přeskočit',cut:'inout',
   begin(){
+   treads=0
    put(19.75,-13.05,PI/2);leanLadder(true)
    hladik.stand(px-.52,ladder.z-.82,.12);cupped.show(true)
    climbing.act(0,0)
   },
   act(dt,t){
+   while(t>=landings[treads])audio.contact({x:0,y:2,z:0},0,treads++%2?1:-1,.06,.6)
    const feet=[[0,0],[0,0]]
    let [x,y]=levels[0]
    starts.forEach((from,i)=>{

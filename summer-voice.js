@@ -6,11 +6,11 @@ import {volume} from './settings.js'
 import {sounds} from './summer-sounds.js'
 
 // File name and the gain in decibels that levels it with chapter I.
-const two={opening:2.5,'lines-sebestian':1,'marianka-1':1.5,'marianka-2':1.5,'marianka-3':1.5,'forman-1':1.5,'memory-forman':1,'forman-2':1.5,sousedka:1.5,'chasa-1':.5,'chasa-2':.5,'deti-1':1,'deti-2':1,'deti-3':1,tesar:1,'lines-tesar':1,'lines-soused':2,'jakub-1':1,'jakub-2':1,'evening-1':1,'evening-2':1,'evening-prayer':1,'lines-marianka':1,'lines-forman':1,'lines-sousedka':1,'lines-jenik-4':1,'memory-awe':1,'memory-pipe':1,'memory-wreath':1,ending:2.5,'lines-sebestian-3':1,'lines-chasa':.5,laugh:0,'lines-sebestian-2':1,finds:1.5,'lines-sebestian-4':0}
+const two={opening:2.5,'lines-sebestian':1,'marianka-1':1.5,'marianka-2':1.5,'marianka-3':1.5,'forman-1':1.5,'memory-forman':1,'forman-2':1.5,sousedka:1.5,'chasa-1':.5,'chasa-2':.5,'deti-1':1,'deti-2':1,'deti-3':1,tesar:1,'lines-tesar':1,'lines-soused':2,'jakub-1':1,'jakub-2':1,'evening-1':1,'evening-2':1,'evening-prayer':1,'lines-marianka':1,'lines-forman':1,'lines-sousedka':1,'lines-jenik-4':1,'memory-awe':1,'memory-pipe':1,'memory-wreath':1,ending:2.5,'lines-sebestian-3':1,'lines-chasa':.5,laugh:0,'lines-sebestian-2':1,finds:1.5,'lines-sebestian-4':0,wreath:0,map:0,angelus:0,'lines-tesar-2':0,'horse-lines':0,pears:0}
 
 // Chapter IV gets its recordings scene by scene, lines without one keep the
 // reading speed. It has no recorded sounds of its own yet.
-export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,apolena:0,lojzik:0,anezka:0,flower:0,'memory-villages':1.5,crowd:0,'dispute-1':0,'dispute-2':0,'dispute-3':0,'dispute-4':0,escort:0}
+export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,apolena:0,lojzik:0,anezka:0,flower:0,'memory-villages':1.5,crowd:0,'dispute-1':0,'dispute-2':0,'dispute-3':0,'dispute-4':0,escort:0,'jail-1':0,'memory-haystack':3.7,'jail-2':0,ferda:0,vincek:0,'blazej-1':0,'memory-horses':0,'blazej-2':0}
 const silent={load(){},play(){},start:()=>()=>{}}
 
 export function voices(ctx,{chapter='two',files=two}={}){

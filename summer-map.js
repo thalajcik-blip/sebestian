@@ -46,6 +46,9 @@ const runningGear=`<svg viewBox="0 0 640 320" aria-hidden="true">
 </svg>`
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+// Šebestián's lines in chapter-two-map.mp3: start, end and decibels.
+const said={planks:[0,3.15,-1.5],moving:[3.2,6,-.5],healthy:[6.08,8.05,5.5],cracked:[8.25,9.9,10],splint:[10.05,13.5,-.7]}
+
 export function carterMap(audio,closed){
  const board=document.createElement('dialog')
  board.id='carterMap'
@@ -207,9 +210,11 @@ export function carterMap(audio,closed){
     clearTimeout(timer)
     footer.replaceChildren()
     note.textContent='Obě prkna drží. Teď mohou koně zabrat.'
+    voices?.say('map',...said.planks)
     focus(action('Pobídnout koně',()=>{
      footer.replaceChildren();play('wagon-free')
      note.textContent='Už jedeme! Kola se zachytila o prkna.'
+     voices?.say('map',...said.moving)
      rain?.(2)
      timer=setTimeout(map,4300)
     }))
@@ -223,7 +228,10 @@ export function carterMap(audio,closed){
   score(.04)
   screen('Prasklý paprsek','Poklepej na paprsky kola. Který zní dutě a krátce?',scene('wheel'))
   const rim=q('.wheel')
-  let selected,knock
+  let selected,knock,praised=false
+  // The wood sounds first, he speaks after it. Healthy spokes get his words
+  // only once, so the other taps can be compared.
+  const after=(line,wait)=>{clearTimeout(timer);voices?.stop();if(line)timer=setTimeout(()=>voices?.say('map',...line),wait)}
   for(let hour=1;hour<=12;hour++){
    const angle=hour*Math.PI/6,b=document.createElement('button')
    b.setAttribute('aria-label','Paprsek na '+hour+'. hodině')
@@ -235,14 +243,15 @@ export function carterMap(audio,closed){
     const cracked=hour===10
     knock=play(cracked?'wood-cracked':'wood-healthy',.001)
     note.textContent=cracked?'Tuk. Tady zvuk hned zanikl.':'Ťuk! Dřevo pěkně zazvonilo.'
+    after(cracked?said.cracked:praised?null:said.healthy,650);praised||=!cracked
     footer.replaceChildren()
     const repair=action('Zpevnit provazem',()=>{
      if(!cracked){note.textContent='Tenhle je pevný. Hledej tlumený zvuk.';focus(b);return}
      rim.inert=true;b.classList.add('bound')
-     play('rope-tighten')
+     play('rope-tighten');after(said.splint,700)
      note.textContent='Dlaha drží. S takhle spraveným kolem už dojedeme.'
      footer.replaceChildren()
-     focus(action('Dál na cestu',()=>{playing.get('rope-tighten')?.(.2);map()}))
+     focus(action('Dál na cestu',()=>{after();playing.get('rope-tighten')?.(.2);map()}))
     })
     if(cracked)focus(repair)
    }

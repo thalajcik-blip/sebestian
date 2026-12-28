@@ -11,7 +11,7 @@ import {pearGame} from './summer-pears.js'
 import {ridge,yardSpot,total} from './summer-swallows.js'
 
 const {sin,cos,PI,hypot,atan2,min,max}=Math,{smoothstep,clamp,lerp}=T.MathUtils
-const boy='Jeník'
+const boy='Jeník',girl='Kačenka'
 // His lines in chapter-two-lines-sebestian-4.mp3: start, end and decibels that
 // even out their loudness.
 const line=(from,to,db)=>['lines-sebestian-4',from,to,db]
@@ -251,7 +251,7 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   const [kx,kz]=path.behind(2.05),[hx,hz]=path.behind(1.6)
   kacenka.root.position.set(kx,0,kz);kacenka.face(atan2(hx-kx,hz-kz))
   pace+=dt*11;kacenka.walk(pace,dt?.95:0)
-  for(const k of kids)k.speak(dt?.35+.3*sin(pace*.8+k.root.position.x):0)
+  if(dt)for(const k of kids)k.speak(.35+.3*sin(pace*.8+k.root.position.x))
  }
  function harness(){
   for(const k of kids){k.stand(0,0,0);k.loose()}
@@ -278,17 +278,23 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
   const o=course.find(o=>!o.ear&&!o.met&&o.at>angle-.05&&o.at-angle<1.05&&o.at<finish-.35)
   return o&&Math.abs(radius-o.radius)<.5?-Math.sign(o.radius-middle):0
  }
- let laughter=null,note='',noted=0
+ // The panel shows these words, the empty line only moves the mouth.
+ let laughter=null,rattle=null,note='',noted=0,splash=null,ridden=0,shouts=0,over=0,praise=null,judged=0
+ const verdict=()=>!splashes&&gained>offered*.7
  const giddy=[...Array(laps)].map(()=>[0,boy,'Hyjé, koníčku!',['lines-jenik-4',0,2.12]])
  const lapOf=()=>min(laps-1,Math.max(0,Math.floor((angle-start)/(2*PI))))
+ const urging=()=>(angle-start)%(2*PI)<paces[lapOf()]*2.1/middle&&angle<finish
  scenes.formani=[
   {pose:pulling,mouse:true,get end(){return again?0:Infinity},skip:'Vyjet',cut:'in',begin(){harness();card.hidden=again},visible:on=>{card.hidden=!on||again},
    act(){follow(0)},view(){team()},finish(){card.hidden=true}},
   {pose:pulling,mouse:true,end:Infinity,skip:'Přeskočit hru',
-   begin(){again=false;note='';noted=0;document.body.classList.add('balancing');reins.show(true);laughter=audio.voices?.effects.start('horse-game',.3)},
+   begin(){again=false;note='';noted=0;splash=null;ridden=shouts=over=0;document.body.classList.add('balancing');reins.show(true);laughter=audio.voices?.effects.start('horse-game',.3);rattle=audio.voices?.effects.start('cart',.4)},
    visible:on=>reins.show(on),
-   // Jeník urges the horse on at the start of every lap, then it runs faster.
-   live:()=>(angle-start)%(2*PI)<paces[lapOf()]*2.1/middle&&angle<finish?giddy[lapOf()]:null,
+   // Jeník shouts at a puddle again only after a while. He urges the horse on at the start of every lap, then it runs faster.
+   live(){
+    if(urging()){splash=null;return giddy[lapOf()]}
+    return ridden<over?splash:null
+   },
    walk(dt,delta){
     radius=clamp(radius+reins.pull()*dt*1.5,middle-reach,middle+reach)
     slow=max(0,slow-dt)
@@ -298,37 +304,39 @@ export function joy({play,done,early,parts,house,swallows,well,submit,audio,touc
     path.step();draw()
    },
    act(dt){
-    follow(dt);noted-=dt
+    follow(dt);noted-=dt;ridden+=dt
     for(const o of course){
      const off=radius-o.radius
      // An ear has to be steered for, the middle of the track misses them all.
      if(!o.met&&(o.ear?Math.abs(angle-o.at)<.1&&Math.abs(off)<.25:hypot(angle-o.at,off/2.6)<.17)&&o.at<finish-.35){
       o.met=true
       if(o.ear){gained++;audio.pluck(min(10,1+(gained-1)%8))}
-      else{splashes++;slow=.85;note='Čvacht! Rovnou do kaluže.';noted=1.3;audio.splash(pos)}
+      else{splashes++;slow=.85;note='Čvacht! Rovnou do kaluže.';noted=3.15;audio.splash(pos);if(ridden>=shouts&&!urging()){const to=splashes>1?1.35:3.15;splash=[0,boy,'',['horse-lines',0,to,-1.7]];over=ridden+to;shouts=ridden+5}}
      }
      if(angle>o.at+.8){o.lap++;lay(o)}else reveal(o)
     }
     const turn=way()
     turns.forEach((b,i)=>b.classList.toggle('wanted',turn===(i?1:-1)))
     reins.ui.classList.toggle('warned',!!turn)
-    const text=noted>0?note:turn?(turn<0?'← Kaluž! Uhni ke studni':'Kaluž! Uhni od studny →'):'Sbírej klasy'
+    const text=noted>(turn?1.85:0)?note:turn?(turn<0?'← Kaluž! Uhni ke studni':'Kaluž! Uhni od studny →'):'Sbírej klasy'
     if(order.textContent!==text)order.textContent=text
     lapText.textContent=lapOf()+1+' / '+laps
     earText.textContent=gained+' '+ears(gained)
     if(angle>=finish)play.next()
    },
-   view(){chase()},finish(){reins.show(false);document.body.classList.remove('balancing');laughter?.(.8);laughter=null}},
+   view(){chase()},finish(){reins.show(false);document.body.classList.remove('balancing');laughter?.(.8);rattle?.(.4);laughter=rattle=null}},
   {pose:pulling,mouse:true,lines:[[0,me,'Ten kůň je už starý, děti. Musí si odpočinout.']],voice:said.old,end:audio.voices?.length(said.old,4.8)??4.8,
    begin(){follow(0)},view(){team()}},
   {pose:pulling,mouse:true,end:Infinity,skip:'Odpočinout si',cut:'in',
+   live:()=>judged>.4&&judged<praise[3][2]-praise[3][1]+.4?praise:null,
    begin(){
+    judged=0;praise=verdict()?[0,girl,'',['horse-lines',5.08,8.67,1]]:[0,boy,'',['horse-lines',3.42,4.95,-2.7]]
     if(!played){played=true;store()}
     if(gained&&!splashes)audio.discovery(true)
-    outcome.ask(`${gained===offered?'Všechny klasy':gained+' '+ears(gained)+' z '+offered}, ${splashes?splashes+'× v kaluži':'ani jedna kaluž'}. ${!splashes&&gained>offered*.7?'Takového koně by chtěl každý forman!':'Děti by jely hned znovu.'}`,
+    outcome.ask(`${gained===offered?'Všechny klasy':gained+' '+ears(gained)+' z '+offered}, ${splashes?splashes+'× v kaluži':'ani jedna kaluž'}. ${verdict()?'Takového koně by chtěl každý forman!':'Děti by jely hned znovu.'}`,
      ['Ještě jednou!','Stačilo'],i=>{if(i)play.next();else{again=true;outcome.hide();play.begin('formani')}},true)
    },
-   visible:on=>outcome.visible(on),act(){follow(0)},view(){team()},
+   visible:on=>outcome.visible(on),act(dt,t){judged=t;follow(0)},view(){team()},
    finish(){outcome.hide();if(!again){park();land(.55,-3.9,-2.95)}}}
  ]
 

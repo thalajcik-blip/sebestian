@@ -192,7 +192,7 @@ export function forenoon({play,touch,bound,template,bench,obstacles,audio,add,wo
    {begin:()=>rest(true),lines:offer,voice:['forman-2',0,38.85],end:39.4,view:'forman'},mark('forman')],
   sousedka:[{lines:sorrow,voice:['sousedka',0,30.3],end:30.8,view:'sousedka'},mark('sousedka')],
   // The Angelus while the noon bell rings. The camera stays with the player.
-  angelus:[{pray:'Anděl Páně zvěstoval Panně Marii…',end:7,begin(){prayed=true},finish(){play.stored?.()}}]
+  angelus:[{pray:true,skip:'',lines:[[0,me,'Anděl Páně zvěstoval Panně Marii…',['angelus',0,3.2,3]],[3.25,me,'a ona počala z Ducha svatého.',['angelus',3.35,5.87,4.5]]],end:7,begin(){prayed=true},finish(){play.stored?.()}}]
  })
  Object.assign(play.places,{marianka:[x+1.58,z-.1,x,z],forman:[-3.1,-6.35,-2.35,-7.72],sousedka:[-4.5,-14.3,seatX,seat.z]})
  // Greetings of those he visits before Marianka.

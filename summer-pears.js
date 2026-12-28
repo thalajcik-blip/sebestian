@@ -116,6 +116,8 @@ export function pearGame({play,touch,audio,place,judged,settled}){
   answer={worm,full}
   practised=true
   audio.rustle();if(worm!==keep)audio.pluck(5)
+  // Pears with a worm have their line once the hand is empty.
+  if(!worm)audio.voices?.say('pears',...full===4?[3.1,4.44,-1.5]:keep?[0,1.4,-1]:[1.5,3.05,5.5])
   board.children[2].hidden=true
   if(worm)tell(keep?'Kdepak!':'Dobře ses díval!','V téhle už někdo bydlí. Zůstane ježkovi.')
   else tell(full===4?'Košík je plný!':keep?'Do košíku s ní!':'Té by byla škoda!',`Je zdravá, ${marks[held.kind]}. ${full===4?'Odnes ho dětem.':'V košíku '+(full===1?'je':'jsou')+` ${full} ze 4.`}`)
@@ -178,6 +180,6 @@ export function pearGame({play,touch,audio,place,judged,settled}){
    shot([x+.06,height+.1,z-.42],[x,height+.012-low,z],0,1.12)
   },
   visible(on){shown=on;ask.visible(on);board.hidden=!on||!stage;field.hidden=!on||stage!=='look';if(!on){keys.clear();drags.clear()}},
-  finish(){stage='';ask.hide();board.hidden=field.hidden=true;held.root.visible=false;settled(i,answer)}
+  finish(){stage='';ask.hide();board.hidden=field.hidden=true;held.root.visible=false;audio.voices?.stop();settled(i,answer)}
  }
 }
