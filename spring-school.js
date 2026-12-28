@@ -283,9 +283,6 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  const shine=new T.PointLight(0xffa34d,2.6,6.5,1.6)
  shine.position.set(0,.2,.12);torch.add(shine)
  player.bucket.add(torch)
- // A slip in his fingers, shown while he hands it over.
- const slip=box(room,0,0,0,.11,.003,.16,0xfff0cd);slip.visible=false
- const from=new T.Vector3(),to=new T.Vector3()
  let walked=0
  const endCard=document.querySelector('#ending')
  const nextChapter=document.createElement('button')
@@ -327,7 +324,7 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
   [25.93,'Učitel','A teď nám, pane Kubínku, něco přečtěte.'],
   [29.56,'Šebestián','Rád. Z letošní knížky od Dědictví…']
  ]
- const handing=10.04,passing=13,handed=18.14,rest=new T.Vector3()
+ const detailStart=10.04,panStart=13,panEnd=18.14
  function evening(){
   lamps.visible=true
   phase='ready'
@@ -416,7 +413,6 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
  }
  function update(dt,say,jaw,showSchool){
   torch.visible=phase==='ending'||phase==='credits'
-  slip.visible=false
   if(phase==='lesson')return
   if(phase==='ending'||phase==='credits'){
    if(phase==='ending'){
@@ -468,20 +464,13 @@ export function school(scene,template,wood,player,pos,cam,score,readMouth,refres
     cam.position.set(.2,71.4,-.1);cam.lookAt(.9,70.93,1.05)
    }else if(group){
     cam.position.set(-.5,71.95,-1.3);cam.lookAt(cam.aspect<1?-1.2:-.1,70.78,1.7)
-   }else if(time>=handing&&time<passing){
-    // Close to the desk: his hand lays the first slip before the teacher.
-    const f=T.MathUtils.smoothstep(time,handing+.7,handing+2.2),up=T.MathUtils.smoothstep(time,handing+2.35,handing+2.95)
-    from.set(.86,70,.2)
-    to.set(.79,70.735+.17*(1-f)+.1*up,.48+.13*f-.14*up)
-    player.reach(from,to,.3,0,-.06,0)
-    if(f<1){slip.visible=true;slip.position.copy(to).add(rest.set(-.035,-70.045,.1));slip.rotation.set(.35-.3*f,.15,.75-.55*f)}
-    rose.hand(-9,f>=1)
-    cam.position.set(-.2-.3*Math.max(0,1.3-cam.aspect),71.12,.72);cam.lookAt(.82,70.81,.5)
-   }else if(time>=passing&&time<handed){
-    // Pass along the benches while everyone receives a handwritten slip.
-    const pan=T.MathUtils.smoothstep(time,passing,handed),x=-1.75+3.5*pan
+   }else if(time>=detailStart&&time<panStart){
+    // Start with the teacher's slip before showing the rest of the benches.
+    const push=T.MathUtils.smoothstep(time,detailStart,panStart)
+    cam.position.set(.60,71.30-.10*push,.31);cam.lookAt(.72,70.69,.69)
+   }else if(time>=panStart&&time<panEnd){
+    const pan=T.MathUtils.smoothstep(time,panStart,panEnd),x=-1.75+3.5*pan
     cam.position.set(x*.62,71.62,-.12);cam.lookAt(x,70.86,1.75)
-    rose.hand(x+.35,true)
    }else{
     cam.position.set(.1,72.05,4.35);cam.lookAt(-.26,71.06,-.6)
    }

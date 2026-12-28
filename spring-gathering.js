@@ -106,7 +106,7 @@ export function gathering(room,template,teacher,grandmother){
  const paper=new T.MeshStandardMaterial({color:0xfff0cd,roughness:.95})
  const ink=new T.MeshStandardMaterial({color:0x4a3527})
  const seats=[...guests.map(g=>[g.x,g.row]),...daughters.map(g=>[g.x,1]),[.72,0],[-1.25,0],[-.73,2],[-1.34,2]]
- const slips=seats.map(([x,row],i)=>{
+ seats.forEach(([x,row],i)=>{
   const slip=new T.Group()
   const sheet=new T.Mesh(new T.BoxGeometry(.1,.003,.14),paper)
   slip.add(sheet)
@@ -114,11 +114,10 @@ export function gathering(room,template,teacher,grandmother){
    const line=new T.Mesh(new T.BoxGeometry(.07-.012*(j%2),.001,.004),ink)
    line.position.set(0,.002,-.04+j*.024);slip.add(line)
   }
-  slip.position.set(x+.05,.658,rows[row]-.36)
+  slip.position.set(x,.658,rows[row]-.36)
   slip.rotation.y=.3*Math.sin(i*5)
-  slip.visible=false
+  slip.name='Prayer slip'
   room.add(slip)
-  return slip
  })
  const quiet={open:0,round:0},target=new T.Vector3()
  let time=0
@@ -135,6 +134,5 @@ export function gathering(room,template,teacher,grandmother){
    pose.speak(voice?voice.open:0)
   }
  }
- return {pose,// first is the slip of the teacher, handed over in a close shot.
-  hand(x,first){slips.forEach((s,i)=>{s.visible=s.position.x<x||first&&i===guests.length+daughters.length})}}
+ return {pose}
 }
