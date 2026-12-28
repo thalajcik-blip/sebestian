@@ -4,7 +4,7 @@ import {volume} from './settings.js'
 
 // File name and its gain in decibels. A loop is longer than it plays, so its
 // seam stays clear of the silence an encoder adds at both ends.
-const files={inn:-8,'horse-drink':1,swallows:-6,'horse-game':-4,'children-song':-5,heave:-5,'oak-pat':8,canvas:0,'oak-raise':-5,shovel:-6,gust:-11,cup:-10,cart:-14}
+const files={inn:-8,'horse-drink':1,swallows:-6,'horse-game':-4,'children-song':-5,heave:-5,'oak-pat':8,canvas:0,'oak-raise':-5,'oak-load':-4,shovel:-6,gust:-11,cup:-10,cart:-14}
 const seam=.5,loops={inn:28,swallows:18,'horse-game':13.4,'children-song':51.19,cart:8.6}
 
 const road={'wagon-road':-9,'wagon-stop':-11,'horse-snort':-10,'autumn-rain':-12,'wagon-mud':-5,'wagon-board':-2,'wagon-free':-6,'rope-tighten':-3,'wood-healthy':0,'wood-cracked':0,journey:-11}

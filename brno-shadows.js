@@ -35,11 +35,12 @@ function silhouette(paint,o=0){
  g.shadowBlur=7;g.shadowColor='#000';g.fillStyle=g.strokeStyle='#000';paint(g,o)
  return new T.CanvasTexture(c)
 }
+// Every sentence with its recording [file, from, to, decibels].
 const story=[
- {id:'pocestny',begin:'Jeden člověk šel z Jeruzaléma do Jericha.',tell:'Přepadli ho lupiči, všechno mu vzali a nechali ho ležet.',call:[vincek,'Co mu je?'],how:'Veď pocestného po stěně.'},
- {id:'knez',begin:'Šel kolem kněz.',tell:'Viděl ho a šel dál.',call:[vincek,'Hej! Zastav!'],how:'Veď kněze.'},
- {id:'levita',begin:'Šel kolem levita, sluha z chrámu.',tell:'Viděl ho a šel dál.',how:'Veď levitu.'},
- {id:'samaritan',begin:'A pak šel kolem cizinec, Samaritán, kterého tam nikdo neměl rád.',how:'Veď Samaritána. Zastav se s ním, kde chceš.'}
+ {id:'pocestny',begin:['Jeden člověk šel z Jeruzaléma do Jericha.',['gospel-story',0,3,4.5]],tell:['Přepadli ho lupiči, všechno mu vzali a nechali ho ležet.',['gospel-story',3.25,7.22,1.8]],call:[vincek,'Co mu je?',['gospel-story',7.3,8.17,4]],how:'Veď pocestného po stěně.'},
+ {id:'knez',begin:['Šel kolem kněz.',['gospel-story',8.2,9.6,2]],tell:['Viděl ho a šel dál.',['gospel-story',11.3,13.3,9]],call:[vincek,'Hej! Zastav!',['gospel-story',9.62,11.2,0.7]],how:'Veď kněze.'},
+ {id:'levita',begin:['Šel kolem levita, sluha z chrámu.',['gospel-story',13.5,16.12,1]],tell:['Viděl ho a šel dál.',['gospel-story',16.25,18.3,10.5]],how:'Veď levitu.'},
+ {id:'samaritan',begin:['A pak šel kolem cizinec, Samaritán, kterého tam nikdo neměl rád.',['gospel-story',18.45,24.1,4.4]],how:'Veď Samaritána. Zastav se s ním, kde chceš.'}
 ]
 const lasts=text=>1+text.split(' ').length/2.5
 
@@ -62,10 +63,10 @@ export function shadows({root,audio,touch}){
  lying.position.set(stage[0],ground+size*.46,.002)
  let act=0,x=-half,goal=-half,phase='',t=0,pushing=false,drag=null,shown=true,gone=0,cue=null,clock=0,still=0,queue=[],earsUp=0,nudged=false,turned=1
  const set=(p,at=0)=>{phase=p;t=at}
- const speak=(who,text)=>{queue.push([who,text,lasts(text)])}
+ const speak=(who,text,voice)=>{queue.push([who,text,audio.voices?.length(voice,lasts(text),.15)??lasts(text),voice])}
  function enter(i){
   act=i;x=goal=-half;gone=0;still=0;turned=1;set(i===3?'usi':'cesta');nudged=false
-  speak(me,story[i].begin);status.textContent=i===3?'Osla Šebestián sám neudělá…':story[i].how
+  speak(me,...story[i].begin);status.textContent=i===3?'Osla Šebestián sám neudělá…':story[i].how
   if(i===3)api.onears()
  }
  const middle=.16,where=()=>x
@@ -87,7 +88,7 @@ export function shadows({root,audio,touch}){
   hide(){group.visible=false},
   visible(on){shown=on;ui.hidden=!on||!phase;if(!on){let1();drag=null}},
   get act(){return act},get phase(){return phase},get x(){return x},
-  cue:()=>cue&&[0,cue[0],cue[1]],
+  cue:()=>cue&&[0,cue[0],cue[1],cue[3]],
   update(dt){
    clock+=dt
    if(!phase&&!group.visible)return
@@ -104,17 +105,17 @@ export function shadows({root,audio,touch}){
     if(passing)to=half
     const step=clamp(to-x,0,(passing?.42:.52)*dt);x+=step;gone+=step;if(!pushing&&!drag)goal=x
     still=step>.0004?0:still+dt
-    if(act===0&&x>=0){set('pad');speak(me,now.tell);audio.chop?.('knock')}
+    if(act===0&&x>=0){set('pad');speak(me,...now.tell);audio.chop?.('knock')}
     if((act===1||act===2)&&x>-.3&&!nudged){nudged=true;if(now.call)speak(...now.call);status.textContent=act===1?'Zastavit se nedá.':'Ani tenhle se nezastaví.'}
-    if((act===1||act===2)&&x>.5&&nudged!==2){nudged=2;speak(me,now.tell)}
+    if((act===1||act===2)&&x>.5&&nudged!==2){nudged=2;speak(me,...now.tell)}
     if((act===1||act===2)&&x>=half)set('pryc')
     if(act===3){
      if(abs(x)<=middle+.06&&still>.55)set('stoji')
      else if(x>.62)set('zpet')
      else if(still>4&&x<-.2){still=0;status.textContent='Veď ho k tomu, kdo leží.'}
     }
-   }else if(phase==='pad'){if(t>4.8&&!cue&&!queue.length){speak(...now.call);set('co')}}
-   else if(phase==='co'){if(t>2.6)enter(1)}
+   }else if(phase==='pad'){if(t>3.8&&!cue&&!queue.length){speak(...now.call);set('co')}}
+   else if(phase==='co'){if(t>1.9&&!cue&&!queue.length)enter(1)}
    else if(phase==='pryc'){if(t>.8&&!cue&&!queue.length)enter(act+1)}
    else if(phase==='zpet'){
     // He looks back by himself and waits beside the man.

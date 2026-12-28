@@ -148,7 +148,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  // Short lines that leave the player free to walk.
  const queue=[],said=new Set()
  // Remarks hold a text, or a text with its recording. A line of a step may
- // bring a recording of its own as its fourth value. A line without words,
+ // bring a recording of its own as its fourth value, and lines that share one
+ // list share the recording. A line without words,
  // such as a laugh, moves the mouths and shows no subtitle.
  let comment=null,uttered=null
  function tell(who,text,voice){
@@ -199,7 +200,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   const who=cue?cue[1]:null
   const own=cue?.[3],voice=own??(step??comment)?.voice
   if(!cue)uttered=null
-  else if(own&&uttered!==cue){uttered=cue;audio.voices?.say(...own)}
+  else if(own&&uttered!==own){uttered=own;audio.voices?.say(...own)}
   const mouth=who&&voice&&audio.voices?.has(voice[0])&&(own||cue[0]<voice[2]-voice[1])?audio.articulation():who?{open:.19+.12*sin(16*clock),round:0,guess:true}:quiet
   // Several people may sing one line, step.singing(name) tells whose mouth moves.
   const sings=name=>!!step?.singing?.(name),song={open:.3+.1*sin(9*clock),round:.4}

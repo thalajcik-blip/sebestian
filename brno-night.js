@@ -1,8 +1,8 @@
 // The night in the cell: the rosary with four prisoners, the good Samaritan in
 // shadows, the pictures of Saint Roch, fourteen crosses in charcoal and singing
-// until the morning, then the way out with an eighth voice. The evening up to
-// the rosary plays its recordings, every line cut out as [file, from, to,
-// decibels]. The lines after it follow the script until theirs arrive.
+// until the morning, then the way out with an eighth voice. Everything up to
+// the night song plays its recordings, every line cut out as [file, from, to,
+// decibels]. The morning follows the script until its own arrive.
 import * as T from 'three'
 import {jail,level,strawAt,caseAt,crossAt,wall} from './brno-jail.js'
 import {prisoners,seats,prays,blazej,vincek,ferda,matous} from './brno-prisoners.js'
@@ -154,6 +154,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   [me,'Když jsem prohrál peníze, táta se za mě nepřestal modlit. Dlouho jsem o to nestál. Jako ty teď.',['ferda',20.3,27.55,1.2]],[ferda,'A pomohlo to?',['ferda',27.62,28.95,7]],[me,'Karty už v ruce nemám. Jeho růženec ano.',['ferda',29,32.82,1]])
  const doubts=talk([vincek,'A pustí nás za to?',['vincek',.03,1.38,2.9]],[me,'Nepustí. Ani mě ne.',['vincek',1.4,3.72,4.5]],[vincek,'Tak k čemu to je?',['vincek',3.77,5.35,11.5]],
   [me,'Dveře ti to neotevře. Ale nebudeš za nimi sám.',['vincek',5.45,9.6,7]],[vincek,'Máma ani neví, kde jsem.',['vincek',9.9,11.87,8.5]])
+ const lampLines=talk([guardName,'Tady máte světlo. Já mám dneska i noční.',['lamp',0,3.4,-3.5]],[guardName,'A za mě se modlit nemusíte.',['lamp',3.45,5.82,2.5]],[me,'Už se stalo.',['lamp',5.84,7.2,4]])
  const beadsAt=objection.lines.at(-1)[0]-.6
  const myFace=()=>see([-1.35,1.5,.5],[-2.75,1.42,0])
  let sound=0
@@ -253,7 +254,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    finish(){done.add('ruzenec');store();state();cell.lamp.visible=false}},
   {end:4.4,cut:'in',begin(){sound=0;here(-1.5,.35,-PI/2);cell.look('sero');post(-4.55,0,PI/2)},view:guardLooks,
    act(dt,t){cell.hatch=1;sounds(t,[.2,()=>audio.lockSound(false)],[2.2,hang])},finish(){if(!cell.lamp.visible)hang()}},
-  {lines:[[0,guardName,'Tady máte světlo. Já mám dneska i noční.'],[4.03,guardName,'A za mě se modlit nemusíte.'],[7.23,me,'Už se stalo.']],end:9.2,view:who=>who===me?lampFace():guardLooks(),finish(){cell.hatch=0;officer.man.away();cell.look('noc');free(-1.6,.35,PI/2)}}
+  {...lampLines,end:lampLines.end+1.2,view:who=>who===me?lampFace():guardLooks(),finish(){cell.hatch=0;officer.man.away();cell.look('noc');free(-1.6,.35,PI/2)}}
  ]
 
  // ---- Night: the Samaritan on the wall and Saint Roch.
@@ -271,7 +272,8 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const sitAgain=id=>men.sit(id)
  let eared=9
  shade.onears=()=>{eared=0};shade.ondone=()=>play.next()
- const said=[[0,matous,'Zastavil se.'],[1.53,ferda,'Podívejme, Matouš mluví.'],[3.48,blazej,'Kolem mě taky chodí. Celý život.'],[6.68,me,'Já se zastavil, Blažeji.'],[9.05,blazej,'To je fakt. Ale ty máš zamčeno.'],[12.67,me,'I tak. Zastavit se může každý. I ten, kdo sám nic nemá.']]
+ const said=talk([matous,'Zastavil se.',['gospel-2',0,1.65,3.5]],[ferda,'Podívejme, Matouš mluví.',['gospel-2',1.68,4.3,.3]],[blazej,'Kolem mě taky chodí. Celý život.',['gospel-2',4.33,7.5,-2.5]],[me,'Já se zastavil, Blažeji.',['gospel-2',7.52,9.55,-.3]],
+  [blazej,'To je fakt. Ale ty máš zamčeno.',['gospel-2',9.58,12.6,-2.3]],[me,'I tak. Zastavit se může každý. I ten, kdo sám nic nemá.',['gospel-2',12.62,17.7,-.3]])
  const group={
   [matous]:()=>see([-.75,1.6,-.9],[.35,1.58,.35]),[ferda]:()=>see([-2,1.55,-.45],[-3.15,1.42,.55]),[blazej]:face[blazej],
   [vincek]:()=>see([-.45,1.45,.1],[.75,1.33,-.75]),[me]:()=>see([-1.75,1.55,.1],[-3,1.46,-.75])
@@ -280,18 +282,19 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  scenes.stiny=[
   {end:2.6,begin(){here(-2.35,.72,0);closedCase(true);audio.packSound('open')},view:()=>see([-1.05,1.5,.35],[-2.35,.7,1.3]),
    walk(){const t=play.time;fist.set(caseAt[0],level+.42,caseAt[1]-.35);player.reach(pos,fist,.3*smoothstep(t,.4,1.2)*(1-smoothstep(t,1.7,2.5)),0,0)},finish(){audio.packSound('page')}},
-  {lines:[[0,me,'Myslím, že také málo chodíváte na kázání. Tak vám přečtu evangelium, které se četlo minulou neděli.'],[7.4,vincek,'A je to dlouhé?'],[9.77,me,'Je o člověku, kterého okradli. A o třech, kteří šli kolem.']],end:14.4,crowd:true,begin(){here(-2.1,.45,PI/2+.15)},view:who=>who===me?reading():face[vincek]()},
+  {...talk([me,'Myslím, že také málo chodíváte na kázání. Tak vám přečtu evangelium, které se četlo minulou neděli.',['gospel-1',0,7.45,.8]],[vincek,'A je to dlouhé?',['gospel-1',7.5,9.4,2.5]],[me,'Je o člověku, kterého okradli. A o třech, kteří šli kolem.',['gospel-1',9.72,14.65,.8]]),crowd:true,begin(){here(-2.1,.45,PI/2+.15)},view:who=>who===me?reading():face[vincek]()},
   {end:2.6,cut:'in',crowd:true,begin(){audience();shade.light(true);ears(0)},act:holdLamp,view:wallView},
   {end:Infinity,mouse:true,crowd:true,begin(){document.body.classList.add('singing');eared=9;shade.start()},finish(){document.body.classList.remove('singing');shade.stop()},visible:v=>shade.visible(v),
    live:()=>shade.cue(),skip:'Přeskočit příběh',act(dt){holdLamp();eared+=dt;shade.update(dt);ears(shade.act<3?0:smoothstep(eared,.5,1.9))},
    view:()=>shade.phase==='usi'&&eared<2.3?group[matous]():wallView()},
-  {lines:said,end:17,crowd:true,act:holdLamp,view:who=>(group[who]??wallView)(),finish(){shade.hide();done.add('stiny');store();cell.carry(null);men.seat();men.cap(false);refresh()}},
+  {...said,end:said.end+.4,crowd:true,act:holdLamp,view:who=>(group[who]??wallView)(),finish(){shade.hide();done.add('stiny');store();cell.carry(null);men.seat();men.cap(false);refresh()}},
   {end:4,begin(){here(-1.4,.3,PI/2);post(-4.52,0,PI/2);cell.hatch=1},view:()=>see([-2.6,1.6,.3],[-4.1,1.55,0],.02*play.time),finish(){cell.hatch=0;officer.man.away()}}
  ]
- const roch1=[{lines:[[0,me,'A teď život svatého, jehož památka je dnes. Abyste měli příklad, jak máme na světě žít. Vincku, pomůžeš mi?'],[8.62,vincek,'Já? Já neumím číst.'],[10.98,me,'Ale vidět umíš. Srovnej ty obrázky.']],end:14,crowd:true,
+ const confession=talk([vincek,'Tak on seděl taky? A nic neudělal?',['roch-2',0,2.95,8.5]],[me,'Nic. A pět let se za ty druhé modlil.',['roch-2',2.97,6.55,4.2]],[vincek,'Já ten bochník vzal, strýčku. Doma jsou čtyři malí.',['roch-2',6.6,10.62,12.5]],[me,'Vím, že to tíží. Až tě pustí, řekni to pekaři a odpracuj mu ho.',['roch-2',10.67,16.43,3.3]])
+ const roch1=[{...talk([me,'A teď život svatého, jehož památka je dnes. Abyste měli příklad, jak máme na světě žít. Vincku, pomůžeš mi?',['roch-1',0,9.95,.2]],[vincek,'Já? Já neumím číst.',['roch-1',10.02,12.68,1.5]],[me,'Ale vidět umíš. Srovnej ty obrázky.',['roch-1',12.75,16.1,-1.6]]),crowd:true,
    begin(){here(1.95,-.25,PI-.85)},view:who=>who===vincek?see([2.95,1.4,.1],[at('vincek')[0]-.12,1.02,-1.12]):see([3.05,1.45,-.5],[1.95,1.42,-.25])},
   {game:{get open(){return roch.open},show(){roch.ask(()=>play.next())}}},
-  {lines:[[0,vincek,'Tak on seděl taky? A nic neudělal?'],[3.62,me,'Nic. A pět let se za ty druhé modlil.'],[8.07,vincek,'Já ten bochník vzal, strýčku. Doma jsou čtyři malí.'],[12.52,me,'Vím, že to tíží. Až tě pustí, řekni to pekaři a odpracuj mu ho.']],end:18,crowd:true,
+  {...confession,end:confession.end+.6,crowd:true,
    view:who=>who===vincek?see([2.95,1.4,.1],[at('vincek')[0]-.12,1.02,-1.12]):see([3.05,1.45,-.5],[1.95,1.42,-.25]),finish(){done.add('roch');store();cell.dim(.7);closedCase(false);refresh();free(.9,.1,-PI/2)}}]
  scenes.stiny.push(...roch1);scenes.roch=roch1
 
@@ -344,14 +347,17 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   if(cross.phase!=='draw'||!falls.includes(cross.i+1)||cross.t<1.3)return
   const t=cross.t-1.3;return kneeling(smoothstep(t,0,.9)*(1-smoothstep(t,1.7,3.5)),.3*smoothstep(t,.3,1)*(1-smoothstep(t,1.7,3.2)),PI)
  }
+ const passion=talk([me,'Teď půjdeme s Pánem Ježíšem. Čtrnáct zastavení.',['stations',0,4.08,6.3]],[ferda,'Kam bys chtěl chodit? Je tu osm kroků.',['stations',4.1,7.32,.5]],[me,'Stačí. On taky nešel daleko. A šel to za nás.',['stations',7.34,11.65,6.5]])
+ // At the third fall, the ninth cross.
+ const fell=[0,me,'Třikrát upadl, Ferdo.',['stations',11.9,13.72,5.7]],rose=[0,me,'A třikrát vstal.',['stations',13.82,15.35,5.3]]
  scenes.krizky=[
-  {lines:[[0,me,'Teď půjdeme s Pánem Ježíšem. Čtrnáct zastavení.'],[3.62,ferda,'Kam bys chtěl chodit? Je tu osm kroků.'],[7.65,me,'Stačí. On taky nešel daleko. A šel to za nás.']],end:12,crowd:true,
+  {...passion,end:passion.end+.5,crowd:true,
    begin(){here(-.6,.1,PI/2)},view:who=>who===me?see([.65,1.55,-.4],[-.6,1.45,.1]):face[ferda]()},
   {end:3.6,cut:'in',crowd:true,begin(){sound=0;here(-1.15,-.75,-PI/2-.5);for(const id of ['blazej','matous','vincek'])men.stand(id,-.15+.55*['matous','blazej','vincek'].indexOf(id),-.3-.3*(id==='blazej'),-PI/2-.4)},
    act(dt,t){const p=drawAt(0).clone();p.y+=.06*sin(t*7)*(t>1&&t<2.2);men.stand('ferda',-2.45,-1.42,PI,{hands:[null,p]});sounds(t,[1.5,()=>{cell.draw(1);audio.packSound('paper')}])},view:()=>see([-.95,1.62,.35],[-2.35,1.32,-1.7],.012*play.time),finish(){cell.draw(1)}},
   {end:Infinity,mouse:true,crowd:true,begin(){Object.assign(cross,{i:0,phase:'draw',t:1,x:crossAt(0)[0],said:-1});ui.hidden=false;mark.hidden=true;document.body.classList.add('singing');cell.draw(1)},
    finish(){cross.phase='';ui.hidden=true;document.body.classList.remove('singing');cell.draw(14)},visible(v){ui.hidden=!v||!cross.phase},
-   live:()=>cross.phase==='draw'&&cross.i===8&&cross.t>1.2?[0,me,cross.t<3.1?'Třikrát upadl, Ferdo.':'A třikrát vstal.']:undefined,
+   live:()=>cross.phase==='draw'&&cross.i===8&&cross.t>1.2?cross.t<3.1?fell:rose:undefined,
    pose:stationPose,press:touchWall,get offer(){return cross.phase==='wait'?'Nakreslit křížek':''},
    walk(dt){crossStep(dt);if(cross.phase==='draw'&&!stationPose()&&cross.t<1.5&&cross.i>0){const t=cross.t;fist.copy(drawAt(cross.i));fist.y+=.05*sin(t*9);player.reach(pos,fist,0,0,PI);}},view:crossView},
   {end:4.2,cut:'out',crowd:true,begin(){along(crossAt(13)[0]-.6);here(crossAt(13)[0]-.6,-1.1,PI)},view:()=>see([-.5,1.62,1.5],[-.75,1.3,-2],.01*play.time,1.1),
@@ -361,7 +367,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  // ---- Before the dawn: the song without an aim, the key, the bread.
  const bothLines=refrain,rounds=[
   {count:4,verses:[bothLines[0]]},{count:4,verses:[bothLines[1]]},
-  {count:4,verses:[bothLines[0]],after:[[guardName,'Abyste neochraptěl.','dvirka']]},{count:4,verses:[bothLines[1]]},{count:4,verses:bothLines}
+  {count:4,verses:[bothLines[0]],after:[[guardName,'Abyste neochraptěl.','dvirka',['night-song',.05,2.1,1.3]]]},{count:4,verses:[bothLines[1]]},{count:4,verses:bothLines}
  ]
  const songViews={
   hra:()=>see([.35,1.02,-.7],[-.85,.72,.05]),

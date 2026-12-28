@@ -521,8 +521,9 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
   view(who,t){shot([6.9,1.5,22.4],[3.9,.82,19.35],.02*t)}
  }
  const letGo=5.62
+ let sliding=null
  const slide={end:5.9,skip:'Přeskočit',
-  begin(){idle();cross.logs.visible=false;lift.knock=false;slide.act(0,0)},
+  begin(){idle();cross.logs.visible=false;lift.knock=false;sliding=null;slide.act(0,0)},
   act(dt,t){
    const a=smoothstep(t,0,2),b=smoothstep(t,2.15,4.75),x=3.6+1.35*a+2.85*b
    // The head comes to rest on the crossbar at the tail and the foot goes up.
@@ -533,9 +534,11 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    for(const [m,side] of [[hladik,1],[father,-1]])bear(m,side,near,20,{walked:near+.17*side,stride:pace*(1-free),drop:.05+.05*push*(1-free),
     stoop:.2*push*(1-free),grip:1-free,aside:.24*free,at:free>.3?v(x+1,1.5,20):null})
    bear(soused,0,x,20,{walked:x,stride:pace,drop:.05+.07*push,stoop:.3*push,grip:1-smoothstep(t,4.95,5.5)})
-   if(!lift.knock&&b>=1){lift.knock=true;audio.thud()}
+   // The recording slides as long as the timber does, then it drops.
+   if(!sliding&&t>=2.15&&t<2.6)sliding=effects?.start('oak-load')
+   if(!lift.knock&&b>=1){lift.knock=true;if(!sliding)audio.thud()}
   },
-  finish(){idle()},
+  finish(){idle();if(!lift.knock)sliding?.(.2)},
   view(who,t){shot([5.3,1.95,23.6],[7.3,1.1,19.9],.012*t)}
  }
  function drivers(){
