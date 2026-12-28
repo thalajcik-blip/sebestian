@@ -60,7 +60,7 @@ export function song({touch,audio,me,voices}){
    let t=0
    beats.push({cue:[0,'Zpěv',text],singers:[me,...joined],view:choir?'zpev'+(round+1):'zpev',notes:notes.map(([i,n,v])=>{const o=[t,i,n*beat*.97,v];t+=n*beat;return o}),end:t+.12})
   }
-  for(const [name,text,view] of after??[])beats.push({end:1.1+text.split(' ').length/2.4,cue:[0,name,text],view})
+  for(const [name,text,view,voice] of after??[])beats.push({end:voice?voice[2]-voice[1]+.15:1.1+text.split(' ').length/2.4,cue:[0,name,text,voice],view})
   round++
   paint()
  }
