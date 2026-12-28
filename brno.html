@@ -10,6 +10,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {walker} from './walker.js?levels'
 import {square} from './brno-square.js'
+import {carve} from './brno-column.js'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.05,200),r=new T.WebGLRenderer({antialias:true})
 r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05
 document.body.prepend(r.domElement)
@@ -17,6 +18,7 @@ scene.background=new T.Color(0xc9d9e2);scene.fog=new T.Fog(0xd5dcd8,50,150)
 scene.add(new T.HemisphereLight(0xdbe8f5,0xb49f80,1.55))
 const sun=new T.DirectionalLight(0xffe6c0,3.3);sun.position.set(-45,51,36);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096)
 Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:150});sun.shadow.normalBias=.05;scene.add(sun)
+await carve()
 const parts=square(scene)
 // Stand-ins for the lime trees by the main guard.
 const leaf=new T.InstancedMesh(new T.PlaneGeometry(.34,.24),new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9}),4*1100),o=new T.Object3D(),c=new T.Color();let n=0

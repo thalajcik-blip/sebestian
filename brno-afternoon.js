@@ -59,7 +59,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  function gathered(){
   for(const [id,at] of Object.entries(around))actors[id].stand(...at,look(at,knees)+(id==='anezka'?-.25:.12))
  }
- function home(){for(const id of Object.keys(around))actors[id].stand(...spotsOf[id].at,spotsOf[id].yaw)}
+ function home(){basket.visible=false;for(const id of Object.keys(around))actors[id].stand(...spotsOf[id].at,spotsOf[id].yaw)}
  // He ran here from the shops with his empty basket.
  const basket=new T.Group();basket.visible=false;scene.add(basket)
  {
@@ -69,10 +69,14 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   bowl.position.y=handle.position.y-.17-.33;handle.position.y=-.16
   bowl.castShadow=handle.castShadow=true;basket.add(bowl,handle)
  }
+ // It hangs from his hand for as long as he holds it, then stands at his feet.
+ function putDown(){const [x,z]=around.lojzik;basket.position.set(x-.3,.33,z+.12);basket.rotation.y=.5;basket.visible=true;hung=false}
+ let hung=false
  function carried(){
   const a=actors.lojzik;a.root.updateMatrixWorld(true)
   a.root.localToWorld(basket.position.set(...a.grip));basket.rotation.y=a.root.rotation.y
  }
+ play.extras.push(()=>{if(basket.visible&&hung)carried()})
  // ---- The hat stays on the ground until Anežka takes it.
  const worn=player.root.getObjectByName('hat'),hat=worn.clone();hat.matrixAutoUpdate=false;hat.visible=false;scene.add(hat)
  let held=false
@@ -228,12 +232,12 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
    {end:2.7,begin(){play.put(...rail,.9)},view:()=>shot([-22.6,1.6,-1.7],[-18.6,1,-1.1],0,1.25),
     act(){
      const a=actors.lojzik,f=smoothstep(play.time,-.6,2.4),x=-13+(-19.35+13)*f,z=2.6+(-1.55-2.6)*f,gone=hypot(x+13,z-2.6)
-     a.stand(x,z,look([-13,2.6],[-19.35,-1.55]));a.walk(gone*PI/.55,f<.995?min(1.2,.25+5*(1-f)):0);a.lift(true);basket.visible=true;carried()
+     a.stand(x,z,look([-13,2.6],[-19.35,-1.55]));a.walk(gone*PI/.55,f<.995?min(1.2,.25+5*(1-f)):0);a.lift(true);basket.visible=hung=true
     },finish(){actors.lojzik.stand(-19.35,-1.55,look([-19.35,-1.55],rail));play.put(...rail,look(rail,[-19.35,-1.55]))}},
-   {...talk([lo,'Vždyť je to jenom socha, strýčku. Nač tu vlastně je?',['lojzik-2',20.45,24.1,6.5]],[me,'To je dobrá otázka, Lojzíku. Dobře si ji schovej.',['flower',15.15,19.05,6]]),act:carried,
+   {...talk([lo,'Vždyť je to jenom socha, strýčku. Nač tu vlastně je?',['lojzik-2',20.45,24.1,6.5]],[me,'To je dobrá otázka, Lojzíku. Dobře si ji schovej.',['flower',15.15,19.05,6]]),
     view:who=>who===me?over([-19.35,-1.55],rail,-1,1.5):over(rail,[-19.35,-1.55],1,1.1,.95,.15),
     finish(){done.add('kvet');store();refresh();actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees));play.land(-20.1,-.6,PI-.2)}}],
-  zpev:[{end:3.7,pose:down,begin(){play.put(...knees,facing);for(const a of Object.values(actors))a.lift?.(false);basket.visible=false;actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees))},
+  zpev:[{end:3.7,pose:down,begin(){play.put(...knees,facing);for(const a of Object.values(actors))a.lift?.(false);putDown();actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees))},
     view:()=>shot([-18.3,1.35,-2.35],[-20.4,.95,-1.1],.012*play.time,1.3)},
    {memory:villages,voice:['memory-villages',0,29.47],end:30.6,pose:plays,walk:during.walk,begin(){folk.gather(onlookers,knees,true);gathered()}},
    free,
@@ -264,26 +268,36 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  function rise(){instrument.root.visible=false;player.root.userData.hatless=true}
 
  // ---- On the way with the constable.
- let step=0,on=false,quiet=0,line=0,strayed=0
+ // Šebestián follows a few steps behind on the same curve, by himself. The
+ // player looks around, but nobody walks away from the constable.
+ const curve=points=>new T.CatmullRomCurve3(points.map(([x,z])=>new V(x,0,z)),false,'centripetal')
+ const track=curve(route),behind=curve([[-19.5,-.35],...route.slice(0,-1),[-5.6,5.6],[-4.75,6.25]]),target=new V()
+ let on=false,quiet=0,line=0,arrived=false,trail=0
+ function lead(dt){
+  if(!on||play.busy)return null
+  // Where he should be now: never closer than a good step behind the constable.
+  const far=hypot(pos.x-officer.p.x,pos.z-officer.p.z),length=behind.getLength()
+  if(arrived||far>1.45)trail=min(length,trail+(arrived?1.25:min(2.1,1.35+(far-1.7)*.9))*dt)
+  return behind.getPointAt(trail/length,target)
+ }
  function walk(){
-  on=true;step=1;line=0;quiet=1.4;strayed=0;officer.man.away();officer.set(...route[0],look(route[0],route[1]))
+  on=true;arrived=false;trail=0;line=0;quiet=1.4;officer.man.away();officer.set(...route[0],look(route[0],route[1]))
   folk.scatter();refresh()
  }
  const words=[[guardName,'Čtrnáct let sloužím. Ale člověka od modlitby jsem ještě nevedl.',['escort',0,5.08,0]],[me,'Tak jsme na tom stejně. Mě ještě od modlitby nevedli.',['escort',5.12,9.3,-2]],[guardName,'Proč jste prostě nepřestal? Měl byste pokoj.',['escort',9.35,12.85,-.7]],[me,'Já pokoj mám. Vy ho nemáte, pane strážníku.',['escort',12.9,17.2,4.5]]]
  function escort(dt){
   const {p}=officer,far=hypot(pos.x-p.x,pos.z-p.z)
   if(!held&&hypot(pos.x-knees[0],pos.z-knees[1])>4.5)takeHat()
-  if(step<route.length&&far<4.6){if(officer.towards(route[step],dt,1.35))step++}
-  else officer.rest(step<route.length?look([p.x,p.z],[pos.x,pos.z]):look([p.x,p.z],inside)-.5,dt)
-  quiet-=dt;strayed-=dt
-  if(far>8&&strayed<=0&&!play.speaking){strayed=11;tell(guardName,'Tudy, pane.',['escort',17.3,18.5,-2.5])}
-  else if(quiet<=0&&line<words.length&&!play.speaking){tell(...words[line++]);quiet=.4}
+  if(!arrived&&far<4.6)arrived=officer.follow(track,dt,1.35)
+  else officer.rest(look([p.x,p.z],[pos.x,pos.z]),dt)
+  quiet-=dt
+  if(quiet<=0&&line<words.length&&!play.speaking){tell(...words[line++]);quiet=.4}
  }
  // These come before greeting whoever stands close by.
  spots.unshift(
   {near:()=>has(['anezka','lojzik','apolena'])&&!done.has('kvet')&&light.settled&&hypot(pos.x-cx,pos.z-cz)<4.9&&pos.z>cz-1,prompt:()=>'Položit květ',act:()=>play.begin('kvet')},
   {near:()=>done.has('kvet')&&!done.has('zpev')&&close(...knees,1.7),prompt:()=>'Pokleknout',act:()=>play.begin('zpev')},
-  {near:()=>on&&step>=route.length&&close(...inside,1.9),prompt:()=>'Vejít do strážnice',act(){on=false;play.begin('satlava')}})
+  {near:()=>on&&arrived&&close(...inside,1.9),prompt:()=>'Vejít do strážnice',act(){on=false;play.begin('satlava')}})
  Object.assign(later,{
   anezka:()=>done.has('klobouk')?['Bráška už sedí v posteli a čte si sám.',['lines-anezka',6.44,9.7,2.9]]:done.has('zpev')?['Klobouk vám pohlídám.',['lines-anezka',4.76,6.42,3.6]]:done.has('kvet')?['Paní Maria má zase kytku.',['lines-anezka',2.6,4.72,3.1]]:null,
   lojzik:()=>done.has('sbohem')?['Vincek přijde do pekárny. Naučíme se číst spolu!',['lojzik-2',27.5,31.24,2.8]]:done.has('zpev')?['Já na to pořád myslím. Nač tu ta socha je.',['lojzik-2',24.15,27.5,9.5]]:null,
@@ -291,10 +305,10 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  })
  // A saved game comes back in the middle of the afternoon.
  if(done.has('kvet'))flat()
- if(done.has('kvet')&&!done.has('zpev'))actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees))
+ if(done.has('kvet')&&!done.has('zpev')){actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees));putDown()}
  if(done.has('zpev')){
   rise()
-  if(!done.has('satlava')){gathered();walk();takeHat()}
+  if(!done.has('satlava')){gathered();putDown();walk();takeHat()}
   else if(done.has('klobouk'))player.root.userData.hatless=false
   else if(done.has('sbohem'))takeHat()
  }
@@ -305,7 +319,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   waitWithHat(){takeHat();carryHat()},
   hatBack(){held=hat.visible=false;player.root.userData.hatless=false;actors.anezka.lift(false)},
   scatterFriends:home,
-  get following(){return on},
+  get following(){return on},lead,
   // Where he stands when the game is opened again.
   start:done.has('klobouk')?[-19.9,.6,-1.1-PI]:done.has('sbohem')?[-5.2,6.4,-PI/2]:done.has('zpev')?[-19.5,-.35,look([-19.5,-.35],route[1])]:done.has('kvet')?[-19.9,.6,PI-.2]:null,
   update(dt){

@@ -183,7 +183,7 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
   get hush(){const s=scenes.step;return film.away||!!quiet||!!s&&(!!(s.memory||s.pray||s.silent)||scenes.scenes.zpev.includes(s)||scenes.scenes.sbohem.includes(s))},get staged(){return scenes.staged},
   // Buttons on the screen need the free mouse, he kneels in the pose of a scene.
   get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,start:late.start,
-  get indoors(){return dark.inside},passable:dark.passable,camera:dark.camera,
+  get indoors(){return dark.inside},lead:late.lead,passable:dark.passable,camera:dark.camera,
   turned:scenes.turned,walk:scenes.walk,leaving:early.leaving,
   toggle(){if(!scenes.busy)button.click()},
   show(on){running=on;scenes.show(on);refresh()},

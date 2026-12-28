@@ -1,5 +1,6 @@
 import {items,cells,size,fits,balance,helpStep} from './packing-board.js'
 import {art} from './packing-art.js'
+import {spines} from './case-books.js'
 
 // What Šebestián says when he picks each thing up for the first time.
 const remarks={
@@ -21,11 +22,12 @@ export function packing(audio,finish){
   <button class="back" aria-label="Zpět na dvůr">×</button>
   <small>◆　 Na cestu　 ◆</small>
   <h2 id="packing-title">Zabal almárku</h2>
-  <p class="lead">Ulož všech šest věcí tak, aby obě strany vážily stejně.</p>
+  <p class="lead">Drobné knížky už jsou nahoře. Ulož dalších šest věcí tak, aby obě strany vážily stejně.</p>
   <div class="pack-work">
    <div class="pack-left">
     <div class="cupboard">
      <i></i><i></i><i></i><i></i>
+     <div class="loaded">${spines(9,3)}${spines(9,17)}</div>
      <div class="shelves"></div>
      <div class="shutter"></div><div class="shutter right"></div><div class="bolt"></div>
     </div>

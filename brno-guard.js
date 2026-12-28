@@ -53,21 +53,38 @@ export function guard(play){
  man.root.getObjectByName('collar').visible=false
  coat(man.root);hat(man.root);hands(man.root,undefined,{kinds:['loose']})
  man.away()
- const p={x:0,z:0,yaw:0};let gone=0,walking=false
- function set(x,z,yaw){Object.assign(p,{x,z,yaw});walking=false;man.stand(x,z,yaw);man.stroll(null)}
+ const p={x:0,z:0,yaw:0},cycle=1.3
+ // turns counts pairs of steps, stride grows and fades as he sets off and stops.
+ let turns=.2,stride=0,covered=0
+ const spot=new T.Vector3(),ahead=new T.Vector3()
+ // The legs follow the distance he has really covered.
+ function legs(step,dt,going){
+  turns+=step/cycle;stride+=(going-stride)*(1-Math.exp(-dt*(going?5:7)))
+  if(stride<.01)stride=0
+  man.stand(p.x,p.z,p.yaw);man.walk(turns*2*PI,stride,cycle)
+ }
+ function set(x,z,yaw){Object.assign(p,{x,z,yaw});stride=covered=0;man.stand(x,z,yaw);man.walk(0,0)}
  // One step towards a point, true once he is there. Call after the director.
  function towards([x,z],dt,speed=1.3){
-  const dx=x-p.x,dz=z-p.z,left=hypot(dx,dz),step=min(left,speed*dt)
+  const dx=x-p.x,dz=z-p.z,left=hypot(dx,dz),step=min(left,speed*dt*(.35+.65*stride)*min(1,.35+left*1.6))
   if(left<.02)return true
   const way=atan2(dx,dz),turn=atan2(sin(way-p.yaw),cos(way-p.yaw))
-  p.yaw+=turn*(1-Math.exp(-dt*6));p.x+=dx/left*step;p.z+=dz/left*step;gone+=step;walking=true
-  man.stand(p.x,p.z,p.yaw);man.stroll(gone)
+  p.yaw+=turn*(1-Math.exp(-dt*6));p.x+=dx/left*step;p.z+=dz/left*step
+  legs(step,dt,1)
   return left-step<.02
  }
  function rest(yaw,dt){
-  if(walking){walking=false;man.stroll(null)}
   p.yaw+=atan2(sin(yaw-p.yaw),cos(yaw-p.yaw))*(1-Math.exp(-dt*4))
-  man.stand(p.x,p.z,p.yaw)
+  legs(0,dt,0)
  }
- return {man,p,set,towards,rest}
+ // Along a curve at an even pace, true at its end. at is the distance covered.
+ function follow(curve,dt,speed=1.3){
+  const length=curve.getLength(),left=length-covered,step=min(left,speed*dt*(.3+.7*stride)*min(1,.3+left*1.2))
+  covered+=step
+  curve.getPointAt(covered/length,spot);curve.getPointAt(min(1,(covered+.35)/length),ahead)
+  if(left>.1){const way=atan2(ahead.x-spot.x,ahead.z-spot.z);p.yaw+=atan2(sin(way-p.yaw),cos(way-p.yaw))*(1-Math.exp(-dt*7))}
+  p.x=spot.x;p.z=spot.z;legs(step,dt,1)
+  return left<.03
+ }
+ return {man,p,set,towards,rest,follow,get covered(){return covered}}
 }

@@ -197,7 +197,10 @@ function guard(k){
  k.face('tile',tile,[a-.2,2.6,z[2]+.4],[b+.2,2.6,z[2]+.4],[b+.2,3.55,z[1]],[a-.2,3.55,z[1]])
  k.face('tile',tile,[a-.15,3.85,z[1]+.28],[b+.15,3.85,z[1]+.28],[b+.15,4.55,z[0]],[a-.15,4.55,z[0]])
  for(const e of [a,b]){k.face('plaster',white,[e,2.6,z[1]],[e,2.6,z[2]],[e,3.5,z[1]]);k.face('plaster',white,[e,3.85,z[0]],[e,3.85,z[1]],[e,4.5,z[0]])}
- k.box('stone',0xb3a68e,x,.25,z[2]-1,w+.08,.5,2.12)
+ // The plinth leaves a gap at each of the three doors.
+ const plinth=(x0,x1,z0,z1)=>k.box('stone',0xb3a68e,(x0+x1)/2,.25,(z0+z1)/2,x1-x0,.5,z1-z0),south=z[2]+.06,lock=guardDoor[1]
+ for(const [m,n] of [[a-.04,-.17],[1.07,4.68],[5.92,b+.04]])plinth(m,n,south-.3,south)
+ plinth(a-.04,a+.26,z[0],lock-.68);plinth(a-.04,a+.26,lock+.68,south);plinth(b-.26,b+.04,z[0],south)
  k.block('plaster',0xc9b99b,3.2,3.2,5.9,.55,1.7,.5);k.block('stone',trim,3.2,4.9,5.9,.7,.1,.65)
  k.at(0,0,z[2],0,()=>{
   for(const q of [-1.3,2,3.55,7,8.5,10.4])pane(k,q,1.05,0,.72,1.1,{frame:0xd8ccb4,cols:2,rows:3})

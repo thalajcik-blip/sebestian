@@ -321,6 +321,12 @@ function soldier(k,face,o,rand){
 
 const swing=`
  attribute float limb,grow;uniform vec4 gait;varying vec3 vRest;varying float vLimb,vGrow;
+ #ifdef REACHING
+ // Right arm first. Each quaternion turns a part of the arm around its joint.
+ uniform vec4 upper[2],fore[2];
+ vec3 turned(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+ vec4 share(vec4 q,float w){return normalize(mix(vec4(0.,0.,0.,1.),q,w));}
+ #endif
  void figure(inout vec3 p,inout vec3 n){
   float s=sin(gait.x)*gait.y,c=cos(gait.x)*gait.y;
   if(limb>.5&&limb<2.5){
@@ -329,6 +335,12 @@ const swing=`
    float a=sin(knee),b=cos(knee);p.yz=vec2(.5,0.)+mat2(b,a,-a,b)*(p.yz-vec2(.5,0.));n.yz=mat2(b,a,-a,b)*n.yz;
    float turn=-.4*side*s-.3*bend;a=sin(turn);b=cos(turn);p.yz=vec2(.92,0.)+mat2(b,a,-a,b)*(p.yz-vec2(.92,0.));n.yz=mat2(b,a,-a,b)*n.yz;
   }else if(limb>2.5&&limb<4.5){
+   #ifdef REACHING
+   int i=limb<3.5?0:1;float out1=limb<3.5?1.:-1.,low=1.-smoothstep(1.05,1.19,p.y);
+   vec3 joint=vec3(out1*.19,1.38,-.004),bow=vec3(out1*.236,1.12,-.008);
+   vec4 part=share(fore[i],low);p=bow+turned(part,p-bow);n=turned(part,n);
+   part=share(upper[i],smoothstep(.09,.18,abs(vRest.x)));p=joint+turned(part,p-joint);n=turned(part,n);
+   #endif
    float side=limb<3.5?1.:-1.,turn=.36*side*s;
    float a=sin(turn),b=cos(turn);p.yz=vec2(1.4,0.)+mat2(b,a,-a,b)*(p.yz-vec2(1.4,0.));n.yz=mat2(b,a,-a,b)*n.yz;
   }else if(limb>4.5&&limb<5.5){
@@ -353,15 +365,16 @@ const surface=`
   return .0022*sin(a*24.+2.*sin(p.y*5.))*smoothstep(.55,.95,p.y);
  }
 `
-function costume(gait,look,rand){
+function costume(gait,look,rand,reach){
  const hair={value:new T.Color(look.scarf??look.hair)},tash={value:new T.Vector3(look.moustache ? .033+.012*rand() : 0,2+7*rand(),.004+.004*rand())},scarf={value:+!!look.scarf}
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide}),depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
  for(const m of [material,depth]){
   const lit=m===material
   m.onBeforeCompile=shader=>{
    shader.uniforms.gait=gait
-   shader.vertexShader=swing+shader.vertexShader.replace(lit?'#include <beginnormal_vertex>':'#include <begin_vertex>',lit?`#include <beginnormal_vertex>
-    vec3 posed=position;figure(posed,objectNormal);`:'vec3 transformed=position,facing=vec3(0.);figure(transformed,facing);')
+   if(reach)Object.assign(shader.uniforms,reach)
+   shader.vertexShader=(reach?'#define REACHING\n':'')+swing+shader.vertexShader.replace(lit?'#include <beginnormal_vertex>':'#include <begin_vertex>',lit?`#include <beginnormal_vertex>
+    vRest=position;vec3 posed=position;figure(posed,objectNormal);`:'vRest=position;vec3 transformed=position,facing=vec3(0.);figure(transformed,facing);')
    if(!lit)return
    Object.assign(shader.uniforms,{hair,scarf,tash})
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','vec3 transformed=posed;vRest=position;vLimb=limb;vGrow=grow;')
@@ -379,7 +392,7 @@ function costume(gait,look,rand){
     vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);
     float det=dot(sx,r1)*faceDirection;normal=normalize(abs(det)*normal-sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2));`)
   }
-  m.customProgramCacheKey=()=>'townsfolk'+lit
+  m.customProgramCacheKey=()=>'townsfolk'+lit+!!reach
  }
  return {material,depth}
 }
@@ -417,12 +430,12 @@ export async function townsfolk(scene){
  function person([build,look],seed){
   const rand=dice(seed),features=dice(seed*7919),k=tailor()
   build(k,faces[build===lady?'woman':'man'],look,features)
-  const gait={value:new T.Vector4(rand()*6,0,0,0)},{material,depth}=costume(gait,look,features),mesh=new T.Mesh(k.sew(1),material),size=(look.size??(build===lady?.93:.985))*(.98+.04*rand())
+  const gait={value:new T.Vector4(rand()*6,0,0,0)},reach=look.reaching?{upper:{value:[new T.Vector4(0,0,0,1),new T.Vector4(0,0,0,1)]},fore:{value:[new T.Vector4(0,0,0,1),new T.Vector4(0,0,0,1)]}}:null,{material,depth}=costume(gait,look,features,reach),mesh=new T.Mesh(k.sew(1),material),size=(look.size??(build===lady?.93:.985))*(.98+.04*rand())
   mesh.scale.setScalar(size);mesh.customDepthMaterial=depth;mesh.castShadow=mesh.receiveShadow=true;mesh.name=build.name
   // Swinging arms may leave the bounds of the resting figure.
   mesh.geometry.computeBoundingSphere();mesh.geometry.boundingSphere.radius*=1.15
   root.add(mesh)
-  return {mesh,gait:gait.value,size,rand,p:mesh.position,yaw:0,pace:0,speed:(look.brisk?1.42:build===lady?1:1.14)*(.94+.12*rand()),rest:0,lane:.28+.3*rand()}
+  return {mesh,reach,gait:gait.value,size,rand,p:mesh.position,yaw:0,pace:0,speed:(look.brisk?1.42:build===lady?1:1.14)*(.94+.12*rand()),rest:0,lane:.28+.3*rand()}
  }
  const ids=Object.keys(spots)
  for(const [i,who] of cast.entries()){
@@ -511,12 +524,41 @@ export async function townsfolk(scene){
    // People look at the man with the green case, the sentry only ahead.
    const toward=atan2(sin(atan2(px,pz)-one.yaw),cos(atan2(px,pz)-one.yaw)),notice=one.sentry?0:(1-smoothstep(close,2.5,5))*(abs(toward)<1.5?1:0)
    one.gait.z=damp(one.gait.z,notice*max(-.95,min(.95,toward))+(1-notice)*.22*sin(clock*.5+one.size*300),4,dt)
-   one.gait.w=.035*sin(clock*1.7+one.size*500)+(one.still&&!one.sentry&&(!one.guest||one.talking)?.07*max(0,sin(clock*2.6+one.yaw*3)):0)
+   one.gait.w=.035*sin(clock*1.7+one.size*500)+(one.still&&!one.sentry&&(!one.guest||one.talking)?.07*max(0,sin(clock*2.6+one.yaw*3)):0)-(one.bowed??0)
    one.mesh.rotation.y=one.yaw
+   // A loose hat sits on the head and follows it.
+   if(one.wears)crown(one).decompose(one.wears.position,one.wears.quaternion,one.wears.scale)
+  }
+ }
+ // Where a hat belongs on somebody's head, with the same turns as in the shader.
+ const place=new T.Matrix4(),nodding=new T.Matrix4(),upright=new V(0,1,0),facing=new T.Quaternion(),large=new V()
+ function crown({p,yaw,size,gait}){
+  place.compose(large.copy(p).setY(p.y+size*.022*(cos(gait.x*2)-1)*gait.y),facing.setFromAxisAngle(upright,yaw+gait.z),new V(size,size,size))
+  return place.multiply(nodding.makeRotationX(-gait.w).setPosition(0,1.52,-.01)).multiply(nodding.makeTranslation(0,.222,.01))
+ }
+ // Leads the palms of a guest made with `reaching` to points in the world, the
+ // right one is first and lies at his +x. f from 0 to 1 blends it in.
+ const to=new V(),pole=new V(),along=new V(),limbTo=new V(),q1=new T.Quaternion(),q2=new T.Quaternion(),none=new T.Quaternion(),pole2=new T.Quaternion()
+ function lead(one,points,f=1){
+  one.mesh.rotation.y=one.yaw;one.mesh.updateMatrixWorld(true)
+  for(const [i,s] of [[0,1],[1,-1]]){
+   const A=new V(s*.19,1.38,-.004),B=new V(s*.236,1.12,-.008),C=new V(s*.231,.842,.098)
+   if(!points)f=0
+   else{
+    const U=A.distanceTo(B),L=B.distanceTo(C)
+    to.copy(one.mesh.worldToLocal(along.copy(points[i]))).sub(A)
+    const d=min(to.length(),U+L-.006);along.copy(to).normalize()
+    const near=(d*d+U*U-L*L)/(2*d)
+    pole.set(s*.75,-.6,.1);pole.addScaledVector(along,-pole.dot(along)).normalize()
+    limbTo.copy(along).multiplyScalar(near).addScaledVector(pole,sqrt(max(0,U*U-near*near)))
+    q1.setFromUnitVectors(pole.copy(B).sub(A).normalize(),to.copy(limbTo).normalize())
+    q2.setFromUnitVectors(pole.copy(C).sub(B).normalize(),along.multiplyScalar(d).sub(limbTo).normalize()).premultiply(pole2.copy(q1).invert())
+   }
+   for(const [q,u] of [[q1,one.reach.upper],[q2,one.reach.fore]]){if(!points)q.identity();q.slerp(none.identity(),1-f);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);u.value[i].set(q.x,q.y,q.z,q.w)}
   }
  }
  const free=(x,z)=>here().every(o=>hypot(o.p.x-x,o.p.z-z)>.45)
  // Somebody of the story who looks like the crowd and stands still.
  function guest(kind,look,x,z,yaw,seed){const one=person([{gentleman,lady}[kind],look],seed);one.p.set(x,0,z);one.yaw=yaw;one.still=one.guest=true;people.push(one);return one}
- return {update,free,people,others,guest,gather,scatter,crowd(part){share=part;choose()},get count(){return here().length}}
+ return {update,free,people,others,guest,lead,crown,gather,scatter,crowd(part){share=part;choose()},get count(){return here().length}}
 }

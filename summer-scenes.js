@@ -76,8 +76,16 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  // The sister leans on her stick, other women keep one hand on the belt.
  function woman(name,look,sister=false){
   const v=villager(scene,template,0,true,sister,{standing:true,z:0,yaw:0,look:{name,...look}})
-  const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>v.pose(dt,pos,time,talking,bow,mouth,false),v.place,.42)
+  let work=null,led=false
+  const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>{
+   work?.release()
+   // With her hands led she neither waves nor counts as a passer-by.
+   v.pose(dt,pos,led?Math.max(0,time):time,talking,bow,mouth,false)
+   work?.apply()
+  },v.place,.42)
   a.raise=v.raise;a.grasp=v.grasp
+  // Leads her hands and eyes, null ends it.
+  a.work=pose=>{led=!!pose;if(!pose)work?.release();else work??=labour(v.root);work?.set(pose&&{...pose,only:'arms'})}
   return a
  }
  // Seated villagers keep the place they were built for.
@@ -99,7 +107,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    c.listen(clock,a.near(5)?turn:.3)
    c.speak(mouth.guess?babble(clock+frame.position.x):.85*(1-Math.exp(-2.4*mouth.open)))
   },(x,z,r,_,y)=>{yaw=r;frame.position.set(x,y,z);frame.rotation.set(0,r,0);c.walk(0,0)},.34)
-  a.walk=c.walk;a.speak=c.speak;a.hold=c.hold;a.lift=c.lift;a.grip=c.grip
+  a.walk=c.walk;a.speak=c.speak;a.hold=c.hold;a.lift=c.lift;a.grip=c.grip;a.hands=c.hands;a.gaze=c.gaze;a.apron=c.apron
   a.face=r=>{yaw=r;frame.rotation.y=r}
   return a
  }

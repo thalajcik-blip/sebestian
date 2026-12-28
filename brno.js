@@ -14,6 +14,7 @@ import {oakBark} from './summer-logs.js'
 import {linen} from './summer-linen.js'
 import {unstuck} from './unstuck.js'
 import {square,limes,columnAt,fountainAt} from './brno-square.js'
+import {carve} from './brno-column.js'
 import {walkable,reach,away} from './brno-ground.js'
 import {daylight,parts} from './brno-light.js'
 import {townsfolk} from './brno-people.js'
@@ -29,6 +30,7 @@ const audio=soundscape(limes,audioContext,'town',null,recordings)
 const bark=await new T.TextureLoader().loadAsync('tree.png')
 loading(15)
 const day=daylight(scene)
+await carve()
 square(scene)
 loading(35)
 const player=await walker(scene,audio.contact,e=>{if(e.total>0)loading(35+32*e.loaded/e.total)},false,linen)
@@ -78,6 +80,7 @@ async function later(){
  canvas.style.opacity=1;turning=false
 }
 function look(dx,dy){
+ led=0
  if(!active||story.busy)return
  yaw-=dx
  pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
@@ -143,6 +146,8 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>keys.clear()
 
+// Seconds since the player last turned the view.
+let led=9
 const near=([x,z],r)=>Math.hypot(pos.x-x,pos.z-z)<r
 const place=()=>near(columnAt,5.2)?'Mariánský sloup':near(fountainAt,4.2)?'Kašna':pos.x<-6&&pos.x>-11&&Math.abs(pos.z)<3.4?'Kostel sv. Mikuláše':
  pos.x<-5&&pos.x>-9&&pos.z<-3?'Krámky u zdi':pos.x>-6&&pos.x<12&&pos.z>7.9&&pos.z<13?'Městská strážnice':'Velké náměstí'
@@ -154,8 +159,14 @@ function frame(dt){
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
  input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run?3.6:1.95)
  if(story.busy){vel.setScalar(0);input.setScalar(0)}
+ // The constable leads him: he walks by himself and only the look is free.
+ const lead=story.lead(dt)
+ if(lead){
+  input.subVectors(lead,pos).setY(0);const left=input.length();input.setLength(left<.06?0:Math.min(2.4,left*3))
+  if((led+=dt)>1.6&&left>.05){const way=Math.atan2(-input.x,-input.z)-yaw;yaw+=Math.atan2(Math.sin(way),Math.cos(way))*(1-Math.exp(-dt*1.1))}
+ }
  vel.lerp(input,1-Math.exp(-dt*10))
- const clear=story.indoors?story.passable:open
+ const clear=story.indoors?story.passable:lead?walkable:open
  if(!story.busy)unstuck(pos,clear)
  delta.copy(pos)
  for(const a of ['x','z']){

@@ -96,16 +96,18 @@ export function labour(root){
  }
  const target=new V(),socket=new V(),turned=new T.Quaternion(),foot=new T.Quaternion(),toes=new T.Euler(0,0,0,'YXZ')
  const spine=new T.Euler(),look=new T.Vector2(),shift=new V()
- let pose=null,worn=false,gait=null
+ let pose=null,worn=false,gait=null,upper=false
+ const turnOut=new T.Quaternion(),reachAlong=new V()
  const fall=new V(),wave=new T.Euler(0,0,0,'XYZ')
  // Before the ordinary pose: give back what the work changed.
  function release(){
   if(!worn)return
   worn=false
+  head.rotation.x=look.x;head.rotation.y=look.y
+  for(const a of arms){a.shoulder.quaternion.copy(a.rest);a.elbow.rotation.set(a.bend,0,0)}
+  if(upper){upper=false;return}
   body.position.copy(trunk);body.rotation.copy(spine)
   waist.position.copy(hips);waist.rotation.set(0,0,0)
-  head.rotation.x=look.x;head.rotation.y=look.y
-  for(const a of arms){a.shoulder.quaternion.copy(a.rest);a.elbow.rotation.x=a.bend}
   for(const l of legs){
    l.leg.position.copy(l.home);l.leg.rotation.set(0,0,0)
    l.boot.position.copy(l.sole);l.boot.rotation.set(0,0,0)
@@ -155,13 +157,17 @@ export function labour(root){
  // turns it. walked is the distance covered so far and stride 0 to 1 how far
  // the boots stand apart along it, kneel 1 puts him on both knees, step is how far each boot reaches. hands and look are points in the world.
  // ease 0 to 1 rests his weight on the leg of `side`, the other knee is loose.
+ // only:'arms' leads just the hands and the eyes, for women and whoever sits.
+ // grip and heed 0 to 1 blend them in, roll turns the palms up, in radians.
  function apply(){
   if(!pose){if(gait)pace(gait);return}
   worn=true
   const palms=root.userData.palms
-  const {kneel=0,drop=.42*kneel,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at,ease=0,side=-1}=pose
+  const {kneel=0,drop=.42*kneel,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at,ease=0,side=-1,only,roll=0,heed=1}=pose
   spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
   for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
+  upper=only==='arms'
+  if(!upper){
   const phase=walked*PI/(2*step)
   shift.set(tilt+.034*side*ease,-.006*ease-drop-.022*stride*(1-cos(2*phase))/2,pose.shift??0)
   body.position.copy(trunk).add(shift)
@@ -183,20 +189,22 @@ export function labour(root){
    turned.copy(leg.quaternion).invert()
    boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(.45*up+2.6*kneel,s*(.1+spread+.22*loose)*(1-kneel),0)))
   }
+  }
   if(!hands&&!at)return
   root.updateWorldMatrix(true,false);body.updateMatrixWorld(true)
   if(hands)arms.forEach((a,i)=>{
    if(!hands[i])return
-   const {shoulder,elbow,upper}=a,palm=palms?.[i]??a.palm
+   const {s,shoulder,elbow,upper}=a,palm=palms?.[i]??a.palm,open=Array.isArray(roll)?roll[i]:roll
    target.copy(body.worldToLocal(socket.copy(hands[i]))).sub(shoulder.position)
    const angle=hinge(upper,palm,target.length(),true)
    shoulder.quaternion.slerp(point(turned,upper,palm,angle,target,a.pole),grip)
    elbow.rotation.x=lerp(elbow.rotation.x,angle,grip)
+   if(open)elbow.quaternion.multiply(turnOut.setFromAxisAngle(reachAlong.copy(palm).normalize(),-s*open*grip))
   })
   if(at){
    target.copy(body.worldToLocal(socket.copy(at))).sub(head.position);target.y-=.14
-   head.rotation.y=clamp(atan2(target.x,target.z),-.95,.95)
-   head.rotation.x=clamp(atan2(-target.y,hypot(target.x,target.z)),-.75,.6)
+   head.rotation.y=lerp(head.rotation.y,clamp(atan2(target.x,target.z),-.95,.95),heed)
+   head.rotation.x=lerp(head.rotation.x,clamp(atan2(-target.y,hypot(target.x,target.z)),-.75,.6),heed)
   }
  }
  return {release,apply,set(next){pose=next},

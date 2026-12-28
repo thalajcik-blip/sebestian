@@ -2,13 +2,13 @@
 // and three people each need one of the books he carries. Every line brings its
 // part of a recording as [file, from, to, decibels].
 import * as T from 'three'
-import {friends,names,spotsOf} from './brno-friends.js'
+import {friends,names,spotsOf,taking} from './brno-friends.js'
 import {openCase,bookDialog} from './brno-books.js'
 import {columnAt} from './brno-square.js'
 import {spots as spotsAt} from './brno-people.js'
 import {me} from './summer-scenes.js'
 
-const {sin,cos,atan2,PI,hypot}=Math,{smoothstep}=T.MathUtils,V=T.Vector3
+const {sin,cos,atan2,PI,hypot,abs,min,max}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
 const {apolena:ap,lojzik:lo,anezka:an}=names
 // A camera over the shoulder of whoever listens.
 export const shoulder=shot=>(listener,speaker,side,height,aside=.62,back=.5)=>{
@@ -63,48 +63,78 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
  function front(stance,h){
   chest.set(.49*sin(h)-.16*cos(h),1.04,.49*cos(h)+.16*sin(h)).add(stance)
  }
+ // The book in front of its reader: k from 0 where it is given to 1 where it
+ // is held, slanted towards the eyes. Writes the two places for the palms.
+ const under=[new V(),new V()],middle=new V(),ahead=new V(),lateral=new V(),tip=new T.Quaternion(),flat=new T.Quaternion(),UP=new V(0,1,0)
+ function before(id,yaw,k,out){
+  const {give:[y,d],hold:[y2,d2]}=taking[id],{at}=spotsOf[id],r=lerp(d,d2,k)
+  return out.set(at[0]+r*sin(yaw),lerp(y,y2,k)+.03*sin(PI*k),at[1]+r*cos(yaw))
+ }
+ function lay(thing,id,yaw,turned,slant){
+  ahead.set(sin(yaw),0,cos(yaw));lateral.set(cos(yaw),0,-sin(yaw))
+  tip.setFromAxisAngle(lateral,-slant)
+  thing.quaternion.copy(tip).multiply(flat.setFromAxisAngle(UP,turned))
+ }
+ function palms(id,centre,slant){
+  // Under the half that is nearer to the reader.
+  for(const [i,s] of [[0,-1],[1,1]])under[i].set(0,-.034,0).addScaledVector(ahead,-.035).applyQuaternion(tip).add(centre).addScaledVector(lateral,s*taking[id].wide)
+  return under
+ }
  function give(id){
-  const book=wishes[id].book,stance=besideCase[id],{turn,at}=spotsOf[id]
-  const out=new V(cos(turn),0,-sin(turn))
+  const book=wishes[id].book,stance=besideCase[id],{turn,at,yaw}=spotsOf[id],child=id!=='apolena'
+  const out=new V(cos(turn),0,-sin(turn)),actor=cast.actors[id]
   const bearing=p=>atan2(p.x-stance.x,p.z-stance.z)
   const reader=atan2(at[0]-stance.x,at[1]-stance.z)
+  // The children turn to him, Apolena faces him already.
+  const facing=child?yaw+arc(yaw,reader+PI):yaw
+  const edge=new V()
   let thing=null,rack,feet
-  return {end:3.1,view:id+'Hands',
+  return {end:4.7,view:id+'Hands',
    begin(){
     from.copy(kase.shelf(book));thing=kase.take(book);audio.packSound('page')
     rack=bearing(from)
     feet=rack+arc(rack,reader)*.5+.28
    },
    walk(){
-    const t=play.time,pick=smoothstep(t,0,.55),slide=smoothstep(t,.55,1)
-    const pivot=smoothstep(t,.92,1.72),offer=smoothstep(t,1.65,2.32),release=smoothstep(t,2.45,3)
-    cast.offer(id,t>.9)
-    to.copy(cast.palm[id]())
+    const t=play.time,pick=smoothstep(t,0,.6),slide=smoothstep(t,.6,1.15),pivot=smoothstep(t,1.05,2),offer=smoothstep(t,2,2.85)
+    // Both hold it for a moment before he lets go.
+    const release=smoothstep(t,3.2,3.95),draw=smoothstep(t,3.4,4.5),ready=smoothstep(t,1.75,2.7)
+    const face=yaw+arc(yaw,facing)*smoothstep(t,.3,1.4)
+    if(child)actor.face(face)
+    before(id,facing,0,to)
     // Keep his feet planted and turn the free shoulder toward the book.
     const hand=bearing(to),h=rack+arc(rack,hand)*pivot+.28
     front(stance,h)
     // Slide the spine clear before lifting the book and turning to the reader.
     now.copy(from).addScaledVector(out,.31*slide).lerp(chest,pivot).lerp(to,offer)
-    thing.position.copy(now)
     // Either short edge can lead. Avoid spinning a book half a turn in his grip.
-    const edge=cos(hand-turn)<0?hand+PI:hand
-    thing.rotation.set(0,turn+arc(turn,edge)*pivot,0)
-    // Grip the near edge, then let go only once the other palm supports it.
-    fist.copy(now).lerp(stance,.13).setY(now.y+.025).lerp(chest,1-pick*(1-release))
-    const bend=.04+Math.max(0,1.18-now.y)*.87*pick*(1-release)
+    const lead=cos(hand-turn)<0?hand+PI:hand,rest=cos(lead-facing)<0?facing+PI:facing
+    const turned=turn+arc(turn,lead)*pivot
+    // His fingers stay on the edge that is nearest to him.
+    const near=bearing(now)+PI-turned,x=abs(sin(near)),z=abs(cos(near)),r=min(.107/max(x,.01),.145/max(z,.01))-.012
+    edge.copy(stance).sub(now).setY(0).normalize().multiplyScalar(r).add(now)
+    if(draw)before(id,facing,draw,now)
+    const slant=taking[id].slant*draw
+    thing.position.copy(now)
+    lay(thing,id,facing,turned+arc(turned,rest)*draw,slant)
+    middle.lerpVectors(to,now,draw>0?1:0)
+    cast.take(id,palms(id,middle,slant),ready,now,smoothstep(t,1.3,2)*.9)
+    fist.copy(edge).setY(edge.y+.012).lerp(chest,1-pick*(1-release))
+    const bend=.04+max(0,1.16-edge.y)*.8*pick*(1-release)
     player.leanTo(stance,fist,feet,bend,0,.7*(h-feet))
    },
-   finish(){sold.add(book);hold(id,thing)}}
+   finish(){sold.add(book);if(child)actor.face(yaw);hold(id,thing)}}
  }
- // Until the talk ends the book stays in the new hand.
+ // Until the talk ends the book stays in the new hands.
  let kept=null
- function hold(id,thing){kept={id,thing}}
+ const long=new V(),turnOf=thing=>{long.set(0,0,1).applyQuaternion(thing.quaternion);return atan2(long.x,long.z)}
+ function hold(id,thing){kept={id,thing,since:0}}
  function flower(){
   const stance=besideCase.anezka
   return {end:2.4,view:'anezkaHands',begin(){cast.flower.visible=true},
    walk(){
     const t=play.time,take=smoothstep(t,0,.7),draw=smoothstep(t,.8,1.65)
-    cast.offer('anezka',t<1.7)
+    cast.offer('anezka',smoothstep(t,0,.4)*(1-smoothstep(t,1.6,2.2)))
     from.copy(cast.palm.anezka())
     const h=atan2(from.x-stance.x,from.z-stance.z)+.28
     front(stance,h)
@@ -115,17 +145,21 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
    },
    finish(){cast.flower.visible=false}}
  }
- play.extras.push(()=>{
+ play.extras.push((dt,clock)=>{
   if(!kept)return
-  if(!play.busy||!player){cast.offer(kept.id,false);kept.thing.visible=false;kept=null;return}
-  kept.thing.position.copy(cast.palm[kept.id]())
+  if(!play.busy||!player){cast.take(kept.id,null);kept.thing.visible=false;kept=null;return}
+  // First a look at the cover, later a glance at it now and then.
+  const {id,thing}=kept,yaw=spotsOf[id].yaw,slant=taking[id].slant+.03*sin(clock*.9);kept.since+=dt
+  before(id,yaw,1,now).y+=.006*sin(clock*1.9)
+  lay(thing,id,yaw,cos(turnOf(thing)-yaw)<0?yaw+PI:yaw,slant);thing.position.copy(now)
+  cast.take(id,palms(id,now,slant),1,now,.9*max(1-smoothstep(kept.since,1.6,2.5),smoothstep(sin(kept.since*.8+2.4),.55,.9)))
  })
 
  // ---- Scenes.
  const ask=id=>({game:{get open(){return shelf.open},show(){shelf.ask(wishes[id],()=>play.next())}},view:id})
  const start=id=>()=>{const {bench:[x,z],turn}=spotsOf[id];wear(false);kase.show(x,cast.seat,z,turn,sold)}
  const clue=id=>[wishes[id].who,wishes[id].text,wishes[id].voice]
- const end=id=>({end:.05,view:id,begin(){kase.hide();cast.offer(id,false);wear(true);done.add(id);store();refresh();if(has(buyers))noon()}})
+ const end=id=>({end:.05,view:id,begin(){kase.hide();wear(true);done.add(id);store();refresh();if(has(buyers))noon()}})
  const [first,second]=[folk.people[0],folk.people[5]]
  const door=new V(-6,1.32,-.05)
  Object.assign(scenes,{

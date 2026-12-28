@@ -1,4 +1,5 @@
 import {doorDetails,caseDetails} from './cabinet-details.js'
+import {bundle,bundleHeight} from './case-books.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const {smoothstep,lerp}=T.MathUtils
@@ -13,7 +14,6 @@ export function bookPacking(scene,player,wood,audio){
  door.position.set(.16,0,-.238)
  const material=(color,options)=>new T.MeshStandardMaterial({color,...options})
  const olive=material(0x69734e,{map:wood,emissive:0x282b1c}),trim=material(0x565c3e),oak=material(0xb78a58,{map:wood,emissive:0x362517})
- const brass=material(0xd7ae65,{emissive:0x483118,metalness:.32,roughness:.38}),paper=material(0xe5cc98)
  function box(parent,m,x,y,z,w,h,d,r=.002){
   const mesh=new T.Mesh(r?new RoundedBoxGeometry(w,h,d,1,r):new T.BoxGeometry(w,h,d),m)
   mesh.position.set(x,y,z)
@@ -21,7 +21,7 @@ export function bookPacking(scene,player,wood,audio){
   parent.add(mesh)
   return mesh
  }
- // The door opens away from the stack. Each shelf receives a single volume.
+ // The door opens away from the stack. Each shelf receives a tied bundle.
  box(cabinet,olive,-.157,.34,0,.026,.68,.48)
  for(const s of [-1,1])box(cabinet,olive,0,.34,s*.232,.316,.68,.021)
  for(let i=0;i<5;i++){
@@ -39,22 +39,11 @@ export function bookPacking(scene,player,wood,audio){
  }
  fit(door,doorDetails(),.012,.238)
  fit(cabinet,caseDetails(),0,0)
- const volumes=[0x752f25,0x34493e,0x784929,0x34394b].map((c,i)=>{
-  const book=new T.Group(),cover=material(c,{emissive:c,emissiveIntensity:.19})
-  const length=.361-.012*i
+ // Four armfuls, one for each shelf.
+ const volumes=[0,1,2,3].map(i=>{
+  const book=bundle(i)
   cabinet.add(book)
-  box(book,paper,0,0,0,.253,.057,length-.015)
-  for(const s of [-1,1])box(book,cover,0,s*.032,0,.26,.008,length)
-  box(book,cover,.126,0,0,.023,.072,length,.011)
-  for(const s of [-1,1]){
-   for(const z of [.098,.114])box(book,brass,.137,0,s*z,.002,.058,.004,0)
-   box(book,brass,s*.101,.0365,0,.002,.001,length-.046,0)
-   box(book,brass,0,.0365,s*(length/2-.024),.204,.001,.002,0)
-  }
-  box(book,brass,.138,0,0,.002,.017,.017,0).rotation.x=.785
-  box(book,brass,0,.037,0,.008,.002,.102,0)
-  box(book,brass,0,.037,-.021,.067,.002,.008,0)
-  const start=new V(.048+.011*Math.sin(i*4),.036+.072*(3-i),.606+.009*Math.cos(i*2))
+  const start=new V(.048+.011*Math.sin(i*4),(bundleHeight+.003)*(3-i),.606+.009*Math.cos(i*2))
   const tilt=.045*Math.cos(4*i)
   book.position.copy(start);book.rotation.y=tilt
   return {book,start,tilt}
@@ -104,7 +93,7 @@ export function bookPacking(scene,player,wood,audio){
     if(u>=-.19){
      if(i)spine(from,i-1)
      else from.copy(grip)
-     to.copy(start);to.x+=.145
+     to.copy(start);to.x+=.145;to.y+=.06
      transit(from,to,(u+.19)/.38)
     }
     continue
@@ -112,12 +101,12 @@ export function bookPacking(scene,player,wood,audio){
    if(prev>=at+1.21)continue
    const lift=smoothstep(u,.19,.54),across=smoothstep(u,.47,.86)
    const slide=smoothstep(u,.86,1.16),seat=smoothstep(u,1.12,1.21)
-   const y=.064+i*.163
+   const y=.029+i*.163
    book.position.set(lerp(start.x,.377,lift)-.377*slide,
-    lerp(start.y,y+.026,lift)+.058*Math.sin(Math.PI*lift)-.026*seat,
+    lerp(start.y,y+.014,lift)+.058*Math.sin(Math.PI*lift)-.014*seat,
     start.z*(1-across))
    book.rotation.y=tilt*(1-lift)
-   if(u<=1.21){grip.copy(book.position);grip.x+=.145}
+   if(u<=1.21){grip.copy(book.position);grip.x+=.145;grip.y+=.035+.025*(1-slide)}
    cue(at+.2,'page');cue(at+1.18,'place')
   }
   if(time>=7.63){

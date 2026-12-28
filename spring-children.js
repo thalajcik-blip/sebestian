@@ -108,7 +108,7 @@ export function child(scene,girl,look={}){
    resting:girl?aimed([-s*.66,-.33,.67+.05*s],[0,0,1]):aimed([-s*.34,-.33,.88],[0,1,0])}
  })
  // The right hand held out with something hanging from its fingers.
- const lifted=aimed([.42,-.06,.9],[0,1,0]);let raised=false
+ const lifted=aimed([.42,-.06,.9],[0,1,0]);let raised=0
  const fold=on=>{for(const a of arms)a.elbow.quaternion.copy(on?a.resting:a.folded)}
  fold(false)
  // Someone who holds a staff has a second pair of arms closed around it.
@@ -168,13 +168,49 @@ export function child(scene,girl,look={}){
 
  // Closes the hands around a staff that stands 18 units ahead, or folds them.
  pose.hold=on=>{if(!holding)return;holding.visible=on;for(const a of arms)a.elbow.visible=!on}
- pose.lift=on=>{raised=on;arms[0].elbow.quaternion.copy(on?lifted:arms[0].folded)}
+ // on may be a number between 0 and 1.
+ pose.lift=on=>{raised=+on;arms[0].elbow.quaternion.copy(arms[0].folded).slerp(lifted,raised)}
+ // Leads the palms to points in the world, the right one first. null leaves
+ // an arm alone. f from 0 to 1 blends it in, front says where the back of the
+ // hand looks, so the palms are open upwards. Call it after walk() and lift().
+ const to=new T.Vector3(),line=new T.Vector3(),pole=new T.Vector3(),upperTo=new T.Vector3(),turned=new T.Quaternion()
+ let led=false
+ pose.hands=(points,f=1,front=[0,-1,0])=>{
+  if(!points){
+   if(led)for(const a of arms){a.shoulder.quaternion.identity();a.elbow.quaternion.copy(a.folded)}
+   led=false;return
+  }
+  led=true;bust.updateWorldMatrix(true,false)
+  arms.forEach((a,i)=>{
+   if(!points[i])return
+   const {s,shoulder,elbow,folded}=a,U=elbow.position.length(),L=24.5
+   to.copy(bust.worldToLocal(line.copy(points[i]))).sub(shoulder.position)
+   const d=Math.min(to.length(),U+L-.4);line.copy(to).normalize()
+   const along=(d*d+U*U-L*L)/(2*d)
+   pole.set(s*.6,-.8,-.5);pole.addScaledVector(line,-pole.dot(line)).normalize()
+   upperTo.copy(line).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,U*U-along*along)))
+   shoulder.quaternion.setFromUnitVectors(pole.copy(elbow.position).normalize(),to.copy(upperTo).normalize())
+   const hand=aimed(line.multiplyScalar(d).sub(upperTo).toArray(),front)
+   hand.premultiply(turned.copy(shoulder.quaternion).invert())
+   elbow.quaternion.copy(folded).slerp(hand,f)
+   shoulder.quaternion.slerp(turned.identity(),1-f)
+  })
+ }
+ // Eyes on a point in the world, f from 0 to 1. null gives them back.
+ const seen=new T.Vector3();let watch=0
+ pose.gaze=(point,f=1)=>{watch=point?f:0;if(point)seen.copy(point)}
  // Between the bent fingers, in metres of the frame.
  pose.grip=[-5.2,72.7,27].map(v=>v*root.scale.x)
  pose.speak=speak
  // Seated listeners breathe and follow whoever stands at the front.
  pose.listen=(t,turn)=>{
   head.rotation.set(.02*sin(1.3*t+root.position.x*7)-.05,turn+.05*sin(.7*t+root.position.x*4),.025*sin(.9*t+root.position.x*5))
+  if(watch){
+   bust.updateWorldMatrix(true,false);to.copy(bust.worldToLocal(line.copy(seen))).sub(neck.position);to.y-=12
+   const {clamp,lerp}=T.MathUtils
+   head.rotation.y=lerp(head.rotation.y,clamp(Math.atan2(to.x,to.z),-1,1),watch)
+   head.rotation.x=lerp(head.rotation.x,clamp(Math.atan2(-to.y,Math.hypot(to.x,to.z)),-.6,.6),watch)
+  }
   blink(t)
  }
  // Steps for a child whose frame is being moved, one turn of the phase for two
@@ -182,6 +218,30 @@ export function child(scene,girl,look={}){
  // the standing leg, shoulders and arms turn against the legs, the head stays
  // level. The skirt sways late, since the whole lower body is one mesh.
  let upright=null
+ // An apron over the breeches, a mesh in the same space as the legs. The knee
+ // that goes ahead pushes the cloth before it and the bib leans with the trunk.
+ let apron=null
+ pose.apron=mesh=>{apron={mesh,rest:mesh.geometry.attributes.position.array.slice()}}
+ const cloth=new T.Vector3(),held=new T.Vector3()
+ function drape(stride,over,sway,dip){
+  const {mesh,rest}=apron,p=mesh.geometry.attributes.position,{smoothstep}=T.MathUtils
+  hips.updateMatrix()
+  for(let i=0;i<p.count;i++){
+   const x=rest[3*i],y=rest[3*i+1],z=rest[3*i+2],drop=Math.max(0,62-y),low=1-smoothstep(y,60,68)
+   let push=0
+   for(const s of [-1,1]){
+    const up=Math.max(0,s*over),front=s*3.2*(1-smoothstep(y,36,66))+8.7+drop*sin(.35*s*stride)-up*3.5*sin(PI*Math.min(1,y/60))
+    // Between the legs the cloth slants from one to the other.
+    push=Math.max(push,(front-12.1*Math.min(1,.86+drop*.004))*smoothstep(x*s,-13,5))
+    // Right over the leg it lies on the round of the knee, out to the side.
+    const round=(x*s-8)/7.8;if(Math.abs(round)<1)push=Math.max(push,front-8.7+.9+8*Math.sqrt(1-round*round)-z)
+   }
+   cloth.set(x+sway*smoothstep(y,0,60),y-dip+.05*push,z+push*low)
+   held.set(x,y-66,z).applyMatrix4(hips.matrix)
+   cloth.lerp(held,1-low);p.setXYZ(i,cloth.x,cloth.y,cloth.z)
+  }
+  p.needsUpdate=true;mesh.geometry.computeVertexNormals()
+ }
  pose.walk=(phase,amount)=>{
   const p=standing.geometry.attributes.position,{smoothstep}=T.MathUtils
   upright??=p.array.slice()
@@ -205,12 +265,14 @@ export function child(scene,girl,look={}){
   hips.position.set(sway,66-dip,0)
   hips.rotation.set(.035*amount,.15*stride,.062*over)
   neck.rotation.set(-.02*amount,-.12*stride,-.045*over)
+  if(apron)drape(stride,over,sway,dip)
   for(const [i,q] of plaits.entries())q.rotation.set(.1*amount*cos(2*phase-.6)-.03*amount,0,.09*late+(i?-.02:.02)*amount)
   const loose=holding?.visible?0:smoothstep(amount,.05,.6)
   for(const {s,shoulder,elbow,folded,down} of arms){
    const fore=-s*stride
    shoulder.rotation.set(-.29*fore*loose,0,s*.03*loose)
-   elbow.quaternion.copy(raised&&s<0?lifted:folded).slerp(down,loose)
+   elbow.quaternion.copy(folded);if(raised&&s<0)elbow.quaternion.slerp(lifted,raised)
+   elbow.quaternion.slerp(down,loose)
    elbow.quaternion.premultiply(bend.setFromAxisAngle(across,-(.17+.17*Math.max(-.7,fore))*loose))
   }
  }

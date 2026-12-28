@@ -18,13 +18,13 @@ const lady='Paní',sir='Pán rada',[cx,cz]=columnAt,[fx,fz]=fountainAt
 // ---- The saints as one walks around the column: angle, distance, heights of
 // the camera and of its aim, what to look for and what he says with its
 // recording [file, from, to, decibels].
-const names=['Rozálie','Šebestián','Štěpán','Roch','Karel Boromejský']
+const names=['Rozálie','Šebestián','František Xaverský','Roch','Karel Boromejský']
 const saints=[
  {i:0,turn:.06,r:3.9,y:1.95,aim:.75,in:1.45,hint:'Na hlavě má věnec z růží.',line:['Babiččina patronka.',['lines-joy',0,1.8,3.7]]},
- {i:1,turn:PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'V těle má šípy.',line:['Po něm se jmenuju. Byl to voják.',['lines-joy',1.9,4.57,3.1]]},
- {i:2,turn:3*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Na knize nese kameny.',line:['První mučedník.',['lines-joy',4.65,6.06,2.9]]},
- {i:4,turn:5*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Má biskupský plášť a v ruce kříž.',line:['Biskup, co nosil jídlo nemocným morem.',['lines-joy',6.1,9.07,1.7]]},
- {i:3,turn:7*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Má poutnickou hůl a u nohou psa.',line:['Dneska má svátek! Poutník jako já.',['lines-joy',9.08,11.95,-2]],after:['Včera měl svátek.',['lines-joy',12.02,13.57,0.8]]}
+ {i:1,turn:-PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'V těle má šípy.',line:['Po něm se jmenuju. Byl to voják.',['lines-joy',1.9,4.57,3.1]]},
+ {i:2,turn:-3*PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'Na krku má štolu a dívá se na kříž v ruce.',line:['Misionář. Plavil se s evangeliem až do Indie.']},
+ {i:4,turn:-5*PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'Má biskupský plášť a v ruce knihu.',line:['Biskup, co nosil jídlo nemocným morem.',['lines-joy',6.1,9.07,1.7]]},
+ {i:3,turn:-7*PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'Má poutnickou hůl a u nohou psa.',line:['Dneska má svátek! Poutník jako já.',['lines-joy',9.08,11.95,-2]],after:['Včera měl svátek.',['lines-joy',12.02,13.57,0.8]]}
 ]
 // The way of the hat around the church to the fountain.
 const gale=[[-11.2,4.6],[-10.5,.4],[-9.9,-5.2],[-8.2,-9.2],[-7.2,-12.2],[-2.6,-14],[2.6,-13.4],[5.5,-14.1]]
@@ -57,7 +57,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   act(dt){
    clock+=dt;toSaint(1-Math.exp(-3.2*dt))
    if(stage==='go'&&clock>(n?1.3:.7)){stage='ask';ask()}
-   if(stage==='said'&&clock>max(2.4,audio.voices?.length(cue[3],reading(cue[2]),.7)??reading(cue[2]))){
+   if(stage==='said'&&clock>max(2.4,cue[3]&&audio.voices?.length(cue[3],reading(cue[2]),.7)||reading(cue[2]))){
     if(n===4){dark.roch.ahead=true;finish('saints');play.next();return}
     n++;wrong.clear();stage='go';clock=0
    }
@@ -67,13 +67,14 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   visible:v=>who.visible(v),finish(){who.hide();stage=''}}]
 
  // ---- D: a hat in the wind.
- const councillor=folk.guest('gentleman',{coat:0x2c3540,trousers:0x77706a,vest:0x6d2f33,hair:0x8f8a82,chops:true,bare:true},...start,1868)
+ const councillor=folk.guest('gentleman',{coat:0x2c3540,trousers:0x77706a,vest:0x6d2f33,hair:0x8f8a82,chops:true,bare:true,reaching:true},...start,1868)
  const hat=topHat({hat:0x1f1c1e});scene.add(hat)
  let fly='on',leg=0,gust=0,turn=0,wet=false
- function wear(){const {p,size,yaw}=councillor;hat.position.set(p.x,p.y+1.742*size,p.z);hat.rotation.set(0,yaw,0);hat.scale.setScalar(size)}
+ // The crowd keeps the hat on his head from now on, whichever way it turns.
+ function wear(){councillor.wears=hat;folk.crown(councillor).decompose(hat.position,hat.quaternion,hat.scale)}
  wear()
  const head=()=>councillor.p.clone().setY(1.742*councillor.size),spin=(x,y,z,t)=>{hat.position.set(x,y,z);hat.rotation.set(t*1.3,t,PI/2-.3*sin(t))}
- scenes.vitr=[{end:2.5,skip:'Pokračovat',begin(){fly='run';leg=1;gust=0},
+ scenes.vitr=[{end:2.5,skip:'Pokračovat',begin(){fly='run';leg=1;gust=0;councillor.wears=null},
   view(who,t){over([pos.x,pos.z],[councillor.p.x,councillor.p.z],1,1.6,1,.1)},
   act(dt,t){const a=head(),[bx,bz]=gale[0],f=smoothstep(t,.7,2.4);spin(lerp(a.x,bx,f),lerp(a.y,.22,f*f)+.75*sin(PI*f),lerp(a.z,bz,f),f*7)},
   finish(){hat.position.set(gale[0][0],.2,gale[0][1]);play.land(pos.x,pos.z,atan2(gale[0][0]-pos.x,gale[0][1]-pos.z))}}]
@@ -92,17 +93,40 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   }else if(fly==='wet'){gust+=dt;hat.position.set(float[0],.86+.012*sin(gust*2),float[1]);hat.rotation.set(.1*sin(gust*1.3)+PI,gust*.12,.08*sin(gust*1.7))}
  }
  let at=null
- const palm=()=>{const h=player.root.rotation.y;return fist.set(pos.x+.44*sin(h)-.12*cos(h),1.16,pos.z+.44*cos(h)+.12*sin(h))}
+ const there=new V(),near=new V(),held=new V(),crownAt=new V(),crownTurn=new T.Quaternion(),lean=new T.Euler(),tilt=new T.Quaternion(),sideways=new V(1,0,0),brim=[new V(),new V()]
+ const palm=()=>{const h=player.root.rotation.y;return near.set(pos.x+.44*sin(h)-.12*cos(h),1.16,pos.z+.44*cos(h)+.12*sin(h))}
  const thanked=talk([sir,'Děkuji, dobrý muži. A vy klobouk nemáte strach ztratit?',['hat-wind',0,4.2,3.7]],[me,'Já ho mám hlavně na to, abych ho sundával.',['hat-wind',4.22,7,-1.8]])
  scenes.klobouk4=[
-  {end:2.8,cut:'in',skip:'Pokračovat',begin(){
+  {end:4.9,cut:'in',skip:'Pokračovat',begin(){
     // He came after his hat and stands where there is room.
     fly='hand';const h=player.root.rotation.y
-    for(let i=0;i<16&&!at;i++){const a=h+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=pos.x+1.3*sin(a),z=pos.z+1.3*cos(a);if(walkable(x,z,.3))at=[x,z]}
-    at??=[pos.x+1.2,pos.z];councillor.p.set(at[0],0,at[1]);councillor.yaw=atan2(pos.x-at[0],pos.z-at[1]);play.put(pos.x,pos.z,...at)},
+    for(let i=0;i<16&&!at;i++){const a=h+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=pos.x+1.15*sin(a),z=pos.z+1.15*cos(a);if(walkable(x,z,.3))at=[x,z]}
+    at??=[pos.x+1.15,pos.z];councillor.p.set(at[0],0,at[1]);councillor.yaw=atan2(pos.x-at[0],pos.z-at[1]);play.put(pos.x,pos.z,...at)},
    view(who,t){side(t)},
-   walk(){const t=play.time,p=palm(),f=smoothstep(t,.9,2.2),a=head();hat.position.copy(p).setY(p.y+.03).lerp(a,f);hat.position.y+=.2*sin(PI*f);hat.rotation.set(0,councillor.yaw,.25*(1-f));player.reach(pos,p,0,0,player.root.rotation.y)},
-   finish(){fly='on';wear()}},
+   // Offered by the brim, taken with both hands and put on.
+   walk(){
+    const t=play.time,{p,size,yaw}=councillor,h=player.root.rotation.y,front=(d,y)=>[p.x+d*sin(yaw),y*size,p.z+d*cos(yaw)]
+    const offer=smoothstep(t,.35,1.3),grip=smoothstep(t,.9,1.75),leave=smoothstep(t,2.05,2.75),up=smoothstep(t,2.3,3.35),on=smoothstep(t,3.05,3.75),rest=smoothstep(t,3.95,4.75)
+    fist.copy(palm())
+    hat.position.copy(fist).add(there.set(.16*sin(h),.02,.16*cos(h))).lerp(there.set(...front(.44,1.2)),offer)
+    held.copy(hat.position)
+    hat.quaternion.setFromEuler(lean.set(.22*(1-offer),yaw,.12*(1-offer),'YXZ'))
+    if(up){
+     // Up past the forehead, a little tilted, then down on the head.
+     folk.crown(councillor).decompose(crownAt,crownTurn,there)
+     hat.position.lerp(there.set(...front(.21,1.75)),up*(1-on)).lerp(crownAt,on)
+     hat.position.y+=.12*sin(PI*smoothstep(t,2.85,3.75))
+     hat.quaternion.multiply(tilt.setFromAxisAngle(sideways,-.45*sin(PI*smoothstep(t,2.3,3.75)))).slerp(crownTurn,on)
+    }
+    hat.scale.setScalar(size);hat.updateMatrixWorld(true)
+    for(const [i,s] of [[0,1],[1,-1]])hat.localToWorld(brim[i].set(s*.172,-.012,.035))
+    folk.lead(councillor,brim,grip*(1-rest))
+    councillor.bowed=.3*smoothstep(t,.6,1.3)*(1-smoothstep(t,2.3,2.9))
+    // His fingers let go once the other man holds it.
+    there.set(sin(h),0,cos(h));fist.copy(held).addScaledVector(there,-.17).lerp(palm(),leave)
+    player.reach(pos,fist,.1*offer*(1-leave),0,h)
+   },
+   finish(){fly='on';councillor.bowed=0;folk.lead(councillor,null);wear()}},
   {...thanked,end:thanked.end+.5,crowd:true,
    view:who=>who===sir?over([pos.x,pos.z],at,1,1.6,1,.1):over(at,[pos.x,pos.z],-1,1.5),finish(){finish('hat')}}]
  function side(t){const mx=(pos.x+at[0])/2,mz=(pos.z+at[1])/2,dx=at[0]-pos.x,dz=at[1]-pos.z,l=hypot(dx,dz)
@@ -113,14 +137,14 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  const dame=folk.guest('lady',{dress:0x5d5273,trim:0xece2cf,hair:0x5a3a24,shawl:0x2f5a55,flounce:true,ribbon:0x4d3a66},...ladyAt,1850)
  const card=smallPicture();card.scale.setScalar(1.5);scene.add(card)
  const ladyView=who=>who===lady?over(ladyFront,ladyAt,1,1.5,1,.1):over(ladyAt,ladyFront,-1,1.48),gift=new V(),lap=new V()
- const held=()=>lap.set(ladyAt[0]+.29*sin(ladyAt[2]),1.13*dame.size,ladyAt[1]+.29*cos(ladyAt[2]))
+ const inLap=()=>lap.set(ladyAt[0]+.29*sin(ladyAt[2]),1.13*dame.size,ladyAt[1]+.29*cos(ladyAt[2]))
  play.places.pani=[...ladyFront,ladyAt[0],ladyAt[1]]
  const asked=talk([lady,'Haben Sie das auch auf Deutsch?',['lady',0,1.86,2.9]],[me,'Německé knížky nemám, milostpaní. Ale tenhle obrázek rozumí každé řeči.',['lady',1.88,7.8,-.8]])
  scenes.pani=[
   {...asked,crowd:true,view:ladyView},
   {end:2.4,crowd:true,begin(){card.visible=true;audio.packSound('page')},view:(who,t)=>shot([13.35,1.55,-11.1],[14.62,1.1,-9.9],.012*t,1.3),
-   walk(){const t=play.time,h=player.root.rotation.y,p=palm(),f=smoothstep(t,.6,1.6);gift.copy(p).lerp(held(),f);card.position.copy(gift);card.rotation.set(-.55*f,h+PI*f,0);fist.copy(p).lerp(gift,.6);player.reach(pos,fist,.05,0,h)}},
-  {...talk([lady,'Ach… wie schön. Děkuji.',['lady',7.82,10.95,4.5]]),crowd:true,view:ladyView,act(){card.position.copy(held())},finish(){card.visible=false;finish('picture')}}
+   walk(){const t=play.time,h=player.root.rotation.y,p=palm(),f=smoothstep(t,.6,1.6);gift.copy(p).lerp(inLap(),f);card.position.copy(gift);card.rotation.set(-.55*f,h+PI*f,0);fist.copy(p).lerp(gift,.6);player.reach(pos,fist,.05,0,h)}},
+  {...talk([lady,'Ach… wie schön. Děkuji.',['lady',7.82,10.95,4.5]]),crowd:true,view:ladyView,act(){card.position.copy(inLap())},finish(){card.visible=false;finish('picture')}}
  ]
 
  // ---- E: noon rings from other towers, Saint Nicholas has no bells.
@@ -241,7 +265,6 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   if(noon>0&&!play.step)noon-=dt
   if(dark.inside)return
   councillor.talking=play.step===scenes.klobouk4[1]&&play.time<thanked.lines[1][0];dame.talking=play.busy&&(play.step===scenes.pani[0]&&play.time<asked.lines[1][0]||play.step===scenes.pani[2])
-  if(fly==='on')wear()
   if(play.step)return
   blow(dt)
   // The wind waits until somebody is near enough to run after the hat.

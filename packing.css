@@ -31,6 +31,9 @@
  position:relative;background:var(--grain),linear-gradient(100deg,#392318,#59361c 48%,#402212 51%,#553119);
  box-shadow:inset 0 6px 19px #160903,0 1px 1px #adc084,0 -2px 2px #192414
 }
+/* The small books fill the top shelf, the same weight on both sides. */
+#packing .loaded{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:calc(.08*var(--u));box-sizing:border-box;height:calc(.62*var(--u));padding:calc(.07*var(--u)) calc(.05*var(--u)) 0;margin-bottom:calc(.09*var(--u));background:var(--grain),linear-gradient(#2c190f,#4a2a16);box-shadow:inset 0 6px 14px #160903,0 3px #899062}
+#packing .loaded .spines{display:block;width:100%;height:calc(.53*var(--u));min-width:0}
 #packing .shelves::after{content:'';position:absolute;left:49%;width:2%;top:0;bottom:0;background:linear-gradient(90deg,#253121,#899062 24%,#4a5b3b 42%,#334526);box-shadow:3px 0 6px #12090088;pointer-events:none;z-index:2}
 #packing .shelves>button:not(.piece){border:1px dashed #e2b47538;margin:2px;border-radius:4px;background:#d9aa6510}
 #packing .shelves>button.good{background:#89b951a1;box-shadow:inset 0 0 0 2px #c9ef9c}
@@ -84,7 +87,7 @@
 #packing.packed .bolt{opacity:1;transition:opacity .2s .86s}
 #packing.packed .pack-shell{pointer-events:none}
 @media(max-aspect-ratio:4/5){
- #packing{--u:min(18.9vw,7.8dvh);font-size:15px}
+ #packing{--u:min(18.9vw,7.55dvh);font-size:15px}
  #packing .pack-work{align-items:center;flex-direction:column;gap:1.3dvh;margin-top:1.8dvh}
  #packing .pack-shell{width:95vw}
  #packing .lead{max-width:85%}
@@ -98,7 +101,7 @@
  #packing .response{min-height:2.7em;margin:1dvh auto}
 }
 @media(max-height:570px) and (orientation:landscape){
- #packing{--u:min(9vw,10.3dvh);font-size:14px}
+ #packing{--u:min(9vw,9.8dvh);font-size:14px}
  #packing small{display:none}
  #packing .pack-work{margin-top:2dvh}
  #packing .response{margin:.5dvh auto 1dvh}
@@ -142,7 +145,7 @@
  #packing .response{min-height:1.35em}
 }
 @media(max-height:355px) and (orientation:landscape){
- #packing{--u:9.55dvh;font-size:13px}
+ #packing{--u:9.2dvh;font-size:13px}
  #packing .lead{display:none}
  #packing h2{font-size:24px}
 }

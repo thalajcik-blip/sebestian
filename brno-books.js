@@ -1,7 +1,9 @@
-// The green case of chapter IV: the four books in it, the open case standing on
-// a bench during a talk, and the dialog where the player picks a book.
+// The green case of chapter IV: its full shelves with the four books he offers,
+// the open case standing on a bench during a talk, and the dialog where the
+// player picks a book.
 import * as T from 'three'
 import {doorDetails,caseDetails} from './cabinet-details.js'
+import {shelfful,lying,offeredAt,spines} from './case-books.js'
 
 export const books=[
  {id:'zpevnik',name:'Poutnický zpěvník',about:'Písně celé, od první sloky do poslední.',color:0x7a2b27},
@@ -30,7 +32,7 @@ export function openCase(scene){
  door.position.set(.16,0,-.238);root.add(door);box(door,olive,0,.34,.238,.024,.62,.476)
  const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
  for(const [parent,g,x,z] of [[door,doorDetails(),.012,.238],[root,caseDetails(),0,0]]){const o=new T.Mesh(g,finish);o.rotation.y=Math.PI/2;o.position.set(x,.34,z);o.castShadow=true;parent.add(o)}
- const volumes=Object.fromEntries(books.map((b,i)=>{const v=volume(b.color);v.position.set(.02,.056+.163*(3-i),0);v.userData.shelf=v.position.clone();root.add(v);return [b.id,v]}))
+ const volumes=Object.fromEntries(books.map((b,i)=>{const v=volume(b.color);v.position.set(.012,.029+lying+.026+.163*(3-i),offeredAt(i));const rest=shelfful(i);rest.position.y=.0285+.163*(3-i);root.add(rest);v.userData.shelf=v.position.clone();root.add(v);return [b.id,v]}))
  const at=new T.Vector3()
  return {
   root,
@@ -62,7 +64,7 @@ export function bookDialog(touch,audio,sold){
  let asked=null,finished=null
  const buttons=books.map((b,i)=>{
   const x=document.createElement('button');x.className='book'
-  x.innerHTML=cover(b)+`<span>${touch?'':`<kbd>${i+1}</kbd>`}<strong>${b.name}</strong><small>${b.about}</small></span>`
+  x.innerHTML=`<i>${spines(6,i*9+2)}</i>`+cover(b)+`<span>${touch?'':`<kbd>${i+1}</kbd>`}<strong>${b.name}</strong><small>${b.about}</small></span>`
   x.onclick=()=>pick(b,x);shelves.append(x);return x
  })
  function pick(b,button){
@@ -98,7 +100,7 @@ export function bookDialog(touch,audio,sold){
   look(){
    asked=null;close.hidden=false;ui.classList.remove('asking')
    const left=books.length-sold.size
-   clue.textContent=left===1?'Tuhle si vezme někdo za Brnem.':'Tyhle knížky ještě čekají na své lidi.'
+   clue.textContent=left===1?'Tyhle knížky si vezme někdo za Brnem.':'Tyhle knížky ještě čekají na své lidi.'
    open()
   }
  }

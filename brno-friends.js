@@ -12,6 +12,13 @@ export const spotsOf={
  lojzik:{at:[-1.5,-12.35],yaw:PI(1),he:[-1.4,-13.7],bench:[-.4,-12.35],turn:PI(.62),side:1,mine:-1},
  anezka:{at:[8.1,-11.75],yaw:0,he:[8.2,-10.45],bench:[9.25,-11.55],turn:PI(-.62),side:-1,mine:1}
 }
+// How they take a book: height and distance in front of them when it is given
+// and when they hold it, half the space between the hands and the final slant.
+export const taking={
+ apolena:{give:[1.02,.5],hold:[1.13,.33],wide:.088,slant:.85},
+ lojzik:{give:[.88,.37],hold:[.95,.29],wide:.085,slant:.9},
+ anezka:{give:[.8,.33],hold:[.86,.27],wide:.08,slant:.9}
+}
 export const flowersAt=[7.5,-11.7]
 function PI(k){return k*Math.PI}
 const seat=.44
@@ -31,8 +38,8 @@ export function friends(scene,play){
   for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),y=p.getY(i);p.setXYZ(i,p.getX(i)*(1+.02*Math.sin(9*a)),y+.35*Math.sin(5*a)*(y>9?1:0),p.getZ(i)*1.05-1)}
   cap.geometry.computeVertexNormals();cap.rotation.x=-.12
   const g=new T.PlaneGeometry(1,1,24,8),q=g.attributes.position,rows=[[27,15.5,13],[36,15.2,12.6],[46,14.8,12.2],[56,14.3,11.8],[63,13.8,11.6],[66,13.6,11.5],[70,13.4,11.3],[80,12.6,11.2],[88,11,10.6]]
-  for(let j=0;j<9;j++)for(let i=0;i<=24;i++){const w=j>6?.62:1.15,a=(i/12-1)*w,[y,rx,rz]=rows[j],k=1+.02*Math.sin(a*14)*(j<5);q.setXYZ(j*25+i,rx*Math.sin(a)*k,y,rz*Math.cos(a)*k)}
-  g.setIndex([...g.index.array].reverse());g.computeVertexNormals();mesh(body,g,white)
+  for(let j=0;j<9;j++)for(let i=0;i<=24;i++){const w=j>6?.62:1.32,a=(i/12-1)*w,[y,rx,rz]=rows[j],k=1+.02*Math.sin(a*14)*(j<5);q.setXYZ(j*25+i,rx*Math.sin(a)*k,y,rz*Math.cos(a)*k)}
+  g.setIndex([...g.index.array].reverse());g.computeVertexNormals();lojzik.apron(mesh(body,g,white));lojzik.walk(0,0)
  }
  // Benches and baskets stand still, so they are one piece of masonry each.
  const k=masonry()
@@ -63,5 +70,12 @@ export function friends(scene,play){
   anezka(){return anezka.root.localToWorld(v.set(...anezka.grip))}
  }
  const offer=(id,on)=>id==='apolena'?apolena.raise(on?[.62,.62,.12]:null):actors[id].lift(on)
- return {actors,palm,offer,flower,seat}
+ // Both palms led under a book, f blends them in. The eyes go to look, g is
+ // how much. Without points the arms are free again.
+ function take(id,points,f=1,look=null,g=0){
+  const a=actors[id]
+  if(id==='apolena')a.work(points?{hands:points,grip:f,roll:1.3,at:g?look:null,heed:g}:null)
+  else{a.hands(points,f);a.gaze(points&&look,g)}
+ }
+ return {actors,palm,offer,take,flower,seat}
 }

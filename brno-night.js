@@ -3,6 +3,7 @@
 // until the morning, then the way out with an eighth voice. The scenes play
 // their recordings, every line cut out as [file, from, to, decibels].
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {jail,level,strawAt,caseAt,crossAt,wall} from './brno-jail.js'
 import {prisoners,seats,prays,blazej,vincek,ferda,matous} from './brno-prisoners.js'
 import {rosary} from './brno-rosary.js'
@@ -88,8 +89,35 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  // ---- Things: the loaf in six pieces, small pictures and the basket.
  const crust=new T.MeshStandardMaterial({color:0xa9682f,roughness:.9}),crumb=new T.MeshStandardMaterial({color:0xe6cfa2,roughness:1})
  const put=(g,m,parent=cell.root)=>{const o=new T.Mesh(g,m);o.visible=false;parent.add(o);return o}
- const loaf=put(new T.SphereGeometry(1,20,14).scale(.13,.07,.11),crust)
- const pieces=ids.concat('sebestian','straznik').map((id,i)=>{const o=put(new T.SphereGeometry(1,12,9,0,PI*1.1).scale(.055,.045,.06),crust),c=new T.Mesh(new T.CircleGeometry(.05,12).scale(1,.8,1),crumb);c.position.z=-.004;c.rotation.y=PI;o.add(c);o.userData.turn=i*1.7;return o})
+ // A round country loaf dusted with flour and cut across the top. slice() is
+ // the part of it between two angles, with crumb where it was broken.
+ const baked=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide})
+ function slice(from,length,w=.135,h=.082){
+  const whole=length>6.2,parts=[new T.SphereGeometry(1,Math.ceil(length*6),16,from,length)]
+  if(!whole)for(const end of [from,from+length]){
+   const face=new T.PlaneGeometry(1,1,8,10),q=face.attributes.position
+   for(let i=0;i<q.count;i++){const v=(q.getY(i)+.5)*PI,u=(q.getX(i)+.5)*sin(v),rough=.035*sin(i*7.3)*(u<.9);q.setXYZ(i,-cos(end)*u+sin(end)*rough,cos(v),sin(end)*u+cos(end)*rough)}
+   parts.push(face)
+  }
+  const tone=new T.Color(),flour=new T.Color(0xe8d3ab),brown=new T.Color(0xa4602b),dark=new T.Color(0x7c431d),soft=new T.Color(0xead7ae)
+  parts.forEach((g,k)=>{
+   const p=g.attributes.position,c=new Float32Array(p.count*3)
+   for(let i=0;i<p.count;i++){
+    let [x,y,z]=[p.getX(i),p.getY(i),p.getZ(i)];const out=hypot(x,z)
+    const cut=min(Math.abs(x+z),Math.abs(x-z)),slash=(1-smoothstep(cut,.05,.17))*smoothstep(y,.35,.7)
+    if(k)tone.copy(soft).lerp(brown,smoothstep(max(out,Math.abs(y)),.86,1)*.8).multiplyScalar(.93+.1*sin(i*3.7))
+    else tone.copy(brown).lerp(dark,smoothstep(-y,.1,.5)).lerp(flour,.62*smoothstep(y,.35,.85)*(1-slash)).lerp(soft,.75*slash)
+    c.set([tone.r,tone.g,tone.b],3*i)
+    p.setXYZ(i,x*w,(y<0?max(y,-.42):y-.1*slash)*h*(1+.04*sin(5*atan2(x,z))),z*w*.95)
+   }
+   g.setAttribute('color',new T.BufferAttribute(c,3));g.deleteAttribute('uv');g.computeVertexNormals()
+  })
+  return parts.length>1?mergeGeometries(parts):parts[0]
+ }
+ const loaf=put(slice(0,2*PI),baked)
+ // The two halves lie left and right of the hands that break the loaf.
+ const halves=[slice(-PI/2,PI),slice(PI/2,PI)].map(g=>put(g,baked))
+ const pieces=ids.concat('sebestian').map((id,i)=>{const o=put(slice(-.55,1.1).translate(.075,0,0),baked);o.userData.turn=i*1.7;return o})
  const card=smallPicture();cell.root.add(card)
  // Father's rosary from chapter I and the cards Ferda still holds.
  const beadsOf=rosaryModel();beadsOf.visible=false;cell.root.add(beadsOf)
@@ -103,7 +131,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  }
  const basket=new T.Group();basket.visible=false;cell.root.add(basket)
  {const b=new T.Mesh(new T.LatheGeometry([[0,0],[.13,0],[.16,.14],[.185,.3],[.172,.3],[0,.24]].map(p=>new T.Vector2(...p)),20),new T.MeshStandardMaterial({color:0xa98350,roughness:.95,side:T.DoubleSide}));basket.add(b)
-  for(let i=0;i<6;i++){const o=new T.Mesh(loaf.geometry,crust);o.scale.setScalar(.72);o.position.set(.085*cos(i*1.05),.29+.02*(i%2),.085*sin(i*1.05));o.rotation.y=i;basket.add(o)}}
+  for(let i=0;i<6;i++){const o=new T.Mesh(loaf.geometry,baked);o.scale.setScalar(.62);o.position.set(.085*cos(i*1.05),.29+.02*(i%2),.085*sin(i*1.05));o.rotation.y=i;basket.add(o)}}
 
  // His challenge has been heard, whose objections he has answered already.
  let challenged=false
@@ -112,7 +140,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  // ---- What the cell looks like at each point of the story.
  const closedCase=open=>{player.root.userData.booksPacked=false;kase.show(caseAt[0],level,caseAt[1],PI/2,early.sold,open)}
  function state(){
-  challenged=false;heard.clear();beadsOf.visible=false;cards(!done.has('ruzenec'))
+  packed=false;challenged=false;heard.clear();beadsOf.visible=false;cards(!done.has('ruzenec'))
   men.seat();cell.shut();officer.man.away()
   const after=id=>done.has(id)
   name=after('pisen')?'Ráno':after('ruzenec')?'Noc':'Večer'
@@ -124,7 +152,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  }
  const floorJug=()=>cell.jug.position.set(-3.3,0,1.3)
  function lay(){
-  loaf.visible=false
+  for(const o of [loaf,...halves])o.visible=false
   pieces.forEach((o,i)=>{const id=ids[i],s=id&&seats[id];o.visible=!!s;if(s){o.position.set(s[0]-.34,.49,s[1]*.96);o.rotation.set(0,o.userData.turn,0)}})
  }
 
@@ -385,16 +413,44 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const waking=talk([guardName,'Pane Kubínku. Je ráno, můžete jít po svých.',['morning',0,3.62,-2.2]],[me,'Bylo to dobře, že jste mě sem zavřel. Prosím vás, nechte mě tu ještě chvíli.',['morning',3.65,9.13,2.2]],[guardName,'Cože? Sem se lidé dobrovolně nehlásí.',['morning',9.15,12.72,-3.8]],
   [me,'Sám Pán Bůh to tak dopustil, aby tito lidé přece jednou na něj vzpomněli.',['morning',12.72,18.2,3]])
  const silent=waking.end-.2,givesIn=silent+4.2
- const boyAt=[.35,.05,PI/2],lads=[1.45,-.35,-PI/2]
+ const boyAt=[.35,.05,1.92],lads=[1.45,-.35,-1.22]
+ // He carries the basket in front of him. right is where his free hand goes
+ // instead of the rim, eyes what he looks at.
+ let right=null,eyes=null
+ const rim=[new V(),new V()]
  function boy(x,z,yaw,walked=null){
-  const a=actors.lojzik;a.stand(x,z,yaw,false,level);if(walked===null)a.walk(0,0);else a.walk(walked*PI/.5,1)
-  basket.visible=true;basket.position.set(x-.17*sin(yaw),.58,z-.17*cos(yaw));basket.rotation.y=yaw
+  const a=actors.lojzik;a.way=yaw;a.stand(x,z,yaw,false,level);if(walked===null)a.walk(0,0);else a.walk(walked*PI/.5,1)
+  basket.visible=true;basket.position.copy(men.local(a,.03,.56,.33)).y-=level;basket.rotation.y=yaw
  }
- const vincekUp=hands=>men.stand('vincek',...lads,hands?{hands}:null)
- function loafHands(f=0){
-  const a=list.vincek;a.way=lads[2];const spread=.085+.1*f
-  return [men.local(a,-spread,1.02,.32),men.local(a,spread,1.02,.32)]
+ play.extras.push(()=>{
+  if(!basket.visible||!on)return
+  const a=actors.lojzik
+  men.local(a,-.165,.8,.31,rim[0]);men.local(a,.215,.8,.31,rim[1])
+  a.hands([right??rim[0],rim[1]],1);a.gaze(eyes,eyes?.9:0)
+ })
+ function boyLeaves(){const a=actors.lojzik;right=eyes=null;a.hands(null);a.gaze(null);a.away();basket.visible=false}
+ const vincekUp=(work=null,where=lads)=>men.stand('vincek',...where,work)
+ // Bread between two people: k is 0 in the hands of the giver, 1 in the lap of
+ // the man who takes it, and half way both of them hold it.
+ const lap=id=>{const a=list[id],size=a.root.scale.y;a.way=seats[id][2];return men.local(a,0,.86*size,.36*size)}
+ const middle=new V(),palmOf=new V(),others=new V(),toMan=new V()
+ // Vincek offers it with the hand on the side s, right -1 or left 1.
+ function share(id,s,t){
+  const piece=pieces[ids.indexOf(id)],a=list[id],v=list.vincek
+  const offer=smoothstep(t,.1,.85),take=smoothstep(t,.45,1.2),leave=smoothstep(t,1.4,1.95),pull=smoothstep(t,1.5,2.3)
+  const from=men.local(v,s*.13,1.04,.3),end=lap(id)
+  toMan.copy(end).sub(from);middle.copy(from).lerp(end,.5).setY(level+1.02)
+  palmOf.copy(from).lerp(middle,offer).lerp(end,pull)
+  piece.visible=true;piece.position.copy(palmOf).setY(palmOf.y-level);piece.rotation.set(0,v.way+PI/2+(s>0?PI:0)*(1-offer),0)
+  toMan.setY(0).normalize()
+  // Both palms under it, each on the side of its own man.
+  const his=palmOf.clone().addScaledVector(toMan,.055);his.y-=.045
+  const near=men.local(a,.14,.84*a.root.scale.y,.34*a.root.scale.y)
+  a.work({only:'arms',hands:[his,near.lerp(his.clone().add(men.local(a,.09,0,0,others)).sub(a.root.position).setY(his.y),pull)],grip:take,roll:[1.2*take,1.2*pull],at:pull>.6?palmOf.clone():palmOf.clone().lerp(men.local(v,0,1.5,0,others),pull<.05?.5*(1-offer):0),heed:smoothstep(t,.2,.8)})
+  const own=middle.addScaledVector(toMan,-.06);own.y-=.045
+  return from.addScaledVector(toMan,-.05).setY(from.y-.045).lerp(own,offer*(1-leave))
  }
+ const rest=s=>men.local(list.vincek,s*.16,.95,.24)
  const breadViews={[lo]:()=>see([1.25,1.4,.55],[boyAt[0],.98,boyAt[1]]),[vincek]:()=>see([.2,1.45,.45],[lads[0],1.36,lads[1]])}
  scenes.pisen=[
   {end:2.6,silent:true,view:()=>see([.35,1.2,-.8],[-.85,.9,.05]),begin(){here(...prays,PI/2);cell.look('noc');player.root.userData.booksPacked=false},pose:down},
@@ -418,20 +474,67 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    finish(){cell.open();day.instrument.root.visible=false}},
   {lines:[...waking.lines,[silent,null,''],[givesIn,guardName,'Tak chvíli. Než přijde pan komisař.',['morning',20.1,23.4,2.7]]],end:givesIn+3.9,crowd:true,
    begin(){here(...prays,-PI/2);post(-3.55,0,PI/2)},pose:()=>kneeling(1,.05,-PI/2),view:(who,t)=>t>silent+1.2&&t<givesIn?see([-.2,1.5,-.75],[-3.4,1.25,.05],.012*(t-silent-1.2)):doorTalk[who??guardName]?.()},
-  {end:3.4,cut:'in',crowd:true,begin(){cell.look('rano');here(-2.5,-.35,PI/2);post(-4.75,.75,PI/2+.5);vincekUp()},view:()=>see([2.6,1.6,.55],[-1.6,1,0],.01*play.time),
-   act(dt,t){const f=smoothstep(t,.2,2.9),x=lerp(-4.4,boyAt[0],f);boy(x,boyAt[1],PI/2,f<.99?x:null)}},
-  {...bread,end:bread.end+.6,crowd:true,begin(){boy(...boyAt)},view:who=>breadViews[who]?.()},
-  {end:5.6,crowd:true,view:()=>see([.55,1.45,.55],[1.15,1.02,-.25],.012*play.time),
+  {end:3.4,cut:'in',crowd:true,begin(){right=eyes=null;cell.look('rano');here(-2.5,-.75,PI/2);post(-4.75,.75,PI/2+.5);vincekUp()},view:()=>see([2.6,1.6,.55],[-1.6,1,0],.01*play.time),
+   act(dt,t){const f=smoothstep(t,.2,2.9),x=lerp(-4.4,boyAt[0],f);boy(x,boyAt[1],lerp(PI/2,boyAt[2],smoothstep(t,2.5,3.1)),f<.99?x:null)}},
+  {...bread,end:bread.end+.6,crowd:true,begin(){boy(...boyAt);vincekUp()},view:who=>breadViews[who]?.()},
+  // Lojzík takes a loaf out of the basket and Vincek receives it in both hands.
+  {end:4.3,crowd:true,begin(){boy(...boyAt);basket.children[1].visible=false},view:()=>see([.62,1.42,1.12],[.93,1,-.2],.012*play.time),
    act(dt,t){
-    const f=smoothstep(t,.3,1.3),g=smoothstep(t,2.3,3.2),h=loafHands(g),mid=h[0].clone().add(h[1]).multiplyScalar(.5)
-    actors.lojzik.lift(t<1.2);vincekUp(h);loaf.visible=t<2.6
-    loaf.position.copy(mid).setY(mid.y-level+.07);loaf.position.x=lerp(boyAt[0]+.35,loaf.position.x,f)
-    if(t>2.6)pieces.forEach((o,i)=>{o.visible=true;const s=i%2?1:-1,k=h[i%2];o.position.set(k.x,k.y-level+.05+.055*(i>>1),k.z+.02*s);o.rotation.set(0,o.userData.turn+t*.02,0)})
-   },finish(){actors.lojzik.lift(false);actors.lojzik.away();basket.visible=false;done.add('pisen');store();state();refresh();free(.2,.1,PI/2)}}
+    const v=list.vincek,a=actors.lojzik
+    const dip=smoothstep(t,.15,.75),lift=smoothstep(t,.85,1.45),offer=smoothstep(t,1.35,2.15),ready=smoothstep(t,1.2,2.05),leave=smoothstep(t,2.75,3.3),pull=smoothstep(t,2.9,3.8)
+    const inside=men.local(a,.02,.86,.33),up=men.local(a,-.03,1.08,.36),between=men.local(a,-.02,1.06,.6),chest=men.local(v,0,1.08,.31)
+    const at=inside.clone().lerp(up,lift).lerp(between,offer).lerp(chest,pull),way=lerp(boyAt[2],lads[2]+PI,pull)
+    loaf.visible=t>.7;loaf.position.copy(at).setY(at.y-level);loaf.rotation.set(0,way,0);loaf.scale.setScalar(lerp(.62,1,lift))
+    // His small hand carries it from below, on his own side.
+    const under=at.clone().add(men.local(a,-.02,-.05,-.055,others).sub(a.root.position)).setY(at.y-.052)
+    right=rim[0].clone();men.local(a,-.165,.8,.31,right);right.lerp(under,dip*(1-leave))
+    eyes=t<3?at.clone():men.local(v,0,1.5,0)
+    vincekUp({stoop:.1*ready*(1-pull),hands:[-1,1].map(s=>at.clone().add(men.local(v,s*.115,0,-.02,others).sub(v.root.position)).setY(at.y-.045)),grip:ready,roll:1.2,at:t<1?men.local(a,0,1.3,0):at,heed:smoothstep(t,0,.6)})
+   },finish(){right=eyes=null}},
+  // He breaks it in two.
+  {end:3.1,crowd:true,begin(){loaf.scale.setScalar(1)},view:()=>see([.72,1.36,.32],[1.42,1.14,-.33],.012*play.time),
+   act(dt,t){
+    const v=list.vincek,raise=smoothstep(t,.1,.7)*(1-smoothstep(t,1,1.5)),grab=smoothstep(t,.75,1.25),strain=smoothstep(t,1.15,1.5),apart=smoothstep(t,1.5,2.15)
+    const at=men.local(v,0,1.08+.1*raise,.31-.05*raise),q=lads[2],broken=t>1.45
+    loaf.visible=!broken;loaf.position.copy(at).setY(at.y-level);loaf.rotation.set(.12*raise,q,0,'YXZ')
+    halves.forEach((o,i)=>{const s=i?1:-1,p=men.local(v,s*.075*apart,1.08+.015*apart,.31);o.visible=broken;o.position.copy(p).setY(p.y-level);o.rotation.set(.1*apart,q,-s*.85*apart,'YXZ')})
+    const shake=broken?0:.004*sin(t*55)*strain
+    vincekUp({hands:[-1,1].map(s=>men.local(v,s*(lerp(.115,.135,grab)+.085*apart)+shake,at.y-level-lerp(.045,.012,grab),.3)),roll:lerp(1.2,.65,grab),at:t>2.5?men.local(v,.1,1.35,1.2):at})
+   },finish(){loaf.visible=false;for(const o of halves)o.visible=false}},
+  // Everybody gets a piece straight into his hands, the old man first.
+  {end:2.7,crowd:true,view:()=>see([.62,1.34,-.05],[1.75,.98,-.62],.012*play.time),
+   act(dt,t){
+    const v=list.vincek;halves[0].visible=false;vincekUp(null,[1.68,-.12,PI]);const hand=share('blazej',-1,t),half=halves[1],p=rest(1);half.visible=true;half.position.copy(p).setY(p.y-level+.05);half.rotation.set(0,PI,-.7,'YXZ')
+    vincekUp({stoop:.12*smoothstep(t,.1,.8)*(1-smoothstep(t,1.5,2.2)),hands:[hand,p],roll:1.2,at:lap('blazej').lerp(men.local(list.blazej,0,1.1,0,others),.7)},[1.68,-.12,PI])
+   },
+   // A step cut short still leaves the bread in his lap.
+   finish(){halves[1].visible=false;share('blazej',-1,9)}},
+  {end:3.6,crowd:true,view:()=>see([1.12,1.42,-.62],[2.35,.98,.72],.012*play.time),
+   act(dt,t){
+    for(const o of halves)o.visible=false
+    const where=[2.32,.12,0];vincekUp(null,where);const one=share('ferda',-1,t),two=share('matous',1,t-.95),f=smoothstep(t,.95,1.7)
+    vincekUp({stoop:.12*smoothstep(t,.1,.8)*(1-smoothstep(t,2.5,3.2)),twist:lerp(-.18,.18,f),hands:[one,two],roll:1.2,at:lap('ferda').lerp(lap('matous'),f).setY(level+1.05)},where)
+   },finish(){share('ferda',-1,9);share('matous',1,9)}},
+  {end:3.4,crowd:true,view:()=>see([-1.98,1.45,-1.62],[-2.02,1.1,-.3],.012*play.time),
+   begin(){here(-2.5,-.35,PI/2)},
+   walk(){
+    const t=play.time;for(const o of halves)o.visible=false
+    const where=[-1.52,-.3,-PI/2],piece=pieces[4],own=pieces[1],v=list.vincek;vincekUp(null,where)
+    const offer=smoothstep(t,.1,.95),take=smoothstep(t,.6,1.35),leave=smoothstep(t,1.55,2.1),pull=smoothstep(t,1.7,2.5)
+    const from=men.local(v,-.13,1.06,.3),between=new V(-2.03,level+1.08,-.42),end=new V(-2.2,level+1.12,-.47),p=from.clone().lerp(between,offer).lerp(end,pull)
+    piece.visible=own.visible=true;piece.position.copy(p).setY(p.y-level);piece.rotation.set(0,PI,0)
+    const left=rest(1);own.position.copy(left).setY(left.y-level+.05);own.rotation.set(0,-PI/2,0)
+    const hand=p.clone();hand.x+=.055;hand.y-=.045
+    vincekUp({stoop:.08*offer*(1-leave),hands:[hand.lerp(men.local(v,-.16,.95,.24),leave),left],roll:1.2,at:t<2.2?p.clone().lerp(new V(-2.5,level+1.5,-.35),t<.6?.8:0):new V(-2.5,level+1.5,-.35)},where)
+    palmOf.copy(p);palmOf.x-=.05;palmOf.y-=.035
+    others.set(-2.12,level+1.02,-.5).lerp(palmOf,take)
+    player.reach(pos,others,.05*take*(1-pull),0,PI/2)
+   },finish(){for(const a of Object.values(list))a.work(null);basket.children[1].visible=true;boyLeaves();done.add('pisen');store();state();refresh();free(.2,.1,PI/2)}}
  ]
 
  // ---- A small picture for everybody, then the door.
  const gift=id=>{const [x,z]=seats[id],s=Math.sign(z);see([x+.3,1.42,-s*.6],[x-.3,1.1,s*.8])}
+ let packed=false
  const given=new Set(),chest=new V(),mine=new V()
  for(const id of ids)scenes['obrazek-'+id]=[
   {end:2.6,crowd:true,begin(){const [x,z]=seats[id],s=Math.sign(z);here(x-.68,s*.5,atan2(.62,s*.62));card.visible=true;audio.packSound('page')},
@@ -450,6 +553,14 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const hum=i=>{const [from,to,rate]=notesOf[i];if(!audio.voices?.effects.start('hum',.03,[from,to],1,rate))audio.sing([196,220,261.63,293.66,329.63][i]*.5,'u',.42,{level:.75,size:.9})}
  // The men go on without him.
  function behindDoor(){let t=.8;for(const [,notes] of refrain.slice(0,1))for(const [i,n,v] of notes){for(const [k,o,s] of [[0,.5,.98],[1,1,1.03],[2,.5,.85]])audio.sing([196,220,261.63,293.66,329.63][i]*o,v,n*.42,{delay:t+.02*k,level:.2,size:s,side:.2*(k-1)});t+=n*.43}}
+ // He never leaves without the books. The case goes on his back first.
+ scenes.almarka=[
+  {end:2.1,begin(){here(caseAt[0]+.05,caseAt[1]-.88,0);closedCase(false);audio.packSound('open')},view:()=>see([-.85,1.5,.05],[-2.3,.8,1.1],.012*play.time),
+   walk(){const t=play.time;fist.set(caseAt[0],level+lerp(1.05,.62,smoothstep(t,.1,.9)),caseAt[1]-.3);player.reach(pos,fist,.34*smoothstep(t,.1,1),0,0)}},
+  {end:.45,cut:'out',view:()=>see([-.85,1.5,.05],[-2.3,.8,1.1]),walk(){fist.set(caseAt[0],level+.62,caseAt[1]-.3);player.reach(pos,fist,.34,0,0)}},
+  {end:1.8,cut:'in',begin(){packed=true;kase.hide();player.root.userData.booksPacked=true;audio.packSound();here(caseAt[0]+.05,caseAt[1]-.88,-PI/2-.35)},view:()=>see([-3.35,1.5,-.75],[-2.35,1.08,.65],.012*play.time),
+   finish(){free(caseAt[0]+.05,caseAt[1]-.88,-PI/2-.35);refresh()}}
+ ]
  let asked=null
  scenes.dvere2=[{end:Infinity,mouse:true,press(){},view:()=>see([-1.1,1.65,-.6],[-3.7,1.2,.1]),visible:v=>ask.visible(v),
   begin(){asked=null;ask.ask('Ještě se tu rozhlédnout, nebo jít?',['Ještě se rozhlédnout','Jít'],i=>{asked=i;play.next()},true)},
@@ -487,8 +598,9 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   spot('stiny',...caseAt,1.35,'Vytáhnout knihu'),spot('roch',...caseAt,1.35,'Vytáhnout knihu'),
   {...spot('krizky',crossAt(3)[0],-1.6,1.5,'Jít ke zdi')},spot('pisen',...caseAt,1.35,'Vzít harmoniku'),
   ...ids.map(id=>({inside:true,near:()=>on&&done.has('pisen')&&!given.has(id)&&close(seats[id][0],seats[id][1]*.6,.72),prompt:()=>'Podat obrázek · '+list[id].name,act:()=>play.begin('obrazek-'+id)})),
+  {inside:true,near:()=>on&&done.has('pisen')&&given.size===4&&!packed&&close(...caseAt,1.35),prompt:()=>'Vzít almárku na záda',act:()=>play.begin('almarka')},
   {inside:true,near:()=>on&&close(-3.6,0,1),prompt:()=>done.has('pisen')?'Odejít':'Zkusit dveře',
-   act(){if(!done.has('pisen'))tell(me,'Zamčeno. Tak máme na všechno dost času.',['lines-sebestian',27.62,30.55,1.1]);else if(given.size<4)tell(me,'Ještě dám každému obrázek na cestu.',['lines-sebestian',30.6,33.14,-0.7]);else play.begin('dvere2')}},
+   act(){if(!done.has('pisen'))tell(me,'Zamčeno. Tak máme na všechno dost času.',['lines-sebestian',27.62,30.55,1.1]);else if(given.size<4)tell(me,'Ještě dám každému obrázek na cestu.',['lines-sebestian',30.6,33.14,-0.7]);else if(!packed)tell(me,'Almárku tu nenechám. Je v ní ještě spousta knížek pro lidi.');else play.begin('dvere2')}},
   {near:()=>!on&&done.has('sbohem')&&!done.has('klobouk')&&close(...hatPlace,2),prompt:()=>'Vzít si klobouk',act:()=>play.begin('klobouk')}
  )
  // The day puts these before the finds, so a mouse does not get the answer.
@@ -501,7 +613,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   get inside(){return on},get name(){return name},get reading(){return roch.open},roch,
   get voices(){return done.has('sbohem')?8:done.has('ruzenec')?7:null},
   passable:(x,z)=>cell.passable(x,z)&&!(challenged&&!done.has('ruzenec')&&x>2.8),camera:(yaw,pitch,view)=>cell.camera(pos,cam,yaw,pitch,view),
-  hint:()=>on?challenged&&next()==='ruzenec'?heard.size<2?'Ferda a Vincek mají své námitky. Dojdi za nimi.':'Ještě Blažej. Dojdi za ním.':next()?hints[next()]:given.size<4?'Podej každému obrázek z almárky.':'Dveře jsou otevřené.':null,
+  hint:()=>on?challenged&&next()==='ruzenec'?heard.size<2?'Ferda a Vincek mají své námitky. Dojdi za nimi.':'Ještě Blažej. Dojdi za ním.':next()?hints[next()]:given.size<4?'Podej každému obrázek z almárky.':packed?'Dveře jsou otevřené.':'Vezmi si almárku na záda.':null,
   // Where he stands when a saved night is opened again.
   resume(){
    if(!done.has('satlava')||done.has('sbohem'))return false
