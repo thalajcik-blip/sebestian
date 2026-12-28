@@ -38,7 +38,7 @@ export const villages={
   [13.95,'Někdy nás je dvacet, někdy padesát. Jedni zpívají, druzí jen poslouchají. Hodinu, dvě, dokud nevyjdou hvězdy.'],
   [24.4,'Nikdo se neptá, proč to dělám. Proč by to mělo být v Brně jinak?']
  ],
- art:[[0,'green','Na kolenou u kříže na návsi',true],[1,'children','Děti přiběhnou první',true],[2,'stars','S lucernami pod prvními hvězdami',true]]
+ art:[[0,'green','Na kolenou u kříže na návsi'],[1,'children','Děti přiběhnou první'],[2,'stars','S lucernami pod prvními hvězdami']]
 }
 
 export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,cast,later}){

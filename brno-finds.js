@@ -12,14 +12,14 @@ import {me,reading} from './summer-scenes.js'
 
 const {sin,cos,PI,hypot,min,max}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
 const entries=[
- ['Klíčová dírka','Dveře kostela jsou zamčené. Ale něco v nich přece je otevřené.','Sudy, pytle a na zdi ještě kousek modré malby. Snad hvězdy. Ty se odnést nedaly.','','Podívat se dovnitř'],
- ['Včerejší věneček','Na schodech pod sochou zůstalo něco od včerejška.','Věneček ze včerejší slavnosti. Trochu zvadl, ale pořád voní.','','Zvednout věneček'],
- ['Kočka ve strážnici','Strážnice má kulatá okna. V jednom někdo spí.','Kočka pana strážníka. Ta nepotřebuje povolení k ničemu.','','Prohlédnout okno'],
- ['Kavky pod bání','Podívej se nahoru, kde bývaly zvony.','Zvony jsou pryč, ale kavky zůstaly. A dělají rámusu za tři.','','Pozorovat věž'],
- ['Krejcar v kašně','Na dně kašny se něco leskne.','Někdo si tu něco přál. Nechám ho ležet, to přání není moje.','','Podívat se do vody'],
- ['Čárky na zdi','V šatlavě někdo počítal dny.','Dvacet tři čárek. A pak už žádná. Doufám, že šel domů.','','Prohlédnout čárky'],
- ['Myška','Pod pryčnou něco šustí.','Pátý vězeň. Ten jediný tu sedí dobrovolně.','','Nechat drobek'],
- ['Křížky uhlem','Prohlédni zeď, než odejdeš.','Čtrnáct křížků od pěti lidí. Snad je hned nezabílí.','','Prohlédnout křížky']
+ ['Klíčová dírka','Dveře kostela jsou zamčené. Ale něco v nich přece je otevřené.','Sudy, pytle a na zdi ještě kousek modré malby. Snad hvězdy. Ty se odnést nedaly.','brno-keyhole','Podívat se dovnitř'],
+ ['Včerejší věneček','Na schodech pod sochou zůstalo něco od včerejška.','Věneček ze včerejší slavnosti. Trochu zvadl, ale pořád voní.','brno-wreath','Zvednout věneček'],
+ ['Kočka ve strážnici','Strážnice má kulatá okna. V jednom někdo spí.','Kočka pana strážníka. Ta nepotřebuje povolení k ničemu.','brno-cat','Prohlédnout okno'],
+ ['Kavky pod bání','Podívej se nahoru, kde bývaly zvony.','Zvony jsou pryč, ale kavky zůstaly. A dělají rámusu za tři.','brno-jackdaws','Pozorovat věž'],
+ ['Krejcar v kašně','Na dně kašny se něco leskne.','Někdo si tu něco přál. Nechám ho ležet, to přání není moje.','brno-coin','Podívat se do vody'],
+ ['Čárky na zdi','V šatlavě někdo počítal dny.','Dvacet tři čárek. A pak už žádná. Doufám, že šel domů.','brno-tally','Prohlédnout čárky'],
+ ['Myška','Pod pryčnou něco šustí.','Pátý vězeň. Ten jediný tu sedí dobrovolně.','brno-mouse','Nechat drobek'],
+ ['Křížky uhlem','Prohlédni zeď, než odejdeš.','Čtrnáct křížků od pěti lidí. Snad je hned nezabílí.','brno-crosses','Prohlédnout křížky']
 ]
 
 // What he says to each, cut out of the recording [file, from, to, decibels].

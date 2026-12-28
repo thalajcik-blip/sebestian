@@ -131,18 +131,37 @@ body.singing #film[hidden]~#dialogue{bottom:auto!important;top:max(5%,calc(env(s
 @media(max-width:620px){#roch :is(ol,.loose){grid-template-columns:repeat(6,1fr);gap:8px}#roch :is(li,.loose .card){grid-column:span 2}#roch :is(li,.loose .card):nth-child(4){grid-column:2/span 2}}
 @media(max-height:480px){#roch h2{display:none}#roch :is(ol,.loose){max-width:620px;margin-inline:auto}#roch p{min-height:1.4em}#roch .close{margin-top:8px}}
 
-/* Fourteen crosses: a glowing place on the wall for the next one. */
-#stations{position:fixed;inset:0;z-index:2;pointer-events:none}
+/* Illustrated stations on the cell floor. */
+#stations{position:fixed;inset:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:1.6vh;box-sizing:border-box;padding:max(10px,env(safe-area-inset-top)) 4vw max(12px,env(safe-area-inset-bottom));background:radial-gradient(ellipse,#32190821,#140901c9),url(journal-art/stations/floor.webp) center/cover;color:#fff4d8;text-align:center;text-shadow:0 2px 6px #160800;font:clamp(16px,3vh,24px) Georgia,serif}
 #stations[hidden],#stations [hidden]{display:none}
-#stations .spot{position:absolute;width:76px;height:76px;margin:0;padding:0;translate:-50% -50%;border-radius:50%;border:3px solid #ffe49b;background:#ffd65c26;box-shadow:0 0 24px #ffd65c80;pointer-events:auto;cursor:pointer;animation:waiting 1.5s infinite alternate}
-@keyframes waiting{to{box-shadow:0 0 34px #ffd65ccc;transform:scale(1.06)}}
-#stations .spot:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#stations p{position:absolute;left:50%;bottom:max(17%,120px);translate:-50% 0;width:max-content;max-width:90vw;margin:0;padding:7px 20px;border-radius:18px;background:#1c140ed0;color:#fff4dc;font:italic clamp(16px,2.5vh,21px)/1.35 Georgia,serif;text-align:center}
-#stations p:empty{display:none}
-#stations .skip{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;margin:0;padding:8px 16px;border:1px solid #ae805388;border-radius:10px;background:#1f150ec9;color:#fff4dc;font:600 14px system-ui;letter-spacing:0;pointer-events:auto;cursor:pointer}
+#stations header,#stations footer,#stations .hand,#stations .stationTrail{display:flex;align-items:center;justify-content:center}
+#stations header{justify-content:space-between;font-style:italic}
+#stations button{margin:0;position:static;transform:none;letter-spacing:normal;text-transform:none;cursor:pointer;background:none;padding:0;border:0;color:inherit;font:inherit;touch-action:manipulation}
+#stations button:focus-visible{outline:3px solid #ffd583;outline-offset:4px}
+#stations .skip,#stations .advance{border-radius:24px;padding:8px 18px;min-height:40px}
+#stations .skip{font-size:16px;background:#1a0d0899;border:1px solid #ffedc47a}
+#stations .advance{background:#ffdf9a;color:#40230d;box-shadow:0 3px 12px #1006}
+#stations footer{min-height:46px}
+#stations h2{margin:0;font:normal clamp(20px,min(5vh,6vw),42px) Georgia,serif}
+#stations .stationTrail{gap:min(1vw,10px)}
+#stations i{width:min(5vw,3.8vh,29px);aspect-ratio:3/4;background:url(journal-art/stations/card_back.webp) center/cover;box-shadow:0 1px 3px #160800;border-radius:2px;opacity:.6}
+#stations i.done{background:#ffe9ba;opacity:1;color:#492916;display:grid;place-items:center;text-shadow:none;font-size:min(4vw,3vh,23px)}
+#stations i.done:after{content:'✝'}
+#stations .hand{min-width:0;gap:2.5vw;min-height:0}
+#stations .hand button{height:96%;max-width:100%;aspect-ratio:3/4;min-width:0;filter:drop-shadow(0 5px 6px #17090099)}
+#stations[data-phase=bundle] .hand button{aspect-ratio:4/3}
+#stations img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#stations[data-phase=choose] .hand button:disabled{opacity:.36;filter:grayscale(1)}
+#stations button:disabled{cursor:default}
+#stations .hand button:enabled:hover{filter:brightness(1.09) drop-shadow(0 0 7px #ffcf69)}
+body:has(#stations:not([hidden])) #dialogue{z-index:4;bottom:2%!important;pointer-events:none}
+@media(orientation:portrait){
+ #stations[data-phase=choose] .hand{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,minmax(0,1fr));justify-items:center}
+ #stations[data-phase=choose] .hand button:last-child{grid-column:span 2;max-width:45vw}
+}
 #journey.eighth{animation:eighth 1.5s 4 alternate}
 @keyframes eighth{to{filter:brightness(1.35) drop-shadow(0 0 16px #ffd65c)}}
-@media(prefers-reduced-motion:reduce){#stations .spot,#journey.eighth,#roch .card.no{animation:none}}
+@media(prefers-reduced-motion:reduce){#journey.eighth,#roch .card.no{animation:none}}
 
 /* The old map as a film and a walk to Prague. */
 #journeyMap{--ink:#5a3a1e;position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;

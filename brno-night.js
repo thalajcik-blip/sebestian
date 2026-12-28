@@ -1,10 +1,10 @@
 // The night in the cell: the rosary with four prisoners, the good Samaritan in
-// shadows, the pictures of Saint Roch, fourteen crosses in charcoal and singing
+// shadows, the pictures of Saint Roch, the Stations of the Cross and singing
 // until the morning, then the way out with an eighth voice. The scenes play
 // their recordings, every line cut out as [file, from, to, decibels].
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {jail,level,strawAt,caseAt,crossAt,wall} from './brno-jail.js'
+import {jail,level,strawAt,caseAt} from './brno-jail.js'
 import {prisoners,seats,prays,blazej,vincek,ferda,matous} from './brno-prisoners.js'
 import {rosary} from './brno-rosary.js'
 import {shadows,stage} from './brno-shadows.js'
@@ -26,7 +26,7 @@ export const haystack={
   [5.45,'V noci tam šustily myši a ráno mě budil mráz. Ale nad hlavou jsem měl celé nebe.'],
   [12.4,'A když mi pak lidé nabídli postel, stejně jsem si lehl na zem. Už jsem to jinak neuměl.']
  ],
- art:[[0,'haystack','Stoh v měsíčním světle, z něj kouká kraj almárky',true],[1,'sky','V slámě pod hvězdami, na prsou kniha',true],[2,'floor','Teplá světnice s postelí, a slamník na zemi',true]]
+ art:[[0,'haystack','Stoh v měsíčním světle, z něj kouká kraj almárky'],[1,'sky','V slámě pod hvězdami, na prsou kniha'],[2,'floor','Teplá světnice s postelí, a slamník na zemi']]
 }
 // The answer to Blažej. Three pictures that do not go into the album.
 // Its lines come from three men, so each brings its own part of the recording.
@@ -36,10 +36,10 @@ const told=thieves.lines.map(([at,who,,voice])=>[at,who,'',voice])
 export const horses={
  title:'Zloději koní',label:'Šebestián vypráví',
  lines:thieves.lines.map(([at,who,text])=>[at,text,who]),
- art:[[0,'horses-night','Noční dvůr v Blažovicích, tmavé postavy vedou koně ze stáje',true],[2,'horses-gate','Šebestián ve vratech s otevřenýma rukama, poslední kůň odchází',true],[4,'horses-dawn','Prázdná stáj za svítání, Šebestián klečí na slámě',true]]
+ art:[[0,'horses-night','Noční dvůr v Blažovicích, tmavé postavy vedou koně ze stáje'],[2,'horses-gate','Šebestián ve vratech s otevřenýma rukama, poslední kůň odchází'],[4,'horses-dawn','Prázdná stáj za svítání, Šebestián klečí na slámě']]
 }
-// What the fourteen stations are called. The walls show crosses only.
-const stations=['Odsouzen k smrti','Bere na sebe kříž','Padá poprvé','Potkává svou Matku','Šimon pomáhá nést kříž','Veronika podává roušku','Padá podruhé','Utěšuje plačící ženy','Padá potřetí','Vzali mu i šaty','Na kříži','Dal za nás život','V náručí své Matky','Uložen do hrobu']
+// What the fourteen stations are called.
+const stations=['Odsouzen k smrti','Bere na sebe kříž','Padá poprvé','Potkává svou Matku','Šimon pomáhá nést kříž','Veronika podává roušku','Padá podruhé','Utěšuje plačící ženy','Padá potřetí','Vzali mu i šaty','Přibíjejí ho na kříž','Dal za nás život','V náručí své Matky','Uložen do hrobu']
 const thanks={blazej:['Dám si ho do čepice. Tam mi neprší.',['thanks',0,3.1,-.8]],vincek:['Poprvé se těším do práce.',['thanks',3.12,5.1,1]],ferda:['První list, co jsem dneska vyhrál.',['thanks',5.12,7.65,-1.3]],matous:['Děkuju.',['thanks',7.7,8.9,5.5]]}
 
 // A small holy picture of Our Lady, as he gives them away.
@@ -360,101 +360,87 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    view:who=>who===vincek?see([2.95,1.4,.1],[at('vincek')[0]-.12,1.02,-1.12]):see([3.05,1.45,-.5],[1.95,1.42,-.25]),finish(){done.add('roch');store();cell.dim(.7);closedCase(false);refresh();free(.9,.1,-PI/2)}}]
  scenes.stiny.push(...roch1);scenes.roch=roch1
 
- // ---- Fourteen crosses. Everybody moves on a step after each.
+ // The cards stay on the floor while the prisoners follow the Passion.
  const ui=document.createElement('section')
- ui.id='stations';ui.hidden=true;ui.setAttribute('aria-label','Čtrnáct zastavení')
- ui.innerHTML='<button class="spot" aria-label="Nakreslit křížek"></button><p role="status"></p><button class="skip">Přeskočit</button>'
+ ui.id='stations';ui.hidden=true;ui.setAttribute('aria-label','Křížová cesta')
+ ui.innerHTML=`<header><span>Křížová cesta</span><button class="skip">Přeskočit</button></header>
+  <div class="stationTrail"></div><h2></h2><div class="hand"></div>
+  <footer><span role="status"></span><button class="advance"></button></footer>`
  document.body.append(ui)
- const mark=ui.querySelector('.spot'),caption=ui.querySelector('p')
- const cross={i:0,t:9,x:0,phase:''},crew={blazej:[-.57,-.93],ferda:[-.6,-.22],matous:[-1.24,-.93],vincek:[-1.26,-.22]},point=new V()
- mark.onclick=()=>touchWall();ui.querySelector('.skip').onclick=()=>{if(cross.phase){cell.draw(14);play.next()}}
- const falls=[3,7,9]
- const quiz=choice(touch,'Křížová cesta')
- const clues={
-  4:['Marie stojí u cesty. Co se stane?', [5,3,7]],
-  5:['Vojáci zavolali muže z Kyrény. Co udělal?', [4,1,6]],
-  8:['Ženy naříkají nad Ježíšem. Jak jim odpoví?', [3,5,7]],
-  13:['Sňali Ježíše z kříže. Kam ho položili před pohřbem?', [13,12,10]]
+ const hand=ui.querySelector('.hand'),trail=ui.querySelector('.stationTrail'),title=ui.querySelector('h2')
+ const advance=ui.querySelector('.advance'),hint=ui.querySelector('[role=status]')
+ const art=name=>'journal-art/stations/'+name+'.webp'
+ const faces=stations.map((_,i)=>art(String(i+1).padStart(2,'0')))
+ // Avoid offering two nearly identical falls together.
+ const distractors=[[1,4],[2,5],[3,7],[5,7],[1,6],[4,7],[5,9],[3,12],[7,10],[11,13],[9,12],[10,13],[3,11],[9,12]]
+ let index,phase,elapsed
+ function button(file,label,click){
+  const b=document.createElement('button')
+  b.type='button';b.setAttribute('aria-label',label)
+  const img=new Image();img.alt='';img.src=file;b.append(img)
+  b.onclick=click;hand.append(b)
+  return b
  }
- function stroke(){quiz.hide();caption.textContent='';Object.assign(cross,{phase:'draw',t:0});mark.hidden=true}
- function touchWall(){
-  if(cross.phase!=='wait')return
-  const clue=clues[cross.i+1]
-  if(!clue)return stroke()
-  cross.phase='choose';mark.hidden=true;caption.textContent=''
-  const [question,options]=clue,missed=new Set()
-  function askAgain(){
-   quiz.ask((missed.size?'Zkus to ještě jednou. ':'')+question,options.map(i=>stations[i]),j=>{
-    if(options[j]===cross.i)return stroke()
-    missed.add(j);askAgain()
-   },false,missed)
+ function deal(){
+  audio.packSound('page')
+  phase='choose';hand.replaceChildren();ui.dataset.phase=phase
+  title.textContent=(index+1)+'. zastavení · '+stations[index]
+  hint.textContent='Vyber obrázek, který patří k tomuto zastavení.'
+  advance.hidden=true
+  const options=distractors[index].slice()
+  options.splice(Math.floor(Math.random()*3),0,index)
+  for(const id of options){
+   const b=button(faces[id],stations[id],()=>{
+    if(phase!=='choose')return
+    if(id!==index){
+     b.disabled=true;hint.textContent=stations[id]+'. Zkus jiný obrázek.'
+     return
+    }
+    phase='view';elapsed=0;ui.dataset.phase=phase
+    audio.packSound('page');hand.replaceChildren(b);b.disabled=true
+    trail.children[index].classList.add('done')
+    cell.draw(index+1)
+    hint.textContent=''
+    advance.textContent=index===13?'Dokončit':'Další zastavení'
+    advance.hidden=index===8
+    if(!advance.hidden)advance.focus({preventScroll:true})
+   })
   }
-  askAgain()
  }
- function along(x,f=0){
-  const step=sin(PI*f)
-  for(const [id,[dx,z]] of Object.entries(crew)){
-   const a=list[id]
-   men.stand(id,max(-3.71,x+dx),z,PI-.62*step)
-   a.walk((cross.i+f)*PI+dx*4,step,.5)
-  }
+ function proceed(){
+  if(phase==='bundle')return deal()
+  if(phase!=='view'||advance.hidden)return
+  if(++index===stations.length)return play.next()
+  deal()
  }
- function charcoal(i,t){
-  const down=smoothstep(t,.18,.62),across=smoothstep(t,.78,1.13),lift=smoothstep(t,.62,.78)
-  cell.draw(i+.5*(down+across))
-  sounds(t,[.18,()=>audio.packSound('charcoal')],[.78,()=>audio.packSound('charcoal')])
-  const p=drawAt(i)
-  p.y+=lerp(.057-.15*down,.029,lift)
-  p.x+=lift*(across-.5)*.095
-  p.z+=.045*sin(lift*PI)
-  return p
- }
- const drawAt=i=>point.set(crossAt(i)[0],level+crossAt(i)[1],wall+.05)
- function crossStep(dt,delta){
-  cross.x=T.MathUtils.damp(cross.x,pos.x,6,dt)
-  cross.t+=dt
-  const {t,i}=cross,n=i+1,x=crossAt(i)[0]-.1,fall=falls.includes(n)
-  if(cross.phase==='draw'){
-   here(x,-1.28,PI);along(x)
-   if(i>0&&t<1.5){
-    fist.copy(charcoal(i,t)).lerp(target.set(x+.22,level+1.02,-1.55),1-smoothstep(t,0,.18)+smoothstep(t,1.13,1.49))
-    player.leanTo(pos,fist,PI,.08)
-   }
-   if(cross.said!==i&&t>.7){cross.said=i;caption.textContent=`${n}. zastavení · ${stations[i]}`}
-   if(n===5&&t>.6){// Simon helped to carry it, Matouš gives Blažej a hand.
-    const a=list.blazej,b=list.matous,mid=new V(x-1,level+1.02,-.8),turn=[[a,'blazej',-PI/2],[b,'matous',PI/2]]
-    for(const [q,id,yaw] of turn){const p=q.root.position;q.way=yaw;men.stand(id,p.x,p.z,yaw,{hands:yaw<0?[mid.clone().add(new V(.02,0,.02)),null]:[mid,null]})}
-   }
-   const long=fall?5:n===5?3.4:1.65
-   if(t>long){cell.draw(n);if(n>=14){cross.phase='end';cross.t=0}else Object.assign(cross,{phase:'walk',t:0})}
-  }else if(cross.phase==='walk'){
-   const f=smoothstep(t,0,.9),next=lerp(x,crossAt(i+1)[0]-.1,f);delta.set(next-pos.x,0,0);here(next,-1.28,PI-.42*sin(PI*f));along(next,f)
-   if(t>.9){cross.i++;sound=0;cross.phase='wait';cross.t=0;mark.hidden=false}
-  }else if(cross.phase==='wait'){here(x,-1.28,PI);along(x)}
-  else if(cross.phase==='end'&&t>1.6){play.next();return}
-  // The place for the next cross on the screen.
-  if(cross.phase==='wait'){drawAt(cross.i).project(cam);mark.style.left=(.5+.5*point.x)*100+'%';mark.style.top=(.5-.5*point.y)*100+'%'}
- }
- const crossView=()=>{const x=cross.x;see([min(3.4,x+1.75),1.7,1.15],[x-.3,1.12,-1.35],0,1.35)}
- // At each fall he goes down on his knees and slowly gets up again.
- function stationPose(){
-  if(cross.phase!=='draw'||!falls.includes(cross.i+1)||cross.t<1.3)return
-  const t=cross.t-1.3;return kneeling(smoothstep(t,0,.9)*(1-smoothstep(t,1.7,3.5)),.3*smoothstep(t,.3,1)*(1-smoothstep(t,1.7,3.2)),PI)
- }
+ advance.onclick=proceed
+ ui.querySelector('.skip').onclick=()=>play.next()
  const passion=talk([me,'Teď půjdeme s Pánem Ježíšem. Čtrnáct zastavení.',['stations',0,4.08,6.3]],[ferda,'Kam bys chtěl chodit? Je tu osm kroků.',['stations',4.1,7.32,.5]],[me,'Stačí. On taky nešel daleko. A šel to za nás.',['stations',7.34,11.65,6.5]])
  // At the third fall, the ninth cross.
  const fell=[0,me,'Třikrát upadl, Ferdo.',['stations',11.9,13.72,5.7]],rose=[0,me,'A třikrát vstal.',['stations',13.82,15.35,5.3]]
  scenes.krizky=[
   {...passion,end:passion.end+.5,crowd:true,
    begin(){here(-.6,.1,PI/2)},view:who=>who===me?see([.65,1.55,-.4],[-.6,1.45,.1]):face[ferda]()},
-  {end:3.6,cut:'in',crowd:true,begin(){sound=0;here(-1.15,-.75,-PI/2-.5);for(const id of ['blazej','matous','vincek'])men.stand(id,-.15+.55*['matous','blazej','vincek'].indexOf(id),-.3-.3*(id==='blazej'),-PI/2-.4)},
-   act(dt,t){const p=charcoal(0,t-.86);men.stand('ferda',-2.45,-1.42,PI,{hands:[p,null],grip:smoothstep(t,.45,1)*(1-smoothstep(t,2,2.6))})},view:()=>see([-.95,1.62,.35],[-2.35,1.32,-1.7],.012*play.time),finish(){cell.draw(1)}},
-  {end:Infinity,mouse:true,crowd:true,begin(){Object.assign(cross,{i:0,phase:'draw',t:1,x:crossAt(0)[0],said:-1});ui.hidden=false;mark.hidden=true;document.body.classList.add('singing');cell.draw(1)},
-   finish(){quiz.hide();cross.phase='';ui.hidden=true;caption.textContent='';document.body.classList.remove('singing');cell.draw(14)},visible(v){quiz.visible(v);ui.hidden=!v||!cross.phase},
-   live:()=>cross.phase==='draw'&&cross.i===8&&cross.t>1.2?cross.t<3.1?fell:rose:undefined,
-   pose:stationPose,press:touchWall,get offer(){return cross.phase==='wait'?'Nakreslit křížek':''},
-   walk:crossStep,view:crossView},
-  {end:4.2,cut:'out',crowd:true,begin(){along(crossAt(13)[0]-.6);here(crossAt(13)[0]-.6,-1.1,PI)},view:()=>see([-.5,1.62,1.5],[-.75,1.3,-2],.01*play.time,1.1),
+  {end:Infinity,mouse:true,crowd:true,
+   begin(){
+    index=0;phase='bundle';ui.dataset.phase=phase;ui.hidden=false
+    for(const src of faces){const img=new Image();img.src=src}
+    here(-2.14,.73,0);closedCase(true);audio.packSound('open')
+    title.textContent='Čtrnáct zastavení';hint.textContent='';advance.hidden=false;advance.textContent='Rozvázat balíček'
+    trail.replaceChildren(...stations.map(()=>document.createElement('i')))
+    hand.replaceChildren();button(art('cards_bundle'),'Rozvázat balíček',proceed)
+   },
+   act(dt){
+    if(phase==='view'&&index===8){
+     elapsed+=dt
+     if(elapsed>=3.65&&advance.hidden){advance.hidden=false;advance.focus({preventScroll:true})}
+    }
+   },
+   live:()=>phase==='view'&&index===8&&elapsed<3.65?elapsed<1.92?fell:rose:undefined,
+   press:proceed,visible(v){ui.hidden=!v},
+   view:()=>see([-3.73,1.43,-.62],[-2.23,.85,1]),
+   finish(){phase='';ui.hidden=true;closedCase(false);cell.draw(14)}},
+  {end:3,cut:'out',crowd:true,begin(){here(-1.4,.3,PI)},view:()=>see([-.5,1.62,1.5],[-.75,1.3,-2],.01*play.time,1.1),
    finish(){done.add('krizky');store();state();refresh();free(-1.4,.3,PI/2)}}
  ]
 
@@ -677,7 +663,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  spots.unshift(
   {...spot('ruzenec',...strawAt,1.35,'Složit almárku'),near:()=>on&&!challenged&&next()==='ruzenec'&&close(...strawAt,1.35)},
   spot('stiny',...caseAt,1.35,'Vytáhnout knihu'),spot('roch',...caseAt,1.35,'Vytáhnout knihu'),
-  {...spot('krizky',crossAt(3)[0],-1.6,1.5,'Jít ke zdi')},spot('pisen',...caseAt,1.35,'Vzít harmoniku'),
+  spot('krizky',...caseAt,1.35,'Vytáhnout obrázky'),spot('pisen',...caseAt,1.35,'Vzít harmoniku'),
   ...ids.map(id=>({inside:true,near:()=>on&&done.has('pisen')&&!given.has(id)&&close(seats[id][0],seats[id][1]*.6,.72),prompt:()=>'Podat obrázek · '+list[id].name,act:()=>play.begin('obrazek-'+id)})),
   {inside:true,near:()=>on&&done.has('pisen')&&given.size===4&&!packed&&close(...caseAt,1.35),prompt:()=>'Vzít almárku na záda',act:()=>play.begin('almarka')},
   {inside:true,near:()=>on&&close(-3.6,0,1),prompt:()=>done.has('pisen')?'Odejít':'Zkusit dveře',
@@ -686,7 +672,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  )
  // The day puts these before the finds, so a mouse does not get the answer.
  const objecting=[['ferda','Odpovědět Ferdovi',.55],['vincek','Odpovědět Vinckovi',-.55],['blazej','Odpovědět Blažejovi',-.55]].map(([id,text,z])=>({inside:true,near:()=>on&&challenged&&!done.has('ruzenec')&&!heard.has(id)&&(id!=='blazej'||heard.size===2)&&close(seats[id][0]-.2,z,.95),prompt:()=>text,act:()=>play.begin('namitka-'+id)}))
- const hints={ruzenec:'Slož almárku na slámu.',stiny:'V almárce je kniha. Lampa už svítí.',roch:'V almárce je kniha. Lampa už svítí.',krizky:'Ferda má v kapse uhlík. Jdi k prázdné zdi.',pisen:'Okno je ještě tmavé. Vezmi si harmoniku.'}
+ const hints={ruzenec:'Slož almárku na slámu.',stiny:'V almárce je kniha. Lampa už svítí.',roch:'V almárce je kniha. Lampa už svítí.',krizky:'V almárce je balíček obrázků křížové cesty.',pisen:'Okno je ještě tmavé. Vezmi si harmoniku.'}
  const people=[]
  return {
   // The cell for the finds and for the letter of Vincek.

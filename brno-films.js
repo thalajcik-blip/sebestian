@@ -21,7 +21,7 @@ export const prague={
   [14.95,'Zpátky jsem šel pomaleji. Almárka byla plná a cesta do kopce.'],
   [20.2,'Ale tak lehko mi u srdce nebylo, co jsem byl na světě.']
  ],
- art:[[0,'winter-road','Zimní cesta s vrbami, Šebestián jde proti větru',true],[1,'canon','Pokoj plný knih a starý kněz za stolem',true],[2,'full-case','Otevřená almárka s novými knihami',true],[3,'prague','Zimní Praha s věžemi, malá postava na mostě',true]]
+ art:[[0,'winter-road','Zimní cesta s vrbami, Šebestián jde proti větru'],[1,'canon','Pokoj plný knih a starý kněz za stolem'],[2,'full-case','Otevřená almárka s novými knihami'],[3,'prague','Zimní Praha s věžemi, malá postava na mostě']]
 }
 const melted=[
  [0,narrator,'Třetí rok chodil od vesnice k vesnici. A kde našel kříž, tam zpíval, a lidé s ním.'],
@@ -42,7 +42,7 @@ export const trial={
   [silence,''],
   [verdict,'A bylo po soudu.',narrator]
  ],
- art:[[0,'vyskov-statue','Vyškovské náměstí, Šebestián klečí před sochou Panny Marie',true],[1,'vyskov-hall','Radniční světnice, dva páni za dlouhým stolem',true],[4,'vyskov-pen','Páni se na sebe podívají, pero zůstalo ve vzduchu',true],[5,'vyskov-window','Pohled oknem radnice na sochu, lidé se u ní zastavují',true]]
+ art:[[0,'vyskov-statue','Vyškovské náměstí, Šebestián klečí před sochou Panny Marie'],[1,'vyskov-hall','Radniční světnice, dva páni za dlouhým stolem'],[4,'vyskov-pen','Páni se na sebe podívají, pero zůstalo ve vzduchu'],[5,'vyskov-window','Pohled oknem radnice na sochu, lidé se u ní zastavují']]
 }
 // A quiet tune of our own: tone, beats and vowel.
 const lonely=[[0,2,'a'],[2,1,'e'],[3,3,'a'],[2,1,'i'],[0,2,'o'],[-3,3,'u'],[0,2,'a'],[2,1,'e'],[3,2,'i'],[5,2,'a'],[3,1,'e'],[2,4,'a']]
