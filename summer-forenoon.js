@@ -85,6 +85,8 @@ const remarks={
 export const praise=['Přes půlku archu? Vidíš, a ještě není ani večer.',['lines-marianka',4.44,8.43]]
 const boyAt=[-5.5,-10.05]
 const dadAt=[-2.35,-7.72,.1]
+// Until somebody comes he leans on the front wheel of his wagon.
+const leanAt=[-2.76,-8.1,-.2]
 
 export function forenoon({play,touch,bound,template,bench,obstacles,audio,add,wood,done,reopened,openAlbum,bell}){
  const {scene,pos,shot,views,spots,close,tell,begin,mark}=play
@@ -112,9 +114,33 @@ export function forenoon({play,touch,bound,template,bench,obstacles,audio,add,wo
   if(!close(x,z,4.6))return
   greeted=true;tell(sis,'Ráno, Šebestiáne.',['lines-marianka',0,1.8])
  })
+ // His weight is on one leg and his hand on the wheel, or in the talk on his
+ // belt. He watches the wheel, his son and the horses, and whoever comes near.
+ // Anybody who moves him elsewhere gets him back with his hands free.
+ const rim=new Vector3(-3.19,.888,-8.45),belt=new Vector3(),gaze=new Vector3(-1,.5,-8.4),wanted=new Vector3()
+ const rested={hands:[rim,null],side:-1,ease:1,at:gaze},move=father.stand
+ let resting=false,watched=0
+ father.stand=(...at)=>{if(resting){resting=false;father.work(null)}return move(...at)}
+ function rest(talking){
+  father.stand(...(talking?dadAt:leanAt))
+  if(talking){father.root.updateWorldMatrix(true,false);father.root.localToWorld(belt.set(-.215,1.0,.1))}
+  rested.hands[0]=talking?belt:rim;rested.at=talking?null:gaze
+  father.work(rested);resting=true
+ }
+ const sights=[[-1,.5,-8.4,5.5],[-5.4,1.1,-10.2,3.5],[-1,.45,-8.4,4],[-2.6,1.5,-3,4.5]],round=sights.reduce((sum,s)=>sum+s[3],0)
+ play.extras.push((dt,t)=>{
+  if(!resting)return
+  if(!rested.at&&!play.step)rest(false)
+  rested.ease=.86+.14*Math.sin(t*.42)
+  if(!rested.at)return
+  watched=(watched+dt)%round
+  if(father.near(4.4))wanted.set(play.pos.x,1.5,play.pos.z)
+  else{let f=watched,i=0;while(f>sights[i][3])f-=sights[i++][3];wanted.set(...sights[i])}
+  gaze.lerp(wanted,1-Math.exp(-2.6*dt))
+ })
  function home(){
   horses.well()
-  father.stand(...dadAt)
+  rest(false)
   boy.stand(...boyAt,0)
  }
  home()
@@ -159,11 +185,11 @@ export function forenoon({play,touch,bound,template,bench,obstacles,audio,add,wo
  const vespers=()=>done.has('kriz')&&!done.has('senk')&&close(-7,-8,2.3)
  Object.assign(play.scenes,{
   marianka:[{lines:greeting,voice:['marianka-1',0,34.05],end:34.5,view:'marianka'},mark('marianka'),{game:weaving},{lines:advice,voice:['marianka-2',0,14],end:20.1,view:'marianka'}],
-  forman:[{begin:chart.prepare,lines:errand,voice:['forman-1',0,17.7],end:18.2,view:'forman'},{offer:'Podívat se na kolo',end:5,view:'wheel'},
+  forman:[{begin(){chart.prepare();rest(true)},lines:errand,voice:['forman-1',0,17.7],end:18.2,view:'forman'},{offer:'Podívat se na kolo',end:5,view:'wheel'},
    {memory:{...carterMemory,art:carterMemory.art.slice(0,3),lines:carterMemory.lines.slice(0,3)},voice:['memory-forman',0,20.05],end:20.05},
    {game:chart},
    {memory:{...carterMemory,art:[[0,...carterMemory.art[3].slice(1)]],lines:carterMemory.lines.slice(3).map(([at,text])=>[at-20.05,text])},voice:['memory-forman',20.05,32.55],end:13.75},
-   {lines:offer,voice:['forman-2',0,38.85],end:39.4,view:'forman'},mark('forman')],
+   {begin:()=>rest(true),lines:offer,voice:['forman-2',0,38.85],end:39.4,view:'forman'},mark('forman')],
   sousedka:[{lines:sorrow,voice:['sousedka',0,30.3],end:30.8,view:'sousedka'},mark('sousedka')],
   // The Angelus while the noon bell rings. The camera stays with the player.
   angelus:[{pray:'Anděl Páně zvěstoval Panně Marii…',end:7,begin(){prayed=true},finish(){play.stored?.()}}]

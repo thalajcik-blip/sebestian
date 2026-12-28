@@ -154,32 +154,34 @@ export function labour(root){
  // drop and shift move the hips down and forward, stoop bends the back, twist
  // turns it. walked is the distance covered so far and stride 0 to 1 how far
  // the boots stand apart along it, kneel 1 puts him on both knees, step is how far each boot reaches. hands and look are points in the world.
+ // ease 0 to 1 rests his weight on the leg of `side`, the other knee is loose.
  function apply(){
   if(!pose){if(gait)pace(gait);return}
   worn=true
   const palms=root.userData.palms
-  const {kneel=0,drop=.42*kneel,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at}=pose
+  const {kneel=0,drop=.42*kneel,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at,ease=0,side=-1}=pose
   spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
   for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
   const phase=walked*PI/(2*step)
-  shift.set(tilt,-drop-.022*stride*(1-cos(2*phase))/2,pose.shift??0)
+  shift.set(tilt+.034*side*ease,-.006*ease-drop-.022*stride*(1-cos(2*phase))/2,pose.shift??0)
   body.position.copy(trunk).add(shift)
   body.rotation.x+=stoop;body.rotation.y=body.rotation.y*.25+twist
+  body.rotation.z-=.035*side*ease
   // The waistband follows half of the bend around the belt.
   const w=.45*stoop
-  waist.rotation.set(w,.4*twist,0)
+  waist.rotation.set(w,.4*twist,.05*side*ease)
   waist.position.copy(hips).add(shift);waist.position.y+=belt*(1-cos(w));waist.position.z-=belt*sin(w)
   for(const l of legs){
-   const {s,leg,boot}=l,a=phase+(s>0?PI:0),up=stride*max(0,-sin(a))
-   leg.position.copy(l.home).add(shift)
-   target.set(l.home.x+l.sole.x+s*spread,l.home.y+l.sole.y+.1*up-.07*kneel+.05*sin(PI*kneel),l.sole.z*(1-stride)+step*stride*cos(a)-.37*kneel).sub(leg.position)
+   const {s,leg,boot}=l,a=phase+(s>0?PI:0),up=stride*max(0,-sin(a)),loose=s===side?0:ease
+   leg.position.copy(l.home).add(shift);leg.position.y-=.014*loose
+   target.set(l.home.x+l.sole.x+s*(spread+.035*loose),l.home.y+l.sole.y+.1*up-.07*kneel+.05*sin(PI*kneel),l.sole.z*(1-stride)+step*stride*cos(a)-.37*kneel+.12*loose).sub(leg.position)
    const angle=hinge(l.thigh,l.shin,target.length(),false)
    point(leg.quaternion,l.thigh,l.shin,angle,target,l.pole)
    flex(l,angle)
    boot.position.copy(l.shin).applyAxisAngle(X,angle).add(l.thigh)
    // The sole stays flat on the ground and tips only while it is lifted.
    turned.copy(leg.quaternion).invert()
-   boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(.45*up+2.6*kneel,s*(.1+spread)*(1-kneel),0)))
+   boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(.45*up+2.6*kneel,s*(.1+spread+.22*loose)*(1-kneel),0)))
   }
   if(!hands&&!at)return
   root.updateWorldMatrix(true,false);body.updateMatrixWorld(true)
