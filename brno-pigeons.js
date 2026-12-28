@@ -1,5 +1,5 @@
 // Pigeons on the pavement. They peck, stroll a little and take off when someone
-// comes near, to land in another corner of the square. Two instanced meshes.
+// comes near, to land in another corner of the square. Feet, body, neck and wings move independently.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {onQuality} from './settings.js'
@@ -16,18 +16,21 @@ function piece(list){
 }
 export function pigeons(scene,noise){
  const gray=0x8d97a3,dark=0x4b5360,neck=0x4f6f66
- const body=piece([[gray,0,.115,0,.055,.055,.105,-.25],[neck,0,.165,.075,.034,.055,.036,.4],[0x5d6876,0,.215,.098,.027,.027,.031],[0x3a3532,0,.21,.132,.007,.006,.015,.2],[dark,0,.105,-.125,.035,.009,.07,.15],
-  [0xe8dcd0,0,.219,.122,.009,.007,.007],...[-1,1].flatMap(s=>[[0xc56a50,s*.02,.035,.01,.005,.035,.005],[0xc56a50,s*.02,.004,.022,.009,.004,.022],[0xd8782e,s*.024,.22,.108,.005,.005,.005]])])
+ const body=piece([[gray,0,.115,0,.055,.055,.105,-.25],[dark,0,.105,-.125,.035,.009,.07,.15]])
+ const feet=piece([-1,1].flatMap(s=>[[0xc56a50,s*.02,.035,.01,.005,.035,.005],[0xc56a50,s*.02,.004,.022,.009,.004,.022]]))
+ const head=piece([[neck,0,.165,.075,.034,.055,.036,.4],[0x5d6876,0,.215,.098,.027,.027,.031],[0x3a3532,0,.21,.132,.007,.006,.015,.2],
+  [0xe8dcd0,0,.219,.122,.009,.007,.007],...[-1,1].map(s=>[0xd8782e,s*.024,.22,.108,.005,.005,.005])])
  const wing=piece([[0x9aa4af,.075,0,0,.085,.008,.052],[0x39404b,.06,.002,-.02,.055,.009,.012],[dark,.165,0,-.018,.06,.006,.036]])
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.85}),count=20
  const bodies=new T.InstancedMesh(body,material,count),wings=new T.InstancedMesh(wing,material,count*2)
- for(const m of [bodies,wings]){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.name='pigeons';scene.add(m)}
+ const heads=new T.InstancedMesh(head,material,count),legs=new T.InstancedMesh(feet,material,count)
+ for(const m of [bodies,wings,heads,legs]){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.name='pigeons';scene.add(m)}
  const land=place=>{for(let i=0;i<40;i++){const a=random()*2*PI,r=.3+1.9*random(),x=place[0]+r*sin(a),z=place[1]+r*cos(a);if(walkable(x,z,.12))return [x,z]}return place}
  // Three groups, each with a place of its own.
  const groups=[0,1,2].map(i=>({at:i}))
  const birds=Array.from({length:count},(_,i)=>{const g=groups[i%3],[x,z]=land(places[g.at]);return {g,x,z,y:0,yaw:random()*6,air:0,next:random()*3,peck:random()*6,stroll:0,tint:.8+.35*random()}})
- birds.forEach((b,i)=>{const c=new T.Color().setScalar(b.tint);bodies.setColorAt(i,c);wings.setColorAt(2*i,c);wings.setColorAt(2*i+1,c)})
- let shown=count,feeding=false;onQuality(({hair})=>{shown=hair<.6?9:hair<.9?14:count;bodies.count=shown;wings.count=2*shown})
+ birds.forEach((b,i)=>{const c=new T.Color().setScalar(b.tint);bodies.setColorAt(i,c);heads.setColorAt(i,c);wings.setColorAt(2*i,c);wings.setColorAt(2*i+1,c)})
+ let shown=count,feeding=false;onQuality(({hair})=>{shown=hair<.6?9:hair<.9?14:count;heads.count=legs.count=bodies.count=shown;wings.count=2*shown})
  const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),one=new T.Vector3(1,1,1),v=new T.Vector3(),base=new T.Matrix4(),side=new T.Matrix4()
  let clock=0
  const fly=(b,[tx,tz],wait=0)=>Object.assign(b,{fx:b.x,fz:b.z,tx,tz,air:.0001,wait,high:1.6+1.6*random(),bow:(random()-.5)*4,time:hypot(tx-b.x,tz-b.z)/8+.8})
@@ -47,7 +50,7 @@ export function pigeons(scene,noise){
    noise?.(hypot(player.x-x,player.z-z))
   }
   for(let i=0;i<shown;i++){
-   const b=birds[i];let pitch=0,open=0
+   const b=birds[i];let pitch=0,open=0,dip=0
    if(b.air){
     if(b.wait>0)b.wait-=dt
     else{
@@ -55,15 +58,26 @@ export function pigeons(scene,noise){
      const t=min(1,b.air),s=smoothstep(t,0,1),dx=b.tx-b.fx,dz=b.tz-b.fz,l=hypot(dx,dz)||1,bow=b.bow*sin(PI*s),x=lerp(b.fx,b.tx,s)+dz/l*bow,z=lerp(b.fz,b.tz,s)-dx/l*bow
      if(hypot(x-b.x,z-b.z)>.002)b.yaw=atan2(x-b.x,z-b.z)
      b.x=x;b.z=z;b.y=b.high*smoothstep(t,0,.3)*(1-smoothstep(t,.62,1));pitch=t<.3?-.45:t>.8?-.35:0;open=1
-     if(b.air>=1){b.air=0;b.y=0;b.next=random()*2}
+     if(b.air>=1){b.air=0;b.y=0;if(b.guest)b.yaw=b.face;b.next=random()*2}
     }
    }else{
     b.next-=dt
     if(b.next<0){b.next=.8+2.6*random();b.stroll=b.guest?0:random()<.5?.7:0;b.turn=b.yaw+(random()-.5)*2.4}
-    if(b.stroll>0){b.stroll-=dt;b.yaw+=((b.turn-b.yaw))*min(1,dt*6);const x=b.x+sin(b.yaw)*.32*dt,z=b.z+cos(b.yaw)*.32*dt;if(walkable(x,z,.1)){b.x=x;b.z=z}pitch=.05*sin(clock*22+i)}
-    else pitch=.75*max(0,sin(clock*3.1+b.peck))**3
+    if(b.stroll>0){b.stroll-=dt;b.yaw+=((b.turn-b.yaw))*min(1,dt*6);const x=b.x+sin(b.yaw)*.32*dt,z=b.z+cos(b.yaw)*.32*dt;if(walkable(x,z,.1)&&!birds.some(o=>o!==b&&o.y<.3&&hypot(o.x-x,o.z-z)<.4)){b.x=x;b.z=z}pitch=.05*sin(clock*22+i)}
+    else{
+     const phase=(clock*(.48+.03*(i%5))+b.peck)%1
+     dip=smoothstep(phase,.12,.37)*(1-smoothstep(phase,.41,.69))
+     pitch=.43*dip
+    }
    }
-   e.set(pitch,b.yaw,0);base.compose(v.set(b.x,b.y,b.z),q.setFromEuler(e),one);bodies.setMatrixAt(i,base)
+   base.compose(v.set(b.x,b.y,b.z),q.setFromEuler(e.set(0,b.yaw,0)),one)
+   legs.setMatrixAt(i,base)
+   // Tilt about the hips and hinge the neck at the breast. Feet stay planted.
+   base.multiply(side.makeRotationX(pitch).setPosition(0,.1*(1-cos(pitch))-.012*dip,-.1*sin(pitch)))
+   bodies.setMatrixAt(i,base)
+   const bend=.98*dip
+   side.makeRotationX(bend).setPosition(0,.13*(1-cos(bend))+.06*sin(bend),.06*(1-cos(bend))-.13*sin(bend))
+   heads.setMatrixAt(i,m.multiplyMatrices(base,side))
    const beat=open?.95*sin(clock*34+i*2):0
    for(const s of [0,1]){
     // Folded wings lie along the back.
@@ -74,12 +88,16 @@ export function pigeons(scene,noise){
     wings.setMatrixAt(2*i+s,m.multiplyMatrices(base,side))
    }
   }
-  bodies.instanceMatrix.needsUpdate=wings.instanceMatrix.needsUpdate=true
+  heads.instanceMatrix.needsUpdate=legs.instanceMatrix.needsUpdate=bodies.instanceMatrix.needsUpdate=wings.instanceMatrix.needsUpdate=true
  }
  // Feeding: birds come one by one to [x, z] places and leave when startled.
  return Object.defineProperties(update,Object.getOwnPropertyDescriptors({
   set feeding(on){feeding=on},get landed(){return birds.filter(b=>b.guest&&!b.air).length},get called(){return birds.filter(b=>b.guest).length},
-  invite(x,z){const b=birds.slice(0,shown).filter(b=>!b.guest&&!b.air).sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))[0];if(b){b.guest=true;fly(b,[x,z],.3*random())}},
+  invite(place){
+   // A startled bird can vacate any slot, not necessarily the last one.
+   const slot=birds.findIndex((_,i)=>!birds.some(o=>o.guest&&o.slot===i))
+   const [x,z,face]=place(slot)
+   const b=birds.slice(0,shown).filter(b=>!b.guest&&!b.air).sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))[0];if(b){Object.assign(b,{guest:true,slot,face,stroll:0});fly(b,[x,z],.22*slot)}},
   startle(n){const list=birds.filter(b=>b.guest).slice(-n);list.forEach(b=>{if(b.air){b.air=0}leave(b)});if(list.length)noise?.(2)}
  }))
 }

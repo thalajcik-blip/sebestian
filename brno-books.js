@@ -33,11 +33,19 @@ export function openCase(scene){
  const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
  for(const [parent,g,x,z] of [[door,doorDetails(),.012,.238],[root,caseDetails(),0,0]]){const o=new T.Mesh(g,finish);o.rotation.y=Math.PI/2;o.position.set(x,.34,z);o.castShadow=true;parent.add(o)}
  const volumes=Object.fromEntries(books.map((b,i)=>{const v=volume(b.color);v.position.set(.012,.029+lying+.026+.163*(3-i),offeredAt(i));const rest=shelfful(i);rest.position.y=.0285+.163*(3-i);root.add(rest);v.userData.shelf=v.position.clone();root.add(v);return [b.id,v]}))
+ // The hymnal has already gone to Apolena. Keep the Gospel in its place.
+ const gospel=volume(0x632923)
+ gospel.visible=false;root.add(gospel)
  const at=new T.Vector3()
  return {
-  root,
+  root,gospel,
+  swing(f){door.rotation.y=2.05*f},
+  shelveGospel(){
+   root.add(gospel);gospel.visible=true
+   gospel.position.copy(volumes.zpevnik.userData.shelf);gospel.rotation.set(0,0,0)
+  },
   show(x,y,z,yaw,sold,open=true){
-   root.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;door.rotation.y=open?2.05:0
+   gospel.visible=false;root.visible=true;root.position.set(x,y,z);root.rotation.set(0,yaw,0);door.rotation.y=open?2.05:0
    for(const [id,v] of Object.entries(volumes)){root.add(v);v.position.copy(v.userData.shelf);v.rotation.set(0,0,0);v.visible=!sold.has(id)}
   },
   hide(){root.visible=false;for(const v of Object.values(volumes))v.visible=false},

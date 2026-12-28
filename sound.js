@@ -561,6 +561,12 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function packSound(type){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
+  if(type==='charcoal'){
+   // A dry stroke over coarse plaster, with brief grains catching.
+   air(t,random(1250,1600),.9,.18,0,.32,.018)
+   for(let i=0;i<8;i++)air(t+i*.036,random(2400,4600),1.6,random(.04,.11),0,.05)
+   return
+  }
   // Three page turns in a row of 1.3 second slots, used one after another.
   if(type==='page'&&recorded.page)excerpt(recorded.page,t,.045+1.3*(pageCount++%3),1.15,.6,0,random(.96,1.05),.01)
   else if(type==='paper'||type==='page'){

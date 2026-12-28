@@ -43,10 +43,23 @@ const stations=['Odsouzen k smrti','Bere na sebe kříž','Padá poprvé','Potk�
 const thanks={blazej:['Dám si ho do čepice. Tam mi neprší.',['thanks',0,3.1,-.8]],vincek:['Poprvé se těším do práce.',['thanks',3.12,5.1,1]],ferda:['První list, co jsem dneska vyhrál.',['thanks',5.12,7.65,-1.3]],matous:['Děkuju.',['thanks',7.7,8.9,5.5]]}
 
 // A small holy picture of Our Lady, as he gives them away.
-export function smallPicture(){
+const gifts={
+ blazej:['#476b47','Blažeji, svatý Martin dal půl pláště promrzlému žebrákovi. Ani tebe by neminul.'],
+ vincek:['#85472c','Vincku, to je svatý Josef. Tesař. I on měl večer ruce plné třísek.'],
+ ferda:['#364e89','Ferdo, svatý Petr třikrát zapřel Ježíše. A přece dostal klíče od nebe.'],
+ matous:['#70472c','Matouši, svatý František říkal lidem „Pokoj a dobro“. To ti přeju i já.']
+}
+export function smallPicture(id){
  const c=document.createElement('canvas');c.width=64;c.height=96;const b=c.getContext('2d')
  b.fillStyle='#f0dfb4';b.fillRect(0,0,64,96);b.strokeStyle='#a5742f';b.lineWidth=4;b.strokeRect(5,5,54,86)
- b.fillStyle='#e7bd57';b.beginPath();b.arc(32,30,14,0,7);b.fill();b.fillStyle='#e2b78c';b.beginPath();b.arc(32,31,8,0,7);b.fill();b.fillStyle='#3f679a';b.beginPath();b.moveTo(20,40);b.quadraticCurveTo(32,32,44,40);b.lineTo(50,84);b.lineTo(14,84);b.fill();b.fillStyle='#b9453a';b.fillRect(28,44,8,40)
+ b.fillStyle='#e7bd57';b.beginPath();b.arc(32,30,14,0,7);b.fill();b.fillStyle='#e2b78c';b.beginPath();b.arc(32,31,8,0,7);b.fill();b.fillStyle=gifts[id]?.[0]??'#3f679a';b.beginPath();b.moveTo(20,40);b.quadraticCurveTo(32,32,44,40);b.lineTo(50,84);b.lineTo(14,84);b.fill();b.fillStyle='#b9453a';b.fillRect(28,44,8,40)
+ if(id){
+  b.fillStyle='#ffe397';b.strokeStyle=b.fillStyle;b.lineWidth=3
+  if(id==='blazej'){b.fillStyle='#ba4332';b.beginPath();b.moveTo(20,40);b.lineTo(48,80);b.lineTo(15,76);b.fill()}
+  if(id==='vincek'){b.fillRect(22,51,20,5);b.fillRect(30,55,4,19)}
+  if(id==='ferda'){b.beginPath();b.arc(32,54,5,0,7);b.stroke();b.fillRect(30,59,4,15);b.fillRect(34,68,6,4)}
+  if(id==='matous'){b.fillRect(21,51,22,5);b.fillRect(30,52,4,20)}
+ }
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  const m=new T.Mesh(new T.PlaneGeometry(.08,.12),new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.8}));m.visible=false;return m
 }
@@ -118,17 +131,9 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  // The two halves lie left and right of the hands that break the loaf.
  const halves=[slice(-PI/2,PI),slice(PI/2,PI)].map(g=>put(g,baked))
  const pieces=ids.concat('sebestian').map((id,i)=>{const o=put(slice(-.55,1.1).translate(.075,0,0),baked);o.userData.turn=i*1.7;return o})
- const card=smallPicture();cell.root.add(card)
- // Father's rosary from chapter I and the cards Ferda still holds.
+
+ // Father's rosary from chapter I.
  const beadsOf=rosaryModel();beadsOf.visible=false;cell.root.add(beadsOf)
- const hand=new T.Group();cell.root.add(hand)
- {const back=new T.MeshStandardMaterial({color:0xe9dcbd,side:T.DoubleSide,roughness:.8}),mark=new T.MeshStandardMaterial({color:0x9c2f28,side:T.DoubleSide,roughness:.8})
-  for(let i=0;i<4;i++){const c=new T.Group(),a=(i-1.5)*.24;c.add(new T.Mesh(new T.PlaneGeometry(.066,.105).translate(0,.052,0),back),new T.Mesh(new T.CircleGeometry(.014,4).translate(0,.055,.0008),mark));c.position.z=i*.0012;c.rotation.z=-a;hand.add(c)}}
- const fingers=list.ferda.root.getObjectByName('forearm-1').parent
- function cards(held){
-  if(held){fingers.add(hand);hand.position.set(.03,-.42,.075);hand.rotation.set(PI/2-.35,0,0)}
-  else{cell.root.add(hand);hand.position.set(seats.ferda[0]-.42,.485,seats.ferda[1]-.06);hand.rotation.set(-PI/2,0,.5)}
- }
  const basket=new T.Group();basket.visible=false;cell.root.add(basket)
  {const b=new T.Mesh(new T.LatheGeometry([[0,0],[.13,0],[.16,.14],[.185,.3],[.172,.3],[0,.24]].map(p=>new T.Vector2(...p)),20),new T.MeshStandardMaterial({color:0xa98350,roughness:.95,side:T.DoubleSide}));basket.add(b)
   for(let i=0;i<6;i++){const o=new T.Mesh(loaf.geometry,baked);o.scale.setScalar(.62);o.position.set(.085*cos(i*1.05),.29+.02*(i%2),.085*sin(i*1.05));o.rotation.y=i;basket.add(o)}}
@@ -140,14 +145,14 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  // ---- What the cell looks like at each point of the story.
  const closedCase=open=>{player.root.userData.booksPacked=false;kase.show(caseAt[0],level,caseAt[1],PI/2,early.sold,open)}
  function state(){
-  packed=false;challenged=false;heard.clear();beadsOf.visible=false;cards(!done.has('ruzenec'))
+  packed=false;challenged=false;heard.clear();beadsOf.visible=false
   men.seat();cell.shut();officer.man.away()
   const after=id=>done.has(id)
   name=after('pisen')?'Ráno':after('ruzenec')?'Noc':'Večer'
   cell.look(after('pisen')?'rano':after('ruzenec')?'noc':'vecer')
   cell.lamp.visible=after('ruzenec');cell.carry(null);cell.dim(after('krizky')?.45:after('roch')?.7:1)
   cell.draw(after('krizky')?14:0);cell.jug.visible=after('pisen');if(after('pisen'))floorJug()
-  if(after('ruzenec')){closedCase(false);men.cap(false)}
+  if(after('ruzenec')){closedCase(false)}
   if(after('pisen')){lay();cell.open();post(-4.75,.75,PI/2+.5)}
  }
  const floorJug=()=>cell.jug.position.set(-3.3,0,1.3)
@@ -190,7 +195,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  let sound=0
  const sounds=(t,...plan)=>{while(plan[sound]&&t>=plan[sound][0])plan[sound++][1]()}
  const since={}
- beadsGame.onjoin=id=>{since[id]=0;if(id==='blazej')since.cap=0;if(id==='ferda')cards(false)}
+ beadsGame.onjoin=id=>{since[id]=0}
  // Steps in the corridor come closer and stop.
  const doorstep=new V(-5.2,0,0);let paced=null
  beadsGame.onsteps=()=>{paced=0}
@@ -206,7 +211,6 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   for(const id of beadsGame.joined){
    since[id]=(since[id]??9)+dt
    const wait=id==='blazej'?1.7:id==='matous'?1.1:.15,t=since[id]-wait
-   if(id==='blazej'&&t>-.75)men.cap(false)
    if(t<0){if(id==='matous'){men.stand('matous',2.2,.45,-PI/2-.2)}}
    else men.kneel(id,min(1,t/1.5))
   }
@@ -214,16 +218,16 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const kneelView=(id,name,a,b)=>since[id]!==undefined&&since[id]>(id==='blazej'?1.75:.2)?see(a,b):face[name]()
  const prayerViews={
   modlitba:()=>since.blazej===undefined?see([.45,1,-.55],[-.85,.86,.05]):see([.62,1.36,0],[-.85,.84,.05]),
-  smich:()=>see([-.7,1.3,.1],[2.3,.95,0],.012*play.time%.05),
-  spolu:()=>see([-2.35,1.45,-1.1],[.45,.7,.05]),
-  vsichni:()=>see([-2.9,1.6,1.05],[.8,.7,0]),
+  smich:()=>see([-.05,1.44,.68],[2.3,.95,0],.012*play.time%.05),
+  spolu:()=>see([-1.85,1.65,-1.65],[.45,.7,.05]),
+  vsichni:()=>see([-2.35,1.76,1.62],[.8,.7,0]),
   [blazej]:()=>kneelView('blazej',blazej,[-.05,1.2,.72],[.35,.84+.42*(1-smoothstep(since.blazej??9,1.9,3.1)),-.6]),
-  vincek2:()=>kneelView('vincek',vincek,[-.3,1.15,-.12],[.65,.8,.62]),
+  vincek2:()=>kneelView('vincek',vincek,[.02,1.34,-.27],[.65,.8,.62]),
   [ferda]:()=>kneelView('ferda',ferda,[.1,1.05,.3],[1.45,.8,-.55]),
   ticho:()=>face[matous](),ticho2:()=>face[matous](),dvere:()=>guardLooks(),dvere2:()=>guardLooks(),
-  [matous]:()=>see([-.3,1.32,0],[1.75,.95+.35*(1-smoothstep(since.matous??0,1.1,2.4)),.35])
+  [matous]:()=>see([.02,1.43,0],[1.75,.95+.35*(1-smoothstep(since.matous??0,1.1,2.4)),.35])
  }
- function allKneel(){for(const id of ids)men.kneel(id,1);men.cap(false);cards(false)}
+ function allKneel(){for(const id of ids)men.kneel(id,1)}
  const guardLooks=()=>see([-2.75,1.55,.42],[-4,1.5,0])
  function hang(){cell.lamp.visible=true;cell.carry(null);cell.look('noc',1.2);audio.packSound()}
  // Matouš turns his broad back on everybody and later looks round.
@@ -249,8 +253,17 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {...met,end:met.end+.5,crowd:true,view:(who,t)=>who===me?myFace():who===blazej&&t>aboutMatous?face[matous]():t<1.6?wide():face[who]?.(),finish(){free(-2.6,.1,PI/2+.5)}}
  ]
  scenes.ruzenec=[
-  {end:2.8,view:()=>see([-.75,1.45,-.35],[-2.1,.62,1.35]),begin(){here(-2,.72,.05)},
-   act(dt,t){if(t>1&&!kase.root.visible){closedCase(false);audio.packSound()}},finish(){closedCase(false)}},
+  {end:2.8,view:()=>see([-3.73,1.43,-.62],[-2.23,.85,1]),begin(){here(-2.13,.77,0);closedCase(false);sound=0},
+   walk(){
+    const t=play.time,swing=smoothstep(t,0,1.28),lower=smoothstep(t,1.22,2.24),release=smoothstep(t,2.28,2.78)
+    const box=kase.root
+    box.position.set(pos.x-.22*swing-.54*sin(PI*swing),level+(.93+.08*sin(PI*swing))*(1-lower),pos.z+lerp(-.26,.78,swing))
+    box.rotation.set(.16*sin(PI*lower),PI/2,-.18*sin(PI*swing))
+    fist.copy(box.position).y+=.69
+    fist.lerp(target.set(pos.x-.26,level+.95,pos.z+.25),release)
+    player.leanTo(pos,fist,0,.49*lower*(1-release),-.4)
+    sounds(t,[.35,()=>audio.packSound('open')],[2.2,()=>audio.packSound()])
+   },finish(){closedCase(false)}},
   {memory:haystack,voice:['memory-haystack',0,18.4],end:19.8},
   {end:4.6,cut:'in',begin(){here(...prays,PI/2);cell.look('sero')},pose:t=>(search.heading=PI/2,search.phase=.6*smoothstep(t,.8,1.9)*(1-smoothstep(t,3.4,4.4)),search),view:()=>see([.55,1.55,-.5],[-.85,1.46,.05],.012*play.time)},
   {...prayed,end:prayed.end+1.9,silent:true,pose:down,view:()=>see([.3,1.05,-.6],[-.85,1.02,.05],.014*play.time)},
@@ -281,7 +294,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {end:Infinity,mouse:true,crowd:true,silent:true,begin(){for(const k in since)delete since[k];document.body.classList.add('singing');beadsGame.start()},finish(){document.body.classList.remove('singing');beadsGame.stop();hush();allKneel()},
    visible:v=>beadsGame.visible(v),live:()=>beadsGame.cue(),singing:n=>beadsGame.laugh&&n!==ferda?merry(n):beadsGame.singing(n),pose:()=>kneeling(1,.22+.05*sin(clock*.8)),skip:'Přeskočit růženec',
    act(dt){beadsGame.update(dt);join(dt);pace(dt)},view:()=>prayerViews[beadsGame.view]?.()},
-  {end:6.5,cut:'out',crowd:true,silent:true,begin(){allKneel();cell.look('noc',5)},pose:()=>kneeling(1,.4),view:()=>see([-3.55,1.25,.75],[1.6,1,-.05],.01*play.time),
+  {end:6.5,cut:'out',crowd:true,silent:true,begin(){allKneel();cell.look('noc',5)},pose:()=>kneeling(1,.4),view:()=>see([-3.1,1.76,1.65],[1.6,.96,-.05],.01*play.time),
    finish(){done.add('ruzenec');store();state();cell.lamp.visible=false}},
   {end:4.4,cut:'in',begin(){sound=0;here(-1.5,.35,-PI/2);cell.look('sero');post(-4.55,0,PI/2)},view:guardLooks,
    act(dt,t){cell.hatch=1;sounds(t,[.2,()=>audio.lockSound(false)],[2.2,hang])},finish(){if(!cell.lamp.visible)hang()}},
@@ -311,14 +324,32 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  }
  const reading=()=>see([-.9,1.5,-.1],[-2.35,1.12,.8])
  scenes.stiny=[
-  {end:2.6,begin(){here(-2.35,.72,0);closedCase(true);audio.packSound('open')},view:()=>see([-1.05,1.5,.35],[-2.35,.7,1.3]),
-   walk(){const t=play.time;fist.set(caseAt[0],level+.42,caseAt[1]-.35);player.reach(pos,fist,.3*smoothstep(t,.4,1.2)*(1-smoothstep(t,1.7,2.5)),0,0)},finish(){audio.packSound('page')}},
-  {...talk([me,'Myslím, že také málo chodíváte na kázání. Tak vám přečtu evangelium, které se četlo minulou neděli.',['gospel-1',0,7.45,.8]],[vincek,'A je to dlouhé?',['gospel-1',7.5,9.4,2.5]],[me,'Je o člověku, kterého okradli. A o třech, kteří šli kolem.',['gospel-1',9.72,14.65,.8]]),crowd:true,begin(){here(-2.1,.45,PI/2+.15)},view:who=>who===me?reading():face[vincek]()},
+  {end:3.25,begin(){here(-2.14,.73,0);closedCase(false);kase.shelveGospel();scene.attach(kase.gospel);sound=0},
+   view:()=>see([-3.57,1.07,.42],[-2.31,.69,1.24]),
+   walk(){
+    const t=play.time,grip=smoothstep(t,.48,1.32),slide=smoothstep(t,1.32,2),lift=smoothstep(t,1.92,3.05)
+    kase.swing(smoothstep(t,0,.7))
+    const book=kase.gospel
+    book.position.copy(kase.shelf('zpevnik')).z-=.34*slide
+    book.position.lerp(target.set(pos.x-.17,level+1.04,pos.z+.47),lift)
+    book.rotation.set(.31*lift,PI/2*(1-lift),0,'YXZ')
+    fist.copy(book.position);fist.z-=.09;fist.y+=.018
+    fist.lerp(target.set(pos.x-.23,level+1,pos.z+.38),1-grip)
+    player.leanTo(pos,fist,0,.58*grip*(1-lift),-.32)
+    sounds(t,[.1,()=>audio.packSound('open')],[1.35,()=>audio.packSound('page')])
+   }},
+  {...talk([me,'Myslím, že také málo chodíváte na kázání. Tak vám přečtu evangelium, které se četlo minulou neděli.',['gospel-1',0,7.45,.8]],[vincek,'A je to dlouhé?',['gospel-1',7.5,9.4,2.5]],[me,'Je o člověku, kterého okradli. A o třech, kteří šli kolem.',['gospel-1',9.72,14.65,.8]]),crowd:true,begin(){here(-2.1,.45,PI/2+.15)},
+   walk(){
+    const book=kase.gospel,h=PI/2+.15
+    book.position.set(pos.x+.44,level+1.08+.012*sin(play.time*2),pos.z+.09)
+    book.rotation.set(.38,h,0,'YXZ');fist.copy(book.position);fist.x-=.09
+    player.leanTo(pos,fist,h,.06,-.32)
+   },finish(){kase.gospel.visible=false},view:who=>who===me?reading():face[vincek]()},
   {end:2.6,cut:'in',crowd:true,begin(){audience();shade.light(true);ears(0)},act:holdLamp,view:wallView},
   {end:Infinity,mouse:true,crowd:true,begin(){document.body.classList.add('singing');eared=9;shade.start()},finish(){document.body.classList.remove('singing');shade.stop()},visible:v=>shade.visible(v),
    live:()=>shade.cue(),skip:'Přeskočit příběh',act(dt){holdLamp();eared+=dt;shade.update(dt);ears(shade.act<3?0:smoothstep(eared,.5,1.9))},
    view:()=>shade.phase==='usi'&&eared<2.3?group[matous]():wallView()},
-  {...said,end:said.end+.4,crowd:true,act:holdLamp,view:who=>(group[who]??wallView)(),finish(){shade.hide();done.add('stiny');store();cell.carry(null);men.seat();men.cap(false);refresh()}},
+  {...said,end:said.end+.4,crowd:true,act:holdLamp,view:who=>(group[who]??wallView)(),finish(){shade.hide();done.add('stiny');store();cell.carry(null);men.seat();refresh()}},
   {end:4,begin(){here(-1.4,.3,PI/2);post(-4.52,0,PI/2);cell.hatch=1},view:()=>see([-2.6,1.6,.3],[-4.1,1.55,0],.02*play.time),finish(){cell.hatch=0;officer.man.away()}}
  ]
  const confession=talk([vincek,'Tak on seděl taky? A nic neudělal?',['roch-2',0,2.95,8.5]],[me,'Nic. A pět let se za ty druhé modlil.',['roch-2',2.97,6.55,4.2]],[vincek,'Já ten bochník vzal, strýčku. Doma jsou čtyři malí.',['roch-2',6.6,10.62,12.5]],[me,'Vím, že to tíží. Až tě pustí, řekni to pekaři a odpracuj mu ho.',['roch-2',10.67,16.43,3.3]])
@@ -335,44 +366,76 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  ui.innerHTML='<button class="spot" aria-label="Nakreslit křížek"></button><p role="status"></p><button class="skip">Přeskočit</button>'
  document.body.append(ui)
  const mark=ui.querySelector('.spot'),caption=ui.querySelector('p')
- const cross={i:0,t:9,x:0,phase:''},crew={blazej:[-.62,-.95],ferda:[-.95,-.45],matous:[-1.35,-.95],vincek:[-1.62,-.35]},point=new V()
+ const cross={i:0,t:9,x:0,phase:''},crew={blazej:[-.57,-.93],ferda:[-.6,-.22],matous:[-1.24,-.93],vincek:[-1.26,-.22]},point=new V()
  mark.onclick=()=>touchWall();ui.querySelector('.skip').onclick=()=>{if(cross.phase){cell.draw(14);play.next()}}
  const falls=[3,7,9]
+ const quiz=choice(touch,'Křížová cesta')
+ const clues={
+  4:['Marie stojí u cesty. Co se stane?', [5,3,7]],
+  5:['Vojáci zavolali muže z Kyrény. Co udělal?', [4,1,6]],
+  8:['Ženy naříkají nad Ježíšem. Jak jim odpoví?', [3,5,7]],
+  13:['Sňali Ježíše z kříže. Kam ho položili před pohřbem?', [13,12,10]]
+ }
+ function stroke(){quiz.hide();caption.textContent='';Object.assign(cross,{phase:'draw',t:0});mark.hidden=true}
  function touchWall(){
   if(cross.phase!=='wait')return
-  Object.assign(cross,{phase:'draw',t:0});mark.hidden=true
+  const clue=clues[cross.i+1]
+  if(!clue)return stroke()
+  cross.phase='choose';mark.hidden=true;caption.textContent=''
+  const [question,options]=clue,missed=new Set()
+  function askAgain(){
+   quiz.ask((missed.size?'Zkus to ještě jednou. ':'')+question,options.map(i=>stations[i]),j=>{
+    if(options[j]===cross.i)return stroke()
+    missed.add(j);askAgain()
+   },false,missed)
+  }
+  askAgain()
  }
- function along(x,gone=null){
+ function along(x,f=0){
+  const step=sin(PI*f)
   for(const [id,[dx,z]] of Object.entries(crew)){
-   const a=list[id],px=max(-3.7,x+dx)
-   men.stand(id,px,z,gone===null?PI:PI/2)
-   if(gone!==null)a.walk((gone+dx)*2*PI/.7,1,.7);else a.walk(0,0)
+   const a=list[id]
+   men.stand(id,max(-3.71,x+dx),z,PI-.62*step)
+   a.walk((cross.i+f)*PI+dx*4,step,.5)
   }
  }
+ function charcoal(i,t){
+  const down=smoothstep(t,.18,.62),across=smoothstep(t,.78,1.13),lift=smoothstep(t,.62,.78)
+  cell.draw(i+.5*(down+across))
+  sounds(t,[.18,()=>audio.packSound('charcoal')],[.78,()=>audio.packSound('charcoal')])
+  const p=drawAt(i)
+  p.y+=lerp(.057-.15*down,.029,lift)
+  p.x+=lift*(across-.5)*.095
+  p.z+=.045*sin(lift*PI)
+  return p
+ }
  const drawAt=i=>point.set(crossAt(i)[0],level+crossAt(i)[1],wall+.05)
- function crossStep(dt){
+ function crossStep(dt,delta){
+  cross.x=T.MathUtils.damp(cross.x,pos.x,6,dt)
   cross.t+=dt
   const {t,i}=cross,n=i+1,x=crossAt(i)[0]-.1,fall=falls.includes(n)
   if(cross.phase==='draw'){
    here(x,-1.28,PI);along(x)
-   if(cell.drawn<=i&&t>.7){cell.draw(n);audio.packSound('paper')}
+   if(i>0&&t<1.5){
+    fist.copy(charcoal(i,t)).lerp(target.set(x+.22,level+1.02,-1.55),1-smoothstep(t,0,.18)+smoothstep(t,1.13,1.49))
+    player.leanTo(pos,fist,PI,.08)
+   }
    if(cross.said!==i&&t>.7){cross.said=i;caption.textContent=`${n}. zastavení · ${stations[i]}`}
    if(n===5&&t>.6){// Simon helped to carry it, Matouš gives Blažej a hand.
     const a=list.blazej,b=list.matous,mid=new V(x-1,level+1.02,-.8),turn=[[a,'blazej',-PI/2],[b,'matous',PI/2]]
     for(const [q,id,yaw] of turn){const p=q.root.position;q.way=yaw;men.stand(id,p.x,p.z,yaw,{hands:yaw<0?[mid.clone().add(new V(.02,0,.02)),null]:[mid,null]})}
    }
-   const long=fall?5:n===5?3.4:1.5
-   if(t>long){if(n>=14){cross.phase='end';cross.t=0}else Object.assign(cross,{phase:'walk',t:0})}
+   const long=fall?5:n===5?3.4:1.65
+   if(t>long){cell.draw(n);if(n>=14){cross.phase='end';cross.t=0}else Object.assign(cross,{phase:'walk',t:0})}
   }else if(cross.phase==='walk'){
-   const f=smoothstep(t,0,.9),next=lerp(x,crossAt(i+1)[0]-.1,f);here(next,-1.28,PI);along(next,f*.25)
-   if(t>.9){cross.i++;cross.phase='wait';cross.t=0;mark.hidden=false}
+   const f=smoothstep(t,0,.9),next=lerp(x,crossAt(i+1)[0]-.1,f);delta.set(next-pos.x,0,0);here(next,-1.28,PI-.42*sin(PI*f));along(next,f)
+   if(t>.9){cross.i++;sound=0;cross.phase='wait';cross.t=0;mark.hidden=false}
   }else if(cross.phase==='wait'){here(x,-1.28,PI);along(x)}
   else if(cross.phase==='end'&&t>1.6){play.next();return}
   // The place for the next cross on the screen.
   if(cross.phase==='wait'){drawAt(cross.i).project(cam);mark.style.left=(.5+.5*point.x)*100+'%';mark.style.top=(.5-.5*point.y)*100+'%'}
  }
- const crossView=()=>{const x=cross.x+=((here2()-cross.x)*(1-Math.exp(-.05*3)));see([min(3.4,x+1.75),1.7,1.15],[x-.3,1.12,-1.35],0,1.35)}
- const here2=()=>pos.x
+ const crossView=()=>{const x=cross.x;see([min(3.4,x+1.75),1.7,1.15],[x-.3,1.12,-1.35],0,1.35)}
  // At each fall he goes down on his knees and slowly gets up again.
  function stationPose(){
   if(cross.phase!=='draw'||!falls.includes(cross.i+1)||cross.t<1.3)return
@@ -385,12 +448,12 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {...passion,end:passion.end+.5,crowd:true,
    begin(){here(-.6,.1,PI/2)},view:who=>who===me?see([.65,1.55,-.4],[-.6,1.45,.1]):face[ferda]()},
   {end:3.6,cut:'in',crowd:true,begin(){sound=0;here(-1.15,-.75,-PI/2-.5);for(const id of ['blazej','matous','vincek'])men.stand(id,-.15+.55*['matous','blazej','vincek'].indexOf(id),-.3-.3*(id==='blazej'),-PI/2-.4)},
-   act(dt,t){const p=drawAt(0).clone();p.y+=.06*sin(t*7)*(t>1&&t<2.2);men.stand('ferda',-2.45,-1.42,PI,{hands:[null,p]});sounds(t,[1.5,()=>{cell.draw(1);audio.packSound('paper')}])},view:()=>see([-.95,1.62,.35],[-2.35,1.32,-1.7],.012*play.time),finish(){cell.draw(1)}},
+   act(dt,t){const p=charcoal(0,t-.86);men.stand('ferda',-2.45,-1.42,PI,{hands:[p,null],grip:smoothstep(t,.45,1)*(1-smoothstep(t,2,2.6))})},view:()=>see([-.95,1.62,.35],[-2.35,1.32,-1.7],.012*play.time),finish(){cell.draw(1)}},
   {end:Infinity,mouse:true,crowd:true,begin(){Object.assign(cross,{i:0,phase:'draw',t:1,x:crossAt(0)[0],said:-1});ui.hidden=false;mark.hidden=true;document.body.classList.add('singing');cell.draw(1)},
-   finish(){cross.phase='';ui.hidden=true;document.body.classList.remove('singing');cell.draw(14)},visible(v){ui.hidden=!v||!cross.phase},
+   finish(){quiz.hide();cross.phase='';ui.hidden=true;caption.textContent='';document.body.classList.remove('singing');cell.draw(14)},visible(v){quiz.visible(v);ui.hidden=!v||!cross.phase},
    live:()=>cross.phase==='draw'&&cross.i===8&&cross.t>1.2?cross.t<3.1?fell:rose:undefined,
    pose:stationPose,press:touchWall,get offer(){return cross.phase==='wait'?'Nakreslit křížek':''},
-   walk(dt){crossStep(dt);if(cross.phase==='draw'&&!stationPose()&&cross.t<1.5&&cross.i>0){const t=cross.t;fist.copy(drawAt(cross.i));fist.y+=.05*sin(t*9);player.reach(pos,fist,0,0,PI);}},view:crossView},
+   walk:crossStep,view:crossView},
   {end:4.2,cut:'out',crowd:true,begin(){along(crossAt(13)[0]-.6);here(crossAt(13)[0]-.6,-1.1,PI)},view:()=>see([-.5,1.62,1.5],[-.75,1.3,-2],.01*play.time,1.1),
    finish(){done.add('krizky');store();state();refresh();free(-1.4,.3,PI/2)}}
  ]
@@ -413,6 +476,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const waking=talk([guardName,'Pane Kubínku. Je ráno, můžete jít po svých.',['morning',0,3.62,-2.2]],[me,'Bylo to dobře, že jste mě sem zavřel. Prosím vás, nechte mě tu ještě chvíli.',['morning',3.65,9.13,2.2]],[guardName,'Cože? Sem se lidé dobrovolně nehlásí.',['morning',9.15,12.72,-3.8]],
   [me,'Sám Pán Bůh to tak dopustil, aby tito lidé přece jednou na něj vzpomněli.',['morning',12.72,18.2,3]])
  const silent=waking.end-.2,givesIn=silent+4.2
+ let heel=0
  const boyAt=[.35,.05,1.92],lads=[1.45,-.35,-1.22]
  // He carries the basket in front of him. right is where his free hand goes
  // instead of the rim, eyes what he looks at.
@@ -474,8 +538,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    finish(){cell.open();day.instrument.root.visible=false}},
   {lines:[...waking.lines,[silent,null,''],[givesIn,guardName,'Tak chvíli. Než přijde pan komisař.',['morning',20.1,23.4,2.7]]],end:givesIn+3.9,crowd:true,
    begin(){here(...prays,-PI/2);post(-3.55,0,PI/2)},pose:()=>kneeling(1,.05,-PI/2),view:(who,t)=>t>silent+1.2&&t<givesIn?see([-.2,1.5,-.75],[-3.4,1.25,.05],.012*(t-silent-1.2)):doorTalk[who??guardName]?.()},
-  {end:3.4,cut:'in',crowd:true,begin(){right=eyes=null;cell.look('rano');here(-2.5,-.75,PI/2);post(-4.75,.75,PI/2+.5);vincekUp()},view:()=>see([2.6,1.6,.55],[-1.6,1,0],.01*play.time),
-   act(dt,t){const f=smoothstep(t,.2,2.9),x=lerp(-4.4,boyAt[0],f);boy(x,boyAt[1],lerp(PI/2,boyAt[2],smoothstep(t,2.5,3.1)),f<.99?x:null)}},
+  {end:3.4,cut:'in',crowd:true,begin(){heel=0;right=eyes=null;cell.look('rano');here(-2.5,-.75,PI/2);post(-4.75,.75,PI/2+.5);vincekUp()},view:()=>see([2.6,1.6,.55],[-1.6,1,0],.01*play.time),
+   act(dt,t){const f=smoothstep(t,.2,2.9),x=lerp(-4.4,boyAt[0],f);boy(x,boyAt[1],lerp(PI/2,boyAt[2],smoothstep(t,2.5,3.1)),f<.99?x:null)
+    if(f*10>heel+.35)audio.contact(actors.lojzik.root.position,PI/2,heel++%2?1:-1,0,.56+.22*f)
+   }},
   {...bread,end:bread.end+.6,crowd:true,begin(){boy(...boyAt);vincekUp()},view:who=>breadViews[who]?.()},
   // Lojzík takes a loaf out of the basket and Vincek receives it in both hands.
   {end:4.3,crowd:true,begin(){boy(...boyAt);basket.children[1].visible=false},view:()=>see([.62,1.42,1.12],[.93,1,-.2],.012*play.time),
@@ -533,20 +599,35 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  ]
 
  // ---- A small picture for everybody, then the door.
- const gift=id=>{const [x,z]=seats[id],s=Math.sign(z);see([x+.3,1.42,-s*.6],[x-.3,1.1,s*.8])}
+ const gift=id=>{const [x,z]=seats[id],s=Math.sign(z);see([x+.23,1.35,-s*.47],[x-.3,.95,s*.8])}
  let packed=false
  const given=new Set(),chest=new V(),mine=new V()
- for(const id of ids)scenes['obrazek-'+id]=[
-  {end:2.6,crowd:true,begin(){const [x,z]=seats[id],s=Math.sign(z);here(x-.68,s*.5,atan2(.62,s*.62));card.visible=true;audio.packSound('page')},
-   view:()=>{const [x,z]=seats[id],s=Math.sign(z);gift(id)},
-   walk(){
-    const t=play.time,[x,z]=seats[id],s=Math.sign(z),h=player.root.rotation.y;mine.set(pos.x+.36*sin(h)-.1*cos(h),level+1.06,pos.z+.36*cos(h)+.1*sin(h));chest.set(x-.05,level+.86,z-s*.34)
-    fist.copy(mine).lerp(chest,.75*smoothstep(t,.7,1.5));card.position.copy(mine).lerp(chest,smoothstep(t,.7,1.7)).y-=level;card.rotation.set(-.5,h,0)
-    player.reach(pos,fist,.08,0,h)
-   }},
-  {...talk([list[id].name,...thanks[id]]),crowd:true,view:()=>gift(id),
-   finish(){card.visible=false;given.add(id);if(id==='blazej')men.cap(true);free(pos.x-.15,.1*Math.sign(pos.z),player.root.rotation.y)}}
- ]
+ for(const id of ids){
+  const card=smallPicture(id),[x,z]=seats[id],s=Math.sign(z),h=atan2(.62,s*.62),a=list[id]
+  card.scale.setScalar(1.55);cell.root.add(card)
+  function give(t){
+   const offer=smoothstep(t,.25,1.35),take=smoothstep(t,.72,1.36),pull=smoothstep(t,1.58,2.52)
+   const end=lap(id);end.y+=.08
+   mine.set(pos.x+.29*sin(h)-.14*cos(h),level+1.12,pos.z+.29*cos(h)+.14*sin(h))
+   chest.set(x-.32,level+1.06,z-s*.39)
+   const print=mine.clone().lerp(chest,offer).lerp(end,pull)
+   card.position.copy(print).y-=level
+   card.rotation.set(-.42-.44*pull,h-s*.57*(1-pull),.13*offer,'YXZ')
+   const hand=print.clone();hand.x+=.04;hand.y-=.055
+   a.work({only:'arms',hands:s<0?[hand,null]:[null,hand],grip:take,roll:1.1,at:print,heed:take})
+   if(t<2.6){
+    fist.copy(mine).lerp(chest,offer);fist.x-=.04;fist.y-=.035
+    fist.lerp(mine,smoothstep(t,1.56,2.52))
+    player.leanTo(pos,fist,h,.12*offer*(1-pull),.55)
+   }
+  }
+  scenes['obrazek-'+id]=[
+   {...talk([me,gifts[id][1]]),crowd:true,begin(){men.sit(id);here(x-.68,s*.5,h);card.visible=true;audio.packSound('page')},
+    view:()=>gift(id),walk:()=>give(play.time)},
+   {...talk([a.name,...thanks[id]]),crowd:true,begin(){give(3)},view:()=>gift(id),
+    finish(){card.visible=false;men.sit(id);given.add(id);free(pos.x-.15,.1*s,player.root.rotation.y)}}
+  ]
+ }
  // The constable hums the player's tune. Every tone of the game has its note in
  // the recording: from, to and how much faster it plays to be in tune.
  const notesOf=[[9.04,9.51,.978],[4.72,5.2,1.003],[8.55,9.01,1.011],[13.02,13.43,.992],[2.31,2.76,1.015]]
@@ -587,7 +668,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {...hat,end:hat.end+.8,
    begin(){play.put(-18.45,-.25,...hatPlace);actors.anezka.face(atan2(-18.45-hatPlace[0],-.25-hatPlace[1]))},
    act(dt,t){if(t>hat.lines[1][0]&&player.root.userData.hatless)day.hatBack()},
-   view:who=>who===an?over([-18.45,-.25],hatPlace,1,1.02,.8,.15):over(hatPlace,[-18.45,-.25],-1,1.5),finish(){day.hatBack();done.add('klobouk');store();refresh();play.land(-18.45,-.25,PI/2)}}
+   view:who=>who===an?over([-18.45,-.25],hatPlace,1,.76,.72,.07):over(hatPlace,[-18.45,-.25],-1,1.5),finish(){day.hatBack();done.add('klobouk');store();refresh();play.land(-18.45,-.25,PI/2)}}
  ]
 
  // ---- What E offers. Spots marked inside belong to the cell.
@@ -609,7 +690,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const people=[]
  return {
   // The cell for the finds and for the letter of Vincek.
-  objections:objecting,cell,men,see,free,sitAll:()=>{men.seat();men.cap(false)},
+  objections:objecting,cell,men,see,free,sitAll:()=>{men.seat()},
   get inside(){return on},get name(){return name},get reading(){return roch.open},roch,
   get voices(){return done.has('sbohem')?8:done.has('ruzenec')?7:null},
   passable:(x,z)=>cell.passable(x,z)&&!(challenged&&!done.has('ruzenec')&&x>2.8),camera:(yaw,pitch,view)=>cell.camera(pos,cam,yaw,pitch,view),

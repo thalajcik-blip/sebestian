@@ -129,7 +129,7 @@ export function jail(scene){
  cg.setAttribute('position',new T.Float32BufferAttribute(points,3));cg.setAttribute('normal',new T.Float32BufferAttribute(points.map((_,i)=>i%3===2?1:0),3))
  const crosses=new T.Mesh(cg,new T.MeshStandardMaterial({color:0x1b1815,roughness:1,side:T.DoubleSide}));crosses.frustumCulled=false;root.add(crosses)
  let drawn=0
- function draw(n){drawn=n;cg.setDrawRange(0,n*each);crosses.visible=n>0}
+ function draw(n){drawn=n;cg.setDrawRange(0,6*Math.floor(n*each/6));crosses.visible=n>0}
  draw(0)
 
  // ---- Sky in the window and the first sun on the opposite end of the room.

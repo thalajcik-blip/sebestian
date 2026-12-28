@@ -77,11 +77,35 @@ function nestModel(){
  k.ball(0x5a4a34,0,.03,0,.17,.04,.17);k.build(matter(1),g);return g
 }
 function mouseModel(){
- const g=new T.Group(),k=sculpt(),fur=(x,y,z,nx,ny)=>tint(0xb9a68e,0x75624f,.5+.6*ny)
+ const g=new T.Group(),k=sculpt(),fur=(x,y,z,nx,ny)=>tint(0xe3cbae,0x675342,.48+.54*ny+.055*sin(x*840+z*620))
  k.ball(fur,0,.026,0,.022,.024,.038,0,0,0,18);k.ball(fur,0,.031,.04,.015,.015,.024,.15,0,0,16);k.ball(0xd49a90,0,.028,.064,.0035,.003,.003,0,0,0,8)
- for(const s of [-1,1]){k.ball(0xcf9f92,s*.013,.048,.031,.0115,.012,.003,-.2,s*.3,0,12);k.ball(0x0d0c0c,s*.0105,.036,.05,.0034,.0036,.0034,0,0,0,8);k.ball(0xd9aa9c,s*.009,.006,.045,.004,.004,.008,0,0,0,7);k.ball(0xd9aa9c,s*.014,.004,-.014,.005,.004,.012,0,0,0,7)}
+ for(const s of [-1,1]){
+  k.ball(fur,s*.014,.049,.031,.012,.013,.004,-.2,s*.32,0,16)
+  k.ball(0xc8897e,s*.015,.049,.033,.009,.010,.003,-.2,s*.32,0,14)
+  k.ball(0x140e0b,s*.011,.036,.05,.0038,.004,.0038,0,0,0,12)
+  k.ball(0xfff7df,s*.012,.0376,.053,.001,.001,.001,0,0,0,7)
+  k.ball(0xe4cbb0,s*.005,.027,.057,.006,.005,.006)
+  k.ball(fur,s*.014,.018,-.012,.011,.014,.017)
+  for(const [x,z,r] of [[.009,.041,.004],[.014,-.014,.005]]){
+   k.ball(0xd9aa9c,s*x,.005,z,r,.004,.009,0,0,0,9)
+   for(let j=-1;j<=1;j++)k.ball(0xe2b7a4,s*x+j*.0024,.003,z+.008,.0014,.002,.004,0,j*.15,0,7)
+  }
+  for(let j=-1;j<=1;j++)k.limb(0xeedbc0,[[s*.007,.028,.058],[s*.022,.029+j*.005,.061],[s*.038,.026+j*.01,.055+j*.005]],t=>.00058-.00038*t,6,4)
+ }
  k.limb(0xc09185,[[0,.014,-.034],[.012,.006,-.07],[-.008,.004,-.105],[.016,.004,-.14]],t=>.0032-.002*t,18,6)
- k.build(matter(.9),g);return g
+ k.build(matter(.9),g)
+ const mesh=g.children[0],p=mesh.geometry.attributes.position,rest=p.array.slice()
+ g.userData.move=(t,run,bite)=>{
+  for(let i=0;i<p.count;i++){
+   const j=i*3,x=rest[j],y=rest[j+1],z=rest[j+2]
+   const paw=y<.011&&z>-.03?run*sin(34*t+Math.sign(x)*1.57+(z<0?PI:0)):0
+   const tail=smoothstep(-z,.035,.14),nose=smoothstep(z,.02,.062)
+   p.setXYZ(i,x+tail*.022*sin(7*t+z*28)+nose*.002*sin(17*t),
+    y+.005*max(0,paw)-nose*bite*.017+smoothstep(y,.043,.061)*.002*sin(14*t+x*97),z+.009*paw+.002*nose*sin(22*t))
+  }
+  p.needsUpdate=true
+ }
+ return g
 }
 function coinModel(){
  const g=new T.Group(),k=sculpt()
@@ -146,6 +170,7 @@ export function finds({play,cell,done,audio,inside,allowed,store}){
  const coin=put(coinModel(),fx+1.08,.842,fz+.22,.5);coin.scale.setScalar(1.35)
  const over=new T.Mesh(new T.CircleGeometry(.05,24).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x4d6a6e,transparent:true,opacity:.36,roughness:.12,depthWrite:false}));put(over,fx+1.08,.852,fz+.22)
  const mouse=put(mouseModel(),1.45,0,-1.5,0,cell.root),crumb=put(new T.Mesh(new T.SphereGeometry(.011,8,6),new T.MeshStandardMaterial({color:0xd9b779,roughness:1})),1.02,.012,-1.02,0,cell.root)
+ let stopMouse=null
  mouse.scale.setScalar(1.25);mouse.traverse(o=>{if(o.isMesh)o.material.color.setScalar(1.9)});mouse.visible=crumb.visible=false
  const store1=storeroom(scene),hole=document.createElement('div')
  hole.id='keyhole';hole.hidden=true
@@ -163,8 +188,20 @@ export function finds({play,cell,done,audio,inside,allowed,store}){
   {p:[fx+1.08,.86,fz+.22],r:1.75,star:.34,view(t){const k=far()*(1-.02*t);see([fx+1.08+.2*k,.86+.44*k,fz+.22+.26*k],[fx+1.08,.85,fz+.22])}},
   {p:[.45,1.3+level,1.96],r:1.05,stand:[.45,1.35],star:.3,cell:true,view(t){inCell([.42-.02*t,1.38,.98/far()+.1],[.47,1.3,2])}},
   {p:[1.1,.1+level,-1.1],r:.85,stand:[.95,-.85],star:.3,cell:true,view(t){const k=1-.02*min(t,5);inCell([1.02-.27*k*far(),.2*k*far()+.02,-1.02+.33*k*far()],[1.07,.035,-1.09])},
-   begin(){crumb.visible=mouse.visible=true},act(t){const f=smoothstep(t,.9,1.5)*.45+smoothstep(t,2,2.7)*.55;mouse.position.set(lerp(1.62,1.07,f),.002*Math.abs(sin(t*26))*(f>0&&f<1),lerp(-1.6,-1.085,f));mouse.rotation.y=-.75+.12*sin(t*9)*(t>2.8);crumb.position.y=.012+.016*(t>3)*Math.abs(sin(t*5))},
-   finish(){crumb.visible=false;mouse.visible=false}},
+   begin(){
+    crumb.visible=mouse.visible=true
+    stopMouse=audio.voices?.effects.start('mouse',.12)
+    if(!stopMouse)audio.packSound('paper')
+   },act(t){
+    const a=smoothstep(t,.48,1.28),b=smoothstep(t,1.85,2.52),f=.55*a+.45*b
+    const run=sin(PI*a)+sin(PI*b),eat=smoothstep(t,2.48,2.73),bite=eat*(.84+.16*sin(19*t))
+    mouse.position.set(lerp(1.62,1.077,f)+.042*sin(PI*f),.002+run*.003*Math.abs(sin(t*34)),lerp(-1.6,-1.077,f))
+    mouse.rotation.y=-.78+.22*sin(t*5)*(1-b)+.03*sin(t*12)
+    mouse.userData.move(t,run,bite)
+    crumb.scale.setScalar(1-.8*smoothstep(t,2.6,4.7))
+    crumb.position.y=.012+.005*(eat-bite)*3
+   },
+   finish(){stopMouse?.(.08);stopMouse=null;crumb.visible=false;mouse.visible=false}},
   {p:[crossAt(7)[0],1.42+level,wall+.05],r:1.7,stand:[-.7,-1.4],star:.32,cell:true,open:()=>done.has('krizky'),view(t){const x=lerp(-2,.45,smoothstep(t,.4,5));inCell([x+.25,1.45,-.75*(cam.aspect<1?.7:1)],[x,1.42,-2])}}
  ].map((t,id)=>{const s=new T.Sprite(gold);s.visible=false;scene.add(s);return {open:()=>true,...t,id,s}})
  // Jackdaws say their name, two or three at once.
@@ -172,7 +209,7 @@ export function finds({play,cell,done,audio,inside,allowed,store}){
  function chatter(level){for(let i=0;i<2+(Math.random()*2|0);i++)audio.sing(690+130*Math.random(),'a',.085,{delay:.14*i+.05*Math.random(),level,size:1.5,side:.5*(Math.random()-.5)})}
  for(const t of targets)scenes['nalez'+t.id]=[{
   lines:[[.3,me,entries[t.id][2],spoken[t.id]]],end:max(4.6,audio.voices?.length(spoken[t.id],reading(entries[t.id][2]),.4)??reading(entries[t.id][2]))+1,skip:'Zpět do hry',cut:t.id===0?'in out':'',visible:t.visible,
-  begin(){book.hush();t.begin?.();caw=0;if(t.id===6)audio.packSound('paper')},act(dt,time){t.act?.(time)},
+  begin(){book.hush();t.begin?.();caw=0},act(dt,time){t.act?.(time)},
   view(who,time){player.root.visible=false;t.view(time)},
   finish(){t.finish?.();if(!book.found.has(t.id)){book.record(t.id);store()}}}]
  const ready=t=>!book.found.has(t.id)&&allowed()&&!!t.cell===inside()&&t.open()

@@ -25,7 +25,6 @@ export function prisoners(play){
  for(const [id,p] of Object.entries(people)){
   const a=play.man(p.name,p.look,true);character(a.root,p);p.dress?.(a.root);a.away();list[id]=a
  }
- const cap=on=>{list.blazej.root.getObjectByName('cap').visible=on}
  const sit=id=>{const a=list[id],[x,z,yaw]=seats[id];a.work(null);a.stroll(null);a.stand(x,z,yaw,true,level);a.p=null}
  const local=(a,u,y,v,out=new V())=>{const {x,z}=a.root.position,s=sin(a.way),c=cos(a.way);return out.set(x+u*c+v*s,level+y,z-u*s+v*c)}
  function stand(id,x,z,yaw,work=null){const a=list[id];a.way=yaw;a.stand(x,z,yaw,false,level);a.work(work)}
@@ -37,5 +36,5 @@ export function prisoners(play){
   a.work({kneel:down,stoop:.05+.16*sin(Math.PI*down),hands:[-1,1].map(s=>hang(s).lerp(local(a,s*.014,chest+(s>0?.012:0),.3*size),h)),at:local(a,0,lerp(1.4,.35,h)*size,1.1)})
  }
  const ids=Object.keys(people)
- return {list,ids,cap,sit,stand,kneel,local,knees,away(){for(const a of Object.values(list))a.away()},seat(){ids.forEach(sit);cap(true)}}
+ return {list,ids,sit,stand,kneel,local,knees,away(){for(const a of Object.values(list))a.away()},seat(){ids.forEach(sit)}}
 }

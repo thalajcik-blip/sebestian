@@ -161,13 +161,16 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  let calm=0,thrown=9,count=0,joyful=0
  const crumbs=new T.InstancedMesh(new T.SphereGeometry(.013,6,5),new T.MeshStandardMaterial({color:0xe2c68f,roughness:1}),60),bits=[],m=new T.Matrix4();crumbs.count=0;crumbs.visible=false;crumbs.frustumCulled=false;scene.add(crumbs)
  const bread=new T.Mesh(new T.SphereGeometry(1,16,12).scale(.07,.045,.055),new T.MeshStandardMaterial({color:0xa9682f,roughness:.9}));bread.visible=false;scene.add(bread)
- const place=i=>[flockAt[0]+.95*sin(i*2.4)*Math.sqrt((i+.6)/7),flockAt[1]+.95*cos(i*2.4)*Math.sqrt((i+.6)/7)]
+ const place=i=>{
+  const angle=i*2*PI/7+.24,r=.77+.07*sin(3*angle)
+  return [flockAt[0]+r*sin(angle),flockAt[1]+r*cos(angle),angle+PI]
+ }
  function scatter(){
   if(joyful||thrown<.7)return
   thrown=0;audio.packSound('paper')
   const quiet=calm>=1;calm=0
   for(let i=0;i<10;i++){if(bits.length>=60)bits.shift();bits.push({t:0,x:flockAt[0]+1.7*(random()-.5),z:flockAt[1]+1.7*(random()-.5),h:.35+.3*random()})}
-  if(quiet){for(let i=handfuls[count++%handfuls.length];i>0&&flock.called<goal;i--)flock.invite(...place(flock.called));status.textContent=''}
+  if(quiet){for(let i=handfuls[count++%handfuls.length];i>0&&flock.called<goal;i--)flock.invite(place);status.textContent=''}
   else if(flock.called){flock.startle(2);status.textContent='Pomalu. Počkej, až se holubi uklidní.'}
   else status.textContent='Pomalu. Rychlého pohybu se holubi bojí.'
  }

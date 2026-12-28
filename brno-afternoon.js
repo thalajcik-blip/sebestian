@@ -81,17 +81,21 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  const worn=player.root.getObjectByName('hat'),hat=worn.clone();hat.matrixAutoUpdate=false;hat.visible=false;scene.add(hat)
  let held=false
  function leaveHat(){worn.updateWorldMatrix(true,false);hat.matrix.copy(worn.matrixWorld);hat.matrixWorldNeedsUpdate=true;hat.visible=true;held=false}
+ const hatHands=[new V(),new V()]
  const part=new T.Matrix4(),upright=new T.Matrix4().makeRotationFromEuler(new T.Euler(0,-PI/2,PI/2)),grip=new V()
  worn.updateMatrix();const own=worn.matrix.clone()
  function takeHat(){
   const a=actors.anezka;held=true;a.stand(-19.6,-.95,look([-19.6,-.95],[-14,2]));a.lift(true)
  }
  function carryHat(){
-  const a=actors.anezka;a.root.updateMatrixWorld(true);a.root.localToWorld(grip.set(...a.grip))
-  // She holds it by the brim, the crown away from her. upright turns the
-  // model the way devotion.js does when the hat sits on a head.
-  hat.matrix.makeTranslation(grip.x,grip.y,grip.z).multiply(part.makeRotationY(a.root.rotation.y)).multiply(part.makeRotationX(PI/2-.25))
-   .multiply(part.makeTranslation(-.03,-.015,.15)).multiply(upright).multiply(own)
+  const a=actors.anezka
+  // Anchor the two palms to opposite edges of the same tilted brim.
+  a.root.updateWorldMatrix(true,false)
+  a.root.localToWorld(grip.set(0,.74,.34))
+  hat.matrix.makeTranslation(grip.x,grip.y,grip.z).multiply(part.makeRotationY(a.root.rotation.y)).multiply(part.makeRotationX(.38))
+  for(let i=0;i<2;i++)hatHands[i].set(i?.143:-.143,0,-.045).applyMatrix4(hat.matrix)
+  a.hands(hatHands,1)
+  hat.matrix.multiply(upright).multiply(own)
   hat.matrixWorldNeedsUpdate=true;hat.visible=true
  }
 
@@ -263,7 +267,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
     act(dt,t){if(t>.7&&sounds<1){sounds=1;audio.gateSound(false)}}},
    {end:5.2,black:true,view:doorway,begin(){sounds=0},act(dt,t){
      for(const [i,[at,play]] of [[.9,()=>audio.gateSound(true)],[2.6,()=>audio.lockSound(true)],[3.9,()=>audio.lockSound(false)]].entries())if(sounds===i&&t>=at){sounds=i+1;play()}
-    },finish(){officer.man.away();done.add('satlava');store();folk.scatter();home();hat.visible=held=false;refresh()}}]
+    },finish(){officer.man.away();done.add('satlava');store();folk.scatter();home();hat.visible=held=false;actors.anezka.hands(null);actors.anezka.lift(false);refresh()}}]
  })
  function rise(){instrument.root.visible=false;player.root.userData.hatless=true}
 
@@ -317,7 +321,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   // The night borrows the constable, the music and the hat.
   officer,tune,playing,instrument,during:dt=>{clock+=dt},
   waitWithHat(){takeHat();carryHat()},
-  hatBack(){held=hat.visible=false;player.root.userData.hatless=false;actors.anezka.lift(false)},
+  hatBack(){held=hat.visible=false;player.root.userData.hatless=false;actors.anezka.hands(null);actors.anezka.lift(false)},
   scatterFriends:home,
   get following(){return on},lead,
   // Where he stands when the game is opened again.

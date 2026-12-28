@@ -13,7 +13,7 @@ const road={'wagon-road':-9,'wagon-stop':-11,'horse-snort':-10,'autumn-rain':-12
 // again, three takes of laughter in the jail the song beyond Vyškov and
 // the notes hummed by the constable. The
 // song has a silence at its end, so all of it repeats.
-const square={market:-13,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':4.3,hum:17}
+const square={market:-13,mouse:21,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':4.3,hum:17}
 Object.assign(loops,{market:28})
 const banks={two:[files,'chapter-two-'],four:[square,'chapter-four-']},whole=['journey','autumn-rain','wagon-road','lonely-song']
 
