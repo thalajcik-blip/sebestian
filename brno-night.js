@@ -444,7 +444,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {...talk([list[id].name,...thanks[id]]),crowd:true,view:()=>gift(id),
    finish(){card.visible=false;given.add(id);if(id==='blazej')men.cap(true);free(pos.x-.15,.1*Math.sign(pos.z),player.root.rotation.y)}}
  ]
- function hum(notes,at=0,step=.44){notes.forEach((i,n)=>audio.sing([196,220,261.63,293.66,329.63][i]*.5,'u',step*.95,{delay:at+n*step,level:.75,size:.9}))}
+ // The constable hums the player's tune. Every tone of the game has its note in
+ // the recording: from, to and how much faster it plays to be in tune.
+ const notesOf=[[9.04,9.51,.978],[4.72,5.2,1.003],[8.55,9.01,1.011],[13.02,13.43,.992],[2.31,2.76,1.015]]
+ const hum=i=>{const [from,to,rate]=notesOf[i];if(!audio.voices?.effects.start('hum',.03,[from,to],1,rate))audio.sing([196,220,261.63,293.66,329.63][i]*.5,'u',.42,{level:.75,size:.9})}
  // The men go on without him.
  function behindDoor(){let t=.8;for(const [,notes] of refrain.slice(0,1))for(const [i,n,v] of notes){for(const [k,o,s] of [[0,.5,.98],[1,1,1.03],[2,.5,.85]])audio.sing([196,220,261.63,293.66,329.63][i]*o,v,n*.42,{delay:t+.02*k,level:.2,size:s,side:.2*(k-1)});t+=n*.43}}
  let asked=null
@@ -460,7 +463,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    act(dt,t){
     officer.rest(PI/2-.25,dt)
     // He locks up and does not notice what he is humming.
-    sounds(t,[.6,()=>audio.lockSound(false)],[2,()=>hum(day.tune.tune?.length?day.tune.tune:(day.kept?.length?day.kept:[2,3,4,3,2]))])
+    sounds(t,[.6,()=>audio.lockSound(false)],...(day.tune.tune?.length?day.tune.tune:day.kept?.length?day.kept:[2,3,4,3,2]).map((tone,n)=>[2+.46*n,()=>hum(tone)]))
    },
    walk(dt,delta){const t=play.time,f=min(1,t/3.6),x=lerp(-5.2,-9.6,f),z=lerp(6.25,4.2,f);delta.set(x-pos.x,0,z-pos.z);pos.x=x;pos.z=z},
    finish(){officer.man.away();play.land(-9.6,4.2,-PI/2-.25);glow()}}

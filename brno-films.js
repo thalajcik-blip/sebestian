@@ -93,7 +93,7 @@ export function films({play,light,touch,audio,done,finished}){
  function sing(t,dt){
   if(t<1.2)return
   // The recording, nearer with every step, or the tune sung by the game.
-  song??=audio.voices?.effects.start('lonely-song',1.5)
+  song??=audio.voices?.effects.start('lonely-song',1.5,[1])
   if(song){const near=lerp(.35,1,smoothstep(t,1,15));if(Math.abs(near-heardAt)>.01)song.gain(heardAt=near);return}
   sung-=dt
   if(sung>0||t>21)return

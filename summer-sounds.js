@@ -10,9 +10,10 @@ const seam=.5,loops={inn:28,swallows:18,'horse-game':13.4,'children-song':51.19,
 const road={'wagon-road':-9,'wagon-stop':-11,'horse-snort':-10,'autumn-rain':-12,'wagon-mud':-5,'wagon-board':-2,'wagon-free':-6,'rope-tighten':-3,'wood-healthy':0,'wood-cracked':0,journey:-11}
 
 // Chapter IV: the murmur of the square, whose loop ends with its first second
-// again, three takes of laughter in the jail and the song beyond Vyškov. The
+// again, three takes of laughter in the jail the song beyond Vyškov and
+// the notes hummed by the constable. The
 // song has a silence at its end, so all of it repeats.
-const square={market:-13,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':14}
+const square={market:-13,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':4.3,hum:17}
 Object.assign(loops,{market:28})
 const banks={two:[files,'chapter-two-'],four:[square,'chapter-four-']},whole=['journey','autumn-rain','wagon-road','lonely-song']
 
@@ -31,11 +32,11 @@ export function sounds(ctx,destination,chapter='two'){
  let on=false
  function resume(s){
   if(s.source)return
-  const source=ctx.createBufferSource(),{offset,loop,begin}=s,start=ctx.currentTime
-  source.buffer=s.buffer
+  const source=ctx.createBufferSource(),{offset,loop,begin,rate}=s,start=ctx.currentTime
+  source.buffer=s.buffer;source.playbackRate.value=rate
   if(loop)Object.assign(source,{loop:true,loopStart:begin,loopEnd:begin+loop})
   source.connect(s.fade);source.start(start,offset,...(s.to?[Math.max(0,s.to-offset)]:[]))
-  s.time=()=>{const t=offset+ctx.currentTime-start;return loop&&t>begin?begin+(t-begin)%loop:t}
+  s.time=()=>{const t=offset+(ctx.currentTime-start)*rate;return loop&&t>begin?begin+(t-begin)%loop:t}
   source.onended=()=>{if(s.source===source){s.source=null;live.delete(s);s.fade.disconnect()}}
   s.source=source
  }
@@ -50,15 +51,16 @@ export function sounds(ctx,destination,chapter='two'){
   get playing(){return [...live].filter(s=>s.source).map(s=>[s.name,s.time()])},
   // Returns a function that fades the sound out, or null without a recording.
   // Its at() tells the seconds into the recording. A file with several takes
-  // plays the one between from and to, loud multiplies its usual gain.
-  start(name,attack=.01,[from=0,to]=[],loud=1){
+  // plays the one between from and to, loud multiplies its usual gain and
+  // rate tunes a note.
+  start(name,attack=.01,[from=0,to]=[],loud=1,rate=1){
    const buffer=buffers[name]
    if(!buffer)return null
    const fade=ctx.createGain(),level=loud*10**((banks[chapter][0][name]??road[name])/20)
    const begin=name in road||whole.includes(name)?0:seam,loop=whole.includes(name)?buffer.duration:loops[name],now=ctx.currentTime
    fade.gain.setValueAtTime(0,now);fade.gain.linearRampToValueAtTime(level,now+attack)
    fade.connect(name==='journey'?music:output)
-   const s={name,buffer,loop,begin,fade,offset:from,to,source:null};live.add(s)
+   const s={name,buffer,loop,begin,rate,fade,offset:from,to,source:null};live.add(s)
    if(on)resume(s)
    return Object.assign((release=.3)=>{
     if(!live.delete(s))return
