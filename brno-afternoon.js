@@ -220,14 +220,14 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
      if(t<1.7){flower.position.copy(fist);flower.rotation.set(.3+1.2*smoothstep(t,.7,1.5),0,.5*smoothstep(t,.7,1.5))}else flat()
      fist.y+=.06*smoothstep(t,1.7,2.2);player.reach(pos,fist,.1*smoothstep(t,.5,1.5)*(1-smoothstep(t,2,3)),0,PI)
     },finish:flat},
-   {...talk([me,'Svatý Šebestián. Můj patron. Tak i tebe tu mají.',['flower',0,5.3,2.4]]),view:()=>shot([-19.05,1.5,-1.75],[-20.38,3.62,-4.38],.02*play.time,1.35)},
+   {...talk([me,'Svatý Šebestián. Můj patron. Tak i tebe tu mají.',['flower',0,5.3,1.6]]),view:()=>shot([-19.05,1.5,-1.75],[-20.38,3.62,-4.38],.02*play.time,1.35)},
    {...talk([me,'A tahle s věncem růží… svatá Rozálie. Babičko, kdybys to viděla.',['flower',5.38,11.65,6]]),view:()=>shot([-21.75,1.4,-2.85],[cx+.15,.84,cz+1.35],.015*play.time,1.2)},
    {end:2.7,begin(){play.put(...rail,.9)},view:()=>shot([-22.6,1.6,-1.7],[-18.6,1,-1.1],0,1.25),
     act(){
      const a=actors.lojzik,f=smoothstep(play.time,-.6,2.4),x=-13+(-19.35+13)*f,z=2.6+(-1.55-2.6)*f,gone=hypot(x+13,z-2.6)
      a.stand(x,z,look([-13,2.6],[-19.35,-1.55]));a.walk(gone*PI/.55,f<.995?min(1.2,.25+5*(1-f)):0);a.lift(true);basket.visible=true;carried()
     },finish(){actors.lojzik.stand(-19.35,-1.55,look([-19.35,-1.55],rail));play.put(...rail,look(rail,[-19.35,-1.55]))}},
-   {...talk([lo,'Vždyť je to jenom socha, strýčku. Nač tu vlastně je?',['flower',11.7,15.1,4.5]],[me,'To je dobrá otázka, Lojzíku. Dobře si ji schovej.',['flower',15.15,19.05,6]]),act:carried,
+   {...talk([lo,'Vždyť je to jenom socha, strýčku. Nač tu vlastně je?',['lojzik-2',20.45,24.1,6.5]],[me,'To je dobrá otázka, Lojzíku. Dobře si ji schovej.',['flower',15.15,19.05,6]]),act:carried,
     view:who=>who===me?over([-19.35,-1.55],rail,-1,1.5):over(rail,[-19.35,-1.55],1,1.1,.95,.15),
     finish(){done.add('kvet');store();refresh();actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees));play.land(-20.1,-.6,PI-.2)}}],
   zpev:[{end:3.7,pose:down,begin(){play.put(...knees,facing);for(const a of Object.values(actors))a.lift?.(false);basket.visible=false;actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees))},
@@ -283,7 +283,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   {near:()=>on&&step>=route.length&&close(...inside,1.9),prompt:()=>'Vejít do strážnice',act(){on=false;play.begin('satlava')}})
  Object.assign(later,{
   anezka:()=>done.has('klobouk')?'Bráška už sedí v posteli a čte si sám.':done.has('zpev')?'Klobouk vám pohlídám.':done.has('kvet')?'Paní Maria má zase kytku.':null,
-  lojzik:()=>done.has('sbohem')?'Vincek přijde do pekárny. Naučíme se číst spolu!':done.has('zpev')?'Já na to pořád myslím. Nač tu ta socha je.':null,
+  lojzik:()=>done.has('sbohem')?['Vincek přijde do pekárny. Naučíme se číst spolu!',['lojzik-2',27.5,31.24,2.8]]:done.has('zpev')?['Já na to pořád myslím. Nač tu ta socha je.',['lojzik-2',24.15,27.5,9.5]]:null,
   apolena:()=>done.has('sbohem')?'Pustili vás! Já to věděla.':done.has('zpev')?'Já si to budu broukat celý den.':null
  })
  // A saved game comes back in the middle of the afternoon.

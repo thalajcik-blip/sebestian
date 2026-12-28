@@ -26,7 +26,7 @@ export function talk(...lines){
 }
 const wishes={
  apolena:{book:'zpevnik',her:true,who:ap,text:'Já si při práci pořád něco broukám. Jenže znám jen první sloky!',voice:['apolena',0.1,6.55,2.5]},
- lojzik:{book:'slabikar',her:false,who:lo,text:'Mistr mi píše, co mám komu odnést. A já… já to někdy popletu.',voice:['lojzik',2.05,7.6,3]},
+ lojzik:{book:'slabikar',her:false,who:lo,text:'Mistr mi píše, co mám komu odnést. A já… já to někdy popletu.',voice:['lojzik-2',0,6.05,8]},
  anezka:{book:'pribehy',her:true,who:an,text:'Bráška leží a pořád chce vyprávět. Já už žádnou pohádku neznám.',voice:['anezka',15.88,21.25,3]}
 }
 export const buyers=Object.keys(wishes)
@@ -149,8 +149,8 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
    {...talk([ap,'Tady je jich! To mi vydrží do zimy.',['apolena',6.66,9.3,-1.5]],[me,'Nechcete se zapsat do Dědictví? Každý rok dostanete novou knížku.',['apolena',9.36,14.6,1.5]],[ap,'To bude drahé, ne?',['apolena',14.68,16.3,4]],
     [me,'Dá se to po troškách. Zastavím se, kdykoli půjdu kolem.',['apolena',16.32,20.5,1]],[ap,'Tak mě pište. Apolena od zdi.',['apolena',20.54,23.3,-2.5]]),view:'apolena'},end('apolena')],
   lojzik:[{...talk([me,'Copak to luštíš, chlapče?',['lojzik',0,1.95,0]],clue('lojzik')),begin:start('lojzik'),view:'lojzik'},ask('lojzik'),give('lojzik'),
-   {...talk([lo,'A nikomu to neřeknete, že ne? Já jsem Lojzík.',['lojzik',8,11.4,4.5]],[lo,'Ve škole jsem byl jen dvě zimy. Pak jsem musel do učení.',['lojzik',11.6,15,3]],
-    [me,'Já jako kluk tři roky učil ty nejmenší slabikovat. Víš, na co jsme přišli? Písmenko po písmenku.',['lojzik',15.2,23.3,0.8]],[lo,'A jak dlouho?',['lojzik',23.45,24.45,0.5]],
+   {...talk([lo,'A nikomu to neřeknete, že ne? Já jsem Lojzík.',['lojzik-2',6.15,9.77,9]],[lo,'Ve škole jsem byl jen dvě zimy. Pak jsem musel do učení.',['lojzik-2',9.8,13.56,5.7]],
+    [me,'Já jako kluk tři roky učil ty nejmenší slabikovat. Víš, na co jsme přišli? Písmenko po písmenku.',['lojzik',15.2,23.3,0.8]],[lo,'A jak dlouho?',['lojzik-2',13.6,14.66,4]],
     [me,'Víš, Lojzíku, učím se pořád. Peníze schovej. Zaplatíš tím, že ji přečteš.',['lojzik',24.5,30.74,0.5]]),view:'lojzik'},end('lojzik')],
   anezka:[{...talk([an,'Tyhle kytky zbyly od včerejška. Kupte si jednu, je za krejcar.',['anezka',0,4.9,2.3]],[me,'A komu je včera lidé nosili?',['anezka',5,7.15,1]],
     [an,'Paní Marii na sloupu. Celé město tu bylo. A dneska už nikdo.',['anezka',7.2,12.45,1.3]],[me,'Tak tady máš krejcar. Já jí jednu donesu.',['anezka',12.55,15.82,-1]]),begin:start('anezka'),view:'anezka'},flower(),
@@ -160,13 +160,14 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
  for(const id of buyers)play.places[id]=[...spotsOf[id].he,...spotsOf[id].at]
 
  // ---- What E offers.
- const later={},greeting={apolena:'Ještě u třetí písně a už ji umím!',lojzik:'M, á, má. L, o, lo. Už mi to jde!',anezka:'Kytku nesete paní Marii, viďte?'}
+ // A greeting is a text, or a text with its recording.
+ const later={},greeting={apolena:'Ještě u třetí písně a už ji umím!',lojzik:['M, á, má. L, o, lo. Už mi to jde!',['lojzik-2',14.68,20.42,4.5]],anezka:'Kytku nesete paní Marii, viďte?'}
  spots.push({near:()=>close(-6.95,0,1.25),prompt:()=>'Otevřít dveře',
   act(){done.has('kostel')?tell(me,'Zamčeno. Ale Pán Bůh se zamknout nedá.'):play.begin('dvere')}})
  for(const id of buyers)spots.push({near:()=>cast.actors[id].near(1.95),
   prompt:()=>done.has(id)?'Pozdravit':'Promluvit si · '+names[id],
   act(){
-   if(done.has(id))tell(names[id],later[id]?.()??greeting[id])
+   if(done.has(id))tell(names[id],...[].concat(later[id]?.()??greeting[id]))
    else if(!done.has('kostel'))tell(me,'Půjdu se nejdřív poklonit Pánu.',['arrival',5.45,7.5,1])
    else play.begin(id)
   }})

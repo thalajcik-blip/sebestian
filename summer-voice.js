@@ -10,7 +10,7 @@ const two={opening:2.5,'lines-sebestian':1,'marianka-1':1.5,'marianka-2':1.5,'ma
 
 // Chapter IV gets its recordings scene by scene, lines without one keep the
 // reading speed. It has no recorded sounds of its own yet.
-export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,apolena:0,lojzik:0,anezka:0,flower:0,'memory-villages':1.5,crowd:0,'dispute-1':0,'dispute-2':0,'dispute-3':0,'dispute-4':0,escort:0,'jail-1':0,'memory-haystack':3.7,'jail-2':0,ferda:0,vincek:0,'blazej-1':0,'memory-horses':0,'blazej-2':0,'rosary-lines':0,'rosary-prayer':0,'rosary-choir':0,'rosary-matous':0,lamp:0,'gospel-1':0,'gospel-story':0,'gospel-2':0,'roch-1':0,'roch-story':0,'roch-2':0,stations:0,'night-song':0}
+export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,apolena:0,lojzik:0,'lojzik-2':0,anezka:0,flower:0,'memory-villages':1.5,crowd:0,'dispute-1':0,'dispute-2':0,'dispute-3':0,'dispute-4':0,escort:0,'jail-1':0,'memory-haystack':3.7,'jail-2':0,ferda:0,vincek:0,'blazej-1':0,'memory-horses':0,'blazej-2':0,'rosary-lines':0,'rosary-prayer':0,'rosary-choir':0,'rosary-matous':0,lamp:0,'gospel-1':0,'gospel-story':0,'gospel-2':0,'roch-1':0,'roch-story':0,'roch-2':0,stations:0,'night-song':0,morning:0,bread:0,thanks:0,goodbye:0,hat:0}
 const silent={load(){},play(){},start:()=>()=>{}}
 
 export function voices(ctx,{chapter='two',files=two}={}){

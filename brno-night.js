@@ -1,8 +1,7 @@
 // The night in the cell: the rosary with four prisoners, the good Samaritan in
 // shadows, the pictures of Saint Roch, fourteen crosses in charcoal and singing
-// until the morning, then the way out with an eighth voice. Everything up to
-// the night song plays its recordings, every line cut out as [file, from, to,
-// decibels]. The morning follows the script until its own arrive.
+// until the morning, then the way out with an eighth voice. The scenes play
+// their recordings, every line cut out as [file, from, to, decibels].
 import * as T from 'three'
 import {jail,level,strawAt,caseAt,crossAt,wall} from './brno-jail.js'
 import {prisoners,seats,prays,blazej,vincek,ferda,matous} from './brno-prisoners.js'
@@ -40,7 +39,7 @@ export const horses={
 }
 // What the fourteen stations are called. The walls show crosses only.
 const stations=['Odsouzen k smrti','Bere na sebe kříž','Padá poprvé','Potkává svou Matku','Šimon pomáhá nést kříž','Veronika podává roušku','Padá podruhé','Utěšuje plačící ženy','Padá potřetí','Vzali mu i šaty','Na kříži','Dal za nás život','V náručí své Matky','Uložen do hrobu']
-const thanks={blazej:'Dám si ho do čepice. Tam mi neprší.',vincek:'Poprvé se těším do práce.',ferda:'První list, co jsem dneska vyhrál.',matous:'Děkuju.'}
+const thanks={blazej:['Dám si ho do čepice. Tam mi neprší.',['thanks',0,3.1,-.8]],vincek:['Poprvé se těším do práce.',['thanks',3.12,5.1,1]],ferda:['První list, co jsem dneska vyhrál.',['thanks',5.12,7.65,-1.3]],matous:['Děkuju.',['thanks',7.7,8.9,5.5]]}
 
 // A small holy picture of Our Lady, as he gives them away.
 export function smallPicture(){
@@ -376,7 +375,12 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  }
  let passed=false,lit=0
  const doorTalk={[guardName]:()=>see([-2.35,1.5,-.55],[-3.55,1.5,0]),[me]:()=>see([-2.35,1.15,.55],[-.85,.98,.05])}
- const bread=[[0,lo,'Chleba pro šatlavu. Od mistra… Strýčku! Vy jste tady?'],[4.45,vincek,'Ty jsi od pekaře? Ten bochník minulý týden… to jsem vzal já.'],[10.15,lo,'To jsi byl ty? Mistr z toho byl celý červený!'],[15.02,vincek,'Řekni mu, že ho odpracuju. Jen… neumím ani číst.'],[19.47,lo,'Já taky skoro ne. Ale mám slabikář. Naučíme se to spolu.']]
+ const bread=talk([lo,'Chleba pro šatlavu. Od mistra… Strýčku! Vy jste tady?',['bread',0,5.4,4.5]],[vincek,'Ty jsi od pekaře? Ten bochník minulý týden… to jsem vzal já.',['bread',5.42,10.75,6.8]],[lo,'To jsi byl ty? Mistr z toho byl celý červený!',['bread',10.78,14.85,2.8]],
+  [vincek,'Řekni mu, že ho odpracuju. Jen… neumím ani číst.',['bread',14.88,18.85,3.4]],[lo,'Já taky skoro ne. Ale mám slabikář. Naučíme se to spolu.',['bread',18.86,23.24,3.7]])
+ // The constable needs a while: he looks at the men in silence, then gives in.
+ const waking=talk([guardName,'Pane Kubínku. Je ráno, můžete jít po svých.',['morning',0,3.62,-2.2]],[me,'Bylo to dobře, že jste mě sem zavřel. Prosím vás, nechte mě tu ještě chvíli.',['morning',3.65,9.13,2.2]],[guardName,'Cože? Sem se lidé dobrovolně nehlásí.',['morning',9.15,12.72,-3.8]],
+  [me,'Sám Pán Bůh to tak dopustil, aby tito lidé přece jednou na něj vzpomněli.',['morning',12.72,18.2,3]])
+ const silent=waking.end-.2,givesIn=silent+4.2
  const boyAt=[.35,.05,PI/2],lads=[1.45,-.35,-PI/2]
  function boy(x,z,yaw,walked=null){
   const a=actors.lojzik;a.stand(x,z,yaw,false,level);if(walked===null)a.walk(0,0);else a.walk(walked*PI/.5,1)
@@ -408,11 +412,11 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {end:4,begin(){sound=0;cell.look('svitani');cell.hatch=0},pose:()=>day.playing(PI/2),view:()=>see([-1.1,1.55,-.6],[-3.9,1.2,.05],.01*play.time),
    act(dt,t){sounds(t,[.2,()=>audio.lockSound(true)],[1.4,()=>audio.lockSound(false)],[2.1,()=>{audio.gateSound(false);cell.door=1;post(-4.5,0,PI/2)}]);if(t>3)post(lerp(-4.5,-3.55,smoothstep(t,3,3.9)),0,PI/2)},
    finish(){cell.open();day.instrument.root.visible=false}},
-  {lines:[[0,guardName,'Pane Kubínku. Je ráno, můžete jít po svých.'],[4.03,me,'Bylo to dobře, že jste mě sem zavřel. Prosím vás, nechte mě tu ještě chvíli.'],[10.98,guardName,'Cože? Sem se lidé dobrovolně nehlásí.'],[14.18,me,'Sám Pán Bůh to tak dopustil, aby tito lidé přece jednou na něj vzpomněli.'],[20.72,guardName,'…'],[21.9,guardName,''],[24.9,guardName,'Tak chvíli. Než přijde pan komisař.']],end:28.6,crowd:true,
-   begin(){here(...prays,-PI/2);post(-3.55,0,PI/2)},pose:()=>kneeling(1,.05,-PI/2),view:(who,t)=>t>21.9&&t<24.9?see([-.2,1.5,-.75],[-3.4,1.25,.05],.012*(t-21.9)):doorTalk[who]?.()},
+  {lines:[...waking.lines,[silent,null,''],[givesIn,guardName,'Tak chvíli. Než přijde pan komisař.',['morning',20.1,23.4,2.7]]],end:givesIn+3.9,crowd:true,
+   begin(){here(...prays,-PI/2);post(-3.55,0,PI/2)},pose:()=>kneeling(1,.05,-PI/2),view:(who,t)=>t>silent+1.2&&t<givesIn?see([-.2,1.5,-.75],[-3.4,1.25,.05],.012*(t-silent-1.2)):doorTalk[who??guardName]?.()},
   {end:3.4,cut:'in',crowd:true,begin(){cell.look('rano');here(-2.5,-.35,PI/2);post(-4.75,.75,PI/2+.5);vincekUp()},view:()=>see([2.6,1.6,.55],[-1.6,1,0],.01*play.time),
    act(dt,t){const f=smoothstep(t,.2,2.9),x=lerp(-4.4,boyAt[0],f);boy(x,boyAt[1],PI/2,f<.99?x:null)}},
-  {lines:bread,end:25.4,crowd:true,begin(){boy(...boyAt)},view:who=>breadViews[who]?.()},
+  {...bread,end:bread.end+.6,crowd:true,begin(){boy(...boyAt)},view:who=>breadViews[who]?.()},
   {end:5.6,crowd:true,view:()=>see([.55,1.45,.55],[1.15,1.02,-.25],.012*play.time),
    act(dt,t){
     const f=smoothstep(t,.3,1.3),g=smoothstep(t,2.3,3.2),h=loafHands(g),mid=h[0].clone().add(h[1]).multiplyScalar(.5)
@@ -433,7 +437,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     fist.copy(mine).lerp(chest,.75*smoothstep(t,.7,1.5));card.position.copy(mine).lerp(chest,smoothstep(t,.7,1.7)).y-=level;card.rotation.set(-.5,h,0)
     player.reach(pos,fist,.08,0,h)
    }},
-  {...talk([list[id].name,thanks[id]]),crowd:true,view:()=>gift(id),
+  {...talk([list[id].name,...thanks[id]]),crowd:true,view:()=>gift(id),
    finish(){card.visible=false;given.add(id);if(id==='blazej')men.cap(true);free(pos.x-.15,.1*Math.sign(pos.z),player.root.rotation.y)}}
  ]
  function hum(notes,at=0,step=.44){notes.forEach((i,n)=>audio.sing([196,220,261.63,293.66,329.63][i]*.5,'u',step*.95,{delay:at+n*step,level:.75,size:.9}))}
@@ -446,7 +450,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  scenes.sbohem=[
   {end:3.4,cut:'out',crowd:true,begin(){here(-2.6,0,-PI/2)},view:()=>see([1.05,1.55,.3],[-3.6,1.1,0],.012*play.time),walk(dt,delta){const x=-2.6-1.7*smoothstep(play.time,.5,3.4);delta.set(x-pos.x,0,0);pos.x=x}},
   {end:6.2,black:true,begin(){audio.gateSound(true);behindDoor()},view(){},finish(){done.add('sbohem');store();leave();day.scatterFriends();day.waitWithHat()}},
-  {lines:[[0,guardName,'A u té sochy už ne, pane Kubínku. Předpis je předpis.'],[5.28,me,'To vám slíbit nemůžu. Kde uvidím kříž nebo sochu, tam kleknu.'],[10.57,guardName,'To jsem neslyšel.'],[12.52,me,'Děkuju za tu vodu.']],end:15.4,cut:'in',begin(){officer.set(gate[0]-.2,gate[1],-PI/2);play.put(-5.2,6.25,PI/2)},
+  {...talk([guardName,'A u té sochy už ne, pane Kubínku. Předpis je předpis.',['goodbye',0,4.65,-.7]],[me,'To vám slíbit nemůžu. Kde uvidím kříž nebo sochu, tam kleknu.',['goodbye',4.68,9.6,0]],[guardName,'To jsem neslyšel.',['goodbye',9.62,11.45,1.4]],[me,'Děkuju za tu vodu.',['goodbye',11.46,13,-.3]]),cut:'in',begin(){officer.set(gate[0]-.2,gate[1],-PI/2);play.put(-5.2,6.25,PI/2)},
    view:who=>who===guardName?over([-5.2,6.25],[gate[0]-.2,gate[1]],1,1.5):over([gate[0]-.2,gate[1]],[-5.2,6.25],-1,1.46,1,.2)},
   {end:7.4,crowd:true,singing:n=>n===guardName&&play.time>2.2&&play.time<4.8,begin(){sound=0},view:()=>shot([-6.4,1.65,7.35],[-3.6,1.4,6.1],.012*play.time,1.2),
    act(dt,t){
@@ -460,10 +464,11 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  // The panel jumps to an eighth voice nobody had promised.
  function glow(){refresh();const p=document.querySelector('#journey');p.classList.add('eighth');setTimeout(()=>p.classList.remove('eighth'),6000)}
  const hatPlace=[-19.6,-.95]
+ const hat=talk([an,'Vzala jsem ho na noc domů. Aby nezmokl.',['hat',0,2.95,3.8]],[me,'Pán Bůh ti to oplať, Anežko. Jak je bráškovi?',['hat',2.96,6.82,2.8]],[an,'Přečetla jsem mu tu knížku dvakrát. A ptal se, kdy zase přijdete.',['hat',6.84,11.14,4.2]],[me,'Přijdu. V Brně mám teď známé.',['hat',11.15,14.28,0]])
  scenes.klobouk=[
-  {lines:[[0,an,'Vzala jsem ho na noc domů. Aby nezmokl.'],[4.03,me,'Pán Bůh ti to oplať, Anežko. Jak je bráškovi?'],[8.48,an,'Přečetla jsem mu tu knížku dvakrát. A ptal se, kdy zase přijdete.'],[14.18,me,'Přijdu. V Brně mám teď známé.']],end:18.4,
+  {...hat,end:hat.end+.8,
    begin(){play.put(-18.45,-.25,...hatPlace);actors.anezka.face(atan2(-18.45-hatPlace[0],-.25-hatPlace[1]))},
-   act(dt,t){if(t>4.03&&player.root.userData.hatless)day.hatBack()},
+   act(dt,t){if(t>hat.lines[1][0]&&player.root.userData.hatless)day.hatBack()},
    view:who=>who===an?over([-18.45,-.25],hatPlace,1,1.02,.8,.15):over(hatPlace,[-18.45,-.25],-1,1.5),finish(){day.hatBack();done.add('klobouk');store();refresh();play.land(-18.45,-.25,PI/2)}}
  ]
 
