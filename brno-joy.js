@@ -22,7 +22,7 @@ const names=['Rozálie','Šebestián','František Xaverský','Roch','Karel Borom
 const saints=[
  {i:0,turn:.06,r:3.9,y:1.95,aim:.75,in:1.45,hint:'Na hlavě má věnec z růží.',line:['Babiččina patronka.',['lines-joy',0,1.8,3.7]]},
  {i:1,turn:-PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'V těle má šípy.',line:['Po něm se jmenuju. Byl to voják.',['lines-joy',1.9,4.57,3.1]]},
- {i:2,turn:-3*PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'Na krku má štolu a dívá se na kříž v ruce.',line:['Misionář. Plavil se s evangeliem až do Indie.']},
+ {i:2,turn:-3*PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'Na krku má štolu a dívá se na kříž v ruce.',line:['Misionář. Plavil se s evangeliem až do Indie.',['extras',4.82,8.6,-.2]]},
  {i:4,turn:-5*PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'Má biskupský plášť a v ruce knihu.',line:['Biskup, co nosil jídlo nemocným morem.',['lines-joy',6.1,9.07,1.7]]},
  {i:3,turn:-7*PI/4,r:3.55,y:3.9,aim:3.7,in:1.55,hint:'Má poutnickou hůl a u nohou psa.',line:['Dneska má svátek! Poutník jako já.',['lines-joy',9.08,11.95,-2]],after:['Včera měl svátek.',['lines-joy',12.02,13.57,0.8]]}
 ]

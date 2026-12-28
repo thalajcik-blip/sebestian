@@ -59,31 +59,35 @@ const bend=`#include <normal_fragment_maps>
  }`
 const carry=shader=>{shader.vertexShader='varying vec3 vRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;')}
 
-// kind says which piece it is, wool makes the yarn soft instead of crisp.
-export function tailored(material,kind,wool=false){
+// kind says which piece it is, wool makes the yarn soft instead of crisp. more
+// adds stains or patches: {key,pars,dye} with GLSL that sees vRest, cut, worn,
+// relief and diffuseColor.
+export function tailored(material,kind,wool=false,more=null){
  const cut={value:new T.Vector2(kinds[kind],+wool)}
  material.roughness=.95
  material.onBeforeCompile=shader=>{
   shader.uniforms.cut=cut;carry(shader)
-  shader.fragmentShader=pattern+shader.fragmentShader
+  shader.fragmentShader=pattern+(more?.pars??'')+shader.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>
  vec2 fold=cloth(vRest);float relief=fold.x;
  float yarn=thread(vRest.y*2100.+1.2*sin(vRest.x*90.))+thread((vRest.x+vRest.z)*2100.);
  float twill=thread((vRest.x+vRest.z+vRest.y)*1500.);
  float slub=sin(vRest.y*390.+3.*sin(vRest.x*37.))*sin((vRest.x+vRest.z)*171.);
  float worn=cut.x<.5?1.-smoothstep(1.45,1.48,vRest.y):1.;
- diffuseColor.rgb*=(1.+worn*mix(.04*yarn,.1*twill,cut.y)+.024*slub+30.*clamp(fold.x,-.004,.0012))*(1.-.2*fold.y);`)
+ diffuseColor.rgb*=(1.+worn*mix(.04*yarn,.1*twill,cut.y)+.024*slub+30.*clamp(fold.x,-.004,.0012))*(1.-.2*fold.y);
+${more?.dye??''}`)
    .replace('#include <normal_fragment_maps>',bend)
  }
- material.customProgramCacheKey=()=>'village-cloth'
+ material.customProgramCacheKey=()=>'village-cloth'+(more?.key??'')
  return material
 }
 // Skin with a little life: dry cheeks, a faint shine on the nose and forehead,
 // wet eyes that catch the light and blood under the edge of the shadow.
-export function complexion(material){
+export function complexion(material,more=null){
  material.onBeforeCompile=shader=>{
   carry(shader)
-  shader.fragmentShader='varying vec3 vRest;\n'+shader.fragmentShader
+  shader.fragmentShader='varying vec3 vRest;\n'+(more?.pars??'')+shader.fragmentShader
+   .replace('#include <color_fragment>','#include <color_fragment>\n'+(more?.dye??''))
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  vec3 q=vRest;q.x=abs(q.x);
  float eye=(1.-smoothstep(.0125,.0165,length((q.xy-vec2(.035,1.675))*vec2(.85,1.5))))*step(.07,q.z);
@@ -97,7 +101,7 @@ export function complexion(material){
  }
 #include <opaque_fragment>`)
  }
- material.customProgramCacheKey=()=>'village-skin'
+ material.customProgramCacheKey=()=>'village-skin'+(more?.key??'')
  return material
 }
 // Lips keep their shape, but lose the red of a painted doll.

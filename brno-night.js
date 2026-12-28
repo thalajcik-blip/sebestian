@@ -600,7 +600,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   ...ids.map(id=>({inside:true,near:()=>on&&done.has('pisen')&&!given.has(id)&&close(seats[id][0],seats[id][1]*.6,.72),prompt:()=>'Podat obrázek · '+list[id].name,act:()=>play.begin('obrazek-'+id)})),
   {inside:true,near:()=>on&&done.has('pisen')&&given.size===4&&!packed&&close(...caseAt,1.35),prompt:()=>'Vzít almárku na záda',act:()=>play.begin('almarka')},
   {inside:true,near:()=>on&&close(-3.6,0,1),prompt:()=>done.has('pisen')?'Odejít':'Zkusit dveře',
-   act(){if(!done.has('pisen'))tell(me,'Zamčeno. Tak máme na všechno dost času.',['lines-sebestian',27.62,30.55,1.1]);else if(given.size<4)tell(me,'Ještě dám každému obrázek na cestu.',['lines-sebestian',30.6,33.14,-0.7]);else if(!packed)tell(me,'Almárku tu nenechám. Je v ní ještě spousta knížek pro lidi.');else play.begin('dvere2')}},
+   act(){if(!done.has('pisen'))tell(me,'Zamčeno. Tak máme na všechno dost času.',['lines-sebestian',27.62,30.55,1.1]);else if(given.size<4)tell(me,'Ještě dám každému obrázek na cestu.',['lines-sebestian',30.6,33.14,-0.7]);else if(!packed)tell(me,'Almárku tu nenechám. Je v ní ještě spousta knížek pro lidi.',['extras',0,4.4,.4]);else play.begin('dvere2')}},
   {near:()=>!on&&done.has('sbohem')&&!done.has('klobouk')&&close(...hatPlace,2),prompt:()=>'Vzít si klobouk',act:()=>play.begin('klobouk')}
  )
  // The day puts these before the finds, so a mouse does not get the answer.

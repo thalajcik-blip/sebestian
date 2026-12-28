@@ -3,16 +3,17 @@
 import * as T from 'three'
 import {character} from './summer-guests.js'
 import {level} from './brno-jail.js'
+import {ragged,beaten} from './brno-rags.js'
 
 const {sin,cos,atan2}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
 export const blazej='Blažej',vincek='Vincek',ferda='Ferda',matous='Matouš'
 const people={
- // An old tramp in a cap, a boy of seventeen who plays the hero, a card
- // player without his coat and a silent giant.
- blazej:{name:blazej,look:{vest:0x5b4a38,hair:0xa9a294,beard:0xb3ac9c,trousers:0x4a4238,size:[.97,.95,.97],whiskers:{length:.05}},head:[.97,1.03,1],hair:'bald',tie:0x5d5a4a},
- vincek:{name:vincek,look:{vest:false,hair:0x8a5f34,shaven:true,trousers:0x5b5140,size:[.88,.93,.88]},head:[.97,.98,.98],hair:'tousled',cap:false},
+ // An old tramp in a cap and patched black clothes, a boy of seventeen who plays the hero, a card
+ // player without his coat and a silent giant after a fight.
+ blazej:{name:blazej,look:{vest:0x242222,hair:0xa9a294,beard:0xb3ac9c,trousers:0x211f20,size:[.97,.95,.97],whiskers:{length:.05}},head:[.97,1.03,1],hair:'bald',tie:0x47423a,dress:ragged},
+ vincek:{name:vincek,look:{vest:false,hair:0x8a5f34,shaven:true,trousers:0x5b5140,size:[.88,.93,.88]},head:[.97,.98,.98],hair:'short',cap:false},
  ferda:{name:ferda,look:{vest:0x6d2630,hair:0x1f1916,shaven:true,trousers:0x33323a,size:[.96,1,.95],whiskers:{style:'moustache',color:0x1f1916,wax:1.1,fine:true}},head:[.94,1.02,.98],hair:'parted',cap:false,tips:true,tie:0xb08a35},
- matous:{name:matous,look:{vest:0x34332f,hair:0x35261b,beard:0x3a291d,trousers:0x3b3833,size:[1.24,1.09,1.24],whiskers:{length:.022}},head:[1.02,.98,1.02],hair:'cropped',cap:false,belly:.25}
+ matous:{name:matous,look:{vest:0x34332f,hair:0x35261b,beard:0x3a291d,trousers:0x3b3833,size:[1.24,1.09,1.24],whiskers:{length:.022}},head:[1.02,.98,1.02],hair:'cropped',cap:false,belly:.25,dress:beaten}
 }
 // Place on the bed and the place where he kneels.
 export const seats={blazej:[1.75,-1.2,-.35],vincek:[2.75,-1.2,-.3],ferda:[1.8,1.2,Math.PI+.35],matous:[2.85,1.2,Math.PI+.25]}
@@ -22,7 +23,7 @@ const knees={blazej:[.35,-.6],vincek:[.65,.62],ferda:[1.45,-.55],matous:[1.75,.3
 export function prisoners(play){
  const list={}
  for(const [id,p] of Object.entries(people)){
-  const a=play.man(p.name,p.look,true);character(a.root,p);a.away();list[id]=a
+  const a=play.man(p.name,p.look,true);character(a.root,p);p.dress?.(a.root);a.away();list[id]=a
  }
  const cap=on=>{list.blazej.root.getObjectByName('cap').visible=on}
  const sit=id=>{const a=list[id],[x,z,yaw]=seats[id];a.work(null);a.stroll(null);a.stand(x,z,yaw,true,level);a.p=null}
