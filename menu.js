@@ -67,7 +67,7 @@ const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const chapter=document.documentElement.dataset.chapter
 const spring=chapter==='1',summer=chapter==='2',town=chapter==='4'
-import('./chapters.js?three').catch(error=>console.warn('Chapter menu unavailable',error))
+import('./chapters.js?four').catch(error=>console.warn('Chapter menu unavailable',error))
 import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',error))
 if(spring){
  const sheet=document.createElement('link')
@@ -132,7 +132,6 @@ if(summer){
   else if(key.textContent==='I'){row.querySelector('dt').textContent='Arch se jmény';key.textContent='R'}
  }
 }
-// In the making. Only the address ?chapter=4 leads here.
 if(town){
  document.title='Šebestián · Nač tu sochu máte?'
  document.querySelector('main > small').textContent='Brno　◆　Srpen 1850'

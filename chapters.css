@@ -1,4 +1,4 @@
-/* Chapter dialog and the menu links shared by both title pages. */
+/* Chapter dialog and the menu links shared by all title pages. */
 #openChapters,#openSettings,#startOver{margin:0;padding:12px 0;font:600 12px system-ui;letter-spacing:.15em;color:inherit;background:none;border:0;box-shadow:none;text-decoration:underline;text-underline-offset:5px}
 main :is(#openChapters,#openSettings,#startOver):enabled:hover{background:none}
 [data-started] #startOver{display:none}
@@ -9,7 +9,7 @@ main .menu-links{flex-wrap:wrap;column-gap:1.6rem;row-gap:0}
 #chapters h2{margin:0;font:32px Georgia}
 #chapters form button{width:42px;height:42px;margin:0;padding:0;font:28px Georgia;letter-spacing:normal;color:inherit;background:transparent;border-radius:50%}
 #chapters form button:hover{background:#e8d4b0}
-#chapters nav{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:12px}
+#chapters nav{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:12px}
 #chapters a{display:flex;flex-direction:column;overflow:hidden;color:inherit;text-decoration:none;background:#fffcf3;border:1px solid #c4995c;border-radius:8px}
 #chapters a:hover{background:#fff4dc;border-color:#85481b}
 #chapters a[aria-current]{border-color:#422516;box-shadow:0 0 0 2px #422516}
@@ -31,7 +31,7 @@ main .menu-links{flex-wrap:wrap;column-gap:1.6rem;row-gap:0}
  #chapters strong{font-size:18px}
 }
 @media(max-width:520px){#chapters nav{grid-template-columns:1fr}}
-@media(min-width:521px) and (max-width:900px){#chapters nav{grid-template-columns:1fr 1fr}}
+@media(min-width:521px) and (max-width:900px),(min-width:521px) and (max-height:460px){#chapters nav{grid-template-columns:1fr 1fr}}
 
 /* The links fall on the painted gate in a column or on a short screen. */
 @media(max-aspect-ratio:1/1),(max-height:540px){

@@ -1,5 +1,5 @@
-// Chapter IV, August 1850. Loaded by menu.js for ?chapter=4, which nothing links
-// to yet. This is the loop, the story is in brno-day.js.
+// Chapter IV, August 1850. Loaded by menu.js for ?chapter=4.
+// This is the loop, the story is in brno-day.js.
 import * as T from 'three'
 import {canvas,audioContext,loading} from './menu.js?three'
 import {touchControls,touchDevice} from './touch.js?keycaps'

@@ -1,9 +1,9 @@
-// Chapter dialog for both title pages, plus the restart link for chapters with saves.
+// Chapter dialog for all title pages, plus the restart link for chapters with saves.
 import {slot} from './save.js?slots'
 
 const sheet=document.createElement('link')
 sheet.rel='stylesheet'
-sheet.href='chapters.css?three'
+sheet.href='chapters.css?four'
 await new Promise(done=>{
  sheet.onload=sheet.onerror=done
  document.head.append(sheet)
@@ -27,9 +27,9 @@ chapters.innerHTML=`<form method="dialog"><h2 id="chaptersTitle">Kapitoly</h2><b
  <a href="?chapter=2${extra}"${current(chapter==='2')}>
   <figure><img class="trio" src="tri-krize.jpg?children" alt=""></figure><span><small>Léto 1845</small><strong>Tři dubové kříže</strong><em>${status(2)}</em></span></a>
  <a href="./${extra.replace('&','?')}"${current(!chapter)}>
-  <figure><img src="blazovice-menu.jpg?hat" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>${chapter==='4'?`
- <a href="?chapter=4${extra}" aria-current="page" autofocus>
-  <figure><img src="loader-brno.webp" alt=""></figure><span><small>Léto 1850</small><strong>Nač tu sochu máte?</strong><em>Ve výrobě</em></span></a>`:''}
+  <figure><img src="blazovice-menu.jpg?hat" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>
+ <a href="?chapter=4${extra}"${current(chapter==='4')}>
+  <figure><img src="brno-menu.webp" alt=""></figure><span><small>Léto 1850</small><strong>Nač tu sochu máte?</strong><em>ve výrobě</em></span></a>
 </nav>`
 document.body.append(chapters)
 // The current chapter is already loaded behind the dialog.
