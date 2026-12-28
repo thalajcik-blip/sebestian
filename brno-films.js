@@ -1,10 +1,10 @@
 // The opening of chapter IV on the map and its end: Vyškov on the map and in the
-// album, the evening road and the last card. The prologue is recorded, the end
-// follows the times of the script until it is too.
+// album, the evening road and the last card.
 import * as T from 'three'
 import {journeyMap} from './brno-map.js'
 import {eveningRoad} from './brno-evening.js'
 import {me} from './summer-scenes.js'
+import {talk} from './brno-forenoon.js'
 
 const {smoothstep,lerp}=T.MathUtils,{PI,min,max}=Math
 const narrator='Vypravěč',first='První pán',second='Druhý pán'
@@ -27,18 +27,20 @@ const melted=[
  [0,narrator,'Třetí rok chodil od vesnice k vesnici. A kde našel kříž, tam zpíval, a lidé s ním.'],
  [7.55,narrator,'V srpnu roku 1850 došel do Brna. Den předtím byla velká mariánská slavnost.']
 ]
-const onward=[[0,narrator,'Brněnská policie mu nakonec takové modlení na náměstí zakázala.'],[4.45,narrator,'A Šebestián? Ten šel dál. I do Vyškova.']]
+const onward=[[0,narrator,'Brněnská policie mu nakonec takové modlení na náměstí zakázala.'],[4.75,narrator,'A Šebestián? Ten šel dál. I do Vyškova.']]
 // The question comes from the testimony of František Liška, the gentlemen's
-// lines are ours. Two lines without words leave the room to its clock.
+// lines are ours. Two lines without words leave the room to its clock. Every
+// speaker brings his own part of the recording.
+const opens=3.4,questions=talk([first,'Tak vás tu máme, Kubínku. Proč to děláte? Klečíte na náměstí a zpíváte!',['trial',0,6.33,1.3]],[second,'Lidé se zastavují. Co tomu máme říct?',['trial',6.35,9.18,-.8]],[me,'No… nač tu sochu tady máte?',['trial',9.2,12.1,3.4]])
+const asked=questions.lines.map(([at,...line])=>[at+opens,...line]),silence=opens+questions.end-.1,verdict=silence+4.2
+const pronounced=[...asked.map(([at,who,,voice])=>[at,who,'',voice]),[verdict,narrator,'',['trial',12.12,14.2,2.2]]]
 export const trial={
  title:'Nač tu sochu máte?',where:'Vyškov',hint:'Z Brna povede cesta do Vyškova.',
  lines:[
   [0,''],
-  [3.4,'Tak vás tu máme, Kubínku. Proč to děláte? Klečíte na náměstí a zpíváte!',first],
-  [9.52,'Lidé se zastavují. Co tomu máme říct?',second],
-  [13.13,'No… nač tu sochu tady máte?',me],
-  [16.6,''],
-  [20.8,'A bylo po soudu.',narrator]
+  ...asked.map(([at,who,text])=>[at,text,who]),
+  [silence,''],
+  [verdict,'A bylo po soudu.',narrator]
  ],
  art:[[0,'vyskov-statue','Vyškovské náměstí, Šebestián klečí před sochou Panny Marie',true],[1,'vyskov-hall','Radniční světnice, dva páni za dlouhým stolem',true],[4,'vyskov-pen','Páni se na sebe podívají, pero zůstalo ve vzduchu',true],[5,'vyskov-window','Pohled oknem radnice na sochu, lidé se u ní zastavují',true]]
 }
@@ -97,18 +99,18 @@ export function films({play,light,touch,audio,done,finished}){
  let ticked=0
  scenes.zaver=[
   {end:2.6,cut:'out',begin(){play.put(23.6,-1.1,PI/2)},view:()=>shot([20.2,1.8,.5],[25.4,1.4,-1.1],0,1.2),walk(dt,delta){const x=min(26.8,pos.x+1.25*dt);delta.set(x-pos.x,0,0);pos.x=x}},
-  onMap({lines:onward,end:10.2,cut:'in',skip:'Přeskočit vyprávění',begin(){map.start('vyskov')}}),
-  onMap({memory:trial,end:24.6,begin(){ticked=0},act(dt){map.update(dt);const t=play.time;if(t>3.4&&t<20.8&&t>ticked){ticked=Math.floor(t)+1;audio.packSound('tick')}},finish(){map.hide()}}),
-  {lines:[[5.6,me,'Slyšíš, harmoniko? Tady někdo zpívá sám.'],[9.2,me,'Tak se půjdeme zastavit.']],end:21.8,cut:'in out',skip:'Přeskočit závěr',
-   live(){const t=play.time;return t>5.6&&t<8.8?this.lines[0]:t>9.2&&t<11.6?this.lines[1]:undefined},
+  onMap({lines:onward,...heard('ending-1',8.43,10.2,1.4),cut:'in',skip:'Přeskočit vyprávění',begin(){map.start('vyskov')}}),
+  onMap({memory:trial,end:verdict+3.8,live:()=>pronounced.findLast(([at])=>play.time>=at),begin(){ticked=0},act(dt){map.update(dt);const t=play.time;if(t>opens&&t<verdict&&t>ticked){ticked=Math.floor(t)+1;audio.packSound('tick')}},finish(){map.hide()}}),
+  {lines:[[5.5,me,'Slyšíš, harmoniko? Tady někdo zpívá sám.',['ending-2',0,3.75,6.3]],[9.4,me,'Tak se půjdeme zastavit.',['ending-2',3.85,5.48,-2.2]]],end:21.8,cut:'in out',skip:'Přeskočit závěr',
+   live(){const t=play.time;return t>5.5&&t<9.25?this.lines[0]:t>9.4&&t<11.2?this.lines[1]:undefined},
    begin(){enter();const [x,y,z]=V(path(0));pos.set(x,y,z);player.root.rotation.y=PI},
    walk(dt,delta){const p=path(play.time);walkTo.set(...V(p));delta.set(walkTo.x-pos.x,0,walkTo.z-pos.z);pos.copy(walkTo);road.shade(p[0],p[2])},
    act(dt,t){road.update(t);sing(t,dt)},
    view(who,t){
     const [x,y,z]=path(t),k=wide()
     if(t<5.3)see([-5.6-1.2*(k-1),1.55,6.6+1.4*(k-1)-.12*t],[x+.9,1.25,z-1.2])
-    else if(t<10.4)see([x-1.15-.35*(k-1),1.5,z-1.75-.5*(k-1)+.02*t],[x+.12,1.42,z])
-    else if(t<14.4){const [wx,wy,wz]=road.window,f=t-10.4;see([lerp(-.2,.35,f/4),1.6,lerp(-1,-1.5,f/4)+1.4*(k-1)],[wx+.15,wy,wz])}
+    else if(t<11.1)see([x-1.15-.35*(k-1),1.5,z-1.75-.5*(k-1)+.02*t],[x+.12,1.42,z])
+    else if(t<14.4){const [wx,wy,wz]=road.window,f=(t-11.1)/3.3;see([lerp(-.2,.35,f),1.6,lerp(-1,-1.5,f)+1.4*(k-1)],[wx+.15,wy,wz])}
     else{const f=smoothstep(t,14.4,21.8);see([lerp(-3.4,-4.8,f),lerp(1.7,3.3,f),lerp(4.4,7.4,f)+3.2*(k-1)],[lerp(.4,2.1,f)+.7*min(1,k-1),lerp(1.3,1.9,f),-4])}
    },
    finish(){leave();done.add('zaver');finished();card.open()}}

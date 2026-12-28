@@ -195,9 +195,10 @@ export function journeyMap(audio,touch){
     const [x,y]=way.at(s);villages.forEach(([a,b],i)=>{if(hypot(a-x,b-y)<52)shrines[i].classList.add('on')})
     if(time>12)for(const o of shrines.slice(0,villages.length))o.classList.add('on')
    }else if(mode==='vyskov'){
-    stroll(1.2,8.2)
+    // The narrator names the town at 7.5 s.
+    stroll(1.2,7.4)
     later.forEach((_,i)=>{if(time>2.4+.6*i)shrines[villages.length+i].classList.add('on')})
-    if(time>8.2)see('vyskov')
+    if(time>7.4)see('vyskov')
    }
    place()
   }
