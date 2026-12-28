@@ -113,7 +113,7 @@ export function rosary({audio,touch}){
  // A key or a finger let go outside the window counts as letting go.
  addEventListener('blur',release)
  const api={
-  onjoin(){},ondone(){},onsteps(){},
+  onjoin(){},ondone(){},onlaugh(){},onsteps(){},
   start(){n=0;joined=[];tries=0;beats=[];held=false;ui.hidden=!shown;turn()},
   stop(){if(mode)voices?.stop();mode='';ui.hidden=true;held=false},
   visible(on){shown=on;ui.hidden=!on||!mode;if(!on)release()},
@@ -130,6 +130,7 @@ export function rosary({audio,touch}){
    if(mode!=='listen')return
    const b=beats[0]
    if(b.voice)follow()
+   if(b.jeer&&!b.laughed&&t>(b.spoken||1)-.3){b.laughed=true;api.onlaugh()}
    if(b.lines&&b.singers.length&&!has(b.voice)){const [a,c,text,i]=part(b.lines,min(.999,t/b.end));if(i!==api.line){api.line=i;said=-1}hum(b.singers,text,a*b.end,c*b.end*.96,t,.3/Math.sqrt(b.singers.length))}
    if(t<b.end)return
    beats.shift()

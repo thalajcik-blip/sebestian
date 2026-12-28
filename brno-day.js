@@ -145,7 +145,7 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  // In the morning he may play by the statue once more, only softly.
  let quiet=null
  scenes.spots.push({near:()=>done.has('klobouk')&&!quiet&&scenes.close(...columnAt,5.6),prompt:()=>'Zahrát potichu',act(){
-  scenes.tell(me,'Dneska jen potichu. Pan strážník má po noční.')
+  scenes.tell(me,'Dneska jen potichu. Pan strážník má po noční.',['lines-sebestian',24.1,27.45,5.7])
   quiet=audio.music(0,.16);if(quiet)setTimeout(()=>{quiet?.stop(1.5);quiet=null},14000)
  }})
  cards=facts({play:scenes,done,inside:()=>dark.inside,onclose:()=>{if(!film.card.showing)story.onclose()}})
@@ -178,7 +178,9 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  launch.onclick=openCase
  const story={
   resumed,interact,openCase,openAlbum,openJournal,openCard(){if(running&&!scenes.busy)cards.open()},onclose(){},
-  get busy(){return scenes.busy},get reading(){return early.shelf.open||dark.reading||film.showing||search.book.visible||cards.visible||memories.open},get covered(){return film.covered},get staged(){return scenes.staged},
+  get busy(){return scenes.busy},get reading(){return early.shelf.open||dark.reading||film.showing||search.book.visible||cards.visible||memories.open},get covered(){return film.covered},get away(){return film.away},
+  // No music over his own playing, a prayer, a memory or the lonely song.
+  get hush(){const s=scenes.step;return film.away||!!quiet||!!s&&(!!(s.memory||s.pray||s.silent)||scenes.scenes.zpev.includes(s)||scenes.scenes.sbohem.includes(s))},get staged(){return scenes.staged},
   // Buttons on the screen need the free mouse, he kneels in the pose of a scene.
   get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,start:late.start,
   get indoors(){return dark.inside},passable:dark.passable,camera:dark.camera,

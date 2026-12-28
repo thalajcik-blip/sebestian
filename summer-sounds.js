@@ -1,4 +1,4 @@
-// Recorded sounds of chapter II. They play beside the voices, in a loop or
+// Recorded sounds of chapters II and IV. They play beside the voices, in a loop or
 // once, and stand still together with the game.
 import {volume} from './settings.js'
 
@@ -9,10 +9,17 @@ const seam=.5,loops={inn:28,swallows:18,'horse-game':13.4,'children-song':51.19,
 
 const road={'wagon-road':-9,'wagon-stop':-11,'horse-snort':-10,'autumn-rain':-12,'wagon-mud':-5,'wagon-board':-2,'wagon-free':-6,'rope-tighten':-3,'wood-healthy':0,'wood-cracked':0,journey:-11}
 
-export function sounds(ctx,destination){
+// Chapter IV: the murmur of the square, whose loop ends with its first second
+// again, three takes of laughter in the jail and the song beyond Vyškov. The
+// song has a silence at its end, so all of it repeats.
+const square={market:-13,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':14}
+Object.assign(loops,{market:28})
+const banks={two:[files,'chapter-two-'],four:[square,'chapter-four-']},whole=['journey','autumn-rain','wagon-road','lonely-song']
+
+export function sounds(ctx,destination,chapter='two'){
  const music=volume(ctx,'music',destination),output=volume(ctx,'effects',destination),buffers={},live=new Set()
  let request,trip
- const load=()=>request??=fetchGroup(files,'chapter-two-')
+ const load=()=>request??=fetchGroup(...banks[chapter])
  const prepareRoad=()=>trip??=fetchGroup(road,'minivoice/forman/')
  const fetchGroup=(group,prefix)=>Promise.all(Object.keys(group).map(async name=>{
   try{
@@ -47,8 +54,8 @@ export function sounds(ctx,destination){
   start(name,attack=.01,[from=0,to]=[],loud=1){
    const buffer=buffers[name]
    if(!buffer)return null
-   const fade=ctx.createGain(),level=loud*10**((files[name]??road[name])/20)
-   const begin=name in road?0:seam,loop=['journey','autumn-rain','wagon-road'].includes(name)?buffer.duration:loops[name],now=ctx.currentTime
+   const fade=ctx.createGain(),level=loud*10**((banks[chapter][0][name]??road[name])/20)
+   const begin=name in road||whole.includes(name)?0:seam,loop=whole.includes(name)?buffer.duration:loops[name],now=ctx.currentTime
    fade.gain.setValueAtTime(0,now);fade.gain.linearRampToValueAtTime(level,now+attack)
    fade.connect(name==='journey'?music:output)
    const s={name,buffer,loop,begin,fade,offset:from,to,source:null};live.add(s)

@@ -9,15 +9,14 @@ import {sounds} from './summer-sounds.js'
 const two={opening:2.5,'lines-sebestian':1,'marianka-1':1.5,'marianka-2':1.5,'marianka-3':1.5,'forman-1':1.5,'memory-forman':1,'forman-2':1.5,sousedka:1.5,'chasa-1':.5,'chasa-2':.5,'deti-1':1,'deti-2':1,'deti-3':1,tesar:1,'lines-tesar':1,'lines-soused':2,'jakub-1':1,'jakub-2':1,'evening-1':1,'evening-2':1,'evening-prayer':1,'lines-marianka':1,'lines-forman':1,'lines-sousedka':1,'lines-jenik-4':1,'memory-awe':1,'memory-pipe':1,'memory-wreath':1,ending:2.5,'lines-sebestian-3':1,'lines-chasa':.5,laugh:0,'lines-sebestian-2':1,finds:1.5,'lines-sebestian-4':0,wreath:0,map:0,angelus:0,'lines-tesar-2':0,'horse-lines':0,pears:0}
 
 // Chapter IV gets its recordings scene by scene, lines without one keep the
-// reading speed. It has no recorded sounds of its own yet.
-export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,apolena:0,lojzik:0,'lojzik-2':0,anezka:0,flower:0,'memory-villages':1.5,crowd:0,'dispute-1':0,'dispute-2':0,'dispute-3':0,'dispute-4':0,escort:0,'jail-1':0,'memory-haystack':3.7,'jail-2':0,ferda:0,vincek:0,'blazej-1':0,'memory-horses':0,'blazej-2':0,'rosary-lines':0,'rosary-prayer':0,'rosary-choir':0,'rosary-matous':0,lamp:0,'gospel-1':0,'gospel-story':0,'gospel-2':0,'roch-1':0,'roch-story':0,'roch-2':0,stations:0,'night-song':0,morning:0,bread:0,thanks:0,goodbye:0,hat:0,'ending-1':.7,trial:0,'ending-2':0}
-const silent={load(){},play(){},start:()=>()=>{}}
+// reading speed.
+export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,'lines-sebestian':0,apolena:0,lojzik:0,'lojzik-2':0,anezka:0,flower:0,finds:0,'lines-joy':0,'hat-wind':0,lady:0,'lines-apolena':0,'lines-anezka':0,'memory-villages':1.5,crowd:0,'dispute-1':0,'dispute-2':0,'dispute-3':0,'dispute-4':0,escort:0,'jail-1':0,'memory-haystack':3.7,'jail-2':0,ferda:0,vincek:0,'blazej-1':0,'memory-horses':0,'blazej-2':0,'rosary-lines':0,'rosary-prayer':0,'rosary-choir':0,'rosary-matous':0,lamp:0,'gospel-1':0,'gospel-story':0,'gospel-2':0,'roch-1':0,'roch-story':0,'roch-2':0,stations:0,letter:0,'night-song':0,morning:0,bread:0,thanks:0,goodbye:0,hat:0,'ending-1':.7,trial:0,'ending-2':0}
 
 export function voices(ctx,{chapter='two',files=two}={}){
  if(!ctx)return null
  const output=ctx.createGain(),meter=ctx.createAnalyser(),tracks={}
  meter.connect(volume(ctx,'voices',output))
- const effects=files===two?sounds(ctx,output):silent
+ const effects=sounds(ctx,output,chapter)
  // A missing recording leaves its subtitles to the reading speed.
  const requests={},failed=new Set()
  const load=name=>requests[name]??=(async()=>{

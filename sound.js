@@ -42,7 +42,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  const recording=fetch('church-bell.mp3',{priority:'low'}).then(r=>r.arrayBuffer())
  let meter,samples,peak=0,steps=0,taps=0,grassSteps=0
  let dialogueTrack=null,voiceMeter,voiceSamples,spectrum
- let ctx,master,outside,open=1,sounds,tunes,talk,speech,score,noise,nextSong=0,enabled=true,playing=false,heading=0
+ let ctx,master,outside,open=1,sounds,tunes,talk,speech,score,cellar,noise,nextSong=0,enabled=true,playing=false,heading=0
  const grove=trees.filter(([x,z])=>Math.abs(x)<9&&Math.abs(z)<17)
  function voice(source,time,duration,volume,pan,attack=.006,loop=false){
   const gain=ctx.createGain(),stereo=ctx.createStereoPanner()
@@ -111,7 +111,9 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   tunes=volume(ctx,'music',master)
   talk=volume(ctx,'voices',master)
   speech=narrator(ctx,talk,location.search.includes("stats"))
-  score=chapterScore??(voices&&!town?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
+  score=chapterScore??(town?pastoral(ctx,sounds,tunes,'chapter-four-music-square.mp3',170.526):voices?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
+  // The jail of chapter IV has a quiet track of its own.
+  if(town)cellar=pastoral(ctx,sounds,tunes,'chapter-four-music-jail.mp3',160,{waits:true,hushed:.05})
   chapterScore?.output.connect(master)
   if(chapterScore)monitorVoice(chapterScore.meter)
   if(voices){voices.output.connect(master);monitorVoice(voices.meter)}
@@ -178,7 +180,10 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }
  function update(pos,yaw,solo){
   speech?.update()
-  if(ctx&&playing&&enabled&&!document.hidden)score.update(solo,channel&&ctx.currentTime>=channel.start-.15,!!dialogueTrack||speech.speaking||voices?.time!=null)
+  if(ctx&&playing&&enabled&&!document.hidden){
+   const bell=channel&&ctx.currentTime>=channel.start-.15,speaking=!!dialogueTrack||speech.speaking||voices?.time!=null
+   score.update(solo==='cell'?'room':solo,bell,speaking);cellar?.update(solo==='cell'?null:'room',bell,speaking)
+  }
   if(channel){
    const dx=cx-pos.x,dz=cz-pos.z,d=Math.hypot(dx,dz,7)
    if(channel.analyser&&pos.z>1){

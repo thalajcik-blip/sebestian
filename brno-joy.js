@@ -6,7 +6,7 @@ import {choice} from './summer-choice.js'
 import {me,reading} from './summer-scenes.js'
 import {columnAt,fountainAt} from './brno-square.js'
 import {walkable} from './brno-ground.js'
-import {shoulder} from './brno-forenoon.js'
+import {shoulder,talk} from './brno-forenoon.js'
 import {smallPicture} from './brno-night.js'
 import {vincek} from './brno-prisoners.js'
 import {level} from './brno-jail.js'
@@ -16,14 +16,15 @@ const {sin,cos,PI,hypot,atan2,min,max,random}=Math,{smoothstep,lerp,damp,clamp}=
 const lady='Paní',sir='Pán rada',[cx,cz]=columnAt,[fx,fz]=fountainAt
 
 // ---- The saints as one walks around the column: angle, distance, heights of
-// the camera and of its aim, what to look for and what he says.
+// the camera and of its aim, what to look for and what he says with its
+// recording [file, from, to, decibels].
 const names=['Rozálie','Šebestián','Štěpán','Roch','Karel Boromejský']
 const saints=[
- {i:0,turn:.06,r:3.9,y:1.95,aim:.75,in:1.45,hint:'Na hlavě má věnec z růží.',line:'Babiččina patronka.'},
- {i:1,turn:PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'V těle má šípy.',line:'Po něm se jmenuju. Byl to voják.'},
- {i:2,turn:3*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Na knize nese kameny.',line:'První mučedník.'},
- {i:4,turn:5*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Má biskupský plášť a v ruce kříž.',line:'Biskup, co nosil jídlo nemocným morem.'},
- {i:3,turn:7*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Má poutnickou hůl a u nohou psa.',line:'Dneska má svátek! Poutník jako já.',after:'Včera měl svátek.'}
+ {i:0,turn:.06,r:3.9,y:1.95,aim:.75,in:1.45,hint:'Na hlavě má věnec z růží.',line:['Babiččina patronka.',['lines-joy',0,1.8,3.7]]},
+ {i:1,turn:PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'V těle má šípy.',line:['Po něm se jmenuju. Byl to voják.',['lines-joy',1.9,4.57,3.1]]},
+ {i:2,turn:3*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Na knize nese kameny.',line:['První mučedník.',['lines-joy',4.65,6.06,2.9]]},
+ {i:4,turn:5*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Má biskupský plášť a v ruce kříž.',line:['Biskup, co nosil jídlo nemocným morem.',['lines-joy',6.1,9.07,1.7]]},
+ {i:3,turn:7*PI/4,r:3.55,y:3.9,aim:3.55,in:1.55,hint:'Má poutnickou hůl a u nohou psa.',line:['Dneska má svátek! Poutník jako já.',['lines-joy',9.08,11.95,-2]],after:['Včera měl svátek.',['lines-joy',12.02,13.57,0.8]]}
 ]
 // The way of the hat around the church to the fountain.
 const gale=[[-11.2,4.6],[-10.5,.4],[-9.9,-5.2],[-8.2,-9.2],[-7.2,-12.2],[-2.6,-14],[2.6,-13.4],[5.5,-14.1]]
@@ -40,11 +41,11 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
 
  // ---- A: who is who on the column.
  const who=choice(touch,'Svatí na sloupu'),eye={a:0,r:0,y:0,aim:0,in:0}
- let n=0,stage='',clock=0,wrong=new Set()
+ let n=0,stage='',clock=0,wrong=new Set(),cue=null
  const known=()=>saints.slice(0,n).map(s=>s.i)
  function ask(again){who.ask((again?'Podívej se ještě jednou. ':'')+saints[n].hint+' Kdo je to?',names,i=>{
   if(i!==saints[n].i){wrong.add(i);ask(true);return}
-  who.hide();stage='said';clock=0;audio.packSound('page')
+  who.hide();stage='said';clock=0;cue=[0,me,...phrase()];audio.packSound('page')
  },true,new Set([...known(),...wrong]))}
  function toSaint(f){
   const s=saints[n],narrow=max(1,min(1.3,.8/cam.aspect))
@@ -56,12 +57,12 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   act(dt){
    clock+=dt;toSaint(1-Math.exp(-3.2*dt))
    if(stage==='go'&&clock>(n?1.3:.7)){stage='ask';ask()}
-   if(stage==='said'&&clock>max(2.4,reading(phrase()))){
+   if(stage==='said'&&clock>max(2.4,audio.voices?.length(cue[3],reading(cue[2]),.7)??reading(cue[2]))){
     if(n===4){dark.roch.ahead=true;finish('saints');play.next();return}
     n++;wrong.clear();stage='go';clock=0
    }
   },
-  live:()=>stage==='said'?[0,me,phrase()]:undefined,
+  live:()=>stage==='said'?cue:undefined,
   view(){player.root.visible=false;const s=sin(eye.a),c=cos(eye.a);cam.position.set(cx+eye.r*s,eye.y,cz+eye.r*c);cam.lookAt(cx+eye.in*s,eye.aim,cz+eye.in*c)},
   visible:v=>who.visible(v),finish(){who.hide();stage=''}}]
 
@@ -92,6 +93,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  }
  let at=null
  const palm=()=>{const h=player.root.rotation.y;return fist.set(pos.x+.44*sin(h)-.12*cos(h),1.16,pos.z+.44*cos(h)+.12*sin(h))}
+ const thanked=talk([sir,'Děkuji, dobrý muži. A vy klobouk nemáte strach ztratit?',['hat-wind',0,4.2,3.7]],[me,'Já ho mám hlavně na to, abych ho sundával.',['hat-wind',4.22,7,-1.8]])
  scenes.klobouk4=[
   {end:2.8,cut:'in',skip:'Pokračovat',begin(){
     // He came after his hat and stands where there is room.
@@ -101,7 +103,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
    view(who,t){side(t)},
    walk(){const t=play.time,p=palm(),f=smoothstep(t,.9,2.2),a=head();hat.position.copy(p).setY(p.y+.03).lerp(a,f);hat.position.y+=.2*sin(PI*f);hat.rotation.set(0,councillor.yaw,.25*(1-f));player.reach(pos,p,0,0,player.root.rotation.y)},
    finish(){fly='on';wear()}},
-  {lines:[[0,sir,'Děkuji, dobrý muži. A vy klobouk nemáte strach ztratit?'],[5.3,me,'Já ho mám hlavně na to, abych ho sundával.']],end:9.6,crowd:true,
+  {...thanked,end:thanked.end+.5,crowd:true,
    view:who=>who===sir?over([pos.x,pos.z],at,1,1.6,1,.1):over(at,[pos.x,pos.z],-1,1.5),finish(){finish('hat')}}]
  function side(t){const mx=(pos.x+at[0])/2,mz=(pos.z+at[1])/2,dx=at[0]-pos.x,dz=at[1]-pos.z,l=hypot(dx,dz)
   const s=[1,-1].find(s=>walkable(mx-dz/l*s*2.3,mz+dx/l*s*2.3,.1))??1
@@ -113,17 +115,18 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  const ladyView=who=>who===lady?over(ladyFront,ladyAt,1,1.5,1,.1):over(ladyAt,ladyFront,-1,1.48),gift=new V(),lap=new V()
  const held=()=>lap.set(ladyAt[0]+.29*sin(ladyAt[2]),1.13*dame.size,ladyAt[1]+.29*cos(ladyAt[2]))
  play.places.pani=[...ladyFront,ladyAt[0],ladyAt[1]]
+ const asked=talk([lady,'Haben Sie das auch auf Deutsch?',['lady',0,1.86,2.9]],[me,'Německé knížky nemám, milostpaní. Ale tenhle obrázek rozumí každé řeči.',['lady',1.88,7.8,-.8]])
  scenes.pani=[
-  {lines:[[0,lady,'Haben Sie das auch auf Deutsch?'],[3.2,me,'Německé knížky nemám, milostpaní. Ale tenhle obrázek rozumí každé řeči.']],end:8.07,crowd:true,view:ladyView},
+  {...asked,crowd:true,view:ladyView},
   {end:2.4,crowd:true,begin(){card.visible=true;audio.packSound('page')},view:(who,t)=>shot([13.35,1.55,-11.1],[14.62,1.1,-9.9],.012*t,1.3),
    walk(){const t=play.time,h=player.root.rotation.y,p=palm(),f=smoothstep(t,.6,1.6);gift.copy(p).lerp(held(),f);card.position.copy(gift);card.rotation.set(-.55*f,h+PI*f,0);fist.copy(p).lerp(gift,.6);player.reach(pos,fist,.05,0,h)}},
-  {lines:[[0,lady,'Ach… wie schön. Děkuji.']],end:3.6,crowd:true,view:ladyView,act(){card.position.copy(held())},finish(){card.visible=false;finish('picture')}}
+  {...talk([lady,'Ach… wie schön. Děkuji.',['lady',7.82,10.95,4.5]]),crowd:true,view:ladyView,act(){card.position.copy(held())},finish(){card.visible=false;finish('picture')}}
  ]
 
  // ---- E: noon rings from other towers, Saint Nicholas has no bells.
  let noon=0
- scenes.andel=[{lines:[[0,me,'Tak zvoní aspoň odjinud.']],end:2.8,begin(){if(noon<=0)audio.ring(0)},view(who,t){const h=player.root.rotation.y;shot([pos.x+1.5*sin(h+.55),1.62,pos.z+1.5*cos(h+.55)],[pos.x,1.48,pos.z],.01*t,1.4)}},
-  {pray:'Anděl Páně zvěstoval Panně Marii…',end:7,finish(){noon=0;finish('angelus')}}]
+ scenes.andel=[{lines:[[.4,me,'Tak zvoní aspoň odjinud.',['lines-joy',13.58,15.45,4]]],end:2.8,begin(){if(noon<=0)audio.ring(0)},view(who,t){const h=player.root.rotation.y;shot([pos.x+1.5*sin(h+.55),1.62,pos.z+1.5*cos(h+.55)],[pos.x,1.48,pos.z],.01*t,1.4)}},
+  {pray:true,skip:'',lines:[[.9,me,'Anděl Páně zvěstoval Panně Marii…',['lines-joy',15.5,18.3,6.5]],[4.4,null,'']],end:7,finish(){noon=0;finish('angelus')}}]
 
  // ---- C: crumbs for seven pigeons. Whoever waits for calm between two
  // handfuls gets one more bird, a quick hand chases some away.
@@ -146,6 +149,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  }
  button.onclick=scatter;ui.querySelector('.skip').onclick=()=>play.next()
  play.places.holubi=[...feeding,...flockAt]
+ const seven=[0,me,'Sedm. A nikdo se nehádá, kdo je první.',['lines-joy',18.34,21.47,-0.4]]
  scenes.holubi=[{end:Infinity,mouse:true,press:scatter,get offer(){return calm>=1&&!joyful&&!touch?'Sypat drobky':''},
   begin(){calm=.4;thrown=9;count=joyful=0;bits.length=0;flock.feeding=true;crumbs.visible=bread.visible=true;ui.hidden=false;status.textContent='Sypej pomalu. Počkej vždycky, až se kruh zaplní.';document.body.classList.add('singing')},
   act(dt){
@@ -156,7 +160,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
    bits.forEach((b,i)=>{b.t=min(1,b.t+dt*1.7);const p=palm();m.makeTranslation(lerp(p.x,b.x,b.t),lerp(p.y,.012,b.t)+b.h*sin(PI*b.t),lerp(p.z,b.z,b.t));crumbs.setMatrixAt(i,m)})
    crumbs.count=bits.length;crumbs.instanceMatrix.needsUpdate=true
   },
-  live:()=>joyful>.3?[0,me,'Sedm. A nikdo se nehádá, kdo je první.']:undefined,
+  live:()=>joyful>.3?seven:undefined,
   walk(){const h=player.root.rotation.y,p=palm(),f=thrown<.7?sin(PI*thrown/.7):0;p.x+=.2*sin(h)*f;p.z+=.2*cos(h)*f;p.y+=.12*f;bread.position.copy(p).setY(p.y+.03);player.reach(pos,p,.1+.08*f,0,h)},
   view(){if(joyful)shot([14.3,.62,-13.2],[12.1,.6,-15.2],.006*joyful,1.3);else shot([14.5,1.75,-12.7],[12.1,.62,-15.2],0,1.35)},
   visible(v){ui.hidden=!v},
@@ -201,6 +205,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  const beside=()=>{pos.set(.32,level,1.28);player.root.rotation.y=-.75}
  let gaveUp=false
  const talking={[vincek]:()=>see([.15,1.46,.35],[-.72,1.32,1.2]),[me]:()=>see([-.95,1.5,.3],[.3,1.45,1.25])}
+ const started=talk([vincek,'To je celé? Dvě čárky, a jsem tam já?',['letter',0,3.7,3.7]],[me,'Začátek. Zbytek tě naučí někdo jiný.',['letter',3.72,7.08,2.1]])
  scenes.pismeno=[
   {end:Infinity,mouse:true,begin(){nth=gone=0;auto=down=gaveUp=false;clock=0;beside();board.hidden=false;document.body.classList.add('singing');show()},
    press(){if(nth<2)auto=true},get offer(){return nth<2?'Nakreslit čárku':''},
@@ -214,7 +219,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
     drawn(crooked[0],f);drawn(crooked[1],g)
     tip.set(lerp(a[0],b[0],k),level+lerp(a[1],b[1],k),back-.05);men.stand(vincekId,-.62,1.42,-.06,{hands:[null,tip]})
    },view:()=>see([.35,1.55,.55],[-.6,1.36,1.95],.012*play.time)},
-  {lines:[[0,vincek,'To je celé? Dvě čárky, a jsem tam já?'],[4.2,me,'Začátek. Zbytek tě naučí někdo jiný.']],end:8.4,crowd:true,
+  {...started,end:started.end+.5,crowd:true,
    act(){if(gaveUp){play.next();return}men.stand(vincekId,-.62,1.3,PI/2-.15)},view:who=>talking[who]?.(),
    finish(){dark.sitAll();dark.free(.75,.35,PI/2);if(!gaveUp)finish('letter')}}
  ]
@@ -231,11 +236,11 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  )
  spots.push({near:()=>free()&&!did.saints&&done.has('kostel')&&close(cx,cz,5.4),prompt:()=>'Poznat svaté na sloupu',act:()=>play.begin('svati')})
  const greeted=()=>did.picture&&close(ladyAt[0],ladyAt[1],1.9)
- spots.push({near:()=>free()&&greeted(),prompt:()=>'Pozdravit',act:()=>tell(me,'Pochválen buď Ježíš Kristus!')})
+ spots.push({near:()=>free()&&greeted(),prompt:()=>'Pozdravit',act:()=>tell(me,'Pochválen buď Ježíš Kristus!',['arrival',.3,2.8,-5.5])})
  play.extras.push(dt=>{
   if(noon>0&&!play.step)noon-=dt
   if(dark.inside)return
-  councillor.talking=play.step===scenes.klobouk4[1]&&play.time<5;dame.talking=play.busy&&play.step===scenes.pani[0]&&play.time<3
+  councillor.talking=play.step===scenes.klobouk4[1]&&play.time<thanked.lines[1][0];dame.talking=play.busy&&(play.step===scenes.pani[0]&&play.time<asked.lines[1][0]||play.step===scenes.pani[2])
   if(fly==='on')wear()
   if(play.step)return
   blow(dt)

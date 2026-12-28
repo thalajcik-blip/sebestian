@@ -161,17 +161,18 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
 
  // ---- What E offers.
  // A greeting is a text, or a text with its recording.
- const later={},greeting={apolena:'Ještě u třetí písně a už ji umím!',lojzik:['M, á, má. L, o, lo. Už mi to jde!',['lojzik-2',14.68,20.42,4.5]],anezka:'Kytku nesete paní Marii, viďte?'}
+ const later={},greeting={apolena:['Ještě u třetí písně a už ji umím!',['lines-apolena',0,2.98,0]],lojzik:['M, á, má. L, o, lo. Už mi to jde!',['lojzik-2',14.68,20.42,4.5]],anezka:['Kytku nesete paní Marii, viďte?',['lines-anezka',0,2.53,5.2]]}
  spots.push({near:()=>close(-6.95,0,1.25),prompt:()=>'Otevřít dveře',
-  act(){done.has('kostel')?tell(me,'Zamčeno. Ale Pán Bůh se zamknout nedá.'):play.begin('dvere')}})
+  act(){done.has('kostel')?tell(me,'Zamčeno. Ale Pán Bůh se zamknout nedá.',['lines-sebestian',15.72,18.98,3.1]):play.begin('dvere')}})
  for(const id of buyers)spots.push({near:()=>cast.actors[id].near(1.95),
   prompt:()=>done.has(id)?'Pozdravit':'Promluvit si · '+names[id],
   act(){
    if(done.has(id))tell(names[id],...[].concat(later[id]?.()??greeting[id]))
-   else if(!done.has('kostel'))tell(me,'Půjdu se nejdřív poklonit Pánu.',['arrival',5.45,7.5,1])
+   else if(!done.has('kostel'))tell(me,'Půjdu se nejdřív poklonit Pánu.',['lines-sebestian',13.4,15.5,2])
    else play.begin(id)
   }})
- Object.assign(remarks,{run:'Kam ten spěch? To už jsem jako oni.',rest:'Tolik lidí, a nikdo nepozdraví.',stone:'Samý kámen. Ani kousek trávy.',column:'Panno Maria. Tak ty jsi tady zůstala venku.'})
+ Object.assign(remarks,{run:['Kam ten spěch? To už jsem jako oni.',['lines-sebestian',0,3.05,1.4]],rest:['Tolik lidí, a nikdo nepozdraví.',['lines-sebestian',3.25,6.2,9.5]],
+  stone:['Samý kámen. Ani kousek trávy.',['lines-sebestian',6.4,9.5,7.8]],column:['Panno Maria. Tak ty jsi tady zůstala venku.',['lines-sebestian',9.7,13.25,8.7]]})
  let walked=0,warned=0
  return {
   shelf,cast,later,kase,sold,
@@ -184,6 +185,6 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
    if(pos.x<-6.2&&hypot(pos.x-columnAt[0],pos.z-columnAt[1])<14.6&&!play.speaking)play.remark('column')
   },
   // He does not leave before his work here is done.
-  leaving(){if(warned<=0&&!play.busy&&!play.speaking){warned=7;tell(me,done.has('klobouk')?'Do Vyškova vede ulička na východě.':'Ještě ne. Něco tu mám udělat.')}}
+  leaving(){if(warned<=0&&!play.busy&&!play.speaking){warned=7;tell(me,...done.has('klobouk')?['Do Vyškova vede ulička na východě.',['lines-sebestian',21.6,24,0.3]]:['Ještě ne. Něco tu mám udělat.',['lines-sebestian',19.08,21.56,7]])}}
  }
 }

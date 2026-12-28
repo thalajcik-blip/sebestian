@@ -114,6 +114,9 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   return pose
  }
 
+ // A scene calls its pose with the time, which is not the way he faces.
+ const plays=()=>playing()
+
  // While they argue his hands are folded and the accordion lies on the paving.
  // He turns on his knees to the constable.
  const floor=new V(),flat2=new T.Quaternion()
@@ -155,7 +158,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  let arrival=0,called=false
  const free={
   mouse:true,end:Infinity,live:()=>arrival>0&&arrival<4&&called?hey:tune.cue(),
-  singing:tune.singing,pose:playing,
+  singing:tune.singing,pose:plays,
   begin(){document.body.classList.add('singing');tune.start(rounds);arrival=0;called=false},
   finish(){document.body.classList.remove('singing');tune.stop();store(tune.tune);refresh()},
   visible:on=>tune.visible(on),
@@ -178,7 +181,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
    if(called){arrival+=dt;if(arrival>8.5)play.next()}
   }
  }
- const during={pose:playing,walk(dt){clock+=dt;tune.update(dt)}}
+ const during={pose:plays,walk(dt){clock+=dt;tune.update(dt)}}
  const speak=(step,view)=>({...during,...step,view})
  const talking=who=>who===guardName?shot([-20.05,1.3,-1.95],[-18.3,1.5,.35],0,1.25):who===an?views[an]():shot([-21.15,1.15,-2.6],[-19.8,.9,-.9],0,1.25)
  const above=()=>shot([-18.75,1.72,.5],[-20.25,.9,-.95],0,1.25)
@@ -232,7 +235,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
     finish(){done.add('kvet');store();refresh();actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees));play.land(-20.1,-.6,PI-.2)}}],
   zpev:[{end:3.7,pose:down,begin(){play.put(...knees,facing);for(const a of Object.values(actors))a.lift?.(false);basket.visible=false;actors.lojzik.stand(...around.lojzik,look(around.lojzik,knees))},
     view:()=>shot([-18.3,1.35,-2.35],[-20.4,.95,-1.1],.012*play.time,1.3)},
-   {memory:villages,voice:['memory-villages',0,29.47],end:30.6,pose:playing,walk:during.walk,begin(){folk.gather(onlookers,knees,true);gathered()}},
+   {memory:villages,voice:['memory-villages',0,29.47],end:30.6,pose:plays,walk:during.walk,begin(){folk.gather(onlookers,knees,true);gathered()}},
    free,
    speak(talk([guardName,'Slyšíte? Na náměstí se nehraje! Máte povolení?',['dispute-1',3.95,8.42,-5]],[me,'K modlitbě? To jsem nevěděl, že se na ni v Brně dává.',['dispute-1',8.5,12.75,0]]),talking),
    // Only now his hands leave the accordion.
@@ -242,7 +245,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
    {...talk([guardName,'Dost! Předpis je předpis. Přestanete, nebo půjdete do šatlavy.',['dispute-3',0,5.68,-2.5]],[me,'Vy máte svůj předpis. Já mám taky jeden: Bez přestání se modlete.',['dispute-3',5.8,12.25,1.3]],[guardName,'Takže nepřestanete.',['dispute-3',12.35,14.35,-3]],
      [me,'Ne. Ale utíkat vám nebudu. Jen tu písničku dokončím.',['dispute-3',14.4,19.1,2]]),crowd:true,pose:arguing,act:stern,view:arguedView},
    // Five tones, nobody hurries him and nobody can take them away.
-   {mouse:true,end:Infinity,crowd:true,pose:playing,singing:tune.singing,offer:'',press(){},visible:on=>tune.visible(on),
+   {mouse:true,end:Infinity,crowd:true,pose:plays,singing:tune.singing,offer:'',press(){},visible:on=>tune.visible(on),
     begin(){document.body.classList.add('singing');officer.set(...over5,look(over5,knees));tune.finale(5)},finish(){document.body.classList.remove('singing');tune.stop();officer.set(...route[0],look(route[0],knees))},
     walk(dt){clock+=dt;tune.update(dt)},act(){stern();if(tune.over)play.next()},view:()=>shot([-19.8,1.12,-2.75],[-20,1.02,-.6],0,1.3)},
    {...talk([me,'Tak. Teď můžeme jít.',['dispute-4',0,2.15,4.5]],[an,'Ale on nic neudělal!',['dispute-4',2.16,4.27,1.5]],[me,'Neboj se, Anežko. Pan strážník dělá, co musí. A já taky.',['dispute-4',4.27,9.45,3]],
@@ -282,9 +285,9 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   {near:()=>done.has('kvet')&&!done.has('zpev')&&close(...knees,1.7),prompt:()=>'Pokleknout',act:()=>play.begin('zpev')},
   {near:()=>on&&step>=route.length&&close(...inside,1.9),prompt:()=>'Vejít do strážnice',act(){on=false;play.begin('satlava')}})
  Object.assign(later,{
-  anezka:()=>done.has('klobouk')?'Bráška už sedí v posteli a čte si sám.':done.has('zpev')?'Klobouk vám pohlídám.':done.has('kvet')?'Paní Maria má zase kytku.':null,
+  anezka:()=>done.has('klobouk')?['Bráška už sedí v posteli a čte si sám.',['lines-anezka',6.44,9.7,2.9]]:done.has('zpev')?['Klobouk vám pohlídám.',['lines-anezka',4.76,6.42,3.6]]:done.has('kvet')?['Paní Maria má zase kytku.',['lines-anezka',2.6,4.72,3.1]]:null,
   lojzik:()=>done.has('sbohem')?['Vincek přijde do pekárny. Naučíme se číst spolu!',['lojzik-2',27.5,31.24,2.8]]:done.has('zpev')?['Já na to pořád myslím. Nač tu ta socha je.',['lojzik-2',24.15,27.5,9.5]]:null,
-  apolena:()=>done.has('sbohem')?'Pustili vás! Já to věděla.':done.has('zpev')?'Já si to budu broukat celý den.':null
+  apolena:()=>done.has('sbohem')?['Pustili vás! Já to věděla.',['lines-apolena',5.78,8.5,-3.3]]:done.has('zpev')?['Já si to budu broukat celý den.',['lines-apolena',3.02,5.68,6.4]]:null
  })
  // A saved game comes back in the middle of the afternoon.
  if(done.has('kvet'))flat()

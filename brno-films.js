@@ -67,15 +67,17 @@ export function films({play,light,touch,audio,done,finished}){
  ]
 
  // ---- The end. The evening road hides the square as the jail does.
- let hidden=[],sung=0,note=0
+ let hidden=[],sung=0,note=0,song=null
+ let away=false,heardAt=0
  const walkTo=new T.Vector3(),keep=new Set([player.root,road.root])
  function enter(){
   hidden=scene.children.filter(o=>o.visible&&!o.isLight&&!keep.has(o));for(const o of hidden)o.visible=false
   light.set('odpoledne');light.sun.color.setHex(0xffb070);light.sun.intensity=3;light.sky.intensity=.95;light.sky.color.setHex(0xc9cdea);light.sky.groundColor.setHex(0xb08a62)
   scene.fog.color.setHex(0xe9bd92);scene.fog.density=.011;light.sun.userData.air=0;light.sun.userData.shafts=0
-  road.root.visible=true;audio.outdoors(.5);sung=note=0
+  away=true;road.root.visible=true;audio.outdoors(.5);sung=note=0
  }
  function leave(){
+  song?.(1.2);song=null;away=false
   road.root.visible=false;for(const o of hidden)o.visible=true
   hidden=[];light.set('rano');audio.outdoors(1);play.land(24.6,-1.2,-PI/2)
  }
@@ -90,6 +92,9 @@ export function films({play,light,touch,audio,done,finished}){
  }
  function sing(t,dt){
   if(t<1.2)return
+  // The recording, nearer with every step, or the tune sung by the game.
+  song??=audio.voices?.effects.start('lonely-song',1.5)
+  if(song){const near=lerp(.35,1,smoothstep(t,1,15));if(Math.abs(near-heardAt)>.01)song.gain(heardAt=near);return}
   sung-=dt
   if(sung>0||t>21)return
   const [tone,beats,vowel]=lonely[note++%lonely.length],length=beats*.36
@@ -124,5 +129,5 @@ export function films({play,light,touch,audio,done,finished}){
  dialog.append(fact)
  const card={onclose(){},fact,open(){dialog.showModal();document.exitPointerLock?.()}}
  dialog.onclose=()=>card.onclose()
- return {card,get showing(){return dialog.open},get covered(){return map.on}}
+ return {card,get showing(){return dialog.open},get covered(){return map.on},get away(){return away}}
 }

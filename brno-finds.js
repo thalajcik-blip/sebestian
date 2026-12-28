@@ -22,6 +22,9 @@ const entries=[
  ['Křížky uhlem','Prohlédni zeď, než odejdeš.','Čtrnáct křížků od pěti lidí. Snad je hned nezabílí.','','Prohlédnout křížky']
 ]
 
+// What he says to each, cut out of the recording [file, from, to, decibels].
+const spoken=[[.05,7.1,6],[7.25,11.75,5],[11.82,16.05,-.7],[16.07,20.65,-.6],[20.66,24.9,5.4],[24.92,29.38,6.7],[29.4,32.95,5.5],[33,37.32,4.8]].map(cut=>['finds',...cut])
+
 // ---- Models.
 function wreathModel(){
  const g=new T.Group(),k=sculpt(),rand=dice(816)
@@ -168,7 +171,7 @@ export function finds({play,cell,done,audio,inside,allowed,store}){
  let caw=0
  function chatter(level){for(let i=0;i<2+(Math.random()*2|0);i++)audio.sing(690+130*Math.random(),'a',.085,{delay:.14*i+.05*Math.random(),level,size:1.5,side:.5*(Math.random()-.5)})}
  for(const t of targets)scenes['nalez'+t.id]=[{
-  lines:[[0,me,entries[t.id][2]]],end:max(4.6,reading(entries[t.id][2])+1),skip:'Zpět do hry',cut:t.id===0?'in out':'',visible:t.visible,
+  lines:[[.3,me,entries[t.id][2],spoken[t.id]]],end:max(4.6,audio.voices?.length(spoken[t.id],reading(entries[t.id][2]),.4)??reading(entries[t.id][2]))+1,skip:'Zpět do hry',cut:t.id===0?'in out':'',visible:t.visible,
   begin(){book.hush();t.begin?.();caw=0;if(t.id===6)audio.packSound('paper')},act(dt,time){t.act?.(time)},
   view(who,time){player.root.visible=false;t.view(time)},
   finish(){t.finish?.();if(!book.found.has(t.id)){book.record(t.id);store()}}}]

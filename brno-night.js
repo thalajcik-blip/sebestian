@@ -137,7 +137,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const wide=()=>see([-3.6,1.95,-1.35],[1.5,.85,.35],.008*play.time)
  const beds=()=>see([-.2,1.4,-.1],[2.4,.95,0],.008*play.time)
  // Laughing, or later a murmur of talking.
- function laugh(loud=1){for(const [j,hz] of [110,175,140].entries())for(let i=0;i<6;i++)audio.sing(hz*(1.35-.07*i),'a',.11,{delay:.1+i*.2+j*.09,level:.34*loud,side:.25*(j-1),size:j===1?1.05:.95})}
+ // Three takes, or the voices made by the game until they are loaded.
+ let laughing=null
+ const hush=()=>{laughing?.(.35);laughing=null}
+ function laugh(take=2,loud=1){hush();laughing=audio.voices?.effects.start('laugh-'+take);if(!laughing)for(const [j,hz] of [110,175,140].entries())for(let i=0;i<6;i++)audio.sing(hz*(1.35-.07*i),'a',.11,{delay:.1+i*.2+j*.09,level:.34*loud,side:.25*(j-1),size:j===1?1.05:.95})}
  const merry=n=>(n===blazej||n===vincek||n===ferda)&&Math.sin(clock*11+n.length)>-.2
 
  // ---- Evening: the prisoners, the haystack, the rosary.
@@ -169,6 +172,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   for(let i=0;i<4;i++)if(before<=i*.52&&paced>i*.52)audio.contact(doorstep,0,i%2?1:-1,.06,.35+.12*i)
   if(paced>1.7)paced=null
  }
+ beadsGame.onlaugh=()=>laugh(3,.4)
  beadsGame.ondone=()=>play.next()
  function join(dt){
   for(const id of beadsGame.joined){
@@ -221,11 +225,11 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    act(dt,t){if(t>1&&!kase.root.visible){closedCase(false);audio.packSound()}},finish(){closedCase(false)}},
   {memory:haystack,voice:['memory-haystack',0,18.4],end:19.8},
   {end:4.6,cut:'in',begin(){here(...prays,PI/2);cell.look('sero')},pose:t=>(search.heading=PI/2,search.phase=.6*smoothstep(t,.8,1.9)*(1-smoothstep(t,3.4,4.4)),search),view:()=>see([.55,1.55,-.5],[-.85,1.46,.05],.012*play.time)},
-  {...prayed,end:prayed.end+1.9,pose:down,view:()=>see([.3,1.05,-.6],[-.85,1.02,.05],.014*play.time)},
+  {...prayed,end:prayed.end+1.9,silent:true,pose:down,view:()=>see([.3,1.05,-.6],[-.85,1.02,.05],.014*play.time)},
   {...seeds,end:seeds.end+.6,crowd:true,pose:()=>kneeling(),view:(who,t)=>face[[blazej,vincek,ferda,matous][seeds.lines.findLastIndex(([at])=>t>=at)]??blazej]()},
   {...talk([me,'Zdá se mi, že se málo modlíváte. Jinak byste se sem nedostali. Nuže, klekněte, pomodlíme se růženec.',['jail-2',15.62,22.78,.3]],[ferda,'Slyšeli jste ho? My a růženec!',['jail-2',22.8,26.75,-3.3]]),crowd:true,
    view:who=>who===me?see([.75,1.6,.45],[-.85,1.45,.05]):face[ferda]()},
-  {end:2.8,crowd:true,singing:merry,begin:laugh,view:beds},
+  {end:2.8,crowd:true,singing:merry,begin(){laugh()},view:beds,finish:hush},
   // Nobody kneels. He stays on his feet and does not blink.
   {end:3.4,crowd:true,act:(dt,t)=>alone(smoothstep(t,.5,1.9)),view:backView,finish(){alone(1);challenged=true;free(-.3,.1,PI/2);refresh()}}
  ]
@@ -244,12 +248,12 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {...talk([me,'Klečet nikdo nemusí. Já se budu modlit a vy mi řekněte, za koho.',['blazej-2',10.22,15.58,-2]],[ferda,'Za můj kabát!',['blazej-2',15.62,17.25,-4]],[me,'Dobře. První zrno za Ferdův kabát.',['blazej-2',17.28,21,-1.3]]),crowd:true,begin(){heard.add('blazej');men.sit('matous');here(...prays,PI/2)},
    view:who=>who===me?see([.75,1.6,.45],[-.85,1.45,.05]):face[ferda]()},
   // They laugh again, but not at him.
-  {end:2.2,crowd:true,singing:merry,begin(){laugh(.5)},view:beds},
-  {end:2,pose:down,crowd:true,view:()=>see([.6,1.2,-.75],[-.85,.95,.05])},
-  {end:Infinity,mouse:true,crowd:true,begin(){for(const k in since)delete since[k];document.body.classList.add('singing');beadsGame.start()},finish(){document.body.classList.remove('singing');beadsGame.stop();allKneel()},
+  {end:2.2,crowd:true,singing:merry,begin(){laugh(1,.5)},view:beds,finish:hush},
+  {end:2,silent:true,pose:down,crowd:true,view:()=>see([.6,1.2,-.75],[-.85,.95,.05])},
+  {end:Infinity,mouse:true,crowd:true,silent:true,begin(){for(const k in since)delete since[k];document.body.classList.add('singing');beadsGame.start()},finish(){document.body.classList.remove('singing');beadsGame.stop();hush();allKneel()},
    visible:v=>beadsGame.visible(v),live:()=>beadsGame.cue(),singing:n=>beadsGame.laugh&&n!==ferda?merry(n):beadsGame.singing(n),pose:()=>kneeling(1,.22+.05*sin(clock*.8)),skip:'Přeskočit růženec',
    act(dt){beadsGame.update(dt);join(dt);pace(dt)},view:()=>prayerViews[beadsGame.view]?.()},
-  {end:6.5,cut:'out',crowd:true,begin(){allKneel();cell.look('noc',5)},pose:()=>kneeling(1,.4),view:()=>see([-3.55,1.25,.75],[1.6,1,-.05],.01*play.time),
+  {end:6.5,cut:'out',crowd:true,silent:true,begin(){allKneel();cell.look('noc',5)},pose:()=>kneeling(1,.4),view:()=>see([-3.55,1.25,.75],[1.6,1,-.05],.01*play.time),
    finish(){done.add('ruzenec');store();state();cell.lamp.visible=false}},
   {end:4.4,cut:'in',begin(){sound=0;here(-1.5,.35,-PI/2);cell.look('sero');post(-4.55,0,PI/2)},view:guardLooks,
    act(dt,t){cell.hatch=1;sounds(t,[.2,()=>audio.lockSound(false)],[2.2,hang])},finish(){if(!cell.lamp.visible)hang()}},
@@ -393,8 +397,8 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  }
  const breadViews={[lo]:()=>see([1.25,1.4,.55],[boyAt[0],.98,boyAt[1]]),[vincek]:()=>see([.2,1.45,.45],[lads[0],1.36,lads[1]])}
  scenes.pisen=[
-  {end:2.6,view:()=>see([.35,1.2,-.8],[-.85,.9,.05]),begin(){here(...prays,PI/2);cell.look('noc');player.root.userData.booksPacked=false},pose:down},
-  {end:Infinity,mouse:true,crowd:true,singing:tune.singing,live:()=>tune.cue(),pose:()=>day.playing(PI/2),
+  {end:2.6,silent:true,view:()=>see([.35,1.2,-.8],[-.85,.9,.05]),begin(){here(...prays,PI/2);cell.look('noc');player.root.userData.booksPacked=false},pose:down},
+  {end:Infinity,mouse:true,crowd:true,silent:true,singing:tune.singing,live:()=>tune.cue(),pose:()=>day.playing(PI/2),
    begin(){document.body.classList.add('singing');passed=false;lit=0;tune.start(rounds,ids.map(id=>list[id].name))},
    finish(){document.body.classList.remove('singing');tune.stop();cell.look('svitani');cell.hatch=0;officer.man.away();cell.jug.visible=true;floorJug()},
    visible:v=>tune.visible(v),get skip(){return tune.mode==='listen'?'Dál':'Přestat hrát'},
@@ -481,7 +485,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {...spot('krizky',crossAt(3)[0],-1.6,1.5,'Jít ke zdi')},spot('pisen',...caseAt,1.35,'Vzít harmoniku'),
   ...ids.map(id=>({inside:true,near:()=>on&&done.has('pisen')&&!given.has(id)&&close(seats[id][0],seats[id][1]*.6,.72),prompt:()=>'Podat obrázek · '+list[id].name,act:()=>play.begin('obrazek-'+id)})),
   {inside:true,near:()=>on&&close(-3.6,0,1),prompt:()=>done.has('pisen')?'Odejít':'Zkusit dveře',
-   act(){if(!done.has('pisen'))tell(me,'Zamčeno. Tak máme na všechno dost času.');else if(given.size<4)tell(me,'Ještě dám každému obrázek na cestu.');else play.begin('dvere2')}},
+   act(){if(!done.has('pisen'))tell(me,'Zamčeno. Tak máme na všechno dost času.',['lines-sebestian',27.62,30.55,1.1]);else if(given.size<4)tell(me,'Ještě dám každému obrázek na cestu.',['lines-sebestian',30.6,33.14,-0.7]);else play.begin('dvere2')}},
   {near:()=>!on&&done.has('sbohem')&&!done.has('klobouk')&&close(...hatPlace,2),prompt:()=>'Vzít si klobouk',act:()=>play.begin('klobouk')}
  )
  // The day puts these before the finds, so a mouse does not get the answer.

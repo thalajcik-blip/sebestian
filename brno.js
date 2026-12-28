@@ -115,7 +115,7 @@ function play(on){
 const capture=()=>{if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})}
 start.onclick=()=>{play(true);if(!story.reading&&!story.mouse)capture()}
 // Scenes with buttons on the screen set the mouse free and take it back after.
-let free=false
+let free=false,market=null,murmur=-1
 function pointer(){
  if(free===story.mouse)return
  free=story.mouse
@@ -183,9 +183,12 @@ function frame(dt){
   day.flicker(previous/1000)
  }
  // Murmur of the square, quieter in the morning and after dark.
- audio.ambience('gathering',story.indoors||story.covered?0:.16*day.part.people)
+ const crowd=story.indoors||story.covered||story.away?0:day.part.people
+ if(crowd&&!market)market=audio.voices?.effects.start('market',1.5)
+ if(market&&crowd!==murmur)market.gain(murmur=crowd)
+ audio.ambience('gathering',market?0:.16*crowd)
  // The map of the journey has his accordion, so the music of the chapter waits.
- audio.update(pos,yaw,story.indoors||story.covered?'room':null)
+ audio.update(pos,yaw,story.hush||story.covered?'room':story.indoors?'cell':null)
  advanceWind(dt)
  // Walking people would smear in the frames kept for a still camera.
  if(!story.covered)draw(true)
