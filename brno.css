@@ -223,8 +223,6 @@ body:has(#stations:not([hidden])) #dialogue{z-index:4;bottom:2%!important;pointe
 #journeyMap .village>g{opacity:0;transform:scale(.2);transform-origin:0 7px;transition:opacity .35s,transform .45s cubic-bezier(.3,1.6,.5,1)}
 #journeyMap .village.on>g{opacity:1;transform:none}
 #journeyMap .village path{stroke:#7c2716;stroke-width:3.6}
-/* The painted figure stands on its own ground in summer. */
-#journeyMap:not(.winter) .walker .shade{display:none}
 #journeyMap .flakes{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s}
 #journeyMap.winter .flakes{opacity:.95}
 #journeyMap .flakes i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 4px #fff8;animation:flake linear infinite}

@@ -39,10 +39,10 @@ const villages=[[172,196],[214,236],[292,254],[250,298],[338,250],[372,292],[296
 const later=[[726,430],[748,468],[776,418],[790,452],[838,402],[836,440],[700,430],[866,376],[812,390]]
 const crosses=list=>list.map(([x,y])=>`<g class="village" transform="translate(${x} ${y})"><g><path d="M0 7V-13M-6-7H6"/></g></g>`).join('')
 // Šebestián with the case on his back, his feet at the origin, walking right.
-// The sheet has six frames of 132 x 202, in linen above and in winter below.
-const figure=`<ellipse cx="0" cy="0" rx="25" ry="5" class="shade"/><svg x="-37" y="-91" width="62.7" height="96" viewBox="0 0 132 202"><image href="journal-art/journey-walk.webp" width="792" height="404"/></svg>`
-// How far he gets on the map in one turn of the sheet.
-const stride=52
+// The sheet has eight frames of 149 x 240, in linen above and in winter below.
+const figure=`<ellipse cx="0" cy="0" rx="22" ry="4.5" class="shade"/><svg x="-28" y="-85" width="54" height="87" viewBox="0 0 149 240"><image href="journal-art/journey-walk.webp?coat" width="1192" height="480"/></svg>`
+// How far he gets on the map in one turn of the sheet, two steps.
+const stride=57
 // Snow lies in overlapping drifts, which melt from Prague towards Brno.
 const drifts=Array.from({length:42},(_,i)=>{const x=(i%7)*160+20+44*sin(i*2.7),y=Math.floor(i/7)*140+22+30*sin(i*4.1);return `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="150" ry="118" style="transition-delay:${(hypot(x-100,y-140)/330).toFixed(2)}s"/>`}).join('')
 const flakes=Array.from({length:46},(_,i)=>`<i style="left:${(i*37.7)%104-2}%;--s:${(3+(i*7)%5).toFixed(0)}px;animation-duration:${(6+(i*13)%7).toFixed(1)}s;animation-delay:-${((i*29)%130)/10}s"></i>`).join('')
@@ -134,9 +134,9 @@ export function journeyMap(audio,touch){
  function place(){
   const [x,y,tx]=way.at(s),w=map.clientWidth||1000,k=max(1,540/w)
   if(abs(tx)>.15&&(mode!=='cesta'||abs(speed)>4))facing=tx*(speed<-4?-1:1)>0?1:-1
-  const moving=mode==='cesta'?abs(speed)>4:walking,frame=moving?floor(gone/stride*6)%6:4
+  const moving=mode==='cesta'?abs(speed)>4:walking,frame=moving?floor(gone/stride*8)%8:2
   walker.setAttribute('transform',`translate(${x.toFixed(1)} ${(y+3).toFixed(1)})scale(${(facing*k).toFixed(2)} ${k.toFixed(2)})`)
-  sheet.setAttribute('x',-132*frame);sheet.setAttribute('y',ui.classList.contains('winter')?-202:0)
+  sheet.setAttribute('x',-149*frame);sheet.setAttribute('y',ui.classList.contains('winter')?-240:0)
   const [a,b]=trail.at(-1)??[1e9,0]
   if(hypot(a-x,b-y)>7){trail.push([x,y]);driven.setAttribute('points',trail.map(p=>p.map(v=>v.toFixed(0)).join()).join(' '))}
 

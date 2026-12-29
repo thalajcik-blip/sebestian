@@ -201,13 +201,13 @@ main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidd
 [data-chapter="2"] .sprite { aspect-ratio: 214/321; }
 [data-chapter="2"] .sprite::before { background-image: url('loader-summer-walk.webp'); }
 /* On his travels he carries the case again. */
-[data-chapter="4"] .sprite { aspect-ratio: 132/188; }
-[data-chapter="4"] .sprite::before { width: 600%; background-image: url('walk.webp'); animation: walking .84s steps(6) infinite; }
+[data-chapter="4"] .sprite { aspect-ratio: 186/321; }
+[data-chapter="4"] .sprite::before { background-image: url('loader-brno-walk.webp'); }
 @media (max-aspect-ratio: 1/1) {
   [data-chapter] main { background-position: center, 65% 85%; }
   /* Šebestián with both children, who walk on his left. */
   [data-chapter="2"] main { background-position: center, 74% 85%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-chapter] .sprite::before, [data-chapter="4"] .sprite::before { animation: none; }
+  [data-chapter] .sprite::before { animation: none; }
 }

@@ -139,6 +139,7 @@ if(town){
  loader.querySelector('small').textContent='Kapitola IV　◆　Léto 1850'
  loader.querySelector('.loading-title').textContent='Nač tu sochu máte?'
  // From the village through the harvest to Brno, seen from below Petrov as on the map.
+ new Image().src='loader-brno-walk.webp'
  for(const image of loader.querySelectorAll('.landscape image')){
   const kind=image.getAttribute('href').match(/loader-(\w+)/)[1]
   if(kind==='landscape')image.setAttribute('href','loader-summer-landscape.webp')
