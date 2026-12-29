@@ -1,3 +1,4 @@
+import {washes} from './brno-details.js'
 // The Large Square of Brno in 1850, built from the map of chapter IV: house
 // fronts of three kinds around the edge, streets that end after a few steps, the
 // fountain, stands and lamps. x runs east, z south, the ground is y=0.
@@ -47,6 +48,12 @@ function house(k,kind,w,color,rand,shop=true){
  if(kind!=='F1'){k.box('stone',edge,0,levels[0]+levels[1],.02,w,.1,.16)}
  if(kind==='F2')for(let i=0;i<=bays;i++)if(i%2===0||i===bays){const a=-w/2+.25+i*step;k.block('plaster',cream,a,levels[0]+.08,.03,.3,h-levels[0]-.5,.12);k.box('stone',edge,a,h-.6,.05,.42,.22,.2);k.box('stone',edge,a,levels[0]+.22,.05,.4,.24,.18)}
  if(kind==='F1')for(const s of [-1,1])for(let j=0;j<h/.62-1;j++)k.block('stone',cream,s*(w/2-(j%2?.16:.22)),.72+j*.62,.01,j%2?.32:.44,.5,.07)
+ // Flakes at splash height, independently seeded from shop placement.
+ const wear=dice(color+Math.round(w*837))
+ for(let i=0;i<16;i++){
+  const x=(wear()-.5)*(w-.5),y=i%3?.7:.04,r=.025+.11*wear(),z=i%3?.008:.047
+  k.face('stone',i%3?0xb7a58d:0x817862,[x-r,y,z],[x+r,y,z],[x+r*.7,y+r*.48,z],[x-r*.35,y+r*wear()*1.7,z])
+ }
  const gate=Math.floor(bays/2),evening=dice(1+Math.round(1e4*w)+color%977)
  for(let i=0;i<bays;i++){
   const a=-w/2+.25+(i+.5)*step
@@ -54,6 +61,11 @@ function house(k,kind,w,color,rand,shop=true){
   if(i===gate){
    pane(k,a,.02,0,1.15,2.45,{top:'round',frame:0xbcae92,edge:.17,bars:null,color:[oak,0x3f4a40,0x4a3426][rand()*3|0],fill:'wood'})
    k.box('wood',0x2c2017,a,1.05,.04,.045,2.05,.03);k.box('stone',edge,a,2.72,.08,.3,.34,.2)
+   for(const side of [-1,1])for(let n=0;n<6;n++){
+    const u=a+side*(.75+.055*wear()),v=.72+1.48*wear()
+    const b=.02+.048*wear(),h=.024+.067*wear()
+    k.face('stone',0xb7a78e,[u-b,v,.008],[u-.3*b,v-h,.008],[u+b,v-.5*h,.008],[u+.5*b,v+h,.008])
+   }
   }else if(shop&&rand()<.55){
    k.block('wood',[0x4d3a2a,0x3c4b45,0x5a3530][rand()*3|0],a,.45,.05,step*.86,2.3,.14);k.box('glass',0x2a333a,a,1.55,.13,step*.62,1.3,.03)
    for(const s of [-1,0,1])k.box('wood',0x8a7558,a+s*step*.3,1.55,.15,.045,1.36,.04)
@@ -64,7 +76,18 @@ function house(k,kind,w,color,rand,shop=true){
   let y=levels[0]
   for(let f=1;f<3;f++){
    const tall=f===1?1.72:1.3,sill=y+.78
-   pane(k,a,sill,0,wide,tall,{fill:evening()<.34?'lit':'glass',frame:cream,edge:.11,cols:2,rows:f===1?4:3});k.box('stone',edge,a,sill-.13,.09,wide+.36,.09,.22)
+   const lit=evening()<.34,shade=wear(),glass=lit?[0x493933,0x554539,0x664c39]:[0x384043,0x454947,0x323837]
+   pane(k,a,sill,0,wide,tall,{color:glass[Math.floor(shade*3)],fill:lit?'lit':'glass',frame:cream,edge:.11,cols:2,rows:f===1?4:3});k.box('stone',edge,a,sill-.13,.09,wide+.36,.09,.22)
+   if(wear()<.42)for(const side of [-1,1]){
+    const x=a+side*.418
+    k.face('plaster',lit?0xb19370:0x817969,[x,sill,.02],[x-side*.11,sill,.02],[x-side*.06,sill+tall*.38,.02],[x-side*.185,sill+tall,.02])
+   }
+   if(lit&&wear()<.18){
+    const x=a+(wear()<.5?-.18:.18)
+    const silhouette=(u,v)=>[x+u,sill+v,.023]
+    k.face('wood',0x594533,...Array.from({length:9},(_,j)=>silhouette(.09*cos(j*.698),.8+.12*sin(j*.698))))
+    k.face('wood',0x594533,silhouette(-.195,0),silhouette(.195,0),silhouette(.16,.59),silhouette(.04,.72),silhouette(-.04,.72),silhouette(-.16,.59))
+   }
    const top=sill+tall+.2
    if(f===1){
     if(kind==='F2'){k.box('stone',cream,a,top,.12,wide+.5,.1,.28);if(i%2)k.face('stone',cream,[a-.72,top+.05,.2],[a+.72,top+.05,.2],[a,top+.42,.2]);else {const s=new T.Shape();s.moveTo(-.72,0);s.quadraticCurveTo(0,.62,.72,0);s.closePath();k.cut('stone',cream,s,a,top+.05,0,.2)}}
@@ -111,25 +134,89 @@ function tallTower(k){
  })
 }
 function fountain(k){
- const [x,z]=fountainAt
+ const [x,z]=fountainAt,first=k.lists.stone.length
  k.at(x,0,z,0,()=>{
   k.turned('stone',0xb2a78f,0,0,0,[[1.95,0],[1.95,.14],[1.75,.14]],8,PI/8)
-  k.turned('stone',0xcbbfa6,0,.12,0,[[1.5,0],[1.62,.1],[1.52,.22],[1.55,.62],[1.72,.72],[1.72,.86],[1.42,.86],[1.4,.3],[0,.3]],8,PI/8)
-  k.turned('stone',0xbeb298,0,.3,0,[[.62,0],[.5,.5],[.32,.8],[.3,1.25],[.85,1.5],[.95,1.66],[.88,1.68],[.4,1.6],[.24,1.7],[.26,2.1],[.41,2.24],[.405,2.27],[.374,2.27],[.34,2.21],[.23,2.21],[0,2.21]],20)
+  k.turned('stone',0xcbbfa6,0,.12,0,[[1.5,0],[1.62,.1],[1.52,.22],[1.55,.62],[1.72,.72],[1.72,.86],[1.42,.86],[1.416,.79],[1.414,.74],[1.411,.68],[1.4,.3],[0,.3]],8,PI/8)
+  k.turned('stone',0xbeb298,0,.3,0,[[.62,0],[.5,.5],[.47,.56],[.43,.62],[.34,.765],[.32,.8],[.3,1.25],[.85,1.5],[.95,1.66],[.88,1.68],[.4,1.6],[.24,1.7],[.26,2.1],[.41,2.24],[.405,2.27],[.374,2.27],[.34,2.21],[.23,2.21],[0,2.21]],20)
   // A water bearer with a jug, weathered by the years.
   k.turned('stone',0xcbbfa6,0,2.51,0,[[.24,0],[.24,.04],[.21,.25],[.15,.62],[.18,.85],[.17,.95],[.07,1.03],[.06,1.1],[0,1.1]],14);k.ball('stone',0xcbbfa6,0,3.72,0,.095,.12,.1);k.turned('stone',0xb2a78f,.22,3.42,.05,[[.03,0],[.1,.08],[.11,.2],[.05,.32],[.07,.38]],10);k.stick('stone',0xcbbfa6,[.17,3.42,0],[.27,3.62,.06],.04);k.stick('stone',0xcbbfa6,[-.17,3.42,0],[-.2,3.05,.1],.04)
-  for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.stick('gilt',0x4d4a46,[.28*sin(a),1.365,.28*cos(a)],[.62*sin(a),1.28,.62*cos(a)],.03)}
+  // Carved hair, brow, fingers around the jug and the sweep of the skirt.
+  for(let j=0;j<12;j++){
+   const a=j*PI/6
+   k.ball('stone',0xb7aa92,.073*cos(a),3.79,.078*sin(a),.04,.061,.041,7)
+   k.stick('stone',0xc2b498,[.138*cos(a),3.16,.138*sin(a)],[.217*cos(a+.23),2.58,.217*sin(a+.23)],.014,.028,6)
+  }
+  k.ball('stone',0xb7aa92,0,3.737,-.083,.101,.117,.061,10)
+  k.ball('stone',0xcabda6,0,3.711,.096,.018,.032,.018,7)
+  for(const a of [-1,1]){
+   k.ball('stone',0x968a76,a*.035,3.735,.091,.018,.007,.006,6)
+   k.stick('stone',0xb6a78e,[a*.137,3.492,.071],[0,3.355,.184],.021,.014,7)
+  }
+  k.ball('stone',0xc6b89f,-.2,3.028,.105,.038,.061,.04,8)
+  k.ball('stone',0xc6b89f,.287,3.624,.112,.045,.054,.047,8)
+  k.put('stone',new T.TorusGeometry(.079,.014,6,16).scale(.75,1.22,1).translate(.315,3.605,.05),0xb2a78f)
+  k.turned('stone',0x706756,.22,3.797,.05,[[.061,0],[0,0]],10)
+  for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.stick('gilt',0x526557,[.28*sin(a),1.365,.28*cos(a)],[.62*sin(a),1.28,.62*cos(a)],.03)}
  })
+ const tint=new T.Color(),moss=new T.Color(0x536047)
+ for(const g of k.lists.stone.slice(first)){
+  const {position:p,color:c}=g.attributes
+  for(let i=0;i<p.count;i++){
+   const u=p.getX(i)-x,v=p.getZ(i)-z,h=p.getY(i),r=hypot(u,v)
+   const damp=max(0,1-abs(h-.848)/.083)*(r<1.46?.62:0)
+   const streak=max(0,cos(4*atan2(v,u)-PI))**8
+   tint.fromBufferAttribute(c,i).lerp(moss,damp)
+   if(r<.52&&h>1&&h<1.4){
+    tint.lerp(moss,.54*streak)
+    if(h<1.12)tint.multiplyScalar(1+.36*streak)
+   }
+   if(r>.79&&h>1.7&&h<1.99)tint.multiplyScalar(.84+.23*sin(13*u+8*v)**4)
+   if(h<.2)tint.multiplyScalar(.76)
+   tint.toArray(c.array,3*i)
+  }
+ }
  const flow=fountainWater()
  flow.water.position.set(x,.84,z)
  return flow
 }
-function stand(k,x,z,yaw,cloth){
+function stand(k,x,z,yaw,cloth,shadows){
+ const rnd=dice(Math.round(1000*(x+20)))
+ const shade=(a,y,b,w,d)=>shadows.spot(x+a*cos(yaw)+b*sin(yaw),y,z-a*sin(yaw)+b*cos(yaw),w,d,0x23170e,.54,yaw)
+ shade(0,.009,0,3.55,2.1)
+ shade(.55,.012,-.1,1,.92)
+ shade(-.7,.012,-.1,1.3,1)
+
  k.at(x,0,z,yaw,()=>{
   for(const a of [-1.15,1.15])for(const [b,h] of [[-.6,2.5],[.6,2.15]])k.block('wood',oak,a,0,b,.08,h,.08)
-  k.box('wood',0x9a7a55,0,.86,.15,2.4,.06,1);for(let i=0;i<9;i++)k.box('plaster',i%2?0xe9dfc8:cloth,-1.2+i*.3,2.36,0,.3,.03,1.62,0,.24)
-  for(let i=0;i<9;i++)k.box('plaster',i%2?0xe9dfc8:cloth,-1.2+i*.3,2.08,.8,.3,.2,.02)
-  for(let i=0;i<4;i++){k.turned('wood',0xa98455,-.85+i*.56,.89,.2,[[.17,0],[.23,.16],[.21,.17],[0,.1]],12);for(let j=0;j<7;j++){const a=j*2.4;k.ball('plaster',[0xb8402f,0x8d9c4a,0xc98a3a,0x7a4560][i],-.85+i*.56+.1*sin(a),1.05,.2+.1*cos(a),.06)}}
+  k.box('wood',0x9a7a55,0,.86,.15,2.4,.06,1)
+  const clothY=(u,v)=>2.36-.24*v-.109*cos(u*1.16)+.017*sin(9*u+v)
+  for(let i=0;i<9;i++){
+   const a=-1.35+.3*i,b=a+.3,c=i%2?0xe9dfc8:cloth
+   const pt=(u,v,drop=0)=>[u,clothY(u,v)-drop,v]
+   k.face('plaster',c,pt(a,-.8),pt(a,.8),pt(b,.8),pt(b,-.8))
+   k.face('plaster',c,pt(a,.8),pt(a,.8,.165),pt(b,.8,.165),pt(b,.8))
+   k.face('plaster',c,pt(a,.8,.165),pt(a+.09,.8,.21),pt(b-.09,.8,.21),pt(b,.8,.165))
+  }
+  for(let i=0;i<4;i++){
+   const u=-.85+i*.56
+   shade(u,.892,.2,.6,.6)
+   k.turned('wood',0xa98455,u,.89,.2,[[.17,0],[.23,.16],[.21,.17],[0,.1]],12)
+   for(let j=0;j<10;j++){
+    const a=j*2.4,r=j<7?.13:.056,size=.05+.025*rnd()
+    const fruit=new T.Color([0xb8402f,0x8d9c4a,0xc98a3a,0x7a4560][i]).offsetHSL(.055*(rnd()-.5),0,.12*(rnd()-.5))
+    k.ball('plaster',fruit,u+r*sin(a),(j<7?1.046:1.13)+.016*rnd(),.2+r*cos(a),size,size*(.85+.35*rnd()),size,8)
+   }
+  }
+  for(const a of [-.61,.39,.52]){shade(a,.893,.55,.18,.16);k.ball('plaster',a<0?0xaf4830:0xc99742,a,.948,.55,.06,.06,.06,8)}
+  // Garlic braid tied to the front post.
+  k.stick('wood',oak,[-1.03,2.12,.62],[-1.03,1.47,.62],.012)
+  for(let i=0;i<10;i++)k.ball('plaster',i%3?0xe4ccaa:0xc6ab88,-1.03+.048*cos(i*2.4),1.48+i*.043,.62+.048*sin(i*2.4),.049,.057,.048,7)
+  for(let j=0;j<4;j++){
+   const y=.058+j*.111
+   k.box('wood',j%2?0x956a44:0xab8256,-.7,y,.16,.62,.099,.028)
+   for(const a of [-.96,-.44])k.ball('gilt',0x473326,a,y,.177,.012,.012,.005,5)
+  }
   k.block('wood',0x8a6a48,-.7,0,-.1,.6,.45,.5);k.turned('wood',0x7d6146,.55,0,-.1,[[.2,0],[.27,.3],[.22,.6],[0,.6]],12)
  })
 }
@@ -141,7 +228,7 @@ function lamp(k,x,z){
  })
 }
 export function square(root){
- const k=masonry(),rand=dice(1850)
+ const k=masonry(),rand=dice(1850),shadows=washes(root)
  for(const [from,to,list] of sides){
   const dx=to[0]-from[0],dz=to[1]-from[1],l=hypot(dx,dz),sum=list.reduce((a,b)=>a+b[1],0)
   // The front looks into the square, which lies towards the middle.
@@ -150,6 +237,14 @@ export function square(root){
   let done=0
   for(const [kind,share,color] of list){
    const w=share/sum*l,f=(done+w/2)/l;done+=w
+   const stain=(u,v,d,b,h,opacity)=>shadows.spot(from[0]+dx*f+u*cos(yaw)+d*sin(yaw),v,from[1]+dz*f-u*sin(yaw)+d*cos(yaw),b,h,0x594729,opacity,yaw,true)
+   stain(0,.18,.048,w*1.18,.85,.35)
+   const bays=Math.round(w/1.55)
+   for(let i=0;i<bays;i++)for(const side of [-1,1]){
+    const u=(i+.5-bays/2)*(w-.5)/bays+.48*side
+    stain(u,.84,.009,.57,1.3,.19)
+    stain(u,(kind==='F1'?3.2:kind==='F3'?3.3:3.5)+.57,.01,.23,.95,.18)
+   }
    k.at(from[0]+dx*f,0,from[1]+dz*f,yaw,()=>house(k,kind==='corner'?'F2':kind,w,color,rand,w>3))
    if(kind==='corner')turret(k,from[0]+.1,from[1]-.1,9.7)
   }
@@ -161,7 +256,7 @@ export function square(root){
  })
  tallTower(k)
  const {water,advance}=fountain(k)
- for(const s of stands)stand(k,...s);for(const p of lamps)lamp(k,...p)
+ for(const s of stands)stand(k,...s,shadows);for(const p of lamps)lamp(k,...p)
  // Cobbles, with worn paths where the carts and the people go: around the church
  // and from the street in the west past the column.
  const line=[[-40,-4],[-27,1.5],[-13,2.5]],track=(x,z)=>min(...[0,1].map(i=>{const [a,b]=line[i],[c,d]=line[i+1],t=max(0,min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2)));return hypot(x-a-(c-a)*t,z-b-(d-b)*t)}))
@@ -171,6 +266,11 @@ export function square(root){
   t.copy(base).lerp(worn,.35+.25*n+.4*Math.max(0,1-ring/2.6)).lerp(wet,.5*Math.max(0,1-abs(hypot(x-fountainAt[0],z-fountainAt[1])-1.5)/1.2));t.toArray(c,3*i)
  }
  ground.setAttribute('color',new T.BufferAttribute(c,3));k.put('cobble',ground,0)
+ for(let i=0;i<28;i++){
+  const a=i*2.4,r=1.75+.24*sin(19*a)
+  shadows.spot(fountainAt[0]+r*cos(a),.007,fountainAt[1]+r*sin(a),.4+.22*cos(a*8),.9,0x393e2f,.34,-a)
+ }
+ shadows.finish()
  const town=k.build(root);town.add(water)
  return {town,water,advance,church:church(root),column:column(root,...columnAt)}
 }

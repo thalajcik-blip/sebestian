@@ -91,7 +91,23 @@ export function column(root,x=0,z=0){
   for(let j=0;j<46;j++){const q=v=>{const w=sin(j*v)*43758.5453;return w-Math.floor(w)},px=1.5*(q(12.9)-.5),py=.68+q(7.3)*(.36+Math.sqrt(max(0,.6-px*px)));k.put('stone',new T.DodecahedronGeometry(.1+.07*q(3.1)).scale(1,.75,.35).rotateZ(q(5.7)*6).translate(px,py,1.285),q(9.1)>.5?0x5f574a:0x4d463b)}
   k.block('stone',stone,0,.5,1.45,1.9,.13,.55);statue('rozalie',0,.625,1.42,0,1)
   // Her wreath of roses.
-  for(let i=0;i<13;i++){const a=2*PI*i/13;k.ball('stone',i%3?0xbd9079:0xa8705f,.545+.085*cos(a),1.19+.035*cos(a),1.49+.09*sin(a),.024,.021,.024,7)}
+  const rose=new T.Vector3(),incline=new T.Euler(-.13,-.11,-.86)
+  for(let i=0;i<13;i++){
+   const a=2*PI*i/13
+   rose.set(.085*cos(a),.157,-.012+.096*sin(a)).applyEuler(incline)
+   k.ball('stone',i%3?0xbd9079:0xa8705f,.47+rose.x,1.049+rose.y,1.495+rose.z,.024,.021,.024,7)
+  }
+  // A small offering on the ledge, clear of Rosalia's face.
+  for(let j=0;j<7;j++){
+   const a=j*2.4,u=-.59+.09*cos(a),h=.67+.05*sin(a)
+   k.stick('stone',0x64613a,[-.34,.638,1.696],[u,h,1.69],.004,.003,5)
+   for(let n=0;n<5;n++)k.ball('stone',j%2?0xa35b46:0xdcac76,u+.017*cos(n*1.257),h+.013*sin(n*1.257),1.702,.013,.012,.014,5)
+  }
+  for(const u of [.59,.71]){
+   const h=u<.65?.091:.062
+   k.turned('stone',0xf3dbab,u,.63,1.655,[[.033,0],[.031,h],[0,h]],10)
+   k.ball('lit',0xffb335,u,.65+h,1.655,.009,.023,.009,7)
+  }
   // Saints on their pedestals look away from the column.
   for(const [name,[a,b]] of Object.entries(saints)){
    k.at(a*1.12,2.3,b*1.12,0,()=>{
@@ -147,6 +163,19 @@ export function column(root,x=0,z=0){
    k.stick('gilt',gold,[-.27,.13,.2],[-.13,.42,.27],.011,.009,7);k.ball('gilt',gold,-.123,.435,.273,.026,.03,.026,8);k.ball('gilt',gold,-.115,.47,.277,.014,.022,.014,6)
   })
  })
+ // Rain streaks under ledges and lichen near the pavement.
+ const lichen=new T.Color(0x73764e),tone=new T.Color()
+ for(const g of k.lists.stone){
+  const {position:p,color:c,normal:n}=g.attributes
+  for(let i=0;i<p.count;i++){
+   const h=p.getY(i),u=p.getX(i)-x,v=p.getZ(i)-z
+   const grain=.5+.5*sin(u*15+v*13+2*cos(v*22-u*9))
+   const wet=max(0,1-h/.72)*(.25+.44*grain)
+   const drip=max(0,1-abs(2.07-h)/.56)*(.08+.21*grain)
+   tone.fromBufferAttribute(c,i).lerp(lichen,wet).multiplyScalar(1-drip-.22*max(0,-n.getY(i)))
+   tone.toArray(c.array,i*3)
+  }
+ }
  root.add(...statues)
  return k.build(root)
 }

@@ -1,3 +1,4 @@
+import {washes} from './brno-details.js'
 // Four parts of the day on the square: sun, sky, windows and street lamps. The
 // sun only moves at a cut, because everything at rest keeps its shadows.
 import * as T from 'three'
@@ -61,10 +62,13 @@ export function daylight(scene){
  // Two lamps really shine, the others only glow.
  const spills=[1,0].map(i=>{const l=new T.PointLight(0xffa347,0,11,1.6);l.position.set(lamps[i][0],3.05,lamps[i][1]);scene.add(l);return l})
  const c=document.createElement('canvas');c.width=c.height=64
- const g=c.getContext('2d'),halo=g.createRadialGradient(32,32,1,32,32,31);halo.addColorStop(0,'#ffd9a0');halo.addColorStop(.18,'#ff9f4080');halo.addColorStop(1,'#ff800000');g.fillStyle=halo;g.fillRect(0,0,64,64)
+ const g=c.getContext('2d'),halo=g.createRadialGradient(32,32,1,32,32,31);halo.addColorStop(0,'#ffd9a0');halo.addColorStop(.14,'#ffc98061');halo.addColorStop(.48,'#ffac4920');halo.addColorStop(1,'#ff800000');g.fillStyle=halo;g.fillRect(0,0,64,64)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  const halos=new T.Group();scene.add(halos)
- for(const [x,z] of lamps){const s=new T.Sprite(new T.SpriteMaterial({map,blending:T.AdditiveBlending,depthWrite:false,fog:false}));s.position.set(x,3.08,z);s.scale.setScalar(1.7);halos.add(s)}
+ for(const [x,z] of lamps){const s=new T.Sprite(new T.SpriteMaterial({map,blending:T.AdditiveBlending,depthWrite:false,fog:false}));s.position.set(x,3.08,z);s.scale.setScalar(1.38);halos.add(s)}
+ const pools=washes(halos,true)
+ for(const [x,z] of lamps)pools.spot(x,.012,z,5.4,5.4,0xffac55,.105)
+ const lightOnStone=pools.finish()
  let now
  function set(key){
   now=parts[key]
@@ -76,7 +80,12 @@ export function daylight(scene){
   glow.value=now.dusk;halos.visible=!!now.dusk
   for(const l of spills){l.visible=!!now.dusk;l.intensity=16}
  }
- function flicker(time){if(now.dusk)for(const [i,l] of spills.entries())l.intensity=16+.7*sin(time*9+i*4)*sin(time*5.3+i)}
+ function flicker(time){
+  if(!now.dusk)return
+  for(const [i,l] of spills.entries())l.intensity=16+.7*sin(time*9+i*4)*sin(time*5.3+i)
+  halos.children.forEach((s,i)=>{if(s.isSprite)s.material.opacity=.82+.045*sin(time*6+i)*sin(time*3.1+i)})
+  lightOnStone.material.opacity=.94+.04*sin(time*4.1)
+ }
  // The same sun over another place, with the shadow map fitted to its points.
  function visit(at,points,side,high){
   const c=sun.shadow.camera,xs=[],ys=[],way=ray(side,high)

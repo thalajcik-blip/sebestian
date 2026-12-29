@@ -1,3 +1,4 @@
+import {washes} from './brno-details.js'
 // The lonely farmstead beyond Vyškov in the last picture of chapter IV: a long
 // house with a painted front like those of the village, a fence with glazed jugs
 // on its pales, fruit trees, a well and a shed. Everything is laid out from the
@@ -101,6 +102,10 @@ export function farmstead(root,[x,z,y],yaw,leaves){
  // ---- Candlelight behind the panes, two wings of the nearer window stand open.
  const glow=picture(128,192,c=>{const g=c.createRadialGradient(64,128,4,64,128,150);g.addColorStop(0,'#fff3c4');g.addColorStop(.34,'#ffb64e');g.addColorStop(1,'#8a3a12');c.fillStyle=g;c.fillRect(0,0,128,192)},false)
  const warm=new T.MeshBasicMaterial({map:glow,color:new T.Color(1.55,1.1,.72)}),low=.965,high=2.39,wide=.89
+ const spill=washes(yard,true)
+ spill.spot(singing,1.62,front+.035,3.1,3.5,0xff982f,.24,0,true)
+ spill.spot(singing,.037,front+.48,2.45,2.55,0xffa038,.16)
+ spill.finish()
  const white=0xfff1cc,rail=low+.64*(high-low)
  for(const u of home.windows){
   const open=u===singing,pane=new T.Mesh(new T.PlaneGeometry(wide,high-low),warm)

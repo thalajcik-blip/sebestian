@@ -1,3 +1,4 @@
+import {motes} from './brno-details.js'
 // The last picture of chapter IV: a field road beyond Vyškov on a summer
 // evening. Somebody sings alone by the open window of a lonely farmstead, or of the old
 // herdsman's cottage of chapter V when the address says ?pastouska.
@@ -73,7 +74,7 @@ export function eveningRoad(scene){
  lane(root,rows,1.5,26,soilskin,under,height,(u,s,c,x,z)=>{
   const side=x>bend(z)?1:-1,d=abs(x-bend(z)),lim=edge(z,side)+.16*(noise(x*4.3,z*4.3)-.5),on=1-smoothstep(d,lim-.2,lim+.1)
   const rut=bell(d-.47-.13*(noise(z*.5,side*3)-.5),.13+.05*noise(z*.9,side+20))*(.45+.55*noise(z*.8,side*9+60)),ridge=(1-smoothstep(abs(x-bend(z)-.12*(noise(z*.7,90)-.5)),.08,.27))*ridgeAt(z)
-  mixed.copy(clay).lerp(dust,noise(x*1.3,z*1.1)*.75+.35*noise(x*5.5,z*5.5)-.05).lerp(worn,.8*rut).lerp(weeds,.85*ridge)
+  mixed.copy(clay).lerp(dust,noise(x*1.3,z*1.1)*.75+.35*noise(x*5.5,z*5.5)-.05).lerp(worn,(cottage?.8:1.04)*rut).lerp(weeds,(cottage?.85:.98)*ridge)
   c.lerp(mixed,on)
   return .006+on*(.03+.034*noise(x*2.6,z*2.6)+.018*ridge-.036*rut)
  })
@@ -105,6 +106,13 @@ export function eveningRoad(scene){
  // Every heap of sheaves is a little different: with a hat, bare, laid in a
  // cross, or just one that has been forgotten.
  sheaves(root,[[-6.2,1.5,'hat',7],[-8.4,-3,'bare',5],[-6.9,-8.5,'hat',8],[-11.5,-.5,'lying',9],[-12.6,-7,'hat',6],[-9.6,-13,'bare',7],[1.9,4.4,'hat',6],[5.4,2.6,'lying',9],[...heaps[0],'hat',8],[...heaps[1],'bare',6],[-4.7,-2.6,'fallen'],[2.7,2.2,'fallen'],[...heaps[2],'bare',4]],height)
+ if(!cottage){
+  const gravel=dice(397)
+  for(let i=0;i<65;i++){
+   const z=6-gravel()*18,x=bend(z)+(i%2?1:-1)*(.57+.36*gravel())
+   stone(k,x,height(x,z)+.038,z,.016+.031*gravel())
+  }
+ }
  k.build(root)
  // Trees in full leaf along the road.
  for(const [o,shape] of woods(root,[[-9.5,-17,1.1,2,2],[...distant[0],1.1,1,3],[...distant[1],1,2,.6],[-15,-9,1.1,1,4]],0x8a7462,false)){const m=new T.Mesh(trees()[shape].leaves,green);o.add(m)}
@@ -115,12 +123,33 @@ export function eveningRoad(scene){
   const v=.35+.25*rand();m.position.set(x,height(x,z),z);m.rotation.set(0,rand()*6,0);m.scale.set(v,r<.3?.09:green?.2+.2*rand():.13,v);m.updateMatrix()
   grass.setMatrixAt(i,m.matrix);grass.setColorAt(i++,new T.Color(green?[0xb9c25c,0xa3b04a,0xd3c867][i%3]:0xe6c069).multiplyScalar(1.3))
  }
+ const smoke=chimneys(root,[farm.chimney],0xf0dcc8)
+ let update=smoke
+ if(!cottage){
+  // Bend only blade tips. Position-dependent phase keeps neighbouring
+  // tufts moving together without updating the instance transforms.
+  const wind={value:0}
+  grass.material.onBeforeCompile=shader=>{
+   shader.uniforms.breeze=wind
+   shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    float wave=sin(instanceMatrix[3].x*.9+instanceMatrix[3].z*.56-breeze*1.7);
+    vec3 gust=vec3(.11*wave+.045*sin(breeze*3.+wave),0.,.04*wave)*position.y;
+    transformed+=transpose(mat3(instanceMatrix))*gust;
+    #include <project_vertex>`)
+  }
+  const insects=[],seed=dice(351)
+  for(let i=0;i<40;i++){
+   const [x,z]=out(seed()*7-3.5,seed()*6-1)
+   insects.push(x,height(x,z)+.44+seed()*1.34,z)
+  }
+  const drift=motes(root,insects,0xffedb5,.019)
+  update=t=>{smoke(t);wind.value=t;drift(t,.73,.32)}
+ }
  grass.frustumCulled=false;grass.receiveShadow=true;root.add(grass);onQuality(q=>{grass.count=Math.round(count*q.grass)})
  hills(root,[-.93,-.37])
  evening(root,[[-1,0xd8b48a],[0,0xf2c48c],[.07,0xf3b585],[.2,0xd9b3ab],[.42,0x9db1cf],[1,0x5f86b8]])
- const smoke=chimneys(root,[farm.chimney],0xf0dcc8)
  // What the low sun has to cover: the road he walks and the whole yard.
  const seen=[[bend(6.6)-1.4,7],[bend(6.6)+4,7],...covered.map(p=>out(...p))].flatMap(([x,z])=>[0,6.4].map(y=>new T.Vector3(...toWorld([x,y,z]))))
  return {cottage:!!cottage,root,toWorld,out,seen,centre:new T.Vector3(...toWorld([out(...centre)[0],0,out(...centre)[1]])),halt,road:z=>[bend(z),height(bend(z),z)+.035,z],height,
-  way(s){const p=track.getPointAt(Math.min(1,s/whole));return [p.x,height(p.x,p.z)+.03,p.z]},update:smoke}
+  way(s){const p=track.getPointAt(Math.min(1,s/whole));return [p.x,height(p.x,p.z)+.03,p.z]},update}
 }

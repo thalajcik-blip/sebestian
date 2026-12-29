@@ -1,3 +1,4 @@
+import {motes,washes} from './brno-details.js'
 // The cell in the guardhouse: 8 by 4 metres under a low vault, two plank beds,
 // straw, a small window high in the end wall and a door with a hatch. It stands
 // high above the square, which is hidden while he is inside. The door is at -x,
@@ -113,10 +114,24 @@ export function jail(scene){
   const c=new T.Color(0x8d8371).multiplyScalar(.78+.3*rand())
   k.box('stone',c.getHex(),-wide+.4+.8*i+(j%2?.2:-.1),-.025+.006*rand(),-deep+.33+.667*j,.785,.05,.652)
  }
+ const marks=washes(root),age=dice(521)
+ for(let i=0;i<36;i++){
+  const x=age()*7.2-3.6,z=age()*3.5-1.75
+  marks.spot(x,.008,z,.28+.94*age(),.13+.47*age(),0x251a11,.12+.26*age(),age()*PI)
+ }
+ marks.finish()
  // The window: a deep niche with iron bars, the sky behind it.
  for(const [y,z,h,w] of [[1.87,0,.03,.8],[2.37,0,.03,.8]])k.box('plaster',lime,wide+.2,y,z,.42,h,w)
  for(const z of [-.24,-.08,.08,.24])k.stick('stone',iron,[wide+.13,1.88,z],[wide+.13,2.36,z],.013)
  k.stick('stone',iron,[wide+.13,2.12,-.38],[wide+.13,2.12,.38],.012)
+ for(const z of [-.24,-.08,.08,.24])
+  k.stick('stone',0x99978c,[wide+.119,1.9,z+.007],[wide+.119,2.351,z+.007],.003,.003,4)
+ const specks=[]
+ for(let i=0;i<74;i++){
+  const d=age()*3.6
+  specks.push(wide-.23-d,2.09-.24*d+.54*(age()-.5),(.6+d*.24)*(age()-.5))
+ }
+ const dust=motes(root,specks,0xffecc5,.008)
  // Door frame and the passage behind it.
  for(const s of [-1,1])k.box('stone',0x9a8e78,-wide+.03,.98,s*.56,.1,1.96,.13)
  k.box('stone',0x9a8e78,-wide+.03,2.01,0,.1,.13,1.26)
@@ -127,6 +142,10 @@ export function jail(scene){
  for(const [x,z,s] of beds){
   for(let i=0;i<5;i++)k.box('wood',new T.Color(oak).multiplyScalar(.85+.3*rand()).getHex(),x,.41,z+(i-2)*.196,2.4,.045,.186)
   for(const a of [-1,0,1])for(const b of [-1,1])k.box('wood',dark,x+a*1.08,.195,z+b*.4,.08,.39,.08)
+  for(let n=0;n<22;n++){
+   const u=x+age()*2.2-1.1
+   k.stick('wood',0xb19163,[u,.431,z+s*.485],[u+.015+.07*age(),.427,z+s*.485],.003,.005,4)
+  }
   k.box('wood',dark,x,.33,z+s*.46,2.36,.1,.04)
   k.box('wood',dark,x+1.18,.55,z,.05,.26,.96)
   k.ball('plaster',0xa99a78,x+.86,.5,z-s*.08,.3,.085,.34,16);k.ball('plaster',0x6d6250,x-.55,.445,z-s*.3,.42,.028,.17,14)
@@ -140,11 +159,19 @@ export function jail(scene){
  }
  k.ball('stone',0xb39c62,...[strawAt[0],0,strawAt[1]],.82,.12,.5,20)
  strew(...strawAt,.95,.6,420,.135);strew(2.4,-.95,1.2,.25,70,.01);strew(2.5,.95,1.2,.22,60,.01)
+ for(let i=0;i<55;i++){
+  const a=age()*PI,r=.7+.65*age(),x=strawAt[0]+r*cos(a),z=strawAt[1]-.78*r*sin(a)
+  k.box('stone',i%3?0xb29052:straw,x,.011,z,.075+.147*age(),.003,.005,a+age())
+ }
  // A covered bucket, a jug nobody filled and the days somebody counted.
  k.turned('wood',0x6d5338,-3.62,0,-1.6,[[0,0],[.15,0],[.185,.34],[.17,.34],[0,.3]],20)
  for(const [r,y] of [[.158,.07],[.181,.28]])k.turned('stone',iron,-3.62,y,-1.6,[[r,0],[r+.004,0],[r+.007,.03],[r,.03]],20)
  k.turned('wood',0x7d6243,-3.62,.34,-1.6,[[0,.03],[.19,.03],[.19,0],[0,0]],20)
  for(let i=0;i<23;i++){const g=Math.floor(i/5),x=.95-g*.2-(i%5)*.03,tilt=.01*sin(i*7);k.stick('stone',0x5e5544,[x+tilt,1.24+.01*sin(i*3),deep-.006],[x-tilt,1.36+.01*sin(i*5),deep-.006],.0035,.0035,4)}
+ for(let i=0;i<4;i++){
+  const x=.95-i*.2
+  k.stick('stone',0x625747,[x+.023,1.257,deep-.006],[x-.15,1.339,deep-.006],.004,.003,4)
+ }
  wornLime(k.build(root,false).getObjectByName('limewash'))
 
  // ---- The door leaf turns on its hinges, the flap of the hatch folds into a shelf.
@@ -266,6 +293,7 @@ export function jail(scene){
    door.rotation.y=-1.75*wide1;flap.rotation.z=-1.56*peeping
    const f=1+.07*sin(t*9)*sin(t*5.3)+.03*sin(t*23)
    sky.intensity=now.all;sky.color.copy(now.tint);sky.groundColor.copy(now.tint).multiplyScalar(.55)
+   dust(t,.1+.38*now.sun,.13)
    pane.material.color.copy(now.pane);beam.material.color.copy(now.warm).multiplyScalar(.3*now.sun)
    bulbs[0].color.copy(now.warm);bulbs[0].intensity=now.win;bulbs[0].position.set(wide-.55,2.05,0)
    const burns=lamp.visible

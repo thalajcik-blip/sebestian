@@ -45,13 +45,21 @@ const drawings={
   blots(c,s,rand,60,['#0000000e','#3c4a2014'],6,30)
  })],
  cobble:[.42,s=>drawing(s,(c,s,rand)=>{
-  c.fillStyle='#8f8a80';c.fillRect(0,0,s,s)
+  c.fillStyle='#756f61';c.fillRect(0,0,s,s)
   const n=12,a=s/n
   for(let j=0;j<n;j++)for(let i=-1;i<=n;i++){
-   const k=((i+n)%n)*5+j*11,v=(k*37%23)/23,x=(i+(j%2)*.5)*a+1.5+(k%3),y=j*a+1.5+(k*3%3)
-   c.fillStyle=`hsl(${32+12*v} ${5+8*v}% ${76+22*v}%)`
+   const k=((i+n)%n)*5+j*11,v=(k*37%23)/23,x=(i+(j%2)*.5)*a+1.5+(k%3),y=j*a+1.1+(k*7%5)*.4
+   c.fillStyle=`hsl(${32+12*v} ${5+8*v}% ${69+29*v}%)`
    c.beginPath();c.roundRect(x,y,a-4-k%2,a-4-k*7%3,6);c.fill()
-   c.fillStyle='#ffffff38';c.beginPath();c.roundRect(x+3,y+2,a-12,(a-8)*.4,5);c.fill()
+   c.fillStyle='#ffffff24';c.beginPath();c.roundRect(x+3,y+2,a-12,(a-8)*.4,5);c.fill()
+  }
+  blots(c,s,rand,170,['#52463624','#fbf3dd20'],1,10)
+  for(let i=0;i<64;i++){
+   const x=rand()*s,y=a*floor(rand()*n)
+   for(let j=0;j<12;j++){
+    c.fillStyle=j%2?'#50563186':'#72704488'
+    c.fillRect(x+rand()*19,y+rand()*5-2,1+3*rand(),1+rand()*2)
+   }
   }
  })],
  wood:[.9,s=>drawing(s,(c,s,rand)=>{
@@ -70,7 +78,7 @@ export function surface(name){
  if(name==='lit'||name==='lamp'){
   m.onBeforeCompile=shader=>{
    shader.uniforms.glow=glow
-   shader.fragmentShader='uniform float glow;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=glow*vec3(1.,.55,.2)*${name==='lamp'?'3.2':'1.15'};`)
+   shader.fragmentShader='uniform float glow;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=glow*${name==='lamp'?'vec3(3.2,1.76,.64)':'mix(vec3(.58,.235,.065),vec3(1.34,.87,.45),clamp(vColor.r*8.,0.,1.))'};`)
   }
   m.customProgramCacheKey=()=>name
  }
