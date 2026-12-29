@@ -8,8 +8,8 @@ import {actionPrompt} from './action-prompt.js'
 import {dock} from './hud-stack.js'
 import {director} from './summer-scenes.js'
 import {summer,memories} from './borkov-summer.js'
-import {autumn,order as fall} from './borkov-autumn.js'
-import {spring,order as thaw,extra} from './borkov-spring.js'
+import {autumn,order as fall,extra as bookmark} from './borkov-autumn.js'
+import {spring,order as thaw,extra as flower} from './borkov-spring.js'
 import {invited} from './borkov-winter.js'
 import {closing} from './borkov-history.js'
 import {album} from './album.js'
@@ -27,6 +27,7 @@ const tasks=[
  {text:'Vrátit se',steps:thaw,needs:['slova'],when:'Jaro'}
 ]
 // What the player may skip over inside a task is saved as well.
+const extra=[...bookmark,...flower]
 const order=['pes','okno','satek','sednout','hlas','pout','kniha','dekuji','modlitba','slib','branka',...fall,...thaw]
 const pages=[{...memories.satek,id:'satek'},{...memories.pout,id:'pout'},{...memories.predeni,id:'kniha'},{...memories.slova,id:'slova'}],earlier=9
 

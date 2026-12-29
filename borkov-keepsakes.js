@@ -26,7 +26,7 @@ function sheet(w,h,draw,bend=1){
 // Four signatures, a drawing, a cross and a hoof.
 export const seven=()=>sheet(.19,.25,(x,w)=>{
  const ink='#33261c';x.fillStyle=x.strokeStyle=ink;x.lineCap=x.lineJoin='round';x.textAlign='center'
- x.font='italic 600 37px Georgia,serif';x.fillText('Do Dědictví',w/2,56);x.font='italic 25px Georgia,serif';x.fillText('sv. Cyrila a Metoděje',w/2,90);x.fillRect(150,106,w-300,2)
+ x.font='italic 600 37px Georgia,serif';x.fillText('Chtějí do Dědictví',w/2,56);x.font='italic 25px Georgia,serif';x.fillText('sv. Cyrila a Metoděje',w/2,90);x.fillRect(150,106,w-300,2)
  const hand=(text,px,y,size,tilt,slope,font=script)=>{x.save();x.translate(px,y);x.transform(1,tilt,slope,1,0,0);x.font=`${size}px ${font}`;x.textAlign='left';x.fillText(text,0,0);x.restore()}
  const row=i=>164+i*73;x.textAlign='left';x.font='italic 27px Georgia,serif'
  for(let i=0;i<7;i++){x.globalAlpha=.75;x.fillText(i+1+'.',44,row(i));x.globalAlpha=1}

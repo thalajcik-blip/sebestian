@@ -174,7 +174,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // ---- Seven names.
  const given=new V()
  const seventh=()=>[
-  {...talk([ve,'Něco pro vás mám. Lidi do Dědictví. Sama jsem je zapsala.',.3]),pose:sits,begin(){late.book('zavrena');girl.hold('give')},
+  {...talk([ve,'Něco pro vás mám. Tihle by chtěli do Dědictví. Sama jsem je sepsala.',.3]),pose:sits,begin(){late.book('zavrena');girl.hold('give')},
    act(){sheetOf.visible=play.time>.5;sheetOf.position.copy(girl.left);sheetOf.position.y-=.05;sheetOf.lookAt(pos.x,level+1.05,pos.z)},view:()=>play.time<3?views.ona():two(),finish(){given.copy(sheetOf.position);audio.packSound('page')}},
   {end:1.5,pose:t=>holding((t-.1)/.9),act(dt,t){lap(sheetOf,smoothstep(t,.1,1.1),given);if(t>.8)girl.hold('rest')},view:two},
   {...talk([me,'Sedm jmen.',2.4],[me,'A kdo je Stračena?',.5]),pose:()=>holding(1),act(){lap(sheetOf)},view:()=>reading(sheetOf,.27-.003*play.time)},

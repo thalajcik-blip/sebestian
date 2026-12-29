@@ -24,7 +24,7 @@ function talk(...lines){
  const timed=lines.map(([who,text,rest=0])=>{const start=t;t+=spoken(text)+rest;return [start,who,text]})
  return {lines:timed,end:t+.3}
 }
-export const order=['postel','posluchac','mapa','zapis','ruzence','noc','rano','cteni',...snowy]
+export const order=['postel','posluchac','mapa','zapis','ruzence','noc','rano','cteni',...snowy],extra=['zalozka']
 
 export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,template,ended}){
  const {scene,cam,pos,shot,scenes,spots,tell}=play,{room,girl,voice,dog}=summer
@@ -88,8 +88,9 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   for(const s of [-1,1]){k.box('wood',0x2b6f9c,s*.064,.002,0,.126,.004,.18);k.put('plaster',page(s,.026),0xe9dcb8);k.put('plaster',page(s,.021),0xcdbc92);for(let i=0;i<13;i++)k.box('stone',0x6f5e48,s*.062,.027,-.066+.0105*i,.078,.0008,.0022,0,0,-s*.13)}
   k.build(open,false)
  }
- // The ribbon from the fair marks the page from the evening before Christmas on.
- const slips=[[volume,.03,-.022,.165],[open,.004,.03,.1]].map(([o,x,y,z])=>{const g=new T.PlaneGeometry(.013,.09,1,6).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,-.5*max(0,p.getZ(i)+.02)**1.3);g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xb3242a,roughness:.7,side:T.DoubleSide}));m.position.set(x,y,z);m.visible=false;o.add(m);return m})
+ // The ribbon from the fair marks the page once she has untied it, at the latest
+ // from the evening before Christmas on.
+ const slips=[[volume,.03,.012,-.165,PI],[open,.004,.03,.1,0]].map(([o,x,y,z,turn])=>{const g=new T.PlaneGeometry(.013,.09,1,6).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,-.5*max(0,p.getZ(i)+.02)**1.3);g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xb3242a,roughness:.7,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=turn;m.visible=false;o.add(m);return m})
  const mark=()=>{for(const m of slips)m.visible=true;room.ribbon.visible=false}
  function book(state){volume.visible=state==='zavrena';open.visible=state==='otevrena'||state==='nad';if(volume.visible){volume.position.set(-1.62,level+.7,bz-.17);volume.rotation.set(0,PI/2+.3,.06)}else if(open.visible){open.position.set(-1.9,level+.845,bz);open.rotation.set(0,-PI/2,0);open.rotation.order='YXZ';open.rotation.x=.95;if(state==='nad'){open.position.set(-2.03,level+.905,bz);open.rotation.x=1.12}}}
 
@@ -196,8 +197,16 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   mucenka:{at:[-1.14,1.08,2.54],r:.2,prompt:'Podívat se na mučenku',act(){say('mucenka','Roste. Pomalu. To znám.','Listy ti žloutnou. Ale zelená jsi pořád dost.')}},
   zvonek:{at:[-1.6,1.33,1.6],r:.17,prompt:'Zazvonit',act(){room.ring();voice.ring('cord',1,-.4);play.begin('zvonek')}},
   kniha:{at:[-1.62,.7,bz-.17],r:.24,get prompt(){return done.has('ruzence')?'Otevřít knihu':done.has('mapa')?'Vzít si knihu':'Otevřít knihu'},act:()=>api.openBook()},
+  stuzka:{at:[-.86,.74,1.465],r:.2,get prompt(){return year==='podzim'&&done.has('postel')&&!done.has('zalozka')?'Odvázat stužku':''},act(){play.begin('zalozka')}},
   maminka:{get at(){const [x,z,,h]=seats[seat];return [x,h+.45,z]},r:.2,get prompt(){return done.has('mapa')&&!done.has('zapis')?'Říct mamince o Dědictví':''},act(){play.begin('zapis')}}
  }
+ // The ribbon leaves the post for the book. Whoever misses it in autumn sees her
+ // do it before Christmas.
+ scenes.zalozka=[
+  {end:2.2,cut:'out',begin(){quiet=astray=true;girl.hold('work');girl.point([-1.9,.8,bz+.1],[-1.5,.84,bz-.32])},act(dt,t){const f=smoothstep(t,1.1,2);room.ribbon.rotation.z=.5*f;room.ribbon.position.y=.74-.05*f},view:()=>sight(-.86,.76,1.465,.55*smoothstep(play.time,.1,1.5))},
+  {end:3.2,cut:'in',begin(){book('otevrena');mark();girl.point([-1.92,.9,bz+.02],[-2.0,.85,bz-.105]);audio.packSound('page')},act(dt,t){if(t>1.9&&t-dt<=1.9){book('zavrena');girl.hold('rest');audio.packSound('close')}},view(){const f=smoothstep(play.time,1.6,2.6);sight(lerp(-1.86,-1.66,f),lerp(.72,.66,f),bz-.06*f,.02*play.time)}},
+  {...talk([ve,'Tancovat neumíme. Ale cestovat budeme.',.8]),begin(){girl.watch(volume.position)},view:toHer,finish(){girl.watch(null);quiet=astray=false;save('zalozka');settle(-1.35,-.45)}}
+ ]
  let rung=0
  scenes.zvonek=[{...talk(),lines:undefined,end:1.1,view:()=>sight(-1.6,1.33,1.6),begin(){quiet=true}},
   {get lines(){return rang.lines},get end(){return rang.end},view:between,finish(){quiet=false;rung++;settle()}}]
@@ -340,7 +349,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   get name(){return names[hour]??''},
   // From the end of the summer, or after a reload.
   begin(){
-   on=true;year=done.has('cteni')?'zima':'podzim';yard.season(year,0);dog.root.visible=false;dog.pose('sit',false)
+   on=true;if(done.has('zalozka'))mark();year=done.has('cteni')?'zima':'podzim';yard.season(year,0);dog.root.visible=false;dog.pose('sit',false)
    if(year==='zima')return cold.begin()
    if(!done.has('postel'))return play.begin('podzim')
    enter(done.has('ruzence')?'svicka':done.has('mapa')?'podzim':'dest');seated();settle()

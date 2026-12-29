@@ -333,7 +333,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  const tome=()=>book??=kase.take('cesta'),held=new V(),mine=new V()
  let book=null
  function reading(){return [
-  {...talk([me,'A čteš ráda?'],[ve,'Všechno, co mám. Kalendář umím nazpaměť. I tu stranu o dobytčích trzích.'],[me,'A jsi v některém Dědictví?'],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.'],[me,'Tak já tě zapíšu. Do svatého Cyrila a Metoděje, to je to moravské.'],[me,'Zaplatím to za tebe a každý rok ti přijde jedna kniha.'],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.'],[me,'Mně ne. Ale někomu určitě.',.6],[ve,'A dneska?'],[me,'Dneska si vyber z mojich.',.3]),pose:sits,view:talking},
+  {...talk([me,'A čteš ráda?'],[ve,'Všechno, co mám. Ale baví mě jenom kalendář. Umím ho nazpaměť. I tu stranu o dobytčích trzích.'],[me,'A jsi v některém Dědictví?'],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.'],[me,'Tak já tě zapíšu. Do svatého Cyrila a Metoděje, to je to moravské.'],[me,'Zaplatím to za tebe a každý rok ti přijde jedna kniha.'],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.'],[me,'Mně ne. Ale někomu určitě.',.6],[ve,'A dneska?'],[me,'Dneska si vyber z mojich.',.3]),pose:sits,view:talking},
   {end:Infinity,offer:'Otevřít almárku',mouse:true,pose:sits,view:()=>view([-2.0,1.3,-.35],[-.75,.5,1.15]),begin(){chosen=false},
    press(){if(shelf.open||chosen)return;caseDown(true)
     shelf.ask({who:ve,her:true,book:'cesta',text:'Všechno, co mám, už umím nazpaměť.',no:{trpelivost:'Verunka: „Tu už mám dvakrát. Nosí mi ji každý.“',rady:'Verunka: „Krávu máme jednu a ta si poradí sama.“ Šebestián: „Tu nosím už tři roky.“'}},()=>{chosen=true;kase.aside();play.next()})}},
