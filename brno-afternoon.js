@@ -272,7 +272,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
     act(dt){officer.rest(look(route[0],knees),dt);blush(1-smoothstep(play.time,1,9))}},
    {end:Infinity,crowd:true,pose:arguing,offer:'Vzít almárku a harmoniku',begin(){blush(0)},view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3)},
    {end:.5,cut:'out',pose:arguing,view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3),finish(){leaveHat();rise();done.add('zpev');store()}},
-   {end:2.6,cut:'in',begin(){play.put(-19.5,-.35,look([-19.5,-.35],route[0]));audio.packSound('case-back')},view:()=>shot([-22.7,1.6,-1.2],[-19.3,.85,-.4],.02*play.time,1.3),
+   {end:2.6,cut:'in',begin(){leaving=true;folk.scatter();play.put(-19.5,-.35,look([-19.5,-.35],route[0]));audio.packSound('case-back')},view:()=>shot([-22.7,1.6,-1.2],[-19.3,.85,-.4],.02*play.time,1.3),
     finish(){play.land(-19.5,-.35,look([-19.5,-.35],route[1]));walk()}}],
   satlava:[{end:3,cut:'out',begin(){play.put(...inside,PI/2);officer.set(-3.55,7.2,PI-.5);sounds=0},view:doorway,
     act(dt,t){if(t>.7&&sounds<1){sounds=1;audio.gateSound(false)}}},
@@ -287,7 +287,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  // player looks around, but nobody walks away from the constable.
  const curve=points=>new T.CatmullRomCurve3(points.map(([x,z])=>new V(x,0,z)),false,'centripetal')
  const track=curve(route),behind=curve([[-19.5,-.35],...route.slice(0,-1),[-5.6,5.6],[-4.75,6.25]]),target=new V()
- let on=false,quiet=0,line=0,arrived=false,trail=0
+ let on=false,leaving=false,quiet=0,line=0,arrived=false,trail=0
  function lead(dt){
   if(!on||play.busy)return null
   // Where he should be now: never closer than a good step behind the constable.
@@ -295,8 +295,19 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   if(arrived||far>1.45)trail=min(length,trail+(arrived?1.25:min(2.1,1.35+(far-1.7)*.9))*dt)
   return behind.getPointAt(trail/length,target)
  }
+ // The next metres of both, which the people on the square leave free.
+ // The last point is the place where Anežka waits with the hat.
+ const ahead=[...Array.from({length:18},()=>new V()),new V(-19.6,0,-.95)]
+ function clearing(){
+  const a=track.getLength(),b=behind.getLength()
+  for(let i=0;i<9;i++){
+   track.getPointAt(min(1,((leaving?0:officer.covered)+.45*i)/a),ahead[i])
+   behind.getPointAt(min(1,((leaving?0:trail)+.45*i)/b),ahead[i+9])
+  }
+  return ahead
+ }
  function walk(){
-  on=true;arrived=false;trail=0;line=0;quiet=1.4;officer.man.away();officer.set(...route[0],look(route[0],route[1]))
+  on=true;leaving=arrived=false;trail=0;line=0;quiet=1.4;officer.man.away();officer.set(...route[0],look(route[0],route[1]))
   folk.scatter();refresh()
  }
  const words=[[guardName,'Čtrnáct let sloužím. Ale člověka od modlitby jsem ještě nevedl.',['escort',0,5.08,0]],[me,'Tak jsme na tom stejně. Mě ještě od modlitby nevedli.',['escort',5.12,9.3,-2]],[guardName,'Proč jste prostě nepřestal? Měl byste pokoj.',['escort',9.35,12.85,-.7]],[me,'Já pokoj mám. Vy ho nemáte, pane strážníku.',['escort',12.9,17.2,4.5]]]
@@ -339,6 +350,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   start:done.has('klobouk')?[-19.9,.6,-1.1-PI]:done.has('sbohem')?[-5.2,6.4,-PI/2]:done.has('zpev')?[-19.5,-.35,look([-19.5,-.35],route[1])]:done.has('kvet')?[-19.9,.6,PI-.2]:null,
   update(dt){
    if(on&&!play.busy)escort(dt)
+   folk.clearing(leaving||on&&!play.busy?clearing():null)
    if(held)carryHat()
   }
  }

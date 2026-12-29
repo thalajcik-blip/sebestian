@@ -149,7 +149,7 @@ window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>keys.clear()
 
 // Seconds since the player last turned the view.
-let led=9
+let led=9,hindered=0
 const near=([x,z],r)=>Math.hypot(pos.x-x,pos.z-z)<r
 const place=()=>near(columnAt,5.2)?'Mariánský sloup':near(fountainAt,4.2)?'Kašna':pos.x<-6&&pos.x>-11&&Math.abs(pos.z)<3.4?'Kostel sv. Mikuláše':
  pos.x<-5&&pos.x>-9&&pos.z<-3?'Krámky u zdi':pos.x>-6&&pos.x<12&&pos.z>7.9&&pos.z<13?'Městská strážnice':'Velké náměstí'
@@ -171,12 +171,17 @@ function frame(dt){
  const clear=story.indoors?story.passable:lead?walkable:open
  if(!story.busy)unstuck(pos,clear)
  delta.copy(pos)
+ let held=false
  for(const a of ['x','z']){
   pos[a]+=vel[a]*dt
   const out=!story.indoors&&away(pos.x,pos.z)
-  if(out||!clear(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
+  // On the way with the constable he waits a moment for whoever is still there.
+  const wait=lead&&hindered<2&&folk.blocked(delta,pos.x,pos.z)
+  if(wait)held=true
+  if(out||wait||!clear(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
   if(out)story.leaving()
  }
+ hindered=held?hindered+dt:0
  delta.subVectors(pos,delta)
  story.walk(dt,delta)
  step+=delta.length()*4.4

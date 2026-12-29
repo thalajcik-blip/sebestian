@@ -475,6 +475,20 @@ export async function townsfolk(scene){
   }
  }
  function scatter(){for(const one of people)one.goal=null}
+ // Points of a way that has to stay free, or null. Whoever stands on it steps
+ // off, whoever wants to cross it waits beside it.
+ let way=null
+ function clearing(points){way=points}
+ function yielding(one,aim){
+  let near=1.3,point=null
+  for(const p of way){const d=hypot(one.p.x-p.x,one.p.z-p.z);if(d<near){near=d;point=p}}
+  if(!point)return null
+  const x=one.p.x-point.x,z=one.p.z-point.z
+  if(near<.95)return [near>.05?atan2(x,z):one.yaw+PI/2,1]
+  return x*sin(aim)+z*cos(aim)<0?[atan2(-x,-z),0]:null
+ }
+ // Would a step bring him into somebody? Walking away from people is fine.
+ const blocked=(from,x,z,gap=.5)=>here().some(o=>{const d=hypot(o.p.x-x,o.p.z-z);return d<gap&&d<hypot(o.p.x-from.x,o.p.z-from.z)})
  let clock=0
  function update(dt,player){
   clock+=dt
@@ -505,6 +519,8 @@ export async function townsfolk(scene){
      }
     }
    }
+   const given=way&&!one.still&&yielding(one,aim)
+   if(given)[aim,wish]=given
    one.pace=damp(one.pace,wish,wish?3:6,dt)
    const turn=atan2(sin(aim-one.yaw),cos(aim-one.yaw));one.yaw+=max(-2.6*dt,min(2.6*dt,turn*min(1,6*dt)*1.4))
    const step=one.pace*one.speed*dt,x=one.p.x+sin(one.yaw)*step,z=one.p.z+cos(one.yaw)*step
@@ -566,5 +582,5 @@ export async function townsfolk(scene){
  const free=(x,z)=>here().every(o=>hypot(o.p.x-x,o.p.z-z)>.45)
  // Somebody of the story who looks like the crowd and stands still.
  function guest(kind,look,x,z,yaw,seed){const one=person([{gentleman,lady}[kind],look],seed);one.p.set(x,0,z);one.yaw=yaw;one.still=one.guest=true;people.push(one);return one}
- return {update,free,people,others,guest,lead,crown,gather,scatter,crowd(part){share=part;choose()},get count(){return here().length}}
+ return {update,free,people,others,guest,lead,crown,gather,scatter,clearing,blocked,crowd(part){share=part;choose()},get count(){return here().length}}
 }

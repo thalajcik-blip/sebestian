@@ -9,8 +9,9 @@ import {tailored} from './village-cloth.js'
 const {sin,cos,PI,min,hypot,atan2}=Math,{lerp}=T.MathUtils
 export const guardName='Strážník'
 const cloth=0x2b3c56,edge=0x46597a,brass=0xb8924a
-// From the column past the front of the church to the door in the west wall.
-export const route=[[-18.3,.35],[-14.4,1.7],[-10.4,5.9],[-4.1,5.1]],inside=[-3.6,6.1]
+// From the column past the front of the church to the door in the west wall,
+// between the lamp by the church and the councillor who stands at [-11.4,5.2].
+export const route=[[-18.3,.35],[-14.4,1.7],[-10.1,4.6],[-7.2,5.4],[-4.1,5.1]],inside=[-3.6,6.1]
 
 function coat(root){
  const body=root.getObjectByName('shirt').parent,k=pieces()
