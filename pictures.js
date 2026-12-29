@@ -18,23 +18,45 @@ export function pictureMap(url,anisotropy=1){
 export const picturesReady=()=>Promise.all(arriving)
 
 // Pictures in dialogs and memories. They arrive quietly during play, the lower
-// turn first, two at a time so that a voice needed right now has room. The
-// images are kept, because the server lets the browser cache lapse in minutes.
-const queue=[],kept=[]
+// turn first, two at a time so that a voice needed right now has room. A turn
+// below zero does not even wait for the game to begin. The images are kept,
+// because the server lets the browser cache lapse in minutes.
+const queue=[],kept=new Map()
 let running=0,open=false
+function fetched(file,priority){
+ let image=kept.get(file)
+ if(!image){
+  image=new Image()
+  image.fetchPriority=priority
+  // Painted together with the page, never a frame later.
+  image.decoding='sync'
+  kept.set(file,image)
+  image.src=file
+ }
+ return image
+}
 function next(){
- while(open&&running<2&&queue.length){
-  const image=new Image()
-  image.fetchPriority='low'
-  image.onload=image.onerror=()=>{running--;next()}
+ while(running<2&&queue.length&&(open||queue[0][1]<0)){
+  const [file]=queue.shift()
+  if(kept.has(file))continue
   running++
-  kept.push(image)
-  image.src=queue.shift()[0]
+  const image=fetched(file,'low'),done=()=>{running--;next()}
+  image.addEventListener('load',done,{once:true});image.addEventListener('error',done,{once:true})
  }
 }
 export function ahead(files,turn=1){
  for(const file of files)queue.push([file,turn])
  queue.sort((a,b)=>a[1]-b[1])
  next()
+}
+// Pictures of the scene that has just begun: whatever has not come yet jumps
+// the queue, and all are decoded before their page opens.
+export function soon(files){for(const file of files)fetched(file,'high').decode().catch(()=>{})}
+// The kept image itself, to be put on a page. A fresh <img> would load and
+// decode once more. It stands in one place only: whoever shows it takes it.
+export function still(file){
+ const image=fetched(file,'auto')
+ image.removeAttribute('style');image.hidden=false
+ return image
 }
 export function fetchPictures(){open=true;next()}

@@ -16,11 +16,15 @@ const order=[2,4,0,3,1]
 export function rochDialog(touch,audio){
  const ui=document.createElement('dialog');ui.id='roch';ui.setAttribute('aria-labelledby','rochTitle')
  ui.innerHTML=`<h2 id="rochTitle">Obrázky svatého Rocha</h2><p role="status"></p><ol>${pictures.map((_,i)=>`<li><i>${i+1}</i></li>`).join('')}</ol><div class="loose"></div><button class="close" hidden>Pokračovat</button>
-  <div class="zoom" hidden><img width="1200" height="900" alt="" draggable="false"><p role="status"></p><div><button class="back"></button><button class="lay"></button></div></div>`
+  <div class="zoom" hidden><p role="status"></p><div><button class="back"></button><button class="lay"></button></div></div>`
  document.body.append(ui)
  ahead(pictures.map(large),2)
  const status=ui.querySelector('p'),slots=[...ui.querySelectorAll('li')],loose=ui.querySelector('.loose'),close=ui.querySelector('.close')
- const zoom=ui.querySelector('.zoom'),image=zoom.querySelector('img'),words=zoom.querySelector('p'),back=zoom.querySelector('.back'),lay=zoom.querySelector('.lay')
+ const zoom=ui.querySelector('.zoom'),words=zoom.querySelector('p'),back=zoom.querySelector('.back'),lay=zoom.querySelector('.lay')
+ // Each large picture has an element of its own. A single one given a new file
+ // would go on showing the previous picture until the new one is decoded.
+ const images=pictures.map(p=>{const o=new Image(1200,900);o.alt=p.about;o.draggable=false;o.style.backgroundImage=`url(${p.file})`;return o})
+ const load=id=>{if(!images[id].src)images[id].src=large(pictures[id])}
  let next=0,done=()=>{},wrong=0,shown=null,timer=0
  const cards=order.map((id,i)=>{
   const b=document.createElement('button'),p=pictures[id];b.className='card';b.dataset.id=id;b.setAttribute('aria-label',p.about)
@@ -33,7 +37,7 @@ export function rochDialog(touch,audio){
  function show(b){
   const id=+b.dataset.id,p=pictures[id],laid=b.classList.contains('laid'),r=b.getBoundingClientRect()
   shown=b;zoom.hidden=false;others.forEach(o=>o.inert=true)
-  image.style.backgroundImage=`url(${p.file})`;image.src=large(p);image.alt=p.about
+  const image=images[id];load(id);zoom.querySelector('img')?.remove();zoom.prepend(image)
   words.textContent=laid?p.line:'';lay.hidden=laid;lay.textContent=`Položit na ${next+1}. místo`;back.textContent=laid?'Zpět':'Vrátit'
   audio.packSound('page');(laid?back:lay).focus({preventScroll:true})
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
@@ -74,7 +78,7 @@ export function rochDialog(touch,audio){
   ahead:false,
   get open(){return ui.open},onclose(){},
   ask(then){
-   hide();done=then;next=0;wrong=0;close.hidden=true;status.textContent=start
+   images.forEach((_,i)=>load(i));hide();done=then;next=0;wrong=0;close.hidden=true;status.textContent=start
    cards.forEach((c,i)=>{c.classList.remove('laid','no');if(!touch&&!c.querySelector('kbd')){const k=document.createElement('kbd');k.textContent=i+1;c.append(k)}loose.append(c)})
    document.exitPointerLock?.();ui.showModal();audio.packSound('page')
    if(api.ahead){put(0,cards.find(c=>c.dataset.id==='0'));status.textContent='První obrázek už znáš ze sloupu. '+pictures[0].line}

@@ -56,6 +56,11 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  for(const id of buyers)if(done.has(id))sold.add(bought[id])
  const resumed=done.size>0,has=ids=>ids.every(id=>done.has(id))
 
+ // The memories still to come go first in the order they are told, the nearest
+ // one already while the chapter loads. Then those told before, for the album.
+ const told=[prague,villages,haystack,horses,hearing],toCome=told.filter((page,i)=>i?!done.has(['','zpev','ruzenec','ruzenec','zaver'][i]):!resumed)
+ toCome.forEach((page,i)=>ahead(paintings(page.art),i?0:-1))
+ ahead(told.flatMap(page=>paintings(page.art)),1)
  const template=await roadman(scene)
  scene.remove(template.root);articulation(template.root,false)(0)
 
@@ -153,13 +158,13 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  if(!dock(search.book.launch))launch.after(search.book.launch)
  if(saved?.finds)search.restore(saved.finds)
  fun.restore(saved?.joy)
- ahead([...pages,horses].flatMap(page=>paintings(page.art)))
  let family=null
+ const bring=async()=>family??=(await import('./spring-home.js?album')).familyPages
  const memories=album(touch,()=>[...family,...pages],seen)
  async function openAlbum(){
   if(!allowed()&&!late.following||story.reading)return
   expand(false)
-  family??=(await import('./spring-home.js?album')).familyPages
+  await bring()
   if(running&&!scenes.busy)memories.show(earlier)
  }
  badge.onclick=openAlbum
@@ -186,7 +191,11 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
   get indoors(){return dark.inside},lead:late.lead,passable:dark.passable,camera:dark.camera,
   turned:scenes.turned,walk:scenes.walk,leaving:early.leaving,
   toggle(){if(!scenes.busy)button.click()},
-  show(on){running=on;scenes.show(on);refresh()},
+  show(on){
+   // The code of the older pages comes a while after the start.
+   if(on&&!running&&!family)setTimeout(()=>bring().catch(()=>{}),9000)
+   running=on;scenes.show(on);refresh()
+  },
   update(dt,moved,controls){
    scenes.update(dt,moved);early.update(dt,moved);late.update(dt);dark.update(dt)
    cards.update(running&&!scenes.busy)

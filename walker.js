@@ -54,6 +54,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
  // capsule through the scenery. Targets are world-space grip centres.
  const handling=openArm(root,-1,hatArm.getObjectByName('sleeve-1'),grip.getObjectByName('hand1'),true)
  handling.show(false)
+ const [fist]=handling.palm.children
  // On a ladder the other hand holds its side.
  const railing=young&&openArm(root,1,sleeve,grip.getObjectByName('hand1'),true)
  if(railing)railing.show(false)
@@ -150,11 +151,11 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   }
   color.needsUpdate=true
  }
- const staged={origin:new V(),target:new V()}
+ const staged={origin:new V(),target:new V(),turn:new T.Quaternion()}
  let pending=false,originalYaw=null,glance=0
  function reach(origin,target,bend=0,roll=0,heading=-PI/2,lift=0,climb=null){
   staged.origin.copy(origin);staged.target.copy(target)
-  Object.assign(staged,{bend,roll,heading,lift,climb,leanIn:false,twist:0})
+  Object.assign(staged,{bend,roll,heading,lift,climb,leanIn:false,twist:0,hand:null,low:0})
   pending=true
  }
  // Reach from the hips as well as the knees, keeping a soft elbow.
@@ -162,6 +163,20 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   reach(origin,target,bend,roll,heading)
   staged.leanIn=true
   staged.twist=twist
+ }
+ // The same with a jointed hand from summer-hands.js in place of the closed
+ // fist. The wrist gets its place and its turn in the world and the forearm
+ // follows it. low from 0 to 1 slides the left hand down the staff, so that its
+ // elbow does not stick out behind a bent back.
+ const lent={}
+ function lend(name,...pieces){
+  const o=lent[name]=new T.Group();o.visible=false
+  for(const m of pieces){m.castShadow=m.receiveShadow=true;o.add(m)}
+  handling.palm.add(o)
+ }
+ function handle(origin,wrist,turn,hand,heading,bend,{twist=0,low=0}={}){
+  leanTo(origin,wrist,heading,bend,0,twist)
+  staged.turn.copy(turn);staged.hand=hand;staged.low=low
  }
  const target=new V()
  const length=belowGrip,axis=new V(0,-1,0),tip=new V(),plant=new V(),direction=new V()
@@ -288,7 +303,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
  }
  let planted=false,caneRun=0
  const restSleeve=new Float32Array(neutral.length)
- function support(u,stride,load,run,pull,rest,forward=0){
+ function support(u,stride,load,run,pull,rest,forward=0,low=0){
   const recovery=clamp((u-.54)/.46,0,1)
   const lift=sin(PI*recovery)**2
   const reach=.35+pace*(.20+stride*(advance(recovery)-u))
@@ -312,6 +327,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   grip.quaternion.setFromUnitVectors(axis,direction.subVectors(tip,grip.position).normalize())
   plantedGrip.position.copy(grip.position)
   plantedGrip.quaternion.copy(grip.quaternion)
+  if(low)grip.position.lerp(tip,.3*low)
   grip.quaternion.multiply(sideGrip)
   const hold=1-(pull?.reach||0)
   staffHand.position.copy(handRest)
@@ -539,7 +555,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   else{
    // Carry the cane higher progressively as the step length increases.
    caneRun+=(run-caneRun)*(1-Math.exp(-dt*10))
-   support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest,leaning?.11:0)
+   support(canePhase,1.14+.59*caneRun,load,caneRun,pull,rest,leaning?.11:0,action?.low)
   }
   if(action){
    hatArm.visible=false
@@ -547,8 +563,15 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    palm.position.copy(action.target)
    root.worldToLocal(palm.position)
    head.rotation.x+=clamp((1.45-palm.position.y)*.37-.24*bendDown,-.22,.39)
-   handling.solve(torso,1,0,1,1,action.lift,leaning)
-   palm.rotateY(action.roll)
+   fist.visible=!action.hand
+   for(const name in lent)lent[name].visible=name===action.hand
+   if(action.hand){
+    palm.quaternion.copy(root.quaternion).invert().multiply(action.turn)
+    handling.solve(torso,1,0,0,1,action.lift)
+   }else{
+    handling.solve(torso,1,0,1,1,action.lift,leaning)
+    palm.rotateY(action.roll)
+   }
   }
   if(pull?.pole&&young){
    // A pole held upright in front. The shaft passes through the closed fist
@@ -700,5 +723,5 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    leg.geometry.computeVertexNormals()
   }
  }
- return {update,reach,leanTo,root,legs,grip,head,carry,bucket}
+ return {update,reach,leanTo,handle,lend,fist,root,legs,grip,head,carry,bucket}
 }

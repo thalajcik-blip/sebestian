@@ -107,16 +107,17 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
     front(stance,h)
     // Slide the spine clear before lifting the book and turning to the reader.
     now.copy(from).addScaledVector(out,.31*slide).lerp(chest,pivot).lerp(to,offer)
-    // Either short edge can lead. Avoid spinning a book half a turn in his grip.
-    const lead=cos(hand-turn)<0?hand+PI:hand,rest=cos(lead-facing)<0?facing+PI:facing
-    const turned=turn+arc(turn,lead)*pivot
+    // He turns the book in front of himself, its top towards him, so that the
+    // reader gets it the right way up. A long turn takes more time.
+    const lead=hand+PI,round=arc(turn,lead)
+    const turned=turn+round*smoothstep(t,1.05,2+.65*smoothstep(abs(round),1,2.4))
     // His fingers stay on the edge that is nearest to him.
     const near=bearing(now)+PI-turned,x=abs(sin(near)),z=abs(cos(near)),r=min(.107/max(x,.01),.145/max(z,.01))-.012
     edge.copy(stance).sub(now).setY(0).normalize().multiplyScalar(r).add(now)
     if(draw)before(id,facing,draw,now)
     const slant=taking[id].slant*draw
     thing.position.copy(now)
-    lay(thing,id,facing,turned+arc(turned,rest)*draw,slant)
+    lay(thing,id,facing,turned+arc(turned,facing)*draw,slant)
     middle.lerpVectors(to,now,draw>0?1:0)
     cast.take(id,palms(id,middle,slant),ready,now,smoothstep(t,1.3,2)*.9)
     fist.copy(edge).setY(edge.y+.012).lerp(chest,1-pick*(1-release))
@@ -127,7 +128,6 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
  }
  // Until the talk ends the book stays in the new hands.
  let kept=null
- const long=new V(),turnOf=thing=>{long.set(0,0,1).applyQuaternion(thing.quaternion);return atan2(long.x,long.z)}
  function hold(id,thing){kept={id,thing,since:0}}
  function flower(){
   const stance=besideCase.anezka
@@ -151,7 +151,7 @@ export function forenoon({play,folk,touch,audio,done,sold,has,refresh,store,noon
   // First a look at the cover, later a glance at it now and then.
   const {id,thing}=kept,yaw=spotsOf[id].yaw,slant=taking[id].slant+.03*sin(clock*.9);kept.since+=dt
   before(id,yaw,1,now).y+=.006*sin(clock*1.9)
-  lay(thing,id,yaw,cos(turnOf(thing)-yaw)<0?yaw+PI:yaw,slant);thing.position.copy(now)
+  lay(thing,id,yaw,yaw,slant);thing.position.copy(now)
   cast.take(id,palms(id,now,slant),1,now,.9*max(1-smoothstep(kept.since,1.6,2.5),smoothstep(sin(kept.since*.8+2.4),.55,.9)))
  })
 

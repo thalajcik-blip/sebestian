@@ -541,7 +541,10 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  const support=stick?walkingStick(root,body,arms[0],mesh,oval,cord):null
  const sweep=woman&&!sister&&!seat?sweeping(root,body,head,arms,mesh,oval,cord):null
  const limbs=seat?.standing&&!woman?[-1,1].map(s=>({s,leg:part('leg'+s).parent,foot:part('boot'+s).parent})):[]
- let clock=0,noticed=false,greeting=10,departing=false,strain=0,raised=null,grip=null,palm=null,pace=0,phase=0
+ // look.habit: when his own clock starts, so that people sitting together do
+ // not move as one, and whether he greets or lifts a hand to his face at rest.
+ const {start:ownStart=0,greets=true,strokes=true}=look?.habit??{}
+ let clock=ownStart,noticed=false,greeting=10,departing=false,strain=0,raised=null,grip=null,palm=null,pace=0,phase=0
  const {damp,lerp}=T.MathUtils
  function gesture(time,start,rise,hold,fall){
   return smoothstep(time,start,start+rise)-smoothstep(time,start+rise+hold,start+rise+hold+fall)
@@ -555,7 +558,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   const distance=Math.hypot(dx,dz)
   // Separate approach and departure thresholds so a small step cannot retrigger a greeting.
   if(idle){
-   if(!noticed&&distance<4.6&&dz>0){
+   if(greets&&!noticed&&distance<4.6&&dz>0){
     noticed=true
     if(!done)greeting=0
    }else if(distance>6.2)noticed=false
@@ -650,7 +653,7 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   const cycle=(clock+4.7)%19.3
   const free=idle?smoothstep(greeting,2.6,3.8):0
   const tidy=free*gesture(cycle,.4,.85,1.6,.9)
-  const touch=free*gesture(cycle,6.1,.98,.85,1.05)
+  const touch=strokes?free*gesture(cycle,6.1,.98,.85,1.05):0
   const stretch=free*gesture(cycle,11,.95,1.65,1.18)
   const glance=-.18-.43*sin(clock*.69)-.15*sin(clock*1.72)
   const attention=idle?1-smoothstep(distance,3.6,8):1

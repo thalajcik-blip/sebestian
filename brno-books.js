@@ -14,13 +14,14 @@ export const books=[
 const byId=id=>books.find(b=>b.id===id)
 
 // ---- The case in the scene. It opens towards its local +x.
+// Seen by its reader the spine is on the left and the top edge at +z.
 function volume(color){
  const book=new T.Group(),m=c=>new T.MeshStandardMaterial({color:c,roughness:.75})
  const add=(mat,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;book.add(o)}
  const cover=m(color),gold=m(0xcf9f55)
  add(m(0xeadbb6),-.004,0,0,.2,.036,.27);for(const s of [-1,1])add(cover,0,s*.022,0,.215,.007,.29);add(cover,.105,0,0,.012,.05,.29)
  for(const s of [-1,1])add(gold,.1115,0,s*.09,.002,.05,.006)
- add(gold,0,.0262,0,.008,.001,.09);add(gold,0,.0262,-.018,.05,.001,.008)
+ add(gold,0,.0262,0,.008,.001,.09);add(gold,0,.0262,.018,.05,.001,.008)
  return book
 }
 export function openCase(scene){

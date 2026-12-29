@@ -15,6 +15,9 @@ const people={
  ferda:{name:ferda,look:{vest:0x6d2630,hair:0x1f1916,shaven:true,trousers:0x33323a,size:[.96,1,.95],whiskers:{style:'moustache',color:0x1f1916,wax:1.1,fine:true}},head:[.94,1.02,.98],hair:'parted',cap:false,tips:true,tie:0xb08a35},
  matous:{name:matous,look:{vest:0x34332f,hair:0x35261b,beard:0x3a291d,trousers:0x3b3833,size:[1.24,1.09,1.24],whiskers:{length:.022}},head:[1.02,.98,1.02],hair:'cropped',cap:false,belly:.25,dress:beaten}
 }
+// A quarter of the resting cycle in villagers.js (19.3 s) lies between any two
+// of them. Nobody waves at Šebestián and the shaven boy has nothing to stroke.
+for(const [i,id] of ['blazej','ferda','vincek','matous'].entries())people[id].look.habit={start:4.8*i,greets:false,strokes:id!=='vincek'}
 // Place on the bed and the place where he kneels.
 export const seats={blazej:[1.75,-1.2,-.35],vincek:[2.75,-1.2,-.3],ferda:[1.8,1.2,Math.PI+.35],matous:[2.85,1.2,Math.PI+.25]}
 export const prays=[-.85,.05]

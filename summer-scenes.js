@@ -6,7 +6,8 @@ import {articulation} from './articulation.js?lip2'
 import {villager} from './villagers.js?standing'
 import {child,babble} from './spring-children.js'
 import {labour} from './summer-labour.js'
-import {memoryPage} from './album.js'
+import {memoryPage,paintings} from './album.js'
+import {soon} from './pictures.js'
 
 const {sin,hypot,atan2,PI}=Math
 const quiet={open:0,round:0}
@@ -131,6 +132,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   if(comment?.voice)audio.voices?.stop()
   comment=null;queue.length=0
   steps=scenes[id];index=-1
+  // Whatever the scene will remember is fetched before anything else.
+  for(const {memory} of steps)if(memory)soon(paintings(memory.art))
   next()
  }
  function silence(fade){tune?.stop(fade);tune=null}
@@ -146,7 +149,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   step?.begin?.()
   if(step?.voice)audio.voices?.say(...step.voice)
   if(step?.memory){
-   page.select(step.memory.title,step.memory.art,step.memory.label)
+   page.select(step.memory.title,step.memory.art,step.memory.label,step.memory.joined)
    page.hidden=false;document.body.classList.add('remembering')
   }
   if(step?.game){document.exitPointerLock?.();step.game.show()}

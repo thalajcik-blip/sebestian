@@ -17,7 +17,7 @@ import {talk,shoulder} from './brno-forenoon.js'
 import {choice} from './summer-choice.js'
 import {me} from './summer-scenes.js'
 import {pictureMap} from './pictures.js'
-import {hands} from './summer-hands.js'
+import {hands,glove} from './summer-hands.js'
 import {rosaryModel} from './spring-find-models.js?carved'
 
 const {sin,cos,PI,atan2,hypot,min,max}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
@@ -117,6 +117,30 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  }
 
  const fist=new V()
+ // ---- A book in his right hand. The jointed hands take the colour of his skin.
+ {
+  const {geometry:{attributes:{color:c}},material}=player.fist,skin=new T.Color(0,0,0)
+  for(let i=0;i<c.count;i++){skin.r+=c.getX(i)/c.count;skin.g+=c.getY(i)/c.count;skin.b+=c.getZ(i)/c.count}
+  for(const name of ['loose','book'])player.lend(name,glove(-1,name,skin,material))
+ }
+ const wrist=new V(),wristTurn=new T.Quaternion(),turnA=new T.Quaternion(),turnB=new T.Quaternion(),frame=new T.Matrix4()
+ const along=new V(),out=new V(),index=new V()
+ // Fingers along u, the palm looks along n, both roughly, in the world.
+ function handTurn(u,n,q){
+  along.set(...u).normalize();out.set(...n).addScaledVector(along,-out.dot(along)).normalize()
+  index.crossVectors(along,out)
+  return q.setFromRotationMatrix(frame.makeBasis(out,along.negate(),index))
+ }
+ const palmAxis=new V(),fingerAxis=new V(),spine=new V()
+ // The turn of a book held by its spine: its x runs against the fingers and its
+ // y out of the palm.
+ function bookIn(q,to){
+  along.set(0,1,0).applyQuaternion(q);out.set(1,0,0).applyQuaternion(q);index.crossVectors(along,out)
+  return to.setFromRotationMatrix(frame.makeBasis(along,out,index))
+ }
+ // The wrist of a hand that holds the edge of a book at the given point halfway
+ // through its thickness, see the pose 'book' in summer-hands.js.
+ const wristFor=(edge,q,to)=>to.copy(edge).addScaledVector(fingerAxis.set(0,-1,0).applyQuaternion(q),-.066).addScaledVector(palmAxis.set(1,0,0).applyQuaternion(q),-.036)
  // ---- His poses: on his knees with folded hands, a hand that looks for the hat.
  const knee={prayer:true,phase:3.12,sign:99,join:1,lean:0,release:1,instrument:null,case:null}
  const kneeling=(f=1,bow=.22,heading=player.root.rotation.y)=>Object.assign(knee,{heading,kneel:f,place:f,bow})
@@ -198,7 +222,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  let laughing=null
  const hush=()=>{laughing?.(.35);laughing=null}
  function laugh(take=2,loud=1){hush();laughing=audio.voices?.effects.start('laugh-'+take);if(!laughing)for(const [j,hz] of [110,175,140].entries())for(let i=0;i<6;i++)audio.sing(hz*(1.35-.07*i),'a',.11,{delay:.1+i*.2+j*.09,level:.34*loud,side:.25*(j-1),size:j===1?1.05:.95})}
- const merry=n=>(n===blazej||n===vincek||n===ferda)&&Math.sin(clock*11+n.length)>-.2
+ const merry=n=>(n===blazej||n===vincek||n===ferda)&&Math.sin(clock*11+n.charCodeAt(0))>-.2
 
  // ---- Evening: the prisoners, the haystack, the rosary.
  const met=talk([ferda,'Podívejme! Přivedli nám svaťouška i s oltářem.',['jail-1',0,4.25,-2]],[me,'Svaťoušek. Toho slova jsem se kdysi bál víc než strašidla. Už ne.',['jail-1',4.3,10.15,2.3]],[vincek,'Za co sedíš, dědo? A kdo ti vzal boty?',['jail-1',10.25,13.1,3.5]],
@@ -377,33 +401,59 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   [matous]:()=>see([-.75,1.6,-.9],[.35,1.58,.35]),[ferda]:()=>see([-2,1.55,-.45],[-3.15,1.42,.55]),[blazej]:face[blazej],
   [vincek]:()=>see([-.45,1.45,.1],[.75,1.33,-.75]),[me]:()=>see([-1.75,1.55,.1],[-3,1.46,-.75])
  }
- const reading=()=>see([-.9,1.5,-.1],[-2.35,1.12,.8])
+ const reading=()=>see([-.98,1.5,-.12],[-2.35,.99,.76])
  scenes.stiny=[
-  {end:3.25,begin(){here(-2.14,.73,0);closedCase(false);kase.shelveGospel();scene.attach(kase.gospel);sound=0},
-   view:()=>see([-3.57,1.07,.42],[-2.31,.69,1.24]),
+  // He opens the door, draws the Gospel out by its spine, puts his palm under
+  // it and only then lifts it off the shelf.
+  {end:5.1,begin(){here(-2.2,.6,0);closedCase(false);kase.shelveGospel();scene.attach(kase.gospel);sound=0},
+   view:()=>see([-3.6,1.3,.12],[-2.3,.79,1.12],.02*play.time),
    walk(){
-    const t=play.time,grip=smoothstep(t,.48,1.32),slide=smoothstep(t,1.32,2),lift=smoothstep(t,1.92,3.05)
-    kase.swing(smoothstep(t,0,.7))
-    const book=kase.gospel
-    book.position.copy(kase.shelf('zpevnik')).z-=.34*slide
-    book.position.lerp(target.set(pos.x-.17,level+1.04,pos.z+.47),lift)
-    book.rotation.set(.31*lift,PI/2*(1-lift),0,'YXZ')
-    // Pull at the exposed spine, then support the lower cover.
-    const under=smoothstep(t,1.71,2.38)
-    fist.copy(book.position);fist.z-=lerp(.18,.09,lift)
-    fist.y+=lerp(.018,-.096,under)+.023*smoothstep(t,2.6,3.05)
-    // Clear the knuckles as the spine turns across the palm.
-    book.position.y+=.027*sin(PI*smoothstep(t,2.23,2.74))
-    fist.lerp(target.set(pos.x-.23,level+1,pos.z+.38),1-grip)
-    player.leanTo(pos,fist,0,.58*grip*(1-lift),-.32)
-    sounds(t,[.1,()=>audio.packSound('open')],[1.35,()=>audio.packSound('page')])
+    const t=play.time,book=kase.gospel,step=(a,b)=>smoothstep(t,a,b)
+    const swing=1.95*step(.62,1.5);kase.swing(swing/2.05)
+    // Over the free corner of the door, the fingers behind it.
+    const follow=Math.min(swing,1.2),[hx,hz]=[caseAt[0]-.238,caseAt[1]-.16]
+    handTurn([sin(.75*follow),-.35,cos(.75*follow)],[-.2*sin(follow),-1,-.35],wristTurn)
+    const corner=[hx+.43*cos(follow)-.1*sin(follow),level+.72,hz-.43*sin(follow)-.1*cos(follow)]
+    wrist.set(pos.x-.27,level+.86,pos.z+.2).lerp(target.set(...corner),step(0,.62))
+    // Flat on the book, fingers over the spine. It comes halfway out.
+    const pull=.125*step(1.95,2.45),over=step(1.12,1.8)
+    spine.copy(kase.shelf('zpevnik'));spine.z-=.111+pull
+    wristTurn.slerp(handTurn([.04,-.16,1],[0,-1,0],turnA),over)
+    wrist.lerp(target.set(spine.x,spine.y+.052,spine.z-.115),over)
+    // Out in front of the spine, the palm turns up and slides underneath.
+    const turned=step(2.5,2.86),beneath=step(2.8,3.12),held=t>=3.12
+    if(t>2.45){
+     handTurn([.02,-.1,1],[1,.1,0],turnB);handTurn([0,-.04,1],[0,1,0],turnA)
+     if(turned<.5)wristTurn.slerp(turnB,2*turned);else wristTurn.copy(turnB).slerp(turnA,2*turned-1)
+     const back=step(2.45,2.72)
+     wrist.lerp(target.set(spine.x-.03,spine.y-.03,spine.z-.2),back)
+     wrist.lerp(wristFor(spine,turnA,target),beneath)
+    }
+    book.position.copy(spine);book.position.z+=.111;book.rotation.set(0,PI/2,0)
+    // From now on the book goes with the hand: out, up and to his chest.
+    if(held){
+     const clear=step(3.16,3.62),lift=step(3.42,4.6)
+     spine.z-=.13*clear;spine.y+=.03*clear-.012*sin(PI*step(3.12,3.42))
+     wristTurn.copy(turnA).slerp(handTurn([.3,.12,.94],[-.08,1,-.42],turnB),lift)
+     spine.lerp(target.set(pos.x-.2,level+1.06,pos.z+.3),lift)
+     wristFor(spine,wristTurn,wrist)
+     bookIn(wristTurn,book.quaternion)
+     book.position.copy(spine).addScaledVector(fingerAxis.set(0,-1,0).applyQuaternion(wristTurn),.111)
+    }
+    const bow=.4*step(0,.62)+.14*over,rise=step(3.45,4.6)
+    player.handle(pos,wrist,wristTurn,t<2.68?'loose':'book',0,bow*(1-rise),{twist:-.1,low:(step(0,.62)+over)/2*(1-rise)})
+    sounds(t,[.62,()=>audio.packSound('open')],[1.97,()=>audio.packSound('page')])
    }},
   {...talk([me,'Myslím, že také málo chodíváte na kázání. Tak vám přečtu evangelium, které se četlo minulou neděli.',['gospel-1',0,7.45,.8]],[vincek,'A je to dlouhé?',['gospel-1',7.5,9.4,2.5]],[me,'Je o člověku, kterého okradli. A o třech, kteří šli kolem.',['gospel-1',9.72,14.65,.8]]),crowd:true,begin(){here(-2.1,.45,PI/2+.15)},
    walk(){
     const book=kase.gospel,h=PI/2+.15
-    book.position.set(pos.x+.44,level+1.08+.012*sin(play.time*2),pos.z+.09)
-    book.rotation.set(.38,h,0,'YXZ');fist.copy(book.position);fist.x-=.09;fist.y-=.068
-    player.leanTo(pos,fist,h,.06,-.32)
+    book.position.set(pos.x+.38,level+1.2+.008*sin(play.time*1.7),pos.z+.02)
+    book.rotation.set(-.7,h,0,'YXZ')
+    // At its lower right corner, the thumb on the cover.
+    spine.set(-.1,0,-.075).applyQuaternion(book.quaternion).add(book.position)
+    index.set(.8,0,.6).applyQuaternion(book.quaternion);palmAxis.set(0,1,0).applyQuaternion(book.quaternion)
+    handTurn(index.toArray(),palmAxis.toArray(),wristTurn)
+    player.handle(pos,wristFor(spine,wristTurn,wrist),wristTurn,'book',h,.05)
    },finish(){kase.gospel.visible=false},view:who=>who===me?reading():face[vincek]()},
   {end:2.6,cut:'in',crowd:true,begin(){audience();shade.light(true);ears(0)},act:holdLamp,view:wallView},
   {end:Infinity,mouse:true,crowd:true,begin(){document.body.classList.add('singing');eared=9;shade.start()},finish(){document.body.classList.remove('singing');shade.stop()},visible:v=>shade.visible(v),

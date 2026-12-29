@@ -31,7 +31,7 @@ const questions=[
  {ask:'Komu překážím?',...talk([me,'Komu tu překážím, pane strážníku?',['dispute-2',25.05,27.45,3.5]],[guardName,'Lidé se zastavují!',['dispute-2',27.48,29.31,-4]],[me,'To je přece dobře. Jindy jen běží.',['dispute-2',29.34,32.3,-.5]])}
 ]
 export const villages={
- title:'Na každé návsi',where:'Na cestách',hint:'Zazpívej u sochy Panny Marie.',
+ title:'Na každé návsi',where:'Na cestách',joined:true,hint:'Zazpívej u sochy Panny Marie.',
  lines:[
   [0,'Když přijdu do vesnice, najdu nejdřív kříž. Složím almárku, kleknu a zpívám.'],
   [6.9,'Nejdřív přiběhnou děti. Pak ženy od plotny. A nakonec i chlapi, co se jen tak zastavili.'],
@@ -220,6 +220,13 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  }
  const chuckle=()=>{for(let i=0;i<5;i++)audio.sing(150*(1.3-.07*i),'a',.11,{delay:.1+i*.2,level:.3,side:-.3,size:1})}
  const doorway=()=>shot([-7.4,1.75,8],[-2.9,1.35,5.9],0,1.35)
+ // From behind his shoulder up to the statue of his patron, on an arc around
+ // the column. The saint stands in its south-western corner.
+ const patron=[cx-1.06,3.72,cz+1.06]
+ function toPatron(t){
+  const f=smoothstep(t,.2,2.9),a=.04-.64*f,r=4.7-.95*f-.03*t
+  shot([cx+r*sin(a),1.85+1.6*f,cz+r*cos(a)],[patron[0],patron[1]-.12*f,patron[2]],0,1.35)
+ }
  let sounds=0
  Object.assign(scenes,{
   kvet:[{end:.5,cut:'out',view:()=>shot([pos.x+2,1.7,pos.z+2],[cx,2.6,cz],0,1.2)},
@@ -231,7 +238,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
      if(t<1.7){flower.position.copy(fist);flower.rotation.set(.3+1.2*smoothstep(t,.7,1.5),0,.5*smoothstep(t,.7,1.5))}else flat()
      fist.y+=.06*smoothstep(t,1.7,2.2);player.reach(pos,fist,.1*smoothstep(t,.5,1.5)*(1-smoothstep(t,2,3)),0,PI)
     },finish:flat},
-   {...talk([me,'Svatý Šebestián. Můj patron. Tak i tebe tu mají.',['flower',0,5.3,1.6]]),view:()=>shot([-19.05,1.5,-1.75],[-20.38,3.62,-4.38],.02*play.time,1.35)},
+   {...talk([me,'Svatý Šebestián. Můj patron. Tak i tebe tu mají.',['flower',0,5.3,1.6]]),view:()=>toPatron(play.time)},
    {...talk([me,'A tahle s věncem růží… svatá Rozálie. Babičko, kdybys to viděla.',['flower',5.38,11.65,6]]),view:()=>shot([-21.75,1.4,-2.85],[cx+.15,.84,cz+1.35],.015*play.time,1.2)},
    {end:2.7,begin(){play.put(...rail,.9)},view:()=>shot([-22.6,1.6,-1.7],[-18.6,1,-1.1],0,1.25),
     act(){

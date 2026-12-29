@@ -29,7 +29,11 @@ const poses={
  brim:{bends:[[.06,.26,.24],[.08,.28,.26],[.1,.3,.28],[.14,.32,.3]],
   thumb:[[.012,.02,.009],[.03,.044,.032],[.046,.046,.06],[.077,.034,.08]]},
  card:{bends:[[-.04,.02,.03],[-.05,.02,.03],[-.04,.02,.03],[-.02,.04,.05]],
-  thumb:[[.012,.02,.009],[.038,.044,.02],[.064,.046,.0275],[.088,.038,.0268]]}
+  thumb:[[.012,.02,.009],[.038,.044,.02],[.064,.046,.0275],[.088,.038,.0268]]},
+ // A book five centimetres thick lies on the straight fingers, its edge at
+ // u .066 and its lower cover at n .01, and the thumb rests on its top.
+ book:{bends:[[-.02,.03,.04],[-.03,.03,.04],[-.02,.03,.04],[0,.05,.05]],
+  thumb:[[.012,.02,.01],[.034,.043,.04],[.057,.041,.069],[.094,.026,.0735]]}
 }
 function build(s,pose,skin){
  const list=[],tone=new T.Color(),base=new T.Color(skin)
@@ -112,7 +116,8 @@ function build(s,pose,skin){
 
 // One such hand by itself, in the colour of a glove. Fingertips along -y, the
 // index finger towards z, the palm looks to -x for the hand s=1.
-export const glove=(s,name,color)=>new T.Mesh(build(s,poses[name],color),new T.MeshStandardMaterial({color,roughness:.85}))
+// Another material may use the colours of the skin instead.
+export const glove=(s,name,color,material)=>new T.Mesh(build(s,poses[name],color),material??new T.MeshStandardMaterial({color,roughness:.85}))
 
 // Replaces both hands. hold(name) picks a pose, turn() leads a wrist.
 // Below rolled sleeves the arm stays bare, without a cuff.

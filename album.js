@@ -3,12 +3,21 @@
 // fourth true value while the painting is still to come.
 import {MathUtils} from 'three'
 import {scrollbar} from './scrollbar.js'
+import {still,soon} from './pictures.js'
 
 const file=name=>`journal-art/${name.startsWith('evening-')?name:'family-'+name}.jpg`
 // The paintings of a memory, for ahead() in pictures.js.
 export const paintings=art=>art.filter(([,,,awaited])=>!awaited).map(([,name])=>file(name))
 const photo=([,name,title,awaited])=>awaited?`<div class="awaited" role="img" aria-label="${title}"><span>${title}</span></div>`:
- `<img src="${file(name)}" width="1200" height="675" alt="${title}">`
+ `<img data-file="${file(name)}" width="1200" height="675" alt="${title}">`
+// Puts the images fetched ahead in the places marked by photo().
+function hang(root){
+ for(const place of root.querySelectorAll('img[data-file]')){
+  const image=still(place.dataset.file)
+  image.width=1200;image.height=675;image.alt=place.alt
+  place.replaceWith(image)
+ }
+}
 function illustrated(lines,art){
  return lines.map(([,text],i)=>{
   const picture=art.find(([line])=>line===i)
@@ -37,6 +46,10 @@ export function album(touch,pages,found){
   section.innerHTML=(where?'<small>'+where+'</small>':'')+(found(page)?
    '<h2>'+title+'</h2>'+illustrated(lines,art):
    '<h2>'+(year??title)+'</h2><p>'+hint+'</p>')
+  hang(section)
+  // The pages on both sides, so that turning over never waits.
+  const all=pages()
+  for(const step of [1,-1]){const i=(page+step+all.length)%all.length;if(found(i))soon(paintings(all[i].art))}
   section.scrollTop=0
   refit()
  }
@@ -75,17 +88,25 @@ export function memoryPage(heading,pictures){
  document.body.append(page)
  const figure=page.querySelector('figure')
  let art=pictures
+ hang(figure)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- // A story told outside the album brings its own small heading.
- function select(title,list,label='Album vzpomínek'){
+ // A story told outside the album brings its own small heading. Paintings of
+ // one and the same view are joined: they share a single zoom from the first to
+ // the last, so nothing changes its size while one dissolves into the next.
+ let joined=false
+ function select(title,list,label='Album vzpomínek',together=false){
+  joined=together
   if(art===list)return
   art=list
   page.querySelector('small').textContent=label
   page.querySelector('h2').textContent=title
-  figure.innerHTML=list.map(photo).join('')
+  fill()
  }
+ function fill(){figure.innerHTML=art.map(photo).join('');hang(figure);soon(paintings(art))}
  function showPicture(time,lines,endTime){
   const shots=art.map(([line])=>lines[line][0])
+  // The album may have borrowed them in the meantime.
+  if(figure.childElementCount!==art.length)fill()
   const n=shots.findLastIndex(at=>at<=time)
   const start=shots[n]
   const fade=reduced.matches?1:MathUtils.smoothstep(time,start,start+.75)
@@ -97,7 +118,7 @@ export function memoryPage(heading,pictures){
    // Keep the lower image opaque throughout the dissolve.
    img.style.opacity=active&&n>0?fade:1
    const end=shots[id+1]??endTime
-   const zoom=reduced.matches?0:.04*MathUtils.smoothstep(time,shots[id],end)
+   const zoom=reduced.matches?0:joined?.06*MathUtils.smoothstep(time,0,endTime):.04*MathUtils.smoothstep(time,shots[id],end)
    img.style.transform='scale('+(1+zoom)+')'
   })
  }
