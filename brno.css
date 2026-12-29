@@ -112,13 +112,13 @@ body.singing #film[hidden]~#dialogue{bottom:auto!important;top:max(5%,calc(env(s
 #roch h2{margin:0 0 4px;font:italic clamp(20px,3.6dvh,30px)/1.15 Georgia,serif}
 #roch p{margin:0 auto clamp(8px,1.6dvh,14px);min-height:2.7em;display:grid;place-items:center;max-width:600px;font:clamp(15px,2.4dvh,19px)/1.35 Georgia,serif;text-wrap:balance}
 #roch :is(ol,.loose){display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:0;padding:0;list-style:none}
-#roch li{position:relative;display:grid;place-items:center;aspect-ratio:136/112;border:2px dashed #a9825c;border-radius:4px;background:#d9c18c50}
+#roch li{position:relative;display:grid;place-items:center;aspect-ratio:4/3;border:2px dashed #a9825c;border-radius:4px;background:#d9c18c50}
 #roch li i{font:italic 26px Georgia,serif;color:#8a653c}
 #roch li:has(.card){border-color:transparent}
 #roch li:has(.card) i{display:none}
 #roch .loose{margin-top:12px;min-height:60px}
 #roch .card{position:relative;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:3px;background:none;box-shadow:0 3px 9px #3c220d70;cursor:pointer;letter-spacing:0;transition:transform .15s}
-#roch .card svg{display:block;width:100%;height:auto;border-radius:3px}
+#roch .card img{display:block;width:100%;height:auto;border-radius:3px}
 #roch .card kbd{position:absolute;left:6px;top:6px;display:grid;place-items:center;min-width:22px;height:22px;border-radius:4px;background:#2f2112;color:#fff3d6;font:700 12px system-ui}
 #roch .loose .card:nth-child(odd){transform:rotate(-1.6deg)}
 #roch .loose .card:nth-child(even){transform:rotate(1.3deg)}

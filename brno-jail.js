@@ -11,33 +11,103 @@ export const level=50
 const wide=4,deep=2,spring=1.85,crown=2.75
 // Height of the vault above a point across the room.
 const vault=z=>spring+(crown-spring)*Math.sqrt(max(0,1-(z/deep)**2))
+export const vaultProfile=Array.from({length:21},(_,i)=>{
+ const z=-deep*cos(i/20*PI)
+ return {z,y:vault(z)}
+})
 export const strawAt=[-1.35,1.25],caseAt=[-2.35,1.55],wall=-deep
 // Where each cross is drawn on the empty wall.
 export const crossAt=i=>[-2.35+.25*i,1.42+.025*sin(i*2.3)]
 const beds=[[2.5,-1.47,1],[2.5,1.47,-1]]
 const hole={low:1.4,high:1.7,half:.17}
 
+// Tileable layers of worn lime, exposed mortar and hairline fractures.
+function wornLime(mesh){
+ const rand=dice(421),n=1024,canvas=document.createElement('canvas')
+ canvas.width=canvas.height=n
+ const c=canvas.getContext('2d'),tile=document.createElement('canvas')
+ const noise=tile.getContext('2d'),layers=[.29,.22,.16,.12,.09,.07,.05]
+ c.fillStyle='#808080';c.fillRect(0,0,n,n)
+ let total=0
+ for(const [i,w] of layers.entries()){
+  const m=8<<i
+  tile.width=tile.height=m+2
+  const pixels=noise.createImageData(m+2,m+2)
+  const values=Uint8Array.from({length:m*m},()=>rand()*256)
+  for(let y=0;y<m+2;y++)for(let x=0;x<m+2;x++){
+   const j=4*(y*(m+2)+x)
+   pixels.data[j]=values[y%m*m+x%m];pixels.data[j+1]=255
+   pixels.data[j+2]=rand()*255;pixels.data[j+3]=255
+  }
+  noise.putImageData(pixels,0,0)
+  total+=w;c.globalAlpha=w/total
+  c.drawImage(tile,1,1,m,m,0,0,n,n)
+ }
+ c.globalAlpha=1
+ const data=c.getImageData(0,0,n,n)
+ for(let i=0;i<data.data.length;i+=4)data.data[i+2]=rand()*255
+ c.putImageData(data,0,0)
+ function crack(x,y,angle,length,width){
+  const path=new Path2D();path.moveTo(x,y)
+  for(let j=0;j<length;j++){
+   const a=angle+(rand()-.5)*1.8,r=2+rand()*6
+   x+=cos(a)*r;y+=sin(a)*r;path.lineTo(x,y)
+   if(width>.8&&rand()<.085)crack(x,y,a+.9,6+rand()*9,.55)
+  }
+  c.lineWidth=width;c.strokeStyle='#800080';c.stroke(path)
+ }
+ for(let i=0;i<18;i++)crack(145+rand()*735,145+rand()*735,rand()*2*PI,12+rand()*24,.8+rand()*.65)
+ const map=new T.CanvasTexture(canvas)
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ const material=mesh.material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1})
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.wearMap={value:map}
+  shader.vertexShader='varying vec3 plaster;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplaster=position;')
+  shader.fragmentShader='varying vec3 plaster;uniform sampler2D wearMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   vec3 p=plaster;
+   // Wrap one continuous strip from the back wall over the vault.
+   float arch=p.z+.95*sign(p.z)*max(0.,2.75-p.y);
+   vec2 st=abs(p.x)>3.999?vec2(p.z+sign(p.x)*1.7,p.y):vec2(p.x,arch);
+   vec3 coat=texture2D(wearMap,st*.163).rgb;
+   vec3 dust=texture2D(wearMap,st*.61+.37).rgb;
+   float grit=coat.b-.5;
+   float flakes=coat.r+.32*(dust.r-.5)+.055*grit;
+   float wet=1.-smoothstep(.15,1.05,p.y+.88*(coat.r-.5));
+   float corner=smoothstep(3.2,4.,abs(p.x))*smoothstep(1.35,2.,abs(p.z));
+   float clearWall=(1.-smoothstep(1.1,1.8,abs(p.x+1.15)))*(1.-smoothstep(-2.,-1.6,p.z))*smoothstep(.6,1.,p.y);
+   float tally=(1.-smoothstep(.48,.82,abs(p.x-.55)))*(1.-smoothstep(.11,.35,abs(p.y-1.3)))*smoothstep(1.7,2.,p.z);
+   float erosion=flakes-.16*tally+.095*wet+.08*corner+.035*smoothstep(1.8,2.7,p.y)-.14*clearWall;
+   float chipped=smoothstep(.662,.688,erosion);
+   float edge=smoothstep(.63,.664,erosion)-chipped;
+   vec3 base=mix(vec3(1.),vec3(.52,.49,.42),wet);
+   base*=1.-.24*corner-.16*smoothstep(1.85,2.75,p.y);
+   base*=1.+(.5-coat.r)*.88+grit*.17+.32*(dust.r-.5);
+   base=mix(base,vec3(.43,.34,.26)*(.94+.54*grit),chipped);
+   base+=edge*.16;
+   base*=1.-.83*(1.-coat.g)*(1.-.8*clearWall);
+   diffuseColor.rgb*=base;`)
+ }
+ material.customProgramCacheKey=()=>'jail-lime'
+}
+
 export function jail(scene){
  const root=new T.Group();root.position.y=level;root.visible=false;root.name='jail';scene.add(root)
  const k=masonry(),rand=dice(1850)
- const lime=0xc9c2b0,damp1=0x8f8874,oak=0x77593a,dark=0x5a412a,iron=0x35312d,straw=0xd6c07f
+ const lime=0xc9c2b0,oak=0x77593a,dark=0x5a412a,iron=0x35312d,straw=0xd6c07f
  // ---- Walls. The end walls are cut out of the shape of the vault.
  const end=new T.Shape();end.moveTo(-deep,0);end.lineTo(deep,0);end.lineTo(deep,spring)
  for(let i=1;i<=24;i++){const z=deep*cos(i/24*PI);end.lineTo(z,vault(z))}
  end.closePath()
  const gap=(a,b,c,d)=>{const h=new T.Path();h.moveTo(a,c);h.lineTo(a,d);h.lineTo(b,d);h.lineTo(b,c);h.closePath();return h}
  const west=end.clone(),east=end.clone();west.holes.push(gap(-.5,.5,.02,1.95));east.holes.push(gap(-.38,.38,1.88,2.36))
- k.at(-wide,0,0,-PI/2,()=>k.cut('plaster',lime,west,0,0,0,.32,24))
- k.at(wide,0,0,PI/2,()=>k.cut('plaster',lime,east,0,0,0,.42,24))
- for(const s of [-1,1])k.box('plaster',lime,0,spring/2,s*(deep+.05),2*wide+.6,spring,.1)
- for(let i=0;i<20;i++){
-  const [a,b]=[i,i+1].map(j=>deep*cos(j/20*PI)),x=wide+.3
-  k.face('plaster',lime,[-x,vault(a),a],[x,vault(a),a],[x,vault(b),b],[-x,vault(b),b])
+ k.at(-wide,0,0,-PI/2,()=>k.cut('limewash',lime,west,0,0,0,.32,24))
+ k.at(wide,0,0,PI/2,()=>k.cut('limewash',lime,east,0,0,0,.42,24))
+ for(const s of [-1,1])k.box('limewash',lime,0,spring/2,s*(deep+.05),2*wide+.6,spring,.1)
+ for(let i=vaultProfile.length-1;i>0;i--){
+  const a=vaultProfile[i].z,b=vaultProfile[i-1].z,x=wide+.3
+  k.face('limewash',lime,[-x,vault(a),a],[x,vault(a),a],[x,vault(b),b],[-x,vault(b),b])
  }
- // A darker band where people lean, and stone flags underfoot.
- for(const s of [-1,1])k.box('plaster',damp1,0,.45,s*(deep-.004),2*wide,.9,.012)
- k.box('plaster',damp1,wide-.004,.45,0,.012,.9,2*deep)
- for(const s of [-1,1])k.box('plaster',damp1,-wide+.004,.45,s*1.28,.012,.9,1.44)
+ // Stone flags underfoot.
  k.box('stone',0x2f2b26,0,-.07,0,2*wide+.7,.08,2*deep+.2)
  for(let i=0;i<10;i++)for(let j=0;j<6;j++){
   const c=new T.Color(0x8d8371).multiplyScalar(.78+.3*rand())
@@ -75,7 +145,7 @@ export function jail(scene){
  for(const [r,y] of [[.158,.07],[.181,.28]])k.turned('stone',iron,-3.62,y,-1.6,[[r,0],[r+.004,0],[r+.007,.03],[r,.03]],20)
  k.turned('wood',0x7d6243,-3.62,.34,-1.6,[[0,.03],[.19,.03],[.19,0],[0,0]],20)
  for(let i=0;i<23;i++){const g=Math.floor(i/5),x=.95-g*.2-(i%5)*.03,tilt=.01*sin(i*7);k.stick('stone',0x5e5544,[x+tilt,1.24+.01*sin(i*3),deep-.006],[x-tilt,1.36+.01*sin(i*5),deep-.006],.0035,.0035,4)}
- k.build(root,false)
+ wornLime(k.build(root,false).getObjectByName('limewash'))
 
  // ---- The door leaf turns on its hinges, the flap of the hatch folds into a shelf.
  const door=new T.Group();door.position.set(-wide-.04,0,-.5);root.add(door)

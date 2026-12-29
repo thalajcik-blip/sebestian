@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {me} from './summer-scenes.js'
 import {vincek} from './brno-prisoners.js'
-import {wall} from './brno-jail.js'
+import {wall,vaultProfile} from './brno-jail.js'
 
 const {PI,sin,abs,min,max}=Math,{clamp,smoothstep}=T.MathUtils
 export const stage=[-1.15,1.42]
@@ -13,27 +13,33 @@ const half=1.12,ground=stage[1]-.42,size=.86
 const head=(c,x,y,r=6.2)=>{c.beginPath();c.ellipse(x,y,r,r*1.12,0,0,2*PI);c.fill()}
 const blob=(c,...p)=>{c.beginPath();c.moveTo(...p[0]);for(let i=1;i<p.length;i++){const q=p[i];q.length===2?c.lineTo(...q):c.quadraticCurveTo(...q)}c.closePath();c.fill()}
 const line=(c,w,...p)=>{c.lineWidth=w;c.beginPath();c.moveTo(...p[0]);for(const q of p.slice(1))c.lineTo(...q);c.stroke()}
-const legs=(c,x,y,o)=>{line(c,7,[x-1,y],[x-2-o,y+15],[x-6-o*1.4,94],[x-1-o*1.4,95]);line(c,7,[x+1,y],[x+5+o,y+14],[x+5+o*1.2,94],[x+11+o*1.2,95])}
+// The forward foot lands heel first, the trailing heel rises.
+function legs(c,x,y,o){
+ for(const side of [-1,1]){
+  const stride=side*o,foot=x+side*2+stride*2.35
+  const heel=94-max(0,-stride)*.78
+  line(c,6.6,[x+side*3,y],[x+stride+4,y+16],[foot,heel])
+  line(c,4.4,[foot-1,heel+1],[foot+6,96])
+ }
+}
+function face(c,x,y){
+ head(c,x,y,5.7)
+ blob(c,[x+4,y-2],[x+7.5,y+2],[x+5,y+2],[x+5,y+6],[x+2,y+10],[x-3,y+5])
+ line(c,6,[x-1,y+4],[x-2,y+10])
+}
 const drawings={
  // A traveller with a bundle and a stick.
- pocestny(c,o){head(c,52,20);blob(c,[43,15],[52,6,63,15],[66,17],[42,18]);blob(c,[44,28],[53,24,60,30],[62,60],[42,62]);legs(c,51,58,o);line(c,5,[56,33],[66,47],[72,45]);line(c,2.6,[73,28],[69,95]);blob(c,[44,30],[30,27,30,40],[31,51,43,49])},
+ pocestny(c,o){face(c,52,20);blob(c,[43,15],[52,6,63,15],[66,17],[42,18]);blob(c,[44,28],[53,24,60,30],[61,47],[66,67],[56,65],[52,68],[37,65],[43,45]);legs(c,51,58,o);line(c,5,[56,33],[66,47],[73+o*.5,45]);line(c,2.8,[75+o,26],[69-o,97]);blob(c,[44,30],[30,27,30,40],[31,51,43,49])},
  // Long robes: the priest with a tall cap, the Levite with a scroll.
- knez(c,o){head(c,53,21);blob(c,[45,17],[46,6],[53,2],[60,6],[61,17]);blob(c,[58,24],[62,36],[54,36]);blob(c,[44,28],[53,24,61,30],[66+o,95],[36-o,95],[40,60,44,28]);line(c,6,[57,34],[66,50],[60,54])},
- levita(c,o){head(c,52,20);blob(c,[44,20],[42,8,54,10],[62,12,61,18],[52,16,46,34],[40,34]);blob(c,[43,29],[52,24,60,30],[63+o,95],[38-o,95],[41,60,43,29]);line(c,5.5,[55,34],[64,46],[72,42]);blob(c,[68,34],[73,33],[76,49],[71,50])},
+ knez(c,o){face(c,53,21);blob(c,[45,17],[46,6],[53,2],[60,6],[61,17]);blob(c,[58,24],[62,36],[54,36]);blob(c,[44,28],[53,24,61,30],[66+o,95],[36-o,95],[40,60,44,28]);line(c,6,[57,34],[66,50],[60,54])},
+ levita(c,o){face(c,52,20);blob(c,[44,20],[42,8,54,10],[62,12,61,18],[52,16,46,34],[40,34]);blob(c,[43,29],[52,24,60,30],[63+o,95],[38-o,95],[41,60,43,29]);line(c,5.5,[55,34],[64,46],[72,42]);blob(c,[68,34],[73,33],[76,49],[71,50])},
  // The Samaritan leads a donkey. Its ears come from somebody else's hands.
- samaritan(c,o){head(c,74,22);blob(c,[66,22],[64,10,76,12],[84,14,82,20],[74,18,68,36],[62,36]);blob(c,[66,30],[74,26,81,32],[83,64],[63,64]);legs(c,73,60,o);line(c,5,[72,36],[62,46],[56,42])},
+ samaritan(c,o){face(c,74,22);blob(c,[66,22],[64,10,76,12],[84,14,82,20],[74,18,68,36],[62,36]);blob(c,[66,30],[74,26,81,32],[80,47],[85,68],[74,66],[60,68],[65,48]);legs(c,73,60,o);line(c,5,[72,36],[62,46],[56,42]);line(c,1.35,[56,42],[48,49],[35,52],[17,46])},
  osel(c,o){blob(c,[8,50],[20,42,38,48],[46,38],[52,34],[60,42],[59,47],[50,48],[44,60],[42,68,24,68],[12,68,8,50]);for(const [x,s] of [[13,1],[19,-1],[36,-1],[41,1]])line(c,4.6,[x,60],[x+s*o*.8,78],[x+s*o*1.4,95]);line(c,2.4,[9,52],[4,64],[5,72])},
- usi(c){for(const [a,b] of [[-3,-7],[4,-2]]){blob(c,[47+a,38],[42+b,22,47+b,14],[53+b,22,51+a,37])}},
+ usi(c){for(const [a,b] of [[-3,-13],[4,6]]){blob(c,[47+a,38],[42+b,24,47+b,19],[53+b,24,51+a,37])}},
  raneny(c){head(c,22,85,6);blob(c,[27,83],[44,74,62,84],[88,89],[90,95],[26,96]);line(c,5,[40,86],[34,95],[26,95]);line(c,6,[64,88],[74,78],[84,94])},
  // The Samaritan on his knees beside the wounded man.
  sklonen(c){head(c,68,46);blob(c,[60,46],[60,35,71,37],[78,39,76,45],[68,43,62,58],[56,58]);blob(c,[58,53],[68,48,78,58],[86,84],[88,95],[60,95],[62,82]);line(c,5.5,[62,60],[50,72],[42,82])}
-}
-function silhouette(paint,o=0){
- const c=document.createElement('canvas');c.width=c.height=256
- const g=c.getContext('2d');g.scale(2.56,2.56);g.lineCap=g.lineJoin='round'
- // Shadows of hands have soft edges.
- g.shadowBlur=7;g.shadowColor='#000';g.fillStyle=g.strokeStyle='#000';paint(g,o)
- return new T.CanvasTexture(c)
 }
 // Every sentence with its recording [file, from, to, decibels].
 const story=[
@@ -51,15 +57,72 @@ export function shadows({root,audio,touch}){
  document.body.append(ui)
  const status=ui.querySelector('p'),button=ui.querySelector('button')
  const group=new T.Group();group.visible=false;group.position.z=wall+.02;root.add(group)
- const sheet=(map,color,order)=>{const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,color,transparent:true,depthWrite:false,opacity:.82}));m.renderOrder=order;group.add(m);return m}
- // The round light on the wall.
- const disc=document.createElement('canvas');disc.width=disc.height=256
- {const c=disc.getContext('2d'),g=c.createRadialGradient(128,128,20,128,128,127);g.addColorStop(0,'#ffcf8e');g.addColorStop(.62,'#f0a75a');g.addColorStop(.8,'#8a5423');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,256,256)}
- const glow=new T.Mesh(new T.PlaneGeometry(3.5,2.1),new T.MeshBasicMaterial({map:new T.CanvasTexture(disc),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.42}))
- glow.position.set(stage[0],stage[1],0);glow.renderOrder=2;group.add(glow)
- // A cut-paper horizon, kept below the hands and feathered into the light.
- const hills=silhouette(c=>{
-  c.shadowBlur=3
+ // All cutouts block the same lamp. Combine them before filtering so an
+ // overlapping hand cannot darken either the ground or another figure.
+ const mask=document.createElement('canvas')
+ mask.width=touch?600:900;mask.height=mask.width*.6
+ const ctx=mask.getContext('2d'),texture=new T.CanvasTexture(mask)
+ texture.generateMipmaps=false;texture.minFilter=T.LinearFilter
+ const power={value:1}
+ // Follow the same facets as the plaster. Measure the falloff along
+ // the surface so the lamp fades out before the last strip of ceiling.
+ const rows=[{y:stage[1]-1.05,z:wall}]
+ let distance=0
+ for(const point of vaultProfile){
+  const prev=rows.at(-1)
+  distance+=Math.hypot(point.y-prev.y,point.z-prev.z)
+  rows.push(point)
+  if(distance>=2.1)break
+ }
+ const surface=new T.PlaneGeometry(3.5,2.1,1,rows.length-1)
+ const {position,uv}=surface.attributes
+ distance=0
+ rows.forEach(({y,z},i)=>{
+  if(i)distance+=Math.hypot(y-rows[i-1].y,z-rows[i-1].z)
+  for(const j of [0,1]){
+   const k=2*(rows.length-1-i)+j
+   position.setY(k,y-stage[1]);position.setZ(k,z-wall)
+   uv.setY(k,distance/2.1)
+  }
+ })
+ const projection=new T.Mesh(surface,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,premultipliedAlpha:true,
+  uniforms:{mask:{value:texture},power},
+  vertexShader:`
+   varying vec2 coord;
+   void main(){
+    coord=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 coord;
+   uniform sampler2D mask;
+   uniform float power;
+   void main(){
+    vec2 p=coord*2.-1.;
+    float r=dot(p,p);
+    float lamp=(1.-smoothstep(.12,1.,r))/(1.+2.1*r);
+    vec2 d=vec2(.0022,.00367);
+    float cover=0.;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+     float w=float((2-abs(x))*(2-abs(y)));
+     cover+=w*texture2D(mask,coord+vec2(float(x),float(y))*d).a;
+    }
+    cover*=.0625*(1.-smoothstep(.94,1.,abs(p.x)));
+    // Add light to bare plaster and leave one ambient tone in the umbra.
+    vec3 light=vec3(.34,.21,.098)*lamp*power;
+    gl_FragColor=vec4(mix(light,vec3(.012,.006,.003),cover),cover);
+   }`
+ }))
+ projection.position.set(stage[0],stage[1],0);projection.renderOrder=2;group.add(projection)
+ function paint(draw,x,y,w,h,angle=0,stride=0){
+  ctx.save()
+  ctx.translate((.5+x/3.5)*mask.width,(.5-y/2.1)*mask.height)
+  ctx.rotate(angle);ctx.scale(w*mask.width/350,h*mask.height/210)
+  ctx.translate(-50,-50);draw(ctx,stride);ctx.restore()
+ }
+ ctx.lineCap=ctx.lineJoin='round'
+ function hills(c){
   blob(c,[3,84],[22,76,39,83],[71,82,97,77],[86,85],[61,86,52,84],[34,82,16,87])
   for(const [x,side] of [[17,1],[84,-1]]){
    c.save();c.translate(x,82);c.scale(side,.95)
@@ -73,16 +136,12 @@ export function shadows({root,audio,touch}){
    }
    c.restore()
   }
- })
- const horizon=sheet(hills,0x231509,3);horizon.scale.set(3.15,1.38,1);horizon.position.set(stage[0],ground+.45,.001);horizon.material.opacity=.52
- const maps={}
- for(const [id,paint] of Object.entries(drawings)){
-  const frames=['raneny','sklonen','usi'].includes(id)?1:8
-  maps[id]=Array.from({length:frames},(_,i)=>silhouette(paint,5*sin(i*PI/4)))
  }
- const figure=sheet(maps.pocestny[0],0x000000,4),donkey=sheet(maps.osel[0],0,4),ears=sheet(maps.usi[0],0,4),lying=sheet(maps.raneny[0],0,3)
- for(const m of [figure,donkey,ears,lying])m.scale.setScalar(size)
- lying.position.set(stage[0],ground+size*.46,.002)
+ function background(){
+  ctx.clearRect(0,0,mask.width,mask.height)
+  paint(hills,0,ground+.45-stage[1],3.15,1.38)
+  texture.needsUpdate=true
+ }
  let act=0,x=-half,goal=-half,phase='',t=0,pushing=false,drag=null,shown=true,gone=0,cue=null,clock=0,still=0,queue=[],earsUp=0,nudged=false
  const set=(p,at=0)=>{phase=p;t=at}
  const speak=(who,text,voice)=>{queue.push([who,text,audio.voices?.length(voice,lasts(text),.15)??lasts(text),voice])}
@@ -109,8 +168,8 @@ export function shadows({root,audio,touch}){
  const api={
   onears(){},ondone(){},group,
   // Until the first shadow only the light is there.
-  light(on){group.visible=on;for(const m of [figure,donkey,ears,lying])m.visible=false},
-  start(){group.visible=true;lying.visible=false;queue=[];cue=null;earsUp=0;ui.hidden=!shown;enter(0)},
+  light(on){group.visible=on;if(on)background()},
+  start(){group.visible=true;queue=[];cue=null;earsUp=0;ui.hidden=!shown;enter(0)},
   stop(){let1();drag=null;phase='';ui.hidden=true},
   hide(){group.visible=false},
   visible(on){shown=on;ui.hidden=!on||!phase;if(!on){let1();drag=null}},
@@ -118,7 +177,7 @@ export function shadows({root,audio,touch}){
   cue:()=>cue&&[0,cue[0],cue[1],cue[3]],
   update(dt){
    clock+=dt
-   if(!phase&&!group.visible)return
+   if(!phase)return
    t+=dt
    if(cue&&(cue[2]-=dt)<=0)cue=null
    if(!cue&&queue.length)cue=[...queue.shift()]
@@ -149,21 +208,25 @@ export function shadows({root,audio,touch}){
    else if(phase==='pryc'){if(t>.8&&!cue&&!queue.length)enter(act+1)}
    else if(phase==='stoji'){goal=x;if(t>.5){status.textContent='';ui.hidden=true}if(t>2.6){set('');ui.hidden=true;api.ondone()}}
    // ---- Pictures.
-   const walk=Math.floor(gone/.055)%8,id=now.id,flip=act===3&&(phase==='stoji'&&t>.7||!phase)
-   const fallen=act>0||phase==='pad'||phase==='co',fall=phase==='pad'?smoothstep(t,0,.6):1
-   lying.visible=fallen&&(act>0||t>.35||phase==='co')
-   figure.visible=!(act===0&&(phase==='co'||phase==='pad'&&t>.5))
-   figure.material.map=flip?maps.sklonen[0]:maps[id][walk]
-   figure.rotation.z=act===0&&phase==='pad'?-1.35*fall:.02*sin(gone*28)
-   const lift=.012*abs(sin(gone*PI/.22)),bow=phase==='stoji'?smoothstep(t,0,.7):0
-   figure.scale.set(size,size*(flip?1:1-.23*bow),1)
-   figure.position.set(stage[0]+x+(flip?.24:0),ground+size*.46+lift-(flip?0:.09*bow)-(act===0&&phase==='pad'?.24*fall:0),.004)
-   figure.material.opacity=.82*(1-smoothstep(abs(x),half-.24,half))
-   donkey.visible=act===3;donkey.material.map=maps.osel[flip?0:walk];donkey.scale.set(size,size,1)
-   donkey.position.set(stage[0]+x-.36,ground+size*.46+lift*.6,.003);donkey.material.opacity=figure.material.opacity
-   ears.visible=act===3&&earsUp>0;ears.scale.set(size,size*(.3+.7*earsUp),1);ears.position.set(donkey.position.x,donkey.position.y-.11*(1-earsUp)+.004*sin(clock*3),.003);ears.material.opacity=donkey.material.opacity
-   if(phase==='usi'){donkey.position.x=stage[0]-.62;ears.position.x=donkey.position.x;figure.visible=false;donkey.material.opacity=ears.material.opacity=.82}
-   glow.material.opacity=.42+.012*sin(clock*5)+.008*sin(clock*11)
+   power.value=1+.022*sin(clock*5)+.011*sin(clock*11)
+   const exit=phase==='pryc'?.83*smoothstep(t,0,.78):0
+   const travel=(gone+exit)*PI/.22,step=5*Math.cos(travel),lift=.009*abs(sin(travel))
+   const fall=phase==='pad'?smoothstep(t,0,.58):0
+   const bow=phase==='stoji'?smoothstep(t,0,.78):phase?0:1
+   const base=ground-stage[1]+size*.46
+   background()
+   if(act>0||phase==='co'||fall>=.96)paint(drawings.raneny,0,base,size,size)
+   if(act===3){
+    // Keep the ears rooted at the crown as Matouš raises his hands.
+    const lead=phase==='usi'?-.62-.59*smoothstep(t,3.2,4.6):x-.36
+    const y=base+lift*.6
+    paint(drawings.osel,lead,y,size,size,0,step)
+    if(earsUp>0)paint(drawings.usi,lead,y+.12*size*(1-earsUp),size,size*earsUp,.018*sin(clock*3))
+   }
+   if(phase!=='usi'&&phase!=='co'&&fall<.96){
+    if(bow>.85)paint(drawings.sklonen,x+.24,base,size,size)
+    else paint(drawings[story[act].id],x+exit-.025*fall,base+lift-.105*bow-.31*fall,size,size*(1-.23*bow),.018*sin(travel)-1.48*fall-.22*bow,step)
+   }
   }
  }
  return api

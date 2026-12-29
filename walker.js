@@ -151,7 +151,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   color.needsUpdate=true
  }
  const staged={origin:new V(),target:new V()}
- let pending=false,originalYaw=null
+ let pending=false,originalYaw=null,glance=0
  function reach(origin,target,bend=0,roll=0,heading=-PI/2,lift=0,climb=null){
   staged.origin.copy(origin);staged.target.copy(target)
   Object.assign(staged,{bend,roll,heading,lift,climb,leanIn:false,twist:0})
@@ -443,6 +443,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    if(originalYaw!==null){root.rotation.y=originalYaw;originalYaw=null}
    root.position.copy(pos)
   }
+  if(!pull?.prayer)glance=0
   const kneel=pull?.kneel||0
   if(pull?.prayer)root.position.y=pos.y+(pull.floorLift??0)*smoothstep(pull.phase,0,.52)
   clock+=dt
@@ -487,6 +488,10 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   if(pull?.basket){head.rotation.x-=.33;head.rotation.y+=.4*pull.look}
   hatArm.rotation.x=-lean-(.24+.11*run)*swing
   if(pull?.prayer){
+   glance+=((pull.glance??0)-glance)*(1-Math.exp(-7*dt))
+   torso.rotation.y+=.36*glance
+   head.rotation.y+=.85*glance
+   head.rotation.x-=.22*Math.abs(glance)
    torso.position.y-=.405*kneel+.087*pull.lean
    torso.rotation.x+=.81*pull.lean+.12*pull.bow+.16*sin(PI*kneel)
    head.rotation.x+=.35*pull.bow+.065*kneel

@@ -63,7 +63,11 @@ export function guard(play){
   if(stride<.01)stride=0
   man.stand(p.x,p.z,p.yaw);man.walk(turns*2*PI,stride,cycle)
  }
- function set(x,z,yaw){Object.assign(p,{x,z,yaw});stride=covered=0;man.stand(x,z,yaw);man.walk(0,0)}
+ function set(x,z,yaw){
+  // Release the belt gesture before the gait takes over.
+  man.work(null)
+  Object.assign(p,{x,z,yaw});stride=covered=0;man.stand(x,z,yaw);man.walk(0,0)
+ }
  // One step towards a point, true once he is there. Call after the director.
  function towards([x,z],dt,speed=1.3){
   const dx=x-p.x,dz=z-p.z,left=hypot(dx,dz),step=min(left,speed*dt*(.35+.65*stride)*min(1,.35+left*1.6))

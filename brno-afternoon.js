@@ -103,7 +103,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  const pose={prayer:true,heading:facing},hold=new V(),euler=new T.Euler()
  function down(t){
   const phase=min(3.12,t)
-  return Object.assign(pose,{phase,kneel:smoothstep(phase,.72,1.9),place:smoothstep(phase,.89,2.14),release:smoothstep(phase,2.28,3.12),
+  return Object.assign(pose,{phase,heading:facing,glance:0,kneel:smoothstep(phase,.72,1.9),place:smoothstep(phase,.89,2.14),release:smoothstep(phase,2.28,3.12),
    lean:smoothstep(phase,1.42,2.14)*(1-smoothstep(phase,2.35,3.09)),sign:0,join:0,bow:0,instrument:null,case:null})
  }
  const rest=new V(-.75,.41,-.45),rotation=new T.Quaternion(),place=new V()
@@ -115,7 +115,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
    bow:.2+.1*sway+.45*low-.32*high})
   pose.handKey=(pose.handKey??key)+(key-(pose.handKey??key))*.3
   const s=sin(way),c=cos(way),aside=-.05-.17*extension,ahead=.4
-  pose.heading=way
+  pose.heading=way;pose.glance=0
   place.set(pos.x+s*ahead+c*aside,pos.y+.6+.006*sway-.03*low+.03*high,pos.z+c*ahead-s*aside)
   rotation.setFromEuler(euler.set(-.06,way,.04*sway+.05*(high-low),'YXZ'))
   instrument.move(pose);instrument.root.visible=true
@@ -126,17 +126,17 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
  const plays=()=>playing()
 
  // While they argue his hands are folded and the accordion lies on the paving.
- // He turns on his knees to the constable.
+ // Keep the knees and the case planted while he looks up at the constable.
  const floor=new V(),flat2=new T.Quaternion()
- function resting(way){
+ function resting(){
+  const way=facing
   const s=sin(way),c=cos(way)
-  Object.assign(pose,{phase:3.12,kneel:1,place:1,release:1,lean:0,sign:99,join:1,bow:.02,case:rest,instrument:null,lift:1,key:4,press:0,extension:.02,position:floor,rotation:flat2,heading:way})
+  Object.assign(pose,{phase:3.12,kneel:1,place:1,release:1,lean:0,sign:99,join:1,bow:.02,case:rest,instrument:null,lift:1,key:4,press:0,extension:.02,position:floor,rotation:flat2,heading:way,glance:-1})
   floor.set(pos.x+.6*s+.42*c,pos.y+.1,pos.z+.6*c-.42*s);flat2.setFromEuler(euler.set(-PI/2,way+.3,0,'YXZ'))
   instrument.move(pose);instrument.root.visible=true
   return pose
  }
- const toGuard=look(knees,route[0])
- const arguing=()=>resting(toGuard)
+ const arguing=resting
  // He goes red over the last question and is himself again on the way.
  const cheeks=officer.man.root.getObjectByName('head');cheeks.material=cheeks.material.clone()
  let red=0

@@ -5,6 +5,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {jail,level,strawAt,caseAt} from './brno-jail.js'
+import {doorstepSeat} from './bench.js?seat'
 import {prisoners,seats,prays,blazej,vincek,ferda,matous} from './brno-prisoners.js'
 import {rosary} from './brno-rosary.js'
 import {shadows,stage} from './brno-shadows.js'
@@ -90,7 +91,23 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  // A camera in the cell. It never leaves the walls.
  const target=new V()
  function see(a,b,push=0,reach=1.45){shot([a[0],a[1]+level,a[2]],[b[0],b[1]+level,b[2]],push,reach);cell.keep(cam);cam.lookAt(target.set(b[0],b[1]+level,b[2]))}
- const post=(x,z,yaw)=>{officer.man.stroll(null);officer.man.stand(x,z,yaw,false,level)}
+ function post(x,z,yaw){
+  officer.man.work(null);officer.man.stroll(null);officer.man.stand(x,z,yaw,false,level)
+ }
+ // Step across the threshold, pass the leading foot and bring it alongside.
+ // Keep each support boot at its landing point while the hips advance.
+ function crossThreshold(t){
+  const man=officer.man,scale=man.root.scale
+  const f=smoothstep(t,2.7,3.98),distance=.95*f
+  const first=smoothstep(t,2.7,3.08),pass=smoothstep(t,3.1,3.58),last=smoothstep(t,3.6,3.98)
+  const left=.475*(first+last),right=.95*pass
+  const foot=(at,u)=>({x:0,z:(at-distance)/scale.z,yaw:0,lift:.074*sin(PI*u)})
+  const weight=sin(PI*first)-sin(PI*pass)+sin(PI*last)
+  man.stand(-4.5+distance,0,PI/2,false,level)
+  man.work({feet:{'-1':foot(left,t<3.6?first:last),1:foot(right,pass)},
+   tilt:.026*weight,twist:.32*(left-right),stoop:.05*sin(PI*f),
+   drop:.042*sin(PI*f)+.018*Math.abs(sin(PI*(first+pass+last)))})
+ }
 
  const fist=new V()
  // ---- His poses: on his knees with folded hands, a hand that looks for the hat.
@@ -231,7 +248,35 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const guardLooks=()=>see([-2.75,1.55,.42],[-4,1.5,0])
  function hang(){cell.lamp.visible=true;cell.carry(null);cell.look('noc',1.2);audio.packSound()}
  // Matouš turns his broad back on everybody and later looks round.
- const alone=f=>men.stand('matous',3.35,.05,lerp(-PI/2,PI/2,f))
+ // Lean over the planted boots before lifting the hips. Each landing
+ // records the centre and heading of the stance for that foot.
+ function toWindow(t){
+  const [sx,sz,start]=seats.matous,a=list.matous.root
+  const lean=smoothstep(t,.06,.65),rise=smoothstep(t,.44,1.36)
+  const turn=smoothstep(t,1.12,2.88),go=smoothstep(t,1.25,2.86)
+  const yaw=lerp(start,PI/2,turn),c=cos(yaw),s=sin(yaw)
+  const weight=.041*(sin(PI*smoothstep(t,1.1,1.69))-sin(PI*smoothstep(t,1.69,2.31))+sin(PI*smoothstep(t,2.31,2.92)))
+  const x=lerp(sx+.38*a.scale.z*sin(start)*rise,3.35,go)+weight*c
+  const z=lerp(sz+.38*a.scale.z*cos(start)*rise,.05,go)-weight*s
+  const feet={}
+  function plant(side,f,from,to){
+   const dx=lerp(from[0],to[0],f)-x,dz=lerp(from[1],to[1],f)-z
+   feet[side]={x:(c*dx-s*dz)/a.scale.x,z:(s*dx+c*dz)/a.scale.z,yaw:lerp(from[2],to[2],f)-yaw,lift:.074*sin(PI*f)}
+  }
+  const base=[sx+.38*a.scale.z*sin(start),sz+.38*a.scale.z*cos(start),start]
+  const first=[2.92,.38,2.55],end=[3.35,.05,PI/2]
+  if(t<2.31)plant(-1,smoothstep(t,1.26,1.69),base,first)
+  else plant(-1,smoothstep(t,2.31,2.84),first,end)
+  plant(1,smoothstep(t,1.73,2.28),base,end)
+  const bend=lean*(1-smoothstep(t,.69,1.54)),stride=sin(PI*go)
+  men.stand('matous',x,z,yaw,{feet,drop:(.76-doorstepSeat.height/a.scale.y)*(1-rise)+.056*stride,
+   stoop:.38*bend+.06*stride,twist:-.17*sin(PI*turn),
+   at:new V(4,level+1.79,0),heed:smoothstep(t,.86,1.96)})
+ }
+ function riseView(){
+  const p=list.matous.root.position
+  see([1.37,1.45,-.58],[p.x,lerp(.98,1.37,smoothstep(play.time,.44,1.36)),p.z])
+ }
  const backView=()=>see([2,1.5,-.45],[3.35,1.4,.05],.01*play.time)
  // Where he stands with each of them and where the camera sees him from there.
  const talks={ferda:[[1.72,-.58],[2.3,1.35,.55]],vincek:[[2.35,.58],[3,1.35,-.6]],blazej:[[1.3,.55],[2.15,1.35,-.6]]}
@@ -272,7 +317,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    view:who=>who===me?see([.75,1.6,.45],[-.85,1.45,.05]):face[ferda]()},
   {end:2.8,crowd:true,singing:merry,begin(){laugh()},view:beds,finish:hush},
   // Nobody kneels. He stays on his feet and does not blink.
-  {end:3.4,crowd:true,act:(dt,t)=>alone(smoothstep(t,.5,1.9)),view:backView,finish(){alone(1);challenged=true;free(-.3,.1,PI/2);refresh()}}
+  {end:3.4,crowd:true,act:(dt,t)=>toWindow(t),view:riseView,finish(){toWindow(3.4);challenged=true;free(-.3,.1,PI/2);refresh()}}
  ]
  scenes['namitka-ferda']=[
   {...objection,end:objection.end+.6,crowd:true,
@@ -284,7 +329,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  scenes['namitka-blazej']=[
   {...talk([blazej,'Nech nás, dědo. Kázat nám chodili jiní. A zloděj zůstal zloděj.',['blazej-1',.1,5.7,1.4]]),crowd:true,begin(){stands('blazej')},view:facing('blazej',blazej)},
   {memory:horses,end:thieves.end+1.2,view:()=>facing('blazej',blazej)(me),live:()=>told.findLast(([at])=>play.time>=at)},
-  {end:3.4,crowd:true,cut:'in',act:(dt,t)=>alone(1-.42*smoothstep(t,.6,2.4)),view:backView},
+  {end:3.4,crowd:true,cut:'in',act(dt,t){
+    const glance=smoothstep(t,.6,2.15)
+    men.stand('matous',3.35,.05,PI/2,{twist:.39*smoothstep(t,.94,2.4),at:new V(.3,level+1.4,-.8),heed:glance})
+   },view:backView},
   {...talk([blazej,'Za zloděje?',['blazej-2',0,1.8,-2.4]],[me,'Mně vzali koně. Oni přišli o víc.',['blazej-2',1.95,5.25,4.7]],[blazej,'Za mě se nikdo nemodlil třicet let.',['blazej-2',5.38,8.6,-1]],[me,'Tak dneska ano.',['blazej-2',8.68,10.15,0]]),crowd:true,view:facing('blazej',blazej)},
   {...talk([me,'Klečet nikdo nemusí. Já se budu modlit a vy mi řekněte, za koho.',['blazej-2',10.22,15.58,-2]],[ferda,'Za můj kabát!',['blazej-2',15.62,17.25,-4]],[me,'Dobře. První zrno za Ferdův kabát.',['blazej-2',17.28,21,-1.3]]),crowd:true,begin(){heard.add('blazej');men.sit('matous');here(...prays,PI/2)},
    view:who=>who===me?see([.75,1.6,.45],[-.85,1.45,.05]):face[ferda]()},
@@ -333,7 +381,12 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     book.position.copy(kase.shelf('zpevnik')).z-=.34*slide
     book.position.lerp(target.set(pos.x-.17,level+1.04,pos.z+.47),lift)
     book.rotation.set(.31*lift,PI/2*(1-lift),0,'YXZ')
-    fist.copy(book.position);fist.z-=.09;fist.y+=.018
+    // Pull at the exposed spine, then support the lower cover.
+    const under=smoothstep(t,1.71,2.38)
+    fist.copy(book.position);fist.z-=lerp(.18,.09,lift)
+    fist.y+=lerp(.018,-.096,under)+.023*smoothstep(t,2.6,3.05)
+    // Clear the knuckles as the spine turns across the palm.
+    book.position.y+=.027*sin(PI*smoothstep(t,2.23,2.74))
     fist.lerp(target.set(pos.x-.23,level+1,pos.z+.38),1-grip)
     player.leanTo(pos,fist,0,.58*grip*(1-lift),-.32)
     sounds(t,[.1,()=>audio.packSound('open')],[1.35,()=>audio.packSound('page')])
@@ -342,7 +395,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    walk(){
     const book=kase.gospel,h=PI/2+.15
     book.position.set(pos.x+.44,level+1.08+.012*sin(play.time*2),pos.z+.09)
-    book.rotation.set(.38,h,0,'YXZ');fist.copy(book.position);fist.x-=.09
+    book.rotation.set(.38,h,0,'YXZ');fist.copy(book.position);fist.x-=.09;fist.y-=.068
     player.leanTo(pos,fist,h,.06,-.32)
    },finish(){kase.gospel.visible=false},view:who=>who===me?reading():face[vincek]()},
   {end:2.6,cut:'in',crowd:true,begin(){audience();shade.light(true);ears(0)},act:holdLamp,view:wallView},
@@ -476,10 +529,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   if(!basket.visible||!on)return
   const a=actors.lojzik
   men.local(a,-.165,.8,.31,rim[0]);men.local(a,.215,.8,.31,rim[1])
-  a.hands([right??rim[0],rim[1]],1);a.gaze(eyes,eyes?.9:0)
+  a.hands([right??rim[0],rim[1]],1);a.gaze(eyes,eyes?.46:0)
  })
  function boyLeaves(){const a=actors.lojzik;right=eyes=null;a.hands(null);a.gaze(null);a.away();basket.visible=false}
- const vincekUp=(work=null,where=lads)=>men.stand('vincek',...where,work)
+ const vincekUp=(work=null,where=lads)=>men.stand('vincek',...where,work&&{...work,softLook:true,stoop:.055+(work.stoop??0)})
  // Bread between two people: k is 0 in the hands of the giver, 1 in the lap of
  // the man who takes it, and half way both of them hold it.
  const lap=id=>{const a=list[id],size=a.root.scale.y;a.way=seats[id][2];return men.local(a,0,.86*size,.36*size)}
@@ -496,7 +549,8 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   // Both palms under it, each on the side of its own man.
   const his=palmOf.clone().addScaledVector(toMan,.055);his.y-=.045
   const near=men.local(a,.14,.84*a.root.scale.y,.34*a.root.scale.y)
-  a.work({only:'arms',hands:[his,near.lerp(his.clone().add(men.local(a,.09,0,0,others)).sub(a.root.position).setY(his.y),pull)],grip:take,roll:[1.2*take,1.2*pull],at:pull>.6?palmOf.clone():palmOf.clone().lerp(men.local(v,0,1.5,0,others),pull<.05?.5*(1-offer):0),heed:smoothstep(t,.2,.8)})
+  const reach=smoothstep(t,.32,1.22),settle=smoothstep(t,1.38,2.4)
+  a.work({only:'arms',softLook:true,stoop:.16*reach-.095*settle,twist:(id==="ferda"?-.06:id==="matous"?.13:.06)*reach*(1-settle),hands:[his,near.lerp(his.clone().add(men.local(a,.09,0,0,others)).sub(a.root.position).setY(his.y),pull)],grip:take,roll:[1.2*take,1.2*pull],at:pull>.6?palmOf.clone():palmOf.clone().lerp(men.local(v,0,1.5,0,others),pull<.05?.5*(1-offer):0),heed:smoothstep(t,.2,.8)})
   const own=middle.addScaledVector(toMan,-.06);own.y-=.045
   return from.addScaledVector(toMan,-.05).setY(from.y-.045).lerp(own,offer*(1-leave))
  }
@@ -520,7 +574,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     if(tune.free){lit+=dt;if(lit>5)play.next()}
    }},
   {end:4,begin(){sound=0;cell.look('svitani');cell.hatch=0},pose:()=>day.playing(PI/2),view:()=>see([-1.1,1.55,-.6],[-3.9,1.2,.05],.01*play.time),
-   act(dt,t){sounds(t,[.2,()=>audio.lockSound(true)],[1.4,()=>audio.lockSound(false)],[2.1,()=>{audio.gateSound(false);cell.door=1;post(-4.5,0,PI/2)}]);if(t>3)post(lerp(-4.5,-3.55,smoothstep(t,3,3.9)),0,PI/2)},
+   act(dt,t){sounds(t,[.2,()=>audio.lockSound(true)],[1.4,()=>audio.lockSound(false)],[2.1,()=>{audio.gateSound(false);cell.door=1;post(-4.5,0,PI/2)}]);if(t>2.7)crossThreshold(t)},
    finish(){cell.open();day.instrument.root.visible=false}},
   {lines:[...waking.lines,[silent,null,''],[givesIn,guardName,'Tak chvíli. Než přijde pan komisař.',['morning',20.1,23.4,2.7]]],end:givesIn+3.9,crowd:true,
    begin(){here(...prays,-PI/2);post(-3.55,0,PI/2)},pose:()=>kneeling(1,.05,-PI/2),view:(who,t)=>t>silent+1.2&&t<givesIn?see([-.2,1.5,-.75],[-3.4,1.25,.05],.012*(t-silent-1.2)):doorTalk[who??guardName]?.()},
@@ -540,8 +594,8 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     // His small hand carries it from below, on his own side.
     const under=at.clone().add(men.local(a,-.02,-.05,-.055,others).sub(a.root.position)).setY(at.y-.052)
     right=rim[0].clone();men.local(a,-.165,.8,.31,right);right.lerp(under,dip*(1-leave))
-    eyes=t<3?at.clone():men.local(v,0,1.5,0)
-    vincekUp({stoop:.1*ready*(1-pull),hands:[-1,1].map(s=>at.clone().add(men.local(v,s*.115,0,-.02,others).sub(v.root.position)).setY(at.y-.045)),grip:ready,roll:1.2,at:t<1?men.local(a,0,1.3,0):at,heed:smoothstep(t,0,.6)})
+    eyes=at.clone().lerp(men.local(v,0,1.5,0),smoothstep(t,2.55,3.55))
+    vincekUp({stoop:.1*ready*(1-pull),hands:[-1,1].map(s=>at.clone().add(men.local(v,s*.115,0,-.02,others).sub(v.root.position)).setY(at.y-.045)),grip:ready,roll:1.2,at:men.local(a,0,1.3,0).lerp(at,smoothstep(t,.55,1.45)),heed:smoothstep(t,0,.6)})
    },finish(){right=eyes=null}},
   // He breaks it in two.
   {end:3.1,crowd:true,begin(){loaf.scale.setScalar(1)},view:()=>see([.72,1.36,.32],[1.42,1.14,-.33],.012*play.time),
@@ -551,7 +605,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     loaf.visible=!broken;loaf.position.copy(at).setY(at.y-level);loaf.rotation.set(.12*raise,q,0,'YXZ')
     halves.forEach((o,i)=>{const s=i?1:-1,p=men.local(v,s*.075*apart,1.08+.015*apart,.31);o.visible=broken;o.position.copy(p).setY(p.y-level);o.rotation.set(.1*apart,q,-s*.85*apart,'YXZ')})
     const shake=broken?0:.004*sin(t*55)*strain
-    vincekUp({hands:[-1,1].map(s=>men.local(v,s*(lerp(.115,.135,grab)+.085*apart)+shake,at.y-level-lerp(.045,.012,grab),.3)),roll:lerp(1.2,.65,grab),at:t>2.5?men.local(v,.1,1.35,1.2):at})
+    vincekUp({stoop:.065*strain*(1-apart)-.035*smoothstep(t,2.35,3.1),hands:[-1,1].map(s=>men.local(v,s*(lerp(.115,.135,grab)+.085*apart)+shake,at.y-level-lerp(.045,.012,grab),.3)),roll:lerp(1.2,.65,grab),at:at.lerp(men.local(v,.1,1.35,1.2),smoothstep(t,2.2,3))})
    },finish(){loaf.visible=false;for(const o of halves)o.visible=false}},
   // Everybody gets a piece straight into his hands, the old man first.
   {end:2.7,crowd:true,view:()=>see([.62,1.34,-.05],[1.75,.98,-.62],.012*play.time),
@@ -577,7 +631,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     piece.visible=own.visible=true;piece.position.copy(p).setY(p.y-level);piece.rotation.set(0,PI,0)
     const left=rest(1);own.position.copy(left).setY(left.y-level+.05);own.rotation.set(0,-PI/2,0)
     const hand=p.clone();hand.x+=.055;hand.y-=.045
-    vincekUp({stoop:.08*offer*(1-leave),hands:[hand.lerp(men.local(v,-.16,.95,.24),leave),left],roll:1.2,at:t<2.2?p.clone().lerp(new V(-2.5,level+1.5,-.35),t<.6?.8:0):new V(-2.5,level+1.5,-.35)},where)
+    vincekUp({stoop:.08*offer*(1-leave),hands:[hand.lerp(men.local(v,-.16,.95,.24),leave),left],roll:1.2,at:p.clone().lerp(new V(-2.5,level+1.5,-.35),.8*(1-smoothstep(t,.2,1))+smoothstep(t,1.85,2.75))},where)
     palmOf.copy(p);palmOf.x-=.05;palmOf.y-=.035
     others.set(-2.12,level+1.02,-.5).lerp(palmOf,take)
     player.reach(pos,others,.05*take*(1-pull),0,PI/2)

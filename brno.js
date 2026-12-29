@@ -1,6 +1,7 @@
 // Chapter IV, August 1850. Loaded by menu.js for ?chapter=4.
 // This is the loop, the story is in brno-day.js.
 import * as T from 'three'
+import {fetchPictures} from './pictures.js'
 import {canvas,audioContext,loading} from './menu.js?three'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {walker} from './walker.js?levels'
@@ -61,6 +62,7 @@ light()
 const sunlight={sun:day.sun,sky:day.sky,shut:day.shut,get name(){return day.part.name},set(key,first){if(first&&parts[fixed])return;part=key;light()}}
 const obstacles=[]
 const story=await townDay({scene,cam,pos,player,obstacles,folk,flock,touch:touchDevice,audio,light:sunlight})
+fetchPictures()
 // Only the prologue needs its voice at once.
 if(!story.resumed)await recordings?.ready
 recordings?.rest()

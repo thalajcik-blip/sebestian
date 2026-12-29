@@ -105,7 +105,7 @@ export function labour(root){
   worn=false
   head.rotation.x=look.x;head.rotation.y=look.y
   for(const a of arms){a.shoulder.quaternion.copy(a.rest);a.elbow.rotation.set(a.bend,0,0)}
-  if(upper){upper=false;return}
+  if(upper){body.rotation.copy(spine);upper=false;return}
   body.position.copy(trunk);body.rotation.copy(spine)
   waist.position.copy(hips);waist.rotation.set(0,0,0)
   for(const l of legs){
@@ -167,6 +167,8 @@ export function labour(root){
   spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
   for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
   upper=only==='arms'
+  // A seated reach can move the shoulders while the hips stay planted.
+  if(upper&&pose.softLook){body.rotation.x+=stoop;body.rotation.y+=twist}
   if(!upper){
   const phase=walked*PI/(2*step)
   shift.set(tilt+.034*side*ease,-.006*ease-drop-.022*stride*(1-cos(2*phase))/2,pose.shift??0)
@@ -181,13 +183,20 @@ export function labour(root){
    const {s,leg,boot}=l,a=phase+(s>0?PI:0),up=stride*max(0,-sin(a)),loose=s===side?0:ease
    leg.position.copy(l.home).add(shift);leg.position.y-=.014*loose
    target.set(l.home.x+l.sole.x+s*(spread+.035*loose),l.home.y+l.sole.y+.1*up-.07*kneel+.05*sin(PI*kneel),l.sole.z*(1-stride)+step*stride*cos(a)-.37*kneel+.12*loose).sub(leg.position)
+   // A planted foot can stay at its own heading through a pivot.
+   const plant=pose.feet?.[s]
+   if(plant){
+    const {x,z,yaw,lift}=plant,c=Math.cos(yaw),sn=Math.sin(yaw)
+    const u=l.home.x+l.sole.x,v=l.home.z+l.sole.z
+    target.set(x+c*u+sn*v,l.home.y+l.sole.y+lift,z-sn*u+c*v).sub(leg.position)
+   }
    const angle=hinge(l.thigh,l.shin,target.length(),false)
    point(leg.quaternion,l.thigh,l.shin,angle,target,l.pole)
    flex(l,angle)
    boot.position.copy(l.shin).applyAxisAngle(X,angle).add(l.thigh)
    // The sole stays flat on the ground and tips only while it is lifted.
    turned.copy(leg.quaternion).invert()
-   boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(.45*up+2.6*kneel,s*(.1+spread+.22*loose)*(1-kneel),0)))
+   boot.quaternion.copy(turned).multiply(foot.setFromEuler(toes.set(.45*up+2.6*kneel,(plant?.yaw??0)+s*(.1+spread+.22*loose)*(1-kneel),0)))
   }
   }
   if(!hands&&!at)return
@@ -203,6 +212,13 @@ export function labour(root){
   })
   if(at){
    target.copy(body.worldToLocal(socket.copy(at))).sub(head.position);target.y-=.14
+   // Soften the gaze near the lap where small hand motions span large angles.
+   if(pose.softLook){
+    const depth=max(.32,target.z)
+    head.rotation.y=lerp(head.rotation.y,.48*atan2(target.x,depth),heed)
+    head.rotation.x=lerp(head.rotation.x,.32*atan2(-target.y,hypot(target.x,depth)),heed)
+    return
+   }
    head.rotation.y=lerp(head.rotation.y,clamp(atan2(target.x,target.z),-.95,.95),heed)
    head.rotation.x=lerp(head.rotation.x,clamp(atan2(-target.y,hypot(target.x,target.z)),-.75,.6),heed)
   }
