@@ -31,7 +31,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  if(town)names.push('steps-paving','steps-boots','staff','gathering','keys-lock')
  else if(spring)names.push('steps-wood','clap','stove','room-day','pond')
  // Only chapter I races boats and goes to school.
- if(spring&&!voices&&!town)names.push('blow','ducks','classroom','hammer','gathering')
+ if(spring&&!voices&&!town)names.push('blow','ducks','classroom','hammer','gathering','stork','hedgehog-steps','hedgehog-sniff')
  // Firewood, apples, the house keys and the tomcat belong to the farewell. The
  // constable in Brno borrows the keys.
  if(!spring||town)names.push('case-open','case-close','case-down')
@@ -358,7 +358,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // A quiet loop behind a scene. Call every frame with its loudness, 0 fades it
  // out. The recording repeats its first second at the end, so the loop points
  // stay clear of the silence an encoder adds.
- const loops={pond:26.85,classroom:27.2,stove:27.2,'room-day':27.2,gathering:27.2},running={}
+ const loops={pond:26.85,classroom:27.2,stove:27.2,'room-day':27.2,gathering:27.2,'hedgehog-steps':13},running={}
  function ambience(name,volume,side=0){
   const buffer=recorded[name]
   if(!buffer||!ctx)return
@@ -378,6 +378,19 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   loop.pan.pan.setTargetAtTime(side,t,.1)
   if(volume)loop.heard=t
   else if(t-loop.heard>3){loop.source.stop();loop.pan.disconnect();delete running[name]}
+ }
+ // One take of an animal at x, z that can be turned up and down while it lasts.
+ // Its at() tells the seconds into the take. Null without the recording.
+ const beside=(x,z,p)=>{const dx=x-p.x,dz=z-p.z;return .6*(dx*Math.cos(heading)-dz*Math.sin(heading))/Math.max(3,Math.hypot(dx,dz))}
+ function creature(name,[from,length],level,x,z,p){
+  const buffer=recorded[name]
+  if(!buffer||!playing||!enabled||document.hidden)return null
+  const t=ctx.currentTime,source=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+  source.buffer=buffer;gain.gain.value=level;pan.pan.value=beside(x,z,p)
+  source.connect(gain).connect(pan).connect(sounds)
+  source.onended=()=>pan.disconnect()
+  source.start(t,from,length)
+  return {at:()=>ctx.currentTime-t,level(v,q){const now=ctx.currentTime;gain.gain.setTargetAtTime(v,now,.12);pan.pan.setTargetAtTime(beside(x,z,q),now,.1)}}
  }
  // Small waves by the bank, from the middle of the pond and a level from 0 to 1.
  function pond(x,z,p,level){
@@ -711,5 +724,5 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   cue:(name,mode)=>!dialogueTrack&&speech?.cue(name,mode),
   stopCues:()=>speech?.stopCues(),
   get inCue(){return !!speech?.inCue},
-  outdoors,purr,discovery,gateSound,chop,reed,sing,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,crank,crankStop,ambience,pond,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
+  outdoors,creature,beside,purr,discovery,gateSound,chop,reed,sing,get enabled(){return enabled},packSound,dialogue,articulation,say,once,lockSound,music:(offset,level)=>accordionBuffer&&ctx.state==='running'?playAccordion(ctx,tunes,accordionBuffer,offset,level):null,play,ring,rustle,breath,ready,scratch,nail,clap,pluck,bass,quack,thud,creak,crank,crankStop,ambience,pond,splash,pour,update,contact,poultry,meow,stats,toggle(){enabled=!enabled;play(playing);return enabled}}
 }

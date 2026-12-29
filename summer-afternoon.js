@@ -555,7 +555,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    drivers()
    pos.set(18.9,0,-14.5)
    player.root.rotation.y=-.5
-   snorted=false;rolling=effects?.start('wagon-road',.4,[],5)
+   snorted=false;rolling=effects?.start('wagon',.4)??effects?.start('wagon-road',.4,[],5)
   },
   act(dt,t){horses.drive(1.2*dt);drivers();if(!snorted&&t>3){snorted=true;effects?.start('horse-snort')}},
   // The wagon comes to rest over the cut.

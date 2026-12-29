@@ -22,24 +22,50 @@ const entries=[
 // one, the letter from Prague, has its own chapter-one-letter.mp3.
 const spoken=[0,6.47,13.67,20.2,26.45,32.13,37.17,43.06],letterEnd=11.23
 
-function stork(scene){
+// Two takes of the clattering bill: where each lies in the file and the moment
+// of every clap, so that the beak shuts exactly when it is heard.
+const clatter=[
+ [[.05,4.35],[.03,.3,.506,.694,.874,1.048,1.224,1.386,1.54,1.688,1.85,2.012,2.18,2.348,2.534,2.63,2.75,2.9,3.048,3.21,3.374,3.536,3.7,3.77,3.868,4.032,4.1,4.202,4.28]],
+ [[4.65,4.79],[.03,.184,.352,.542,.704,.868,1.004,1.098,1.168,1.262,1.39,1.436,1.556,1.712,1.866,2.04,2.162,2.32,2.472,2.62,2.774,2.98,3.068,3.22,3.286,3.442,3.604,3.78,3.946,4.102,4.26,4.436]]
+]
+const sniffs=[[.05,1.12],[1.37,1.3],[2.87,1.44]]
+
+function stork(scene,audio){
  const {group,bird,head,beak}=storkModel()
  group.position.set(1.6,5.2,-18.6);scene.add(group)
  bird.rotation.y=-.35
- return t=>{
-  const clap=Math.max(0,sin(t*.8))
-  beak.rotation.x=.17*clap*Math.abs(sin(t*19))
+ const x=1.6,z=-18.6,{smoothstep}=T.MathUtils
+ let turn=0,next=1.5,start=0,sound=null,active=false
+ // near says how loud he is from where the player stands, 0 to 1.
+ return (t,near,pos,watched)=>{
+  const [part,claps]=clatter[turn%2]
+  // Whoever looks up at him does not wait long for the clatter.
+  if(watched)next=Math.min(next,t+.5)
+  if(!active&&t>=next){active=true;start=t;sound=audio.creature?.('stork',part,near,x,z,pos)}
+  const s=active?sound?.at()??t-start:-1
+  if(active&&s>part[1]){active=false;sound=null;turn++;next=t+3.2+1.3*(turn%3)}
+  sound?.level(near,pos)
+  let open=0,clap=0
+  if(active){
+   clap=smoothstep(s,0,.35)*(1-smoothstep(s,part[1]-.5,part[1]))
+   const i=claps.findIndex(c=>c>s)
+   if(i>0)open=sin(PI*(s-claps[i-1])/(claps[i]-claps[i-1]))
+   else if(!i)open=s/claps[0]
+  }
+  beak.rotation.x=.17*open
   head.rotation.x=-.25*clap+.08*sin(t)
   head.rotation.y=.35*sin(t*.43)
  }
 }
-function hedgehog(scene,p){
+function hedgehog(scene,p,audio){
  const animal=hedgehogModel()
  animal.name='Hedgehog'
  scene.add(animal)
  const {smoothstep,damp}=T.MathUtils
- let clock=0,route=0,phase=0,pause=0,watch=0
- return (dt,observing)=>{
+ let clock=0,route=0,phase=0,pause=0,watch=0,sniffed=0,breath=null,last=0
+ const sniff=(near,pos)=>{breath=audio.creature?.('hedgehog-sniff',sniffs[sniffed++%3],near,p.x,p.z,pos)}
+ return (dt,observing,near,pos)=>{
+  const before=watch
   clock+=dt
   watch=observing?watch+dt:0
   // Stop to smell the path once during the journal close-up.
@@ -57,6 +83,12 @@ function hedgehog(scene,p){
   p.z=31.45-.055*bend
   const pace=speed*(straight+.68*bend)
   phase+=dt*2*PI*.3*pace/.125
+  // He patters while he walks and sniffs where he stops or turns round.
+  audio.ambience?.('hedgehog-steps',dt?.55*near*pace:0,audio.beside?.(p.x,p.z,pos)??0)
+  if(before<.55&&watch>=.55)sniff(near,pos)
+  else if(near>.03&&!observing&&last<4.1&&u>=4.1)sniff(.7*near,pos)
+  last=u
+  breath?.level(observing?near:.7*near,pos)
   const look=side*cos(PI*turn)
   animal.position.set(p.x,0,p.z)
   animal.rotation.y=PI+side*PI*(turn-.5)+.035*sin(phase)*pace
@@ -89,7 +121,9 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
  put(scene,bankModel(),shore.x,.018,shore.z)
  const button=put(scene,buttonModel(),...shore)
  button.rotation.set(.16,-.2,.1)
- const hog=new V(-9.2,.08,31.45),patrol=hedgehog(scene,hog),clapper=stork(scene)
+ const hog=new V(-9.2,.08,31.45),patrol=hedgehog(scene,hog,audio),clapper=stork(scene,audio)
+ // Loudness from the distance. Talks and films push both into the background.
+ const heard=(x,z,full,none,on)=>(inspection||on?1:.3)*(1-T.MathUtils.smoothstep(Math.hypot(pos.x-x,pos.z-z),full,none))
  const letter=put(scene,letterModel(),-2.45,.478,7.34,1.2)
  // Point, reach, camera offset and whether the find is inside the house.
  const targets=[
@@ -136,7 +170,10 @@ export function finds(scene,room,pos,cam,player,audio,refresh,voice){
   restore(list){for(const id of list)if(entries[id])book.found.add(id);book.count();settle()},
   update(dt,elapsed,inside,on){
    time+=dt
-   if(!inside){patrol(dt,inspection?.id===5);clapper(time);swallows.userData.update(time)}
+   const open=inside||!dt?0:1
+   if(!inside){patrol(dt,inspection?.id===5,open*heard(hog.x,hog.z,1.2,7,on),pos);swallows.userData.update(time)}
+   else audio.ambience?.('hedgehog-steps',0)
+   clapper(time,open*(inspection?.id===6?.9:.6*heard(1.6,-18.6,4,17,on)),pos,inspection?.id===6)
    current=null
    let best=Infinity
    for(const t of targets){
