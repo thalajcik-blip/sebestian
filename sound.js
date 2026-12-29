@@ -11,6 +11,7 @@ const random=(a,b)=>a+Math.random()*(b-a)
 const clamp=x=>Math.min(1,Math.max(0,x))
 
 // spring is false in the farewell, true in chapters I and II and 'town' in Brno,
+// 'cottage' in Borkov,
 // where he walks on stone and people murmur.
 export function soundscape(trees,audioContext,spring=false,chapterScore=null,voices=null){
  let accordionBuffer, yard,catCall,chime,channel,decoded
@@ -25,7 +26,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }).catch(err=>console.warn('Animal recordings unavailable',err))
  // Short recorded sounds. Each function below keeps its synthesized version
  // for a file that is missing or still loading.
- const recorded={},town=spring==='town'
+ const recorded={},town=spring==='town',cottage=spring==='cottage'
  const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page','quill']
  // The farewell never steps inside.
  if(town)names.push('steps-paving','steps-boots','staff','gathering','keys-lock')
@@ -34,7 +35,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  if(spring&&!voices&&!town)names.push('blow','ducks','classroom','hammer','gathering','stork','hedgehog-steps','hedgehog-sniff')
  // Firewood, apples, the house keys and the tomcat belong to the farewell. The
  // constable in Brno borrows the keys.
- if(!spring||town)names.push('case-open','case-close','case-down')
+ if(!spring||town||cottage)names.push('case-open','case-close','case-down')
  if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3',{priority:'low'}).then(r=>{
   if(!r.ok)throw new Error(r.statusText)
@@ -114,7 +115,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   tunes=volume(ctx,'music',master)
   talk=volume(ctx,'voices',master)
   speech=narrator(ctx,talk,location.search.includes("stats"))
-  score=chapterScore??(town?pastoral(ctx,sounds,tunes,'chapter-four-music-square.mp3',170.526):voices?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
+  score=chapterScore??(town?pastoral(ctx,sounds,tunes,'chapter-four-music-square.mp3',170.526):voices&&!cottage?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
   // The jail of chapter IV has a quiet track of its own.
   if(town)cellar=pastoral(ctx,sounds,tunes,'chapter-four-music-jail.mp3',160,{waits:true,hushed:.05})
   chapterScore?.output.connect(master)
@@ -272,7 +273,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
     air(t+random(.006,.106),random(1450,4900),2,random(.028,.095)*strength,pan,random(.012,.047),.002)
    }
   }
-  if((!spring||town)&&side<0&&run<.05){
+  if((!spring||town||cottage)&&side<0&&run<.05){
    taps++
    const tap=.064*strength*(1-.64*grass)
    const p=.36*Math.cos(angle-heading)
@@ -503,7 +504,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function reed(n){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime,frequency=n>6?n:[261.63,293.66,329.63,349.23,392,440][n-1]
-  if(!accordionBuffer||voices&&!town){
+  if(!accordionBuffer||voices&&!town&&!cottage){
    note(t,frequency,frequency,frequency,.42,.14,0,.03)
    note(t,frequency*2,frequency*2,frequency*2,.4,.055,0,.03)
    return

@@ -1,0 +1,107 @@
+// The end of Borkov: the herdsman's cottage of pastouska.js with its yard, the
+// road from the fields to the village and what lies around. The middle of the
+// gate is at the origin, so places from the map are places in the world.
+import * as T from 'three'
+import {rise,dice,plain,trees,woods,cottage,chimneys} from './landscapes.js'
+import {kit} from './spring-props.js'
+import {tuft} from './garden.js?canopy'
+import {lane,earth,stone,sheaves,hills,noise,edge,tuft as ridgeAt} from './brno-fields.js'
+import {pastouska,at,fenced} from './pastouska.js'
+import {road} from './borkov-ground.js'
+import {onQuality} from './settings.js'
+
+const {abs,max,sin,hypot,PI}=Math,{smoothstep,lerp}=T.MathUtils
+// Level where one walks, rolling fields beyond.
+const flat=(x,z)=>1-smoothstep(hypot(max(abs(x+2)-24,0),max(abs(z+7)-15,0)),0,9)
+export const height=(x,z)=>lerp(rise(x*.9,z*.9),0,flat(x,z))
+// Points the shadow map covers: the road, the yard and the roof.
+export const seen=[[-15,8],[13.5,8],[-12,-18],[13,-18]].flatMap(([x,z])=>[0,6].map(y=>new T.Vector3(x,y,z)))
+const to=([x,z])=>new T.Vector3(x,0,z)
+// Trodden ways in the yard: to the window, to the door and on to the well.
+const paths=[[[1.2,2.7],[.1,1.2],[.12,-.6],[.1,-2.6],[-.6,-6],[-1.9,-9.4],[-2.4,-11.2]],[[.1,-2.6],[.5,-5.5],[1.6,-9],[2.05,-11.5]],[[2.05,-11.2],[4,-9.2],[6.4,-8]]]
+ .map(points=>new T.CatmullRomCurve3(points.map(to),false,'centripetal'))
+
+export function borkov(scene,leaves){
+ const root=new T.Group(),k=kit(),rand=dice(1865);root.name='borkov';scene.add(root)
+ const trodden=paths.map(p=>p.getSpacedPoints(60)),path=(x,z)=>{let d=99;for(const line of trodden)for(const p of line)d=Math.min(d,hypot(x-p.x,z-p.z));return d}
+ const stubble=new T.Color(0xc4a25c),shade=new T.Color(0xaa8748),meadow=new T.Color(0x76873a),far=new T.Color(0x93a04a),soil=new T.Color(0x9c7a50),turned=new T.Color(0x8a6a48)
+ const inside=(x,z)=>x>fenced.west&&x<fenced.east&&z<0&&z>fenced.north
+ const bare=(x,z)=>.75*max(1-smoothstep(hypot((x-1.2)/8.4,(z+10.6)/2.4)+.5*(noise(x*.8,z*.8)-.5),.55,1.05),1-smoothstep(hypot((x-at.kennel[0])/2.4,(z+8.6)/2.6),.5,1.1),1-smoothstep(hypot(x-at.well[0],z-at.well[1]),1,2.2))
+ const paint=(c,x,z)=>{
+  const d=z-road(x),strip=((Math.floor((d>0?x+.2*z:z-.25*x)/6.5)%4)+4)%4
+  c.copy(stubble).lerp(shade,.5+.5*sin((x+.2*z)*5))
+  // Narrow fields in different colours further off.
+  c.lerp([far,shade,meadow,turned][strip],.75*smoothstep(hypot(x+1,z+7),21,27))
+  c.lerp(meadow,max(1-smoothstep(abs(d),1.6,2.8),smoothstep(x,-12,-9.5)*(1-smoothstep(x,13.5,17))*(1-smoothstep(d,.5,2))*smoothstep(z,-24,-21)))
+  if(inside(x,z))c.lerp(soil,bare(x,z))
+ }
+ plain(root,paint,height)
+ // The ground between its corners a metre apart, so the edges of the ways match.
+ const corner=new Map(),mixed=new T.Color()
+ const under=(c,x,z)=>{
+  const a=Math.floor(x),b=Math.floor(z),u=x-a,v=z-b;c.setRGB(0,0,0)
+  for(const [i,j,w] of [[0,0,(1-u)*(1-v)],[1,0,u*(1-v)],[0,1,(1-u)*v],[1,1,u*v]]){
+   const key=(a+i)+','+(b+j);if(!corner.has(key)){paint(mixed,a+i,b+j);corner.set(key,mixed.clone())}
+   const q=corner.get(key);c.r+=q.r*w;c.g+=q.g*w;c.b+=q.b*w
+  }
+ }
+ const dust=new T.Color(0xb3a586),clay=new T.Color(0x857660),worn=new T.Color(0x6a604f),weeds=new T.Color(0x7f8a3e),bell=(d,w)=>Math.exp(-d*d/(w*w)),skin=earth()
+ // Ways fade into the ground at their edges. shares is how much of the earth
+ // covers the ground at each vertex.
+ const way=Object.assign(skin.clone(),{transparent:true,depthWrite:false})
+ let shares=[]
+ const fade=order=>{
+  const mesh=root.children.at(-1),{geometry}=mesh,rgb=geometry.attributes.color,rgba=new Float32Array(4*rgb.count)
+  for(let i=0;i<rgb.count;i++)rgba.set([rgb.getX(i),rgb.getY(i),rgb.getZ(i),shares[i]],4*i)
+  geometry.setAttribute('color',new T.BufferAttribute(rgba,4));mesh.renderOrder=order;shares=[]
+ }
+ // The road with two ruts and grass between them.
+ const rows=[];for(let x=-48,s=0;x<46;){const step=x>-22&&x<16?.2:.5,b=(road(x+.1)-road(x))/.1;rows.push({x,z:road(x),tx:1,tz:b,s});x+=step;s+=step}
+ lane(root,rows,1.6,26,way,under,height,(u,s,c,x,z)=>{
+  const side=u>0?1:-1,d=abs(u),lim=edge(x,side)+.16*(noise(x*4.3,z*4.3)-.5),on=1-smoothstep(d,lim-.22,Math.min(1.55,lim+.18))
+  const rut=bell(d-.47-.13*(noise(x*.5,side*3)-.5),.13+.05*noise(x*.9,side+20))*(.45+.55*noise(x*.8,side*9+60)),ridge=(1-smoothstep(abs(u-.12*(noise(x*.7,90)-.5)),.08,.27))*ridgeAt(x)
+  mixed.copy(clay).lerp(dust,noise(x*1.3,z*1.1)*.75+.35*noise(x*5.5,z*5.5)-.05).lerp(worn,.85*rut).lerp(weeds,.85*ridge)
+  c.copy(mixed);shares.push(on);return .006+on*(.012+.02*noise(x*2.6,z*2.6)+.012*ridge-.014*rut)
+ })
+ fade(0)
+ for(const [j,line] of paths.entries()){
+  const whole=line.getLength(),n=Math.round(whole*9)
+  lane(root,Array.from({length:n+1},(_,i)=>{const p=line.getPointAt(i/n),q=line.getTangentAt(i/n);return {x:p.x,z:p.z,tx:q.x,tz:q.z,s:i/n*whole}}),.72,12,way,under,height,(u,s,c,x,z)=>{
+   const lim=.34+.2*(noise(s*.9+j*20,u>0?5:15)-.5)+.14*(noise(x*4,z*4)-.5),on=(1-smoothstep(abs(u),lim-.2,lim+.2))*smoothstep(s,0,1)*(1-smoothstep(s,whole-1.2,whole))
+   c.copy(clay).lerp(dust,noise(x*1.7,z*1.7)*.8).lerp(worn,.3*bell(u,.16));shares.push(.88*on)
+   return .009+.002*j+on*(.006+.012*noise(x*3,z*3))
+  })
+  fade(j+1)
+ }
+ for(let x=-23;x<16;x+=.5+1.6*rand()){
+  const side=rand()<.5?-1:1,z=road(x)+side*(edge(x,side)+.12+.3*rand());if(path(x,z)<.6)continue
+  stone(k,x,height(x,z),z,.05+.14*rand()**2)
+ }
+ for(let i=0;i<70;i++){const x=-22+36*rand(),z=road(x)+(rand()-.5)*1.7;stone(k,x,height(x,z)+.02,z,.012+.02*rand())}
+ // The village lies behind the bend, only a picture from here.
+ const smokes=[[24,-10,8,-.5],[31,-20,7.5,.2],[23,-25,8.5,.4],[37,-6,9,-.9],[34,-33,8,.1],[42,-17,8,-.4]].map(([x,z,w,yaw])=>{const o=cottage(k,null,x,z,w,yaw,false);return o})
+ {
+  // The chapel tower of Borkov above the roofs.
+  const [x,z]=[36,-26],y=height(x,z);k.box(0xeee2c8,x,y+3.6,z,2.6,7.4,2.6);k.box(0x8a7a62,x,y+7.4,z,2.9,.25,2.9)
+  k.piece(new T.ConeGeometry(2.05,3.1,4).rotateY(PI/4),0x7d4436,x,y+9.05,z);k.stick(0x4a4038,[x,y+10.5,z],[x,y+11.7,z],.05);k.box(0x4a4038,x,y+11.3,z,.5,.07,.07)
+  for(const s of [-1,1])k.box(0x43392f,x+s*.62,y+6,z+1.31,.55,1.1,.05)
+ }
+ k.build(root)
+ sheaves(root,[[-17,9.4,'hat',8],[-11.2,10.6,'hat',7],[-5.6,9.6,'bare',6],[.8,11.2,'hat',8],[6.4,9.7,'lying',9],[12.4,11.6,'hat',7],[-21,12.6,'bare',7],[-8.4,14.4,'hat',7],[4,15.4,'hat',8],[-2.4,8.9,'fallen'],[-15,-4,'hat',8],[-18.4,-9,'bare',6],[-14.6,-12.4,'hat',7]],height)
+ const home=pastouska(root,0,leaves)
+ for(const [o,shape] of woods(root,[[-20,-14,1.1,1,3],[-17,-20,1.2,2,2],[17.6,-11,1.15,1,1],[19,2,1.05,2,5],[20,-17,1.2,0,.6],[-24,6.8,1.15,1,4],[3.5,-26,1.2,2,.4],[-7,-26,1.1,1,2.2],[27,-15,1.2,1,2],[30,-9,1.1,2,1]],0x8a7462,false)){
+  o.position.y=height(o.position.x,o.position.z)-.05;o.add(new T.Mesh(trees()[shape].leaves,leaves))
+ }
+ // Grass on the verges and in the yard, thinner where people walk.
+ const count=8200,grass=new T.InstancedMesh(tuft(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),count),m=new T.Object3D(),tint=new T.Color()
+ for(let i=0;i<count;){
+  const yard=rand()<.55,x=yard?fenced.west+.1+rand()*(fenced.east-fenced.west-.2):-23+rand()*38,z=yard?-rand()*20.4:7.6-rand()*9,d=z-road(x),side=d>0?1:-1
+  if(abs(d)<edge(x,side)+.02&&(abs(d)>.15||ridgeAt(x)<.5||rand()<.4)||path(x,z)<.4||home.built(x,z)||inside(x,z)&&rand()<1.25*bare(x,z)||d>2.7&&rand()<.7)continue
+  const green=d<2.7,v=.35+.25*rand();m.position.set(x,height(x,z),z);m.rotation.set(0,rand()*6,0);m.scale.set(v,abs(d)<.3?.09:green?.17+.2*rand():.13,v);m.updateMatrix()
+  grass.setMatrixAt(i,m.matrix);grass.setColorAt(i++,tint.set(green?[0xa9b452,0x97a544,0xc3b95e][i%3]:0xe6c069).multiplyScalar(1.15))
+ }
+ grass.frustumCulled=false;grass.receiveShadow=true;root.add(grass);onQuality(q=>{grass.count=Math.round(count*q.grass)})
+ const range=new T.Group();range.scale.set(1.75,1.5,1.75);range.position.y=-.4;root.add(range);hills(range,[-.93,-.37])
+ const smoke=chimneys(root,[home.chimney,...smokes.slice(0,2)],0xf0dcc8)
+ return {root,home,update:smoke}
+}

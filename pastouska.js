@@ -14,6 +14,7 @@ const {sin,cos,tan,PI,abs,max,min,hypot}=Math,{lerp,smoothstep}=T.MathUtils
 // Room, hall and cowshed under one roof. The front looks south to the road.
 export const house={west:-5,east:8,front:-12,back:-17,wall:2.3,hall:1,shed:3.2}
 export const fenced={west:-9,east:11,south:0,north:-20.6}
+// All places the chapter needs, in metres from the middle of the gate.
 export const at={gate:[0,0],window:[-2.5,-12],door:[2.1,-12],stable:[5.6,-12],bench:[-4.15,-11.55],kennel:[3.5,-9.9],well:[7.6,-8.4],wood:[8.6,-14.4],pear:[-7,-14.8],garden:[1,-19]}
 const sill=.92,opening={w:.94,h:1.02},pitch=.74
 
@@ -287,7 +288,7 @@ export function pastouska(root,y,leaves){
   for(let j=0;j<pears;j++){spot.fromBufferAttribute(p,Math.floor(rand()*p.count)).applyMatrix4(o.matrix);spot.y-=.08;fruit.setMatrixAt(j,matrix.makeTranslation(spot));fruit.setColorAt(j,new T.Color([0xc9b23c,0xd9a63a,0xa9ad45][j%3]))}
  }
  fruit.frustumCulled=false;yard.add(fruit)
- return {root:yard,chimney:[chimney[0],y+ridge+1,chimney[1]],
+ return {root:yard,pane,chimney:[chimney[0],y+ridge+1,chimney[1]],
   // Where no grass grows: under the walls, at the well, the kennel and the wood.
   built:(a,b)=>a>west-.3&&a<east+1.3&&b<front+.35&&b>back-.3||hypot(a-at.well[0],b-at.well[1])<.95||abs(a-at.kennel[0])<.5&&abs(b-at.kennel[1])<.7||hypot(a-9.4,b+10.7)<.5||abs(a-at.garden[0])<4.9&&abs(b-at.garden[1])<1.3}
 }

@@ -513,6 +513,13 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    head.rotation.x+=.35*pull.bow+.065*kneel
    hatArm.rotation.x=-torso.rotation.x
   }
+  // On the ground, his knees drawn up in front of him.
+  const floor=pull?.floor||0
+  if(floor){
+   torso.position.y-=.785*floor;torso.position.z-=.04*floor
+   torso.rotation.x+=.2*sin(PI*floor)-.06*floor
+   head.rotation.x-=.1*floor
+  }
   if(sit){
    torso.position.y-=.33*sit
    torso.position.z+=.03*sit
@@ -611,7 +618,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    }
   }
   const crouch=smoothstep(bendDown,0,1)*(1-sit)*(1-kneel)
-  const hemLift=sit+.62*crouch
+  const hemLift=sit+.62*crouch+.8*floor
   // Roll around the planted toes before solving the knee.
   const roll=.24*smoothstep(bendDown,.38,1)*(1-sit)*(1-kneel)
   const heelLift=.18*sin(roll)-.085*(1-cos(roll))
@@ -638,8 +645,12 @@ export async function walker(scene,contact,onProgress,young=false,dress){
     foot.position.set(s*.12,height,T.MathUtils.lerp(z,-.34,fold))
     foot.rotation.x=angle
    }
+   if(floor){
+    foot.position.set(s*(.12+.05*floor),.085+.1*sin(PI*floor)*(s<0?1:.4),T.MathUtils.lerp(z,s<0?.53:.6,floor))
+    foot.rotation.x=0
+   }
    // Solve the knee on the perpendicular bisector of the hip–ankle line.
-   const dy=torso.position.y-foot.position.y,dz=(fold?foot.position.z:z)-torso.position.z
+   const dy=torso.position.y-foot.position.y,dz=(fold||floor?foot.position.z:z)-torso.position.z
    const span=Math.hypot(dy,dz)
    const offset=Math.sqrt(Math.max(.001,.432**2-.25*span*span))/Math.max(.001,span)
    limb.kneeY=foot.position.y+.5*dy+dz*offset
@@ -651,7 +662,8 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    }
    limb.bent=climb?1:crouch
    limb.slope=(1-.42*crouch)*(1-sit)*(1-kneel)*(limb.kneeZ-torso.position.z)/Math.max(.22,torso.position.y-limb.kneeY)
-   limb.fold=fold
+   // The sitting leg bends its cloth like the kneeling one.
+   limb.fold=floor?Math.max(.001,floor):fold
    limb.rise=rise
    limb.z=z
   }

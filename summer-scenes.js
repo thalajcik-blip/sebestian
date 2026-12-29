@@ -171,7 +171,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  function remark(id,heard=false){
   if(said.has(id))return
   said.add(id)
-  if(!heard)queue.push(remarks[id])
+  if(!heard&&remarks[id])queue.push(remarks[id])
  }
  const close=(a,b,r)=>hypot(pos.x-a,pos.z-b)<r
  // The parlour lies fifty metres above the yard, so distances on the ground

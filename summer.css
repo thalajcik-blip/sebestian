@@ -204,7 +204,7 @@
 }
 /* Without the joystick a low screen has room for the lines beside the button, below the faces. */
 @media(orientation:landscape) and (max-height:500px){
- :is([data-chapter="2"],[data-chapter="4"]).touch body.talking #film[hidden]~#dialogue{--edge:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));left:calc((100vw - 220px)/2);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 7px);max-width:calc(100vw - 236px - 2*var(--edge))}
+ :is([data-chapter="2"],[data-chapter="4"],[data-chapter="5"]).touch body.talking #film[hidden]~#dialogue{--edge:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));left:calc((100vw - 220px)/2);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 7px);max-width:calc(100vw - 236px - 2*var(--edge))}
 }
 /* Black between two shots of a scene. */
 #curtain{position:fixed;inset:0;background:#0f0b08;opacity:0;pointer-events:none}

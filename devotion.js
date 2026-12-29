@@ -186,6 +186,13 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   // Kneeling with the accordion: the case stands beside him and both hands
   // hold the instrument in front of his chest, or rest while he talks.
   if(action.case){carrier.position.copy(action.case);carrier.quaternion.setFromAxisAngle(up,PI+.4)}
+  // Hands at rest on two points of his own frame, such as his knees.
+  if(action.hands){
+   for(const [arm,point] of [[right,action.hands[0]],[left,action.hands[1]]]){
+    arm.palm.position.lerp(local.set(...point),action.rest);arm.palm.quaternion.slerp(rotation.identity(),action.rest)
+    arm.solve(torso,0,0,1,1)
+   }
+  }
   if(!action.instrument)return
   fingers.morphTargetInfluences[0]=0
   const {instrument,extension,handKey,press}=action

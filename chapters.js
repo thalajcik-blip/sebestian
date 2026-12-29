@@ -33,7 +33,8 @@ chapters.innerHTML=`<form method="dialog"><h2 id="chaptersTitle">Kapitoly</h2><b
 </nav>`
 document.body.append(chapters)
 // The current chapter is already loaded behind the dialog.
-chapters.querySelector('[aria-current]').onclick=event=>{event.preventDefault();chapters.close()}
+const present=chapters.querySelector('[aria-current]')
+if(present)present.onclick=event=>{event.preventDefault();chapters.close()}
 chapters.onkeydown=event=>event.stopPropagation()
 chapters.onclick=event=>{
  if(event.target!==chapters)return

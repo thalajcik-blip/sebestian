@@ -247,7 +247,7 @@ body.mapping #film[hidden]~#dialogue{bottom:max(116px,17%)!important}
 }
 #memoryPage p:empty{visibility:hidden}
 #memoryPage p[data-speaker]::before{content:attr(data-speaker);display:block;margin-bottom:3px;font:600 11px system-ui;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
-[data-chapter="4"] body:has(#ending[open]) :is(#dialogue,article,#journey,#hudStack,#view,aside){display:none}
+:is([data-chapter="4"],[data-chapter="5"]) body:has(#ending[open]) :is(#dialogue,article,#journey,#hudStack,#view,aside){display:none}
 @media(prefers-reduced-motion:reduce){#journeyMap .flakes{display:none}#journeyMap :is(ellipse,.village>g){transition:none!important}}
 
 /* The keyhole of the church door, two panes of darkness around it. */

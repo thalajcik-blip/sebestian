@@ -1,0 +1,191 @@
+// Chapter V, Verunka. Loaded by menu.js for ?chapter=5.
+// This is the loop, the story is in borkov-day.js.
+import * as T from 'three'
+import {fetchPictures,picturesReady} from './pictures.js'
+import {canvas,audioContext,loading} from './menu.js?three'
+import {touchControls,touchDevice} from './touch.js?keycaps'
+import {walker} from './walker.js?levels'
+import {soundscape} from './sound.js?levels'
+import {voices,five} from './summer-voice.js'
+import {views} from './view.js?hud'
+import {post} from './post.js?levels'
+import {advanceWind,windShadows} from './breeze.js?canopy'
+import {orchard} from './orchard.js?summer'
+import {oakBark} from './summer-logs.js'
+import {linen} from './summer-linen.js'
+import {unstuck} from './unstuck.js'
+import {walkable,reach,away,road,roadside} from './borkov-ground.js'
+import {at} from './pastouska.js'
+import {borkov,seen} from './borkov-yard.js'
+import {daylight} from './borkov-light.js'
+import {borkovDay} from './borkov-day.js'
+
+loading(5)
+const render=new T.WebGLRenderer({canvas,antialias:false})
+render.shadowMap.enabled=true;render.shadowMap.type=T.PCFShadowMap
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.045,340)
+const recordings=voices(audioContext,{chapter:'five',files:five})
+const trees=[...roadside,[...at.pear,4.6]]
+const audio=soundscape(trees,audioContext,'cottage',null,recordings)
+const bark=await new T.TextureLoader().loadAsync('tree.png')
+loading(15)
+const day=daylight(scene,seen)
+loading(30)
+// Grass by the fence and on the verges, trodden earth elsewhere, clay indoors.
+const tread=(p,yaw,side,run,pace)=>audio.contact(p,yaw,side,run,pace,p.y<1&&(Math.abs(p.z-road(p.x))>1.05&&p.z>-.4||p.x<-5)?'steps-grass':'steps-dirt')
+const player=await walker(scene,tread,e=>{if(e.total>0)loading(35+32*e.loaded/e.total)},false,linen)
+loading(68)
+const view=views(scene,cam,[],[],reach)
+function add(g,m,x,y,z){
+ const o=new T.Mesh(g,m);o.position.set(x,y,z);windShadows(o);o.receiveShadow=o.castShadow=true;scene.add(o);return o
+}
+const before=new Set(scene.children)
+orchard(trees,bark,add,view.overview,null,null,day.dusk,oakBark())
+let leaves=null
+for(const o of scene.children)if(!before.has(o))o.traverse(m=>{if(m.material?.name==='foliage')leaves??=m.material})
+const yard=borkov(scene,leaves)
+loading(83)
+// The dust in the air is lit evenly.
+const probes=new T.Data3DTexture(Uint8Array.from({length:5*3*48*4},(_,i)=>[150,146,138,255][i%4]),5,3,48)
+probes.minFilter=probes.magFilter=T.LinearFilter;probes.needsUpdate=true
+const draw=post(render,scene,cam,day.sun,probes,touchDevice)
+
+const {lerp}=T.MathUtils,$=q=>document.querySelector(q),start=$('#startGame'),keys=new Set()
+const pos=new T.Vector3(-19.5,0,road(-19.5)),vel=new T.Vector3()
+let yaw=-Math.PI/2,pitch=-.02,active=false,step=0,previous=0
+player.root.rotation.y=yaw+Math.PI
+const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
+day.set('vecer');glow(0)
+const light={sun:day.sun,sky:day.sky,shut:day.shut,set:day.set,get name(){return day.part.name}}
+const obstacles=[]
+const story=await borkovDay({scene,cam,pos,player,obstacles,yard:{...yard.home,glow},touch:touchDevice,audio,light})
+fetchPictures()
+recordings?.rest()
+if(story.start){const [x,z,facing]=story.start;pos.set(x,0,z);yaw=facing-Math.PI;player.root.rotation.y=yaw+Math.PI}
+function look(dx,dy){
+ if(!active||story.busy)return
+ yaw-=dx
+ pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
+}
+function camera(){
+ view.toggle()
+ $('b').hidden=!view.firstPerson
+}
+function toggleAudio(){
+ const enabled=audio.toggle()
+ $('#muted').hidden=enabled
+ $('#sound').textContent=enabled?'Vypnout zvuk':'Zapnout zvuk'
+ $('#volume').setAttribute('aria-pressed',String(!enabled))
+}
+const controls=touchControls(canvas,{look,interact:story.interact,camera,audio:toggleAudio,pause:()=>play(false)})
+controls.display('',false,false,false)
+function play(on){
+ active=on
+ keys.clear()
+ vel.set(0,0,0)
+ previous=performance.now()
+ audio.play(on)
+ controls.show(on)
+ story.show(on)
+ $('b').hidden=!on||!view.firstPerson
+ $('main').inert=on
+ $('main').style.opacity=on?0:1
+ start.disabled=on
+ if(!on){
+  $('aside').textContent=''
+  start.textContent='Pokračovat　 →'
+  document.exitPointerLock?.()
+ }
+}
+const capture=()=>{if(!touchDevice)canvas.requestPointerLock?.()?.catch(()=>{})}
+start.onclick=()=>{play(true);if(!story.reading&&!story.mouse)capture()}
+// Scenes with buttons on the screen set the mouse free and take it back after.
+let free=false
+function pointer(){
+ if(free===story.mouse)return
+ free=story.mouse
+ if(!free)capture()
+ else document.exitPointerLock?.()
+}
+story.onclose=()=>{keys.clear();previous=performance.now();if(active&&!story.reading&&!story.mouse)capture()}
+if(!touchDevice){
+ document.onpointerlockchange=()=>{if(active&&!story.reading&&!story.mouse&&!document.pointerLockElement)play(false)}
+ canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+ document.onmousemove=e=>{if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)}
+}
+window.onkeydown=e=>{
+ if(!active||e.repeat||story.reading||e.ctrlKey||e.metaKey||e.altKey)return
+ keys.add(e.code)
+ if(e.code==='Escape')play(false)
+ if(e.code==='KeyC')camera()
+ if(e.code==='KeyM')toggleAudio()
+ if(e.code==='KeyE')story.interact()
+ if(e.code==='KeyQ')story.toggle()
+ const panel={KeyR:story.openCase,KeyJ:story.openJournal,KeyV:story.openAlbum,KeyI:story.openCard}[e.code]
+ if(panel){panel();keys.clear()}
+}
+window.onkeyup=e=>keys.delete(e.code)
+window.onblur=()=>keys.clear()
+
+const near=([x,z],r)=>Math.hypot(pos.x-x,pos.z-z)<r
+const place=()=>near([at.pear[0],at.pear[1]],3)?'Pod hruškou':near(at.well,2.4)?'Studna':near(at.gate,1.6)?'Branka':pos.z<-.2?'Dvorek pastoušky':'Cesta do Borkova'
+const apart=(x,z)=>obstacles.every(([a,,b,w,,d])=>Math.abs(x-a)>w/2+.3||Math.abs(z-b)>d/2+.3)
+const open=(x,z)=>walkable(x,z)&&apart(x,z)
+function frame(dt){
+ const pad=controls.input
+ input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
+ if(pad.x||pad.z)input.set(pad.x,0,pad.z)
+ input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run?3.6:1.95)
+ if(story.busy){vel.setScalar(0);input.setScalar(0)}
+ vel.lerp(input,1-Math.exp(-dt*10))
+ const clear=story.indoors?story.passable:open
+ if(!story.busy)unstuck(pos,clear)
+ delta.copy(pos)
+ for(const a of ['x','z']){
+  pos[a]+=vel[a]*dt
+  const out=!story.indoors&&away(pos.x,pos.z)
+  if(out||!clear(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
+  if(out)story.leaving()
+ }
+ delta.subVectors(pos,delta)
+ story.walk(dt,delta)
+ step+=delta.length()*4.4
+ view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.indoors)
+ if(story.indoors&&!story.staged)story.camera(yaw,pitch,view)
+ player.update(pos,delta,dt,!view.firstPerson||story.staged,true,story.pose())
+ $('b').hidden=!view.firstPerson||story.staged
+ story.update(dt,delta.length(),controls)
+ pointer()
+ yaw=story.turned()??yaw
+ $('aside').textContent=story.busy?'':story.indoors?'Světnice':place()
+ if(!story.indoors)yard.update(dt,previous/1000)
+ // Crickets and a wide field, behind the wall when he is inside.
+ ambient('evening-field',story.indoors?.22:1)
+ audio.update(pos,yaw,story.hush?'room':null)
+ advanceWind(dt)
+ // The dog and the leaves would smear in the frames kept for a still camera.
+ if(!story.covered)draw(true)
+}
+const around={}
+// The candle behind her window after sunset.
+function glow(f){yard.home.pane.material.color.setRGB(lerp(.05,1.7,f),lerp(.05,1.02,f),lerp(.06,.42,f))}
+// A loop that starts with its first need and later only changes its level.
+function ambient(name,level){
+ const one=around[name]??={level:0}
+ if(!one.sound&&level)one.sound=audio.voices?.effects.start(name,1)
+ if(one.sound&&(Math.abs(level-one.level)>.01||!level&&one.level))one.sound.gain(one.level=level)
+}
+function tick(time){
+ const elapsed=Math.max(0,Math.min(.06,(time-previous)/1000))
+ previous=time
+ if(active&&!story.reading)frame(elapsed)
+ requestAnimationFrame(tick)
+}
+loading(95)
+frame(0)
+// The yard has no lamps, the parlour two.
+await picturesReady()
+await draw.warm(0,2)
+await loading(100)
+play(true)
+requestAnimationFrame(tick)

@@ -11,7 +11,6 @@ export const books=[
  {id:'pribehy',name:'Knížka s příběhy',about:'Vyprávění na mnoho večerů, s obrázky.',color:0x47683c},
  {id:'rady',name:'Rady pro hospodáře',about:'O poli, dobytku a včelách.',color:0x86592c}
 ]
-const byId=id=>books.find(b=>b.id===id)
 
 // ---- The case in the scene. It opens towards its local +x.
 // Seen by its reader the spine is on the left and the top edge at +z.
@@ -24,7 +23,7 @@ function volume(color){
  add(gold,0,.0262,0,.008,.001,.09);add(gold,0,.0262,.018,.05,.001,.008)
  return book
 }
-export function openCase(scene){
+export function openCase(scene,list=books){
  const root=new T.Group(),door=new T.Group();root.name='almárka';root.visible=false;scene.add(root)
  const paint=(color,rough=.8)=>new T.MeshStandardMaterial({color,roughness:rough}),olive=paint(0x55633c),trim=paint(0x46502f),oak=paint(0xa67c4c)
  const box=(parent,m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o)}
@@ -33,17 +32,18 @@ export function openCase(scene){
  door.position.set(.16,0,-.238);root.add(door);box(door,olive,0,.34,.238,.024,.62,.476)
  const finish=new T.MeshStandardMaterial({vertexColors:true,roughness:.78})
  for(const [parent,g,x,z] of [[door,doorDetails(),.012,.238],[root,caseDetails(),0,0]]){const o=new T.Mesh(g,finish);o.rotation.y=Math.PI/2;o.position.set(x,.34,z);o.castShadow=true;parent.add(o)}
- const volumes=Object.fromEntries(books.map((b,i)=>{const v=volume(b.color);v.position.set(.012,.029+lying+.026+.163*(3-i),offeredAt(i));const rest=shelfful(i);rest.position.y=.0285+.163*(3-i);root.add(rest);v.userData.shelf=v.position.clone();root.add(v);return [b.id,v]}))
+ const volumes=Object.fromEntries(list.map((b,i)=>{const v=volume(b.color);v.position.set(.012,.029+lying+.026+.163*(3-i),offeredAt(i));const rest=shelfful(i);rest.position.y=.0285+.163*(3-i);root.add(rest);v.userData.shelf=v.position.clone();root.add(v);return [b.id,v]}))
+ for(let i=list.length;i<4;i++){const rest=shelfful(i);rest.position.y=.0285+.163*(3-i);root.add(rest)}
  // The hymnal has already gone to Apolena. Keep the Gospel in its place.
  const gospel=volume(0x632923)
  gospel.visible=false;root.add(gospel)
- const at=new T.Vector3()
+ const at=new T.Vector3(),first=volumes[list[0].id]
  return {
   root,gospel,
   swing(f){door.rotation.y=2.05*f},
   shelveGospel(){
    root.add(gospel);gospel.visible=true
-   gospel.position.copy(volumes.zpevnik.userData.shelf);gospel.rotation.set(0,0,0)
+   gospel.position.copy(first.userData.shelf);gospel.rotation.set(0,0,0)
   },
   show(x,y,z,yaw,sold,open=true){
    gospel.visible=false;root.visible=true;root.position.set(x,y,z);root.rotation.set(0,yaw,0);door.rotation.y=open?2.05:0
@@ -61,17 +61,19 @@ const emblem={
  zpevnik:'<path d="M50 34v44M38 48h24"/><path d="M27 92q23-14 46 0M27 99q23-14 46 0"/>',
  slabikar:'<text x="50" y="72" text-anchor="middle" font-size="37" font-family="Georgia" fill="#ecd29a" stroke="none">A a</text><path d="M28 88h44M34 96h32"/>',
  pribehy:'<rect x="24" y="36" width="52" height="46" rx="2"/><path d="M27 78q12-15 23-5t23-7M61 71V53m0 2q-11-3-5-11 9-6 12 4 2 6-7 7"/><circle cx="36" cy="48" r="4"/>',
+ trpelivost:'<path d="M50 40v44M36 54h28"/><path d="M31 62q19-17 38 0t-5 27-33-4M34 57l-6-4M66 57l6-4M30 80l-7 2M70 80l7 2"/>',
+ cesta:'<path d="M24 92h52M30 92V70h40v22M37 70q13-26 26 0M50 57V47M45 51h10M46 92V80q4-6 8 0v12"/><path d="M50 105q-16 2-10 9t22 7"/>',
  rady:'<path d="M50 100V44"/><path d="M50 44q-7-9 0-17 7 8 0 17M50 58q-13-1-14-12 12 0 14 12q2-12 14-12-1 11-14 12M50 73q-13-1-14-12 12 0 14 12q2-12 14-12-1 11-14 12M50 88q-13-1-14-12 12 0 14 12q2-12 14-12-1 11-14 12"/>'
 }
 const cover=b=>`<svg viewBox="0 0 100 136" aria-hidden="true"><rect x="8" y="5" width="88" height="128" rx="3" fill="#e8d6ab"/><rect x="4" y="3" width="88" height="128" rx="4" fill="#${b.color.toString(16)}"/><path d="M13 3v128" stroke="#0003" stroke-width="5"/><g fill="none" stroke="#ecd29a" stroke-width="2" stroke-linecap="round"><rect x="19" y="13" width="65" height="108" rx="3"/><g transform="translate(1.5 4)">${emblem[b.id]}</g></g></svg>`
 
-export function bookDialog(touch,audio,sold){
+export function bookDialog(touch,audio,sold,list=books){
  const ui=document.createElement('dialog');ui.id='bookcase';ui.setAttribute('aria-labelledby','bookcaseTitle')
  ui.innerHTML='<h2 id="bookcaseTitle">Almárka</h2><p></p><div class="shelves"></div><output aria-live="polite"></output><button class="close">Zavřít</button>'
  document.body.append(ui)
  const clue=ui.querySelector('p'),shelves=ui.querySelector('.shelves'),note=ui.querySelector('output'),close=ui.querySelector('.close')
  let asked=null,finished=null,taken=false
- const buttons=books.map((b,i)=>{
+ const buttons=list.map((b,i)=>{
   const x=document.createElement('button');x.className='book'
   x.innerHTML=`<i>${spines(6,i*9+2)}</i>`+cover(b)+`<span>${touch?'':`<kbd>${i+1}</kbd>`}<strong>${b.name}</strong><small>${b.about}</small></span>`
   x.onclick=()=>pick(b,x);shelves.append(x);return x
@@ -83,12 +85,12 @@ export function bookDialog(touch,audio,sold){
   }
   // The book goes back to its shelf with a smile.
   button.disabled=true;audio.packSound('close');button.classList.add('back');setTimeout(()=>button.classList.remove('back'),600)
-  note.textContent=asked.her?'Ta by se jí nehodila. Copak to říkala?':'Ta by se mu nehodila. Copak to říkal?'
+  note.textContent=asked.no?.[b.id]??(asked.her?'Ta by se jí nehodila. Copak to říkala?':'Ta by se mu nehodila. Copak to říkal?')
   clue.classList.remove('again');void clue.offsetWidth;clue.classList.add('again')
  }
  function open(){
   document.exitPointerLock?.()
-  buttons.forEach((x,i)=>{const gone=sold.has(books[i].id);x.disabled=gone;x.classList.toggle('gone',gone)})
+  buttons.forEach((x,i)=>{const gone=sold.has(list[i].id);x.disabled=gone;x.classList.toggle('gone',gone)})
   note.textContent='';ui.showModal();audio.packSound('case-open')
  }
  ui.oncancel=e=>{if(asked)e.preventDefault()}
@@ -109,7 +111,7 @@ export function bookDialog(touch,audio,sold){
   },
   look(){
    asked=null;close.hidden=false;ui.classList.remove('asking')
-   const left=books.length-sold.size
+   const left=list.length-sold.size
    clue.textContent=left===1?'Tyhle knížky si vezme někdo za Brnem.':'Tyhle knížky ještě čekají na své lidi.'
    open()
   }

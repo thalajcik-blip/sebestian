@@ -15,9 +15,11 @@ for(const name of ['module','core']){
 function fetchAhead(){
  const files=['kubinek.glb?whiskers','tree.png']
  // The town of chapter IV shares neither the village nor its people.
- if(!town)files.push('tomas.glb?collar','atlas.png','light.bin?barn-trees','world.json?school-tree')
- if(!town)files.push('journal-art/holy-pictures.jpg','journal-art/butterflies.png')
- if(town)files.push('brno-heads.bin?portraits','brno-saints.glb','tomas.glb?collar','chapter-four-opening-1.mp3')
+ if(!town&&!borkov)files.push('tomas.glb?collar','atlas.png','light.bin?barn-trees','world.json?school-tree')
+ if(!town)files.push('journal-art/holy-pictures.jpg')
+ if(!town&&!borkov)files.push('journal-art/butterflies.png')
+ if(borkov)files.push('tomas.glb?collar','dog.glb')
+ else if(town)files.push('brno-heads.bin?portraits','brno-saints.glb','tomas.glb?collar','chapter-four-opening-1.mp3')
  else if(spring)files.push('chapter-one-intro.mp3','journal-art/ferdinand.jpg','journal-art/brotherhood.jpg')
  else if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones','journal-art/ferdinand.jpg')
  else files.push('krejcar.jpg')
@@ -46,6 +48,7 @@ start.onclick=async()=>{
   if(spring)await import('./spring.js?three')
   else if(summer)await import('./summer.js')
   else if(town)await import('./brno.js')
+  else if(borkov)await import('./borkov.js')
   else await import('./main.js?three')
  }catch(error){
   journey.cancel()
@@ -66,7 +69,7 @@ const loader=document.querySelector('#journeyLoader')
 const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const chapter=document.documentElement.dataset.chapter
-const spring=chapter==='1',summer=chapter==='2',town=chapter==='4'
+const spring=chapter==='1',summer=chapter==='2',town=chapter==='4',borkov=chapter==='5'
 import('./chapters.js?four').catch(error=>console.warn('Chapter menu unavailable',error))
 import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',error))
 if(spring){
@@ -161,7 +164,39 @@ if(town){
   if(key.textContent==='J'){const more=row.cloneNode(true);more.querySelector('dt').textContent='Album vzpomínek';more.querySelector('kbd').textContent='V';row.after(more)}
  }
 }
-const stages=town?[
+// Reached only by its address until the chapter is finished.
+if(borkov){
+ document.title='Šebestián · Verunka'
+ document.querySelector('main > small').textContent='Borkov　◆　Letní podvečer'
+ document.querySelector('main > em').textContent='Verunka'
+ loader.querySelector('small').textContent='Kapitola V　◆　Borkov'
+ loader.querySelector('.loading-title').textContent='Verunka'
+ new Image().src='loader-brno-walk.webp'
+ for(const image of loader.querySelectorAll('.landscape image')){
+  const kind=image.getAttribute('href').match(/loader-(\w+)/)[1]
+  if(kind==='landscape')image.setAttribute('href','loader-summer-landscape.webp')
+  else if(kind==='tower')image.remove()
+  else if(kind==='birch'||kind==='oak')image.setAttribute('href','loader-spring-birch.webp')
+ }
+ for(const file of ['spring-home.css?board','summer.css','brno.css','borkov.css']){
+  const sheet=document.createElement('link')
+  sheet.rel='stylesheet';sheet.href=file
+  document.head.append(sheet)
+ }
+ // The journal and the history cards of this chapter are still to come.
+ for(const key of document.querySelectorAll('#guide kbd')){
+  const row=key.closest('div')
+  if(key.textContent==='F'){row.querySelector('dt').textContent='Almárka s knihami';key.textContent='R'}
+  else if(key.textContent==='J'){row.querySelector('dt').textContent='Album vzpomínek';key.textContent='V'}
+  else if(key.textContent==='I')row.remove()
+ }
+}
+const stages=borkov?[
+ [0,'Vaříme zelnou polévku…'],
+ [35,'Čížek ladí…'],
+ [75,'Zaléváme mučenku…'],
+ [95,'Na konci vesnice někdo zpívá…']
+]:town?[
  [0,'Almárka je plná knížek…'],
  [35,'Cesta vede do Brna…'],
  [75,'Kramářky otvírají krámky…'],

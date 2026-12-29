@@ -1,0 +1,124 @@
+// Verunka in her bed under the window. She is the child of spring-children.js,
+// older and thinner, wrapped in a shawl. A blanket lies over her legs, because
+// she seldom gets up. The siskin and the passion flower belong to borkov-room.js.
+import * as T from 'three'
+import {sheet} from './spring-girl.js'
+import {level,inside} from './borkov-room.js'
+
+const {sin,cos,PI,max,min,abs,exp,hypot}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
+export const name='Verunka'
+const look={hair:0x7d4c26,light:0xbd8147,eyes:0x566f86,vest:0x5f6f80,skirt:0x4c5866,apron:0xd9cdb6,scale:.0113}
+// Her hips on the straw, metres in the world. She looks along the bed.
+const seat=[-2.36,.585],bz=inside.bed[1]
+export const face=[-2.31,level+1.2,bz]
+export function verunka(play){
+ const girl=play.kid(name,true,look),frame=girl.root,body=frame.children[0],[hips,standing,lap]=body.children
+ standing.visible=lap.visible=false
+ const bust=hips.children[0],neck=bust.children.find(o=>o.position.y===113),head=neck.children[0]
+ head.scale.setScalar(.93)
+ girl.stand(seat[0],bz,PI/2,true,level+seat[1]-66*look.scale)
+ standing.visible=lap.visible=false
+ hips.rotation.x=-.3;neck.rotation.x=.2
+ frame.traverse(o=>{if(o.isMesh)o.castShadow=false})
+
+ // ---- A knitted shawl over the shoulders, crossed on her breast.
+ {
+  const parts=[],wool=new T.Color(0x8c5a4c),stripe=new T.Color(0xc79a7a),dark=new T.Color(0x6a4238)
+  sheet((g)=>parts.push(g),72,18,(u,v,tone)=>{
+   const a=PI*(2*u-1)*.985,front=smoothstep(cos(a),.2,.95),back=smoothstep(-cos(a),.1,1),side=abs(sin(a))
+   const y=lerp(101.5,81-7*back+3*front,v),k=smoothstep(v,0,.36),rx=lerp(6.4,24.4,k)*(1-.06*v),rz=lerp(6.2,14.6,smoothstep(v,0,.6))+1.5*front*v
+   const drop=5.2*k*side**2.4*(1-v*.6),fold=.35*sin(a*17+v*3)*v+.22*sin(a*41)*v
+   const row=(v*26)%1<.5?0:.1
+   tone.copy(wool).lerp(dark,.35*smoothstep(sin(a*17+v*3),.2,1)*v+row);if(v>.84&&v<.9)tone.copy(stripe)
+   return [(rx+fold)*sin(a),y-drop,(rz+fold)*cos(a)+.9]
+  })
+  const mesh=new T.Mesh(parts[0],standing.material);mesh.receiveShadow=true;bust.add(mesh)
+  // Its two ends, one over the other.
+  const ends=[]
+  for(const s of [-1,1])sheet(g=>ends.push(g),10,12,(u,v,tone)=>{
+   const x=s*lerp(7.6,-6.5,v)+(u-.5)*(6.5+2*v),y=lerp(95,73,v),z=lerp(12.2,15.4,sin(min(1,v*1.2)*PI*.6))+(s>0?.9:.1)-.03*x*x
+   tone.copy(wool).lerp(dark,.25*(sin(u*19)*.5+.5));if(v>.9)tone.copy(stripe);return [x,y,z]
+  })
+  for(const g of ends)bust.add(new T.Mesh(g,standing.material))
+ }
+
+ // ---- Pillow and the blanket over her legs.
+ const bed=new T.Group();bed.position.y=level;bed.visible=false;play.scene.add(bed)
+ const ticking=document.createElement('canvas');ticking.width=ticking.height=64
+ {const c=ticking.getContext('2d');c.fillStyle='#e9e0cb';c.fillRect(0,0,64,64);c.fillStyle='#8aa0b3';for(const x of [4,20,36,52])c.fillRect(x,0,3,64);c.fillStyle='#b9c5cc';for(const x of [10,26,42,58])c.fillRect(x,0,1,64)}
+ const striped=new T.CanvasTexture(ticking);striped.colorSpace=T.SRGBColorSpace;striped.wrapS=striped.wrapT=T.RepeatWrapping;striped.repeat.set(4,3)
+ for(const [x,y,tilt,s] of [[-2.7,.66,.95,1],[-2.63,.86,1.18,.86]]){
+  const g=new T.SphereGeometry(1,32,20),p=g.attributes.position
+  for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),q=n=>Math.sign(n)*abs(n)**.55;p.setXYZ(i,.21*q(a),.085*b*(1-.35*max(abs(a),abs(c))**4),.37*q(c))}
+  g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshStandardMaterial({map:striped,roughness:.95}));o.position.set(x,y,bz);o.rotation.z=-tilt;o.scale.setScalar(s);o.receiveShadow=true;bed.add(o)
+ }
+ // Under the edge of the blanket.
+ {const o=new T.Mesh(new T.SphereGeometry(1,20,14).scale(.15,.11,.18),new T.MeshStandardMaterial({color:0xe6dcc6,roughness:.95}));o.position.set(seat[0]+.02,.6,bz);bed.add(o)}
+ // Sewn from what was left of old skirts and aprons, with a linen edge.
+ function quilt(){
+  const c=document.createElement('canvas');c.width=1024;c.height=1024;const x=c.getContext('2d'),cloth=['#7b453d','#54695a','#a58757','#4c5f79','#8f6a57','#6e7049','#b39a74','#5c4a5c'],nx=9,ny=8,w=944/nx,h=1024/ny
+  let s=31;const r=()=>(s=s*16807%2147483647)/2147483647
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+   const X=80+i*w,Y=j*h,n=(i*5+j*3+(r()*3|0))%8;x.fillStyle=cloth[n];x.fillRect(X,Y,w+1,h+1);x.save();x.beginPath();x.rect(X,Y,w,h);x.clip()
+   const kind=(i+j*2+(r()*2|0))%4;x.globalAlpha=.42;x.fillStyle=x.strokeStyle=n%2?'#efe2c4':'#e3c58f'
+   if(kind===0)for(let a=0;a<6;a++)for(let b=0;b<7;b++){x.beginPath();x.arc(X+9+a*18+(b%2)*9,Y+9+b*19,2.6,0,7);x.fill()}
+   if(kind===1)for(let a=0;a<w;a+=13)x.fillRect(X+a,Y,2.5,h)
+   if(kind===2)for(let a=0;a<4;a++)for(let b=0;b<4;b++){const p=X+16+a*27,q=Y+17+b*32;for(let k=0;k<5;k++){x.beginPath();x.arc(p+5*cos(k*1.257),q+5*sin(k*1.257),2.6,0,7);x.fill()}}
+   x.restore();x.strokeStyle='#2a1c16';x.globalAlpha=.5;x.lineWidth=3;x.strokeRect(X,Y,w,h);x.globalAlpha=.75;x.strokeStyle='#e9dcc0';x.lineWidth=1.6;x.setLineDash([6,5]);x.strokeRect(X+7,Y+7,w-14,h-14);x.setLineDash([])
+  }
+  x.globalAlpha=1;x.fillStyle='#e6dcc6';x.fillRect(0,0,80,1024);x.fillStyle='#c9bb9d';x.fillRect(74,0,5,1024)
+  x.globalAlpha=.07;x.fillStyle='#000';for(let i=0;i<1024;i+=4)x.fillRect(0,i,1024,1.5);for(let i=0;i<1024;i+=4)x.fillRect(i,0,1.5,1024)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.flipY=false;return map
+ }
+ const cols=60,rows=44,g=new T.PlaneGeometry(1,1,cols,rows),p=g.attributes.position,tone=new T.Color(),rgb=new Float32Array(3*p.count),
+ rest=new Float32Array(3*p.count),spread=new Float32Array(2*p.count)
+ for(let i=0;i<p.count;i++){
+  const u=(i%(cols+1))/cols,v=(i/(cols+1)|0)/rows,q=(2*v-1),along=smoothstep(abs(q),.3,.5)
+  // From her waist to the board at her feet, hanging over both sides.
+  const from=lerp(seat[0]+.15,seat[0]-.03,along),x=lerp(from,-.945,u),wide=.47,across=q*.62,z=clamp(across,-wide,wide),over=max(0,abs(across)-wide)
+  const leg=max(...[-1,1].map(s=>exp(-(((z-s*.09)/.085)**2)))),shin=smoothstep(x,-1.55,-1.42),knee=exp(-(((x+1.98)/.2)**2))
+  const height=(.155+.035*knee)*(1-smoothstep(x,-1.52,-1.36))+.05*exp(-(((x+1.52)/.06)**2)),waist=1-smoothstep(u,0,.12)
+  const y=.515+leg*height*(1-.25*shin)+.055*waist*(1-along)+.007*sin(x*31+z*9)*(1-over)+.006*sin(z*44+x*13)-over*1.55
+  rest.set([x,y,bz+z+(over?Math.sign(q)*(.022+.016*sin(x*24)):0)],3*i)
+  spread[2*i]=u;spread[2*i+1]=v;tone.setScalar(.93+.07*sin(x*31+z*9)).toArray(rgb,3*i)
+ }
+ p.array.set(rest);g.setAttribute('color',new T.BufferAttribute(rgb,3));g.setAttribute('uv',new T.BufferAttribute(spread,2));g.computeVertexNormals()
+ const blanket=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:quilt(),roughness:.97,side:T.DoubleSide}));blanket.receiveShadow=true;bed.add(blanket)
+
+ // ---- What she does with her hands and eyes.
+ const right=new V(),left=new V(),goalR=new V(),goalL=new V(),eyes=new V(),aim=new V(),w=new V()
+ const poses={
+  rest:[[-2.075,.735,bz+.035],[-2.05,.742,bz-.05]],
+  // Fingers that find something to do when she would rather not answer.
+  smooth:[[-2.03,.73,bz+.14],[-2.03,.73,bz-.14]],
+  ribbon:[[-2.075,.735,bz+.035],[-1.78,.93,bz-.33]],
+  give:[[-2.075,.735,bz+.035],[-1.95,.9,bz-.4]],
+  book:[[-2.0,.85,bz+.105],[-2.0,.85,bz-.105]],
+  pray:[[-2.08,.93,bz+.012],[-2.08,.93,bz-.012]]
+ }
+ let pose='rest',laugh=0,glad=0,watch=null
+ right.set(...poses.rest[0]);left.set(...poses.rest[1])
+ const api={
+  girl,bed,
+  show(on){if(on){frame.visible=girl.on=true}else girl.away();bed.visible=on},
+  // One of the poses, at once without `slowly`.
+  hold(id,slowly=true){pose=id;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
+  laugh(on){laugh=+on},
+  watch(point){watch=point},
+  get left(){return w.copy(left).setY(left.y+level)},
+  update(dt,t,to){
+   if(!bed.visible)return
+   const [a,b]=poses[pose],move=pose==='smooth'?.1*sin(t*2.4):0
+   goalR.set(...a);goalL.set(...b);goalR.x+=move;goalL.x+=move*.9
+   right.x=damp(right.x,goalR.x,5,dt);right.y=damp(right.y,goalR.y,5,dt);right.z=damp(right.z,goalR.z,5,dt)
+   left.x=damp(left.x,goalL.x,5,dt);left.y=damp(left.y,goalL.y,5,dt);left.z=damp(left.z,goalL.z,5,dt)
+   glad=damp(glad,laugh,6,dt)
+   hips.rotation.x=-.3+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);hips.rotation.y=damp(hips.rotation.y,pose==='give'||pose==='ribbon'?.24:.1,3,dt)
+   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'?[0,-1,-.2]:[0,1,.1]
+   girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
+   aim.copy(watch??to);eyes.x=damp(eyes.x,aim.x,5,dt);eyes.y=damp(eyes.y,aim.y,5,dt);eyes.z=damp(eyes.z,aim.z,5,dt)
+   girl.gaze(eyes,1)
+  }
+ }
+ return api
+}

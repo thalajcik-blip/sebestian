@@ -1,0 +1,433 @@
+// Chapter V, summer: the song behind the field, the dog in the yard, the talk by
+// Verunka's bed, the book, the prayer with the siskin and her mother at the gate.
+// The chapter has no recordings yet, so lines last as long as they take to say.
+import * as T from 'three'
+import {accordion} from './accordion.js'
+import {song} from './brno-song.js'
+import {openCase,bookDialog} from './brno-books.js'
+import {choice} from './summer-choice.js'
+import {me} from './summer-scenes.js'
+import {dog} from './dog.js'
+import {at} from './pastouska.js'
+import {road} from './borkov-ground.js'
+import {level,inside,parlour} from './borkov-room.js'
+import {verunka,name as ve,face} from './borkov-verunka.js'
+import {animals} from './borkov-sounds.js'
+
+const {sin,cos,atan2,hypot,abs,min,max,PI,floor,random}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
+const narrator='Vypravěč',mother='Paní Pilná',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1])
+export const books=[
+ {id:'trpelivost',name:'O trpělivosti v nemoci',about:'Rady a modlitby pro ty, kdo leží.',color:0x5d4a6b},
+ {id:'rady',name:'Rady pro hospodáře',about:'O poli, dobytku a včelách.',color:0x86592c},
+ {id:'cesta',name:'Cesta do Svaté země',about:'Od domova přes moře až do Jeruzaléma.',color:0x2f6072}
+]
+// ---- Memories, still without their paintings.
+export const memories={
+ satek:{title:'Veronika a šátek',where:'Křížová cesta',hint:'Verunka ti řekne, jak se jmenuje.',
+  lines:[[0,'Když nesl Pán Ježíš kříž, stálo kolem plno lidí. A dívali se.'],[5.7,'Jenom jedna žena se protlačila mezi vojáky. Sundala si šátek a utřela mu tvář.'],[12.23,'Kříž mu nevzala. To nemohla. Ale zastavila se.'],[16.27,'A na šátku jí zůstal jeho obraz.']],
+  art:[[0,'verunka-ulice','Úzká ulice, lidé u zdí a uprostřed těžký kříž',true],[1,'verunka-satek','Žena s bílým šátkem se protlačila mezi vojáky',true],[3,'verunka-obraz','Ruce se šátkem a na něm obraz tváře',true]]},
+ pout:{title:'Muzika na pouti',where:'Borkov',hint:'Zeptej se Verunky na červenou stužku.',
+  lines:[[0,'Tu mám z pouti. Bylo mi dvanáct a tatínek mě tam donesl na zádech.'],[6.53,'Holky tancovaly. Já seděla u muzikantů a klepala nohou. Tou lepší.'],[11.82,'Hrál tam slepý harmonikář. Řekl mi, že slyší, jak tancuju.']],
+  art:[[0,'pout-louka','Tatínek nese Verunku přes louku k barevným stánkům',true],[1,'pout-tanec','Děvčata tancují, Verunka sedí na lavičce',true],[2,'pout-harmonikar','Slepý harmonikář se usmívá směrem k ní',true]]},
+ predeni:{title:'Čtení při předení',where:'Blažovice',hint:'Najdi Verunce knihu.',
+  lines:[[0,'Když jsem byl kluk, půjčila mi teta Apolena bibli.'],[4.45,'V zimě ženy předly a já jim četl. Kolovraty vrčely, a já musel číst hodně nahlas.'],[11.82,'Jedna mi tenkrát řekla: My máme ruce, ty máš oči. Dohromady jsme celý člověk.']],
+  art:[[0,'predeni-bible','Teta podává chlapci velkou knihu, sotva ji udrží',true],[1,'predeni-zima','Ženy u kolovratů a uprostřed chlapec s knihou',true],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]}
+}
+// How long a line takes to say, and lines one after another.
+const spoken=text=>.9+text.split(/\s+/).length/2.4
+function talk(...lines){
+ let t=0
+ const timed=lines.map(([who,text,rest=0])=>{const start=t;t+=spoken(text)+rest;return [start,who,text]})
+ return {lines:timed,end:t+.3}
+}
+
+export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles,ended}){
+ const {scene,cam,pos,player,shot,scenes,spots,close,tell}=play,$=q=>document.querySelector(q)
+ const room=parlour(scene),girl=verunka(play),voice=animals(audio),pozor=dog(scene)
+ const put=(x,z,yaw,up=0)=>{play.put(x,z,yaw);pos.y=up}
+ let indoors=false,hidden=[],away=false
+ const headOf=()=>new V(pos.x,pos.y+(player.root.userData.floor?1.02:1.6),pos.z)
+
+ // ---- In and out of the parlour. Nothing of the yard is drawn meanwhile.
+ const kept=new Set([player.root,room.root,girl.bed,girl.girl.root,light.sun,light.sun.target,light.sky])
+ function enter(hour='vecer'){
+  if(!indoors){hidden=scene.children.filter(o=>o.visible&&!kept.has(o));for(const o of hidden)o.visible=false}
+  indoors=true;room.root.visible=true;girl.show(true);room.look(hour);light.shut();audio.outdoors(.25)
+ }
+ function leave(hour){
+  for(const o of hidden)o.visible=true
+  hidden=[];indoors=false;room.root.visible=false;girl.show(false);light.set(hour);audio.outdoors(1);kase.hide();instrument.root.visible=false
+ }
+
+ // ---- Her song in the distance, nearer with every step towards the window.
+ let sung=null,volume=-1
+ function singing(on){
+  if(!on){sung?.(1.1);sung=null;volume=-1;return}
+  sung??=audio.voices?.effects.start('lonely-song',1.6,[1])
+  const near=lerp(1.15,.12,smoothstep(hypot(pos.x-at.window[0],pos.z-at.window[1]),1.5,27))
+  if(sung&&abs(near-volume)>.012)sung.gain(volume=near)
+ }
+
+ // ---- What he puts down: the case, the hat and the accordion.
+ const kase=openCase(scene,books);kase.root.visible=false
+ const instrument=accordion((g,m)=>{const o=new T.Mesh(g,m);o.receiveShadow=true;scene.add(o);return o},{x:0,z:0});instrument.root.visible=false
+ for(const o of [kase.root,instrument.root])kept.add(o)
+ function caseDown(open=false){player.root.userData.booksPacked=false;kase.show(inside.case[0],level,inside.case[1],PI-.35,new Set(done.has('kniha')?['cesta']:[]),open);room.block(inside.case)}
+ function caseUp(){player.root.userData.booksPacked=true;kase.hide();room.block(null)}
+ const shelf=bookDialog(touch,audio,new Set(done.has('kniha')?['cesta']:[]),books)
+
+ // ---- Šebestián on the floor by her bed, his back never higher than her eyes.
+ const sat={},facing=look(inside.floor,[face[0]+.35,face[2]])
+ function sitting(f=1,bow=0){
+  const s=smoothstep(f,0,1);player.root.userData.floor=s>.5
+  return Object.assign(sat,{prayer:true,heading:facing,phase:lerp(0,3.12,min(1,f*1.05)),glance:0,kneel:0,floor:s,place:smoothstep(f,.12,.7),release:smoothstep(f,.62,1),lean:0,sign:99,join:0,bow:bow-.12*s,
+   hands:[[-.16,.5,.4],[.16,.49,.37]],rest:smoothstep(f,.55,1),case:null,instrument:null})
+ }
+ const sits=()=>sitting(1)
+
+ // ---- Kneeling, first with empty hands, then with the accordion.
+ const tune=song({touch,audio,me,voices:{[me]:{file:'sebestian',size:.94},[ve]:{file:'anezka',octave:1,size:1.24,loud:.6,side:-.2}}})
+ const kneeling={prayer:true},euler=new T.Euler(),turn=new T.Quaternion(),place=new V(),beside=new V(-.72,.41,-.5),way=look(inside.kneel,[face[0],face[2]])
+ let clock=0
+ function playing(rest=false){
+  const {key,press,extension,low,high}=tune.body,sway=rest?0:sin(clock*1.7)
+  Object.assign(kneeling,{phase:3.12,heading:way,glance:0,kneel:1,place:1,release:1,lean:0,sign:99,join:1,case:null,instrument:instrument.root,lift:1,key,press,extension,position:place,rotation:turn,bow:.16+.08*sway+.3*low-.2*high})
+  kneeling.handKey=(kneeling.handKey??key)+(key-(kneeling.handKey??key))*.3
+  const s=sin(way),c=cos(way),aside=-.05-.17*extension
+  place.set(pos.x+s*.4+c*aside,pos.y+.6+.006*sway-.03*low+.03*high,pos.z+c*.4-s*aside)
+  turn.setFromEuler(euler.set(-.06,way,.04*sway+.05*(high-low),'YXZ'))
+  instrument.move(kneeling);instrument.root.visible=true
+  return kneeling
+ }
+
+ // ---- Cameras in the room, kept between its walls.
+ const view=(a,b,push=0,reach=1.35)=>{shot([a[0],level+a[1],a[2]],[b[0],level+b[1],b[2]],push,reach);room.keep(cam)}
+ // Faces stay in the upper half, the words are below them.
+ const her=[-2.29,.98,1.86],his=[inside.floor[0],.72,inside.floor[1]]
+ const views={
+  oba:()=>view([.05,1.28,-.75],[-1.85,.72,1.5],.012*play.time),
+  siroko:()=>view([1.75,1.66,-.15],[-1.55,.86,1.35],.008*play.time),
+  // From below, as he looks up at her from the floor.
+  ona:()=>view([-1.5,1.02,1.06],her,.006*play.time,1.3),
+  onaDetail:()=>view([-1.52,1.06,1.2],[her[0],1.05,her[2]],.012*play.time,1.3),
+  on:()=>view([-2.12,1.3,1.86],[his[0]+.02,his[1],his[2]],.006*play.time,1.3),
+  stoji:()=>view([-2.0,1.36,1.72],[-.86,1.24,.62],0,1.25),
+  cizek:()=>view([-.98,1.42,1.3],[-1.62,1.5,2.34],.02*play.time,1.3),
+  ruce:()=>view([-1.2,1.2,1.0],[-2.1,.8,1.86],0,1.3)
+ }
+ const talking=who=>who===ve?views.ona():views.on()
+ // While he still stands, the camera shows him over her blanket.
+ const standing=who=>who===ve?view([-1.05,1.24,.92],her,0,1.3):views.stoji()
+ const sound=(step,...at)=>{let i=0;const begin=step.begin,act=step.act;return {...step,begin(){i=0;begin?.()},act(dt,t){act?.(dt,t);while(i<at.length&&t>=at[i][0])at[i++][1]()}}}
+ const twitter=()=>room.sing(voice.chirp(1)??0)
+
+ // ---- The dog. While he barks one stands, while he is quiet one walks on.
+ const paws=document.createElement('p');paws.id='paws';paws.hidden=true;paws.setAttribute('role','status');document.body.append(paws)
+ const home=[at.kennel[0]-.15,at.kennel[1]+.95],mouth=new V(),hand=new V(),toWindow=new V(at.window[0],0,at.window[1]+1.1)
+ // kennel, rush, guard, drag, eat, heel
+ const d={state:done.has('okno')?'heel':'kennel',x:home[0],z:home[1],yaw:0,barks:false,left:0,next:0,strict:0,fed:done.has('okno')}
+ let warned=false,met=done.has('okno')
+ pozor.stand(d.x,d.z,.2);pozor.pose('lie',false)
+ function run(x,z,speed,dt,near=.05){
+  const dx=x-d.x,dz=z-d.z,l=hypot(dx,dz)
+  if(l<near)return true
+  const go=min(l,speed*dt);d.x+=dx/l*go;d.z+=dz/l*go;const goal=atan2(dx,dz);d.yaw+=atan2(sin(goal-d.yaw),cos(goal-d.yaw))*(1-Math.exp(-dt*9))
+  pozor.gait(go,dt);return false
+ }
+ const turnTo=(x,z,dt)=>{const goal=atan2(x-d.x,z-d.z);d.yaw+=atan2(sin(goal-d.yaw),cos(goal-d.yaw))*(1-Math.exp(-dt*7))}
+ const loud=()=>1.05/(1+(hypot(d.x-pos.x,d.z-pos.z)/7)**2)
+ function bark(){pozor.bark();voice.bark(loud(),T.MathUtils.clamp((d.x-pos.x)/6,-.7,.7))}
+ // He keeps between the guest and the window.
+ function post(){const dx=toWindow.x-pos.x,dz=toWindow.z-pos.z,l=hypot(dx,dz)||1,far=min(1.55,max(.75,l-.2));return [pos.x+dx/l*far,pos.z+dz/l*far]}
+ function phase(barks){
+  d.barks=barks;d.left=barks?2+1.1*random():2.8+1.2*random();d.strict=barks?.6:0;d.next=0
+  paws.textContent=barks?'Stůj, dokud štěká.':'Teď pomalu k oknu.';paws.classList.toggle('barks',barks)
+ }
+ function guard(dt,speed){
+  if(d.state==='kennel'){
+   turnTo(pos.x,pos.z,dt)
+   if(pos.z<-.55&&!play.busy){d.state='rush';pozor.pose('stand');pozor.wag(.15);bark();phase(true);d.left=9}
+   return
+  }
+  if(d.state==='rush'){
+   const [x,z]=post();if((d.next-=dt)<0){bark();d.next=.5}
+   if(run(x,z,4.4,dt,.2)){d.state='guard';phase(true);tell(me,'No dobře, dobře. Stojím.')}
+   return
+  }
+  if(d.state!=='guard')return
+  d.left-=dt;if(d.left<0)phase(!d.barks)
+  if(d.barks){
+   if((d.next-=dt)<0){bark();d.next=.32+.4*random()}
+   d.strict-=dt;turnTo(pos.x,pos.z,dt)
+  }else{const [x,z]=post();if(run(x,z,1.7,dt,.35))turnTo(pos.x,pos.z,dt)}
+  // A short grace after he starts to bark, none for those who run.
+  if(!play.busy&&(speed>2.5||d.barks&&d.strict<0&&speed>.35))return caught()
+  if(!play.busy&&hypot(pos.x-at.window[0],pos.z-at.window[1])<2.6)play.begin('ticho')
+ }
+ function caught(){play.begin('kousnuti')}
+ function heel(dt){
+  // At his left foot, a little behind.
+  const h=player.root.rotation.y,x=pos.x+.55*cos(h)-.5*sin(h),z=pos.z-.55*sin(h)-.5*cos(h),far=hypot(x-d.x,z-d.z)
+  if(far>.35){run(x,z,far>1.6?3.4:2.1,dt,.12);pozor.pose('stand');d.left=2}
+  else{turnTo(pos.x+sin(h),pos.z+cos(h),dt);if((d.left-=dt)<0)pozor.pose('sit')}
+ }
+ const eyes=new V()
+ play.extras.push((dt,t)=>{
+  clock+=dt
+  if(indoors){
+   room.update(dt,t,light.sky);girl.update(dt,t,headOf())
+   room.shades([[pos.x,pos.z,player.root.userData.floor?1.25:.8],...kase.root.visible?[[inside.case[0],inside.case[1],.75]]:[],])
+   return
+  }
+  if(!pozor.root.visible)return
+  if(d.state==='heel'&&!play.busy)heel(dt)
+  eyes.copy(pos).setY(d.state==='drag'?.6:1.45);pozor.watch(d.state==='kennel'||d.state==='rush'?eyes:play.busy&&d.look||eyes)
+  pozor.stand(d.x,d.z,d.yaw);pozor.update(dt)
+ })
+ // A piece of bread between the fingers.
+ const bread=new T.Mesh(new T.IcosahedronGeometry(.034,1).scale(1.25,.7,1),new T.MeshStandardMaterial({color:0x9b6a3a,roughness:.95}));bread.visible=false;scene.add(bread)
+ {const p=bread.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=1+.16*sin(i*7.3);p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k)}bread.geometry.computeVertexNormals()}
+
+ // Teeth in his trousers: the dog walks backwards and leads him to the gate.
+ let trail=null,gone=0,growled=0,quip=false
+ const back=new V()
+ scenes.kousnuti=[
+  {end:.42,view:()=>{},act(dt){turnTo(pos.x,pos.z,dt);run(pos.x,pos.z,4,dt,.8)},begin(){d.state='drag';paws.hidden=true;d.barks=false}},
+  {end:Infinity,skip:'Přeskočit',begin(){
+    const list=[[pos.x,pos.z]];if(pos.x>4)list.push([2.2,-6.6]);if(pos.z<-2.4)list.push([.35,-2.6]);list.push([.2,-1.25]);trail=new T.CatmullRomCurve3(list.map(([x,z])=>new V(x,0,z)),false,'centripetal');gone=0;growled=0;pozor.pull(1)
+    quip=!warned;warned=true
+   },
+   live:()=>quip&&play.time>.4&&play.time<3.6?[0,me,'No vidíš, zuby máš. Já už skoro žádné.']:undefined,
+   walk(dt,delta){
+    const all=trail.getLength(),speed=max(1.2,all/3.8)*smoothstep(play.time,0,.5);gone=min(all,gone+speed*dt)
+    trail.getPointAt(all?gone/all:1,back);delta.set(back.x-pos.x,0,back.z-pos.z);pos.x=back.x;pos.z=back.z
+    const q=trail.getTangentAt(all?gone/all:1),h=atan2(q.x,q.z);if(delta.length()<.0005)player.root.rotation.y=h
+    // He holds on to the trouser leg just ahead of him.
+    const tug=.04*sin(play.time*13);d.x=pos.x+q.x*(.86+tug)+q.z*.1;d.z=pos.z+q.z*(.86+tug)-q.x*.1;d.yaw=h+PI;pozor.gait(-speed*dt,dt)
+    if(gone>=all-.01)play.next()
+   },
+   act(dt,t){if(t>growled){growled=t+1.15;voice.growl(1.05,.9)}},
+   view(){const side=pos.x>0?-1:1;shot([pos.x+side*2.6,1.15,pos.z+1.9],[pos.x+.1,.72,pos.z+.35],0,1.25)},
+   finish(){pozor.pull(0);const all=trail.getLength();trail.getPointAt(1,back);pos.x=back.x;pos.z=back.z;play.land(back.x,back.z,PI);d.x=.15;d.z=-2.9;d.yaw=0;d.state='guard';phase(true);d.left=1.6}}
+ ]
+ const settle=()=>{d.fed=true;d.state='heel';d.barks=false;paws.hidden=true;pozor.wag(.95);met=true}
+ const called=[
+  {...talk([ve,'Pozore! Ticho! To není zloděj, ten by nezdravil.'],[me,'Pozor se jmenuješ? Dobře. Tak já dávám.']),
+   begin(){settle();pozor.pose('sit');d.look=null},
+   view:who=>who===ve?shot([at.window[0]+(pos.x>at.window[0]?-1.5:1.5),1.5,-9.9],[at.window[0]+(pos.x>at.window[0]?.25:-.25),1.42,at.window[1]],.01*play.time,1.3):shot([d.x+.9*sin(d.yaw)+1.5*cos(d.yaw),.75,d.z+.9*cos(d.yaw)-1.5*sin(d.yaw)],[(d.x+pos.x)/2,.85,(d.z+pos.z)/2],0,1.3),
+   act(dt){turnTo(pos.x,pos.z,dt)},finish(){done.add('pes');store()}}
+ ]
+ scenes.ticho=called
+ scenes.chleba=[
+  {end:3.6,begin(){d.state='eat';paws.hidden=true;d.barks=false;const h=look([pos.x,pos.z],[d.x,d.z]);player.root.rotation.y=h;pozor.wag(.8)
+    audio.voices?.effects.start('bread-tear',.02,[0,1.1])},
+   view(){const h=player.root.rotation.y;shot([pos.x+.5*sin(h)+1.65*cos(h),.95,pos.z+.5*cos(h)-1.65*sin(h)],[pos.x+.5*sin(h),.62,pos.z+.5*cos(h)],.02*play.time,1.3)},
+   walk(dt,delta){
+    const t=play.time,h=look([pos.x,pos.z],[d.x,d.z]),low=smoothstep(t,.3,1.3),up=smoothstep(t,2.3,3.4)
+    hand.set(pos.x+.52*sin(h)-.1*cos(h),lerp(1.02,.56,low),pos.z+.52*cos(h)+.1*sin(h));bread.visible=t>.5&&t<1.85;bread.position.copy(hand).y-=.03
+    if(t<3.5)player.reach(pos,hand,.75*low*(1-up),0,h)
+   },
+   act(dt,t){
+    const h=player.root.rotation.y;turnTo(pos.x,pos.z,dt)
+    if(t>.6&&t<1.9)run(pos.x+.82*sin(h),pos.z+.82*cos(h),1.4,dt,.03);d.look=hand
+    if(t>1.8&&growled!==99){growled=99;audio.voices?.effects.start('bread-tear',.05,[0,.6],.5)}
+   },finish(){bread.visible=false;d.look=null}},
+  ...called
+ ]
+ spots.push({near:()=>d.state==='guard'&&!d.barks&&pos.z<-4.6&&hypot(d.x-pos.x,d.z-pos.z)<2.3,prompt:()=>'Ulomit kousek chleba',act(){growled=0;play.begin('chleba')}})
+
+ // ---- Prologue: dark with crickets and steps, then the light on the road.
+ const film=$('#film'),header=film.querySelector('header');film.querySelector('div').style.opacity=0
+ header.querySelector('small').textContent='Kapitola V　◆　Borkov';header.querySelector('h2').textContent='Verunka'
+ const title=f=>{film.hidden=f<=0;header.style.opacity=f}
+ const from=-19.5,way1=x=>[x,road(x)+.12]
+ let paced=0
+ scenes.uvod=[
+  {...talk([narrator,'Kdy přesně to bylo, nikdo nezapsal. Víme jen, že šel Šebestián kolem a uslyšel zpěv.',.5],[narrator,'Vesnice se jmenovala Borkov. A na jejím konci stála stará pastouška. Tam bydlívali ti, co neměli kde bydlet.',.4]),black:true,skip:'Přeskočit vyprávění',
+   begin(){put(...way1(from),PI/2);paced=0;away=true},act(dt,t){singing(true);if(t>paced){paced=t+.56;audio.contact({x:pos.x,y:0,z:pos.z},PI/2,floor(t/.56)%2?1:-1,.02,.45,'steps-dirt')}},view:()=>shot([-15,1.6,6.2],[-19,1.2,3.4],0,1.2)},
+  {end:9.4,cut:'in',skip:'Přeskočit',visible(v){film.hidden=!v},
+   walk(dt,delta){const x=min(-11.6,from+.98*play.time),[a,b]=way1(x);delta.set(a-pos.x,0,b-pos.z);pos.x=a;pos.z=b},
+   act(){singing(true)},
+   view:(who,t)=>{
+    if(t<5)shot([-23.2+.1*t,1.75,6.5],[-6,1.95,-3.2],0,1.15);else shot([pos.x+1.9,1.4,pos.z+1.75],[pos.x+.1,1.38,pos.z],0,1.25)
+    title(smoothstep(t,.4,1.5)*(1-smoothstep(t,4,4.9)))},
+   finish(){title(0);const [x,z]=way1(-11.6);play.land(x,z,PI/2);away=false}}
+ ]
+
+ // ---- At the gate and at the window.
+ let gate=done.has('pes')
+ const glass=document.createElement('div');glass.id='pane';glass.hidden=true;document.body.append(glass)
+ const sill=[at.window[0]+.15,at.window[1]+.85]
+ scenes.okno=[
+  {end:.45,cut:'out',view:()=>shot([.3,1.9,-7.6],[at.window[0],1.3,at.window[1]],0,1.2)},
+  {...talk([me,'Pochválen buď Ježíš Kristus!'],[ve,'Až na věky. Amen.'],[me,'Není nikdo doma?'],[ve,'Já.',2.2]),cut:'in',begin(){put(...sill,PI);singing(false);d.x=sill[0]+.75;d.z=sill[1]+.7;d.yaw=PI-.4;pozor.pose('sit',false);glass.hidden=false;yard.pane.visible=false},
+   // What a mirror shows is what one sees from the place behind it.
+   view:()=>{shot([sill[0]-.02,1.5,at.window[1]+.02],[sill[0]+.02,1.55,sill[1]],.01*play.time,1)},visible(v){glass.hidden=!v},finish(){glass.hidden=true;yard.pane.visible=true}},
+  {end:.5,cut:'out',view:()=>shot([.3,1.9,-7.6],[at.window[0],1.3,at.window[1]],0,1.2),begin(){glass.hidden=true},finish(){done.add('okno');store();play.land(-1.5,-10.9,look([-1.5,-10.9],at.door))}}
+ ]
+ spots.push({near:()=>met&&!done.has('okno')&&close(at.window[0],at.window[1]+.8,1.9),prompt:()=>'Nahlédnout do okna',act(){play.begin('okno')}},
+  {near:()=>done.has('okno')&&!done.has('modlitba')&&close(at.door[0],at.door[1]+.5,1.7),prompt:()=>'Vejít do světnice',act(){play.begin(!done.has('hlas')?'svetnice':!done.has('pout')?'stuzka':'ctenar')}})
+
+ // ---- By her bed.
+ const stand=[-.86,.62],toHer=look(stand,[face[0],face[2]])
+ const arrive=hour=>({end:.55,cut:'out',view:()=>shot([.9,1.9,-8.9],[at.door[0],1.3,at.door[1]],0,1.2),finish(){singing(false);audio.gateSound?.(true);enter(hour)}})
+ const seats=()=>{put(...inside.floor,facing,level);caseDown();girl.hold('rest',false)}
+ let asked=new Set(),answer=null,since=0
+ const ask=choice(touch,'Co odpovíš Verunce?')
+ const offers=[
+  {ask:'Vysvětlit',...talk([me,'Kdo hodně trpí…'],[ve,'Prosím vás, ne.',.8])},
+  {ask:'Utěšit',...talk([me,'Třeba se to ještě spraví.'],[ve,'Nespraví. Doktor to řekl mamince na dvorku. Okno bylo otevřené.',1])},
+  {ask:'Sednout si'}
+ ]
+ function offer(){answer=null;ask.ask('Mlčí a dívá se z okna.',offers.map(o=>o.ask),i=>{ask.hide();if(i===2)return play.next();asked.add(i);answer=offers[i];since=0;refresh()},false,asked);refresh()}
+ const window1=new V(-1.4,level+1.5,2.6)
+ scenes.svetnice=[
+  arrive('vecer'),
+  {end:4.4,cut:'in',begin(){put(1.5,.62,-PI/2,level);girl.hold('rest',false);girl.watch(null)},view:()=>views.siroko(),
+   walk(dt,delta){const x=max(stand[0],1.5-1.05*play.time);delta.set(x-pos.x,0,0);pos.x=x;if(delta.length()<1e-4)player.root.rotation.y+=atan2(sin(toHer-player.root.rotation.y),cos(toHer-player.root.rotation.y))*(1-Math.exp(-dt*5))}},
+  sound({end:1.6,view:()=>view([1.25,1.25,.15],[-.2,.62,1.4]),begin(){player.root.rotation.y=toHer;caseDown()}},[.05,()=>audio.packSound('case-down')]),
+  {...talk([me,'Děvče, ty stůněš. Copak se o tebe nikdo nestará?'],[ve,'Andělíček strážný. A maminka, když je doma.'],[me,'A jak je ti?'],[ve,'Jak Pán Bůh chce.'],[me,'A jak ti říkají?'],[ve,'Veronika. Ale říkejte mi Verunko, na Veroniku jsem moc malá.'],[me,'Veronika! To máš krásné jméno. Víš po kom?']),
+   begin(){put(...stand,toHer,level)},view:standing},
+  {memory:memories.satek,end:20.6,finish(){done.add('satek')}},
+  sound({...talk([me,'A jak dlouho už ležíš?'],[ve,'Kulhám od narození. A od třinácti mě bolí všechny klouby. Někdy obejdu dům. Většinou ne.'],[me,'To máš velký dar od Boha. Nes trpělivě svou trnovou korunu a Pán Bůh ti dá v nebi zlatou.']),view:standing},[.6,twitter],[7.2,twitter]),
+  // She smooths the blanket and the siskin falls silent.
+  {end:2.2,begin(){girl.hold('smooth')},view:()=>views.ruce()},
+  {...talk([ve,'To mi říkají všichni, strýčku.'],[ve,'A pak vstanou a jdou domů.']),view:()=>views.onaDetail(),finish(){girl.watch(window1)}},
+  {end:4,offer:'',press(){},silent:true,view:()=>views.siroko()},
+  {mouse:true,end:Infinity,silent:true,begin(){asked=new Set();offer()},finish(){ask.hide();answer=null;girl.watch(null)},visible:v=>ask.visible(v),live:()=>answer?.lines.findLast(([t])=>since>=t),
+   get skip(){return answer?'Přeskočit odpověď':''},press(){if(answer)since=answer.end},act(dt){if(answer){girl.watch(since>answer.lines[1][0]-.3?null:window1);if((since+=dt)>=answer.end){girl.watch(window1);offer()}}},
+   view:who=>answer?standing(who):views.siroko()},
+  // He takes off his hat and sits down on the ground.
+  {end:3.7,silent:true,begin(){put(...inside.floor,facing,level);girl.hold('rest')},pose:t=>sitting(max(0,(t-.7)/2.6)),view:()=>view([.75,1.15,-.35],[-1.5,.75,1.35],.01*play.time),
+   finish(){done.add('sednout');store()}},
+  {...talk([me,'Máš pravdu. Promiň mi to.'],[me,'Moje sestra Marianka taky nemá zdravé tělo. Jednou jsem jí řekl totéž.'],[ve,'A co ona?'],[me,'Ať radši donesu dříví.']),pose:sits,view:who=>play.time<spoken('Máš pravdu. Promiň mi to.')?views.oba():talking(who)},
+  sound({end:3.4,lines:[[.15,ve,'']],pose:sits,begin(){girl.laugh(true);girl.hold('smooth')},finish(){girl.laugh(false);girl.hold('rest')},view:()=>views.onaDetail()},[.9,twitter],[2.2,twitter]),
+  {...talk([ve,'Strýčku… proč zrovna já?',.5],[me,'Nevím, Verunko. Kdybych řekl, že vím, lhal bych.',.4],[me,'Vím jen, že On na tom kříži taky byl. A že ho tam nenechali samotného.',.7],[ve,'A k čemu tu jsem? Maminka dře a já se dívám z okna.'],[me,'To taky ještě nevím. Ale zjistíme to.'],[ve,'Nejste vy Kubínek?'],[me,'Tak mi říkají. Podle čeho jsi mě poznala?'],[ve,'Pan kaplan o vás vyprávěl. Že prý neumíte jen tak projít kolem.']),
+   pose:sits,view:who=>play.time<3?views.onaDetail():talking(who),finish(){done.add('hlas');store()}},
+  ...ribbon()
+ ]
+ // The red ribbon from the fair, tied to the post at her feet.
+ function ribbon(){return [
+  {end:Infinity,offer:'Zeptat se na stužku',pose:sits,view:()=>view([.1,1.3,-.35],[-1.5,.7,1.45])},
+  {...talk([me,'A ta stužka?']),pose:sits,begin(){girl.hold('ribbon');girl.watch(new V(-.86,level+.74,1.47))},view:()=>view([-.12,.98,.98],[-1.5,.8,1.62]),finish(){girl.watch(null)}},
+  {memory:memories.pout,end:17.4,pose:sits,finish(){girl.hold('rest');done.add('pout');store()}},
+  ...reading()
+ ]}
+
+ // ---- The book.
+ let chosen=false
+ const volume3=()=>kase.take('cesta'),held=new V(),mine=new V()
+ let book=null
+ function reading(){return [
+  {...talk([me,'A čteš ráda?'],[ve,'Všechno, co mám. Kalendář umím nazpaměť. I tu stranu o dobytčích trzích.'],[me,'A jsi v některém Dědictví?'],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.'],[me,'Tak já tě zapíšu a zaplatím to sám.'],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.'],[me,'Mně ne. Ale někomu určitě.']),pose:sits,view:talking},
+  {end:Infinity,offer:'Otevřít almárku',mouse:true,pose:sits,view:()=>view([-2.0,1.3,-.35],[-.75,.5,1.15]),begin(){chosen=false},
+   press(){if(shelf.open||chosen)return;caseDown(true)
+    shelf.ask({who:ve,her:true,book:'cesta',text:'Všechno, co mám, už umím nazpaměť.',no:{trpelivost:'Verunka: „Tu už mám dvakrát. Nosí mi ji každý.“',rady:'Verunka: „Krávu mám jednu a ta si poradí sama.“'}},()=>{chosen=true;play.next()})}},
+  // From the shelf over his knees into her hands.
+  {...talk([ve,'To je daleko?'],[me,'Dál už to snad ani nejde.'],[ve,'Tak tu.',.9]),pose:sits,
+   begin(){book=volume3();held.copy(book.position);audio.packSound('page')},
+   act(dt,t){
+    const f=smoothstep(t,.1,1.5),g=smoothstep(t,3.4,5);mine.set(inside.floor[0]-.12,level+.8,inside.floor[1]+.42)
+    book.position.lerpVectors(held,mine,f);if(g){mine.set(-1.965,level+.875,face[2]);book.position.lerp(mine,g)}
+    book.position.y+=.14*sin(PI*f)+.1*sin(PI*g);book.rotation.set(-.35*g,lerp(PI-.35,PI/2,g)+0*f,0,'YXZ');girl.hold(g>.35?'book':'rest')
+   },view:who=>play.time<2.2?view([-2.0,1.3,-.1],[-.85,.6,1.2]):who===ve?views.ona():views.oba(),finish(){done.add('kniha');store()}},
+  {memory:memories.predeni,end:18.4,pose:sits},
+  {...talk([me,'Nohama nikam nedojdeš. V duchu ale můžeš dojít dál než já.'],[ve,'Ukažte ruku, ať vám poděkuju.'],[me,'Takové hlouposti nech. Ruce se líbají knězi. Mně ji stačí podat.',.6]),pose:sits,
+   begin(){lay();girl.hold('rest')},act(dt,t){if(t>4.6)girl.hold('give')},view:who=>who===ve?views.ona():play.time>5?views.oba():views.on(),finish(){girl.hold('rest');done.add('dekuji');store()}},
+  ...prayer()
+ ]}
+ // The book rests on her blanket for as long as he is there.
+ function lay(){
+  if(!book){book=kase.take('cesta')}
+  book.visible=true;kept.add(book);book.position.set(-1.62,level+.7,face[2]-.17);book.rotation.set(0,PI/2+.3,.06)
+ }
+
+ // ---- The prayer. The siskin repeats the last three tones of the player.
+ const answered=tones=>room.sing(voice.repeat(tones,1)??0)
+ const rounds=[{phrase:0,lead:ve},{phrase:1,lead:ve,after:[['Čížek','Tí, tí, tíí!','cizek',undefined,answered]]},{phrase:2,lead:ve},{phrase:3,lead:ve,after:[['Čížek','Tí, tí, tíí!','cizek',undefined,answered]]},{together:true,view:['modlitba',ve,'modlitba']}]
+ const songViews={hra:()=>view([-1.95,1.4,-.7],[-1.72,.62,1.4],0,1.25),modlitba:()=>view([.5,1.4,-.35],[-1.7,.68,1.35],0,1.3),[ve]:()=>view([-1.2,1.1,1.05],[her[0],.92,her[2]],0,1.3),[me]:()=>view([-2.1,1.3,1.75],[-1.25,.72,.7],0,1.25),cizek:()=>views.cizek()}
+ function prayer(){return [
+  {end:Infinity,offer:'Pomodlit se spolu',pose:sits,view:()=>views.oba()},
+  {end:.45,cut:'out',pose:sits,view:()=>views.oba(),finish(){player.root.userData.floor=false}},
+  {end:2.4,cut:'in',begin(){put(...inside.kneel,way,level);girl.hold('pray')},pose:()=>playing(true),view:()=>songViews.modlitba()},
+  {mouse:true,end:Infinity,silent:true,singing:tune.singing,live:()=>tune.cue(),pose:()=>playing(),
+   begin(){document.body.classList.add('singing');tune.start(rounds,[ve])},finish(){document.body.classList.remove('singing');tune.stop();store()},visible:v=>tune.visible(v),
+   get skip(){return tune.mode==='listen'?'Dál':tune.free?'Přestat hrát':'Přeskočit písničku'},press(){if(tune.free)play.next();else tune.skip()},
+   walk(dt){tune.update(dt)},act(){if(tune.free&&tune.idle>5)play.next()},view:()=>(songViews[tune.view]??songViews.hra)()},
+  {...talk([me,'Pane Bože, děkujeme, že jsem našel já ji a ona mě.'],[ve,'A ať se jednou setkáme v nebi. Tam budu já ta rychlejší.',.8]),silent:true,pose:()=>playing(true),view:who=>songViews[who]()},
+  {end:.6,cut:'out',pose:()=>playing(true),view:()=>songViews.modlitba(),finish(){instrument.root.visible=false;done.add('modlitba');store()}},
+  {end:2.4,cut:'in',begin(){caseUp();room.look('sero');girl.hold('book',false);lay();put(-.35,.45,look([-.35,.45],[face[0],face[2]]),level);audio.packSound('case-back')},view:()=>views.siroko(),
+   finish(){play.land(-.35,.45,look([-.35,.45],inside.door));pos.y=level}}
+ ]}
+ scenes.stuzka=[arrive('vecer'),{end:.6,cut:'in',begin:seats,pose:sits,view:()=>views.oba()},...ribbon()]
+ scenes.ctenar=[arrive('vecer'),{end:.6,cut:'in',begin(){seats();if(done.has('kniha'))lay()},pose:sits,view:()=>views.oba()},...done.has('dekuji')?prayer():reading()]
+ spots.push({inside:true,near:()=>close(inside.door[0],inside.door[1],1.1),prompt:()=>'Vyjít na dvorek',act(){play.begin('ven')}},
+  {inside:true,near:()=>close(-1.6,1.1,1.1),prompt:()=>'Rozloučit se',act(){tell(ve,'Tak si dávejte pozor. Na Pozora i na cestu.')}})
+
+ // ---- Dusk. Her mother stands in the gate with grass on her back.
+ const lady=play.woman(mother,{scarf:'#5a4a55',knot:0x483a44,hair:0x6d5a4a,vest:0x3a3431,apron:'#8d8068',skirt:0x37312f,belt:0x4a3a34})
+ const gateAt=[.05,.12];lady.away()
+ {
+  // A load of grass tied in a linen sheet.
+  const load=new T.Group(),cloth=new T.SphereGeometry(.3,26,18),p=cloth.attributes.position
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.07*sin(atan2(z,x)*9+y*8);p.setXYZ(i,x*k*1.08,y*k*.86,z*k*.82)}
+  cloth.computeVertexNormals();const linen=new T.Mesh(cloth,new T.MeshStandardMaterial({color:0xa99a7e,roughness:.97}));linen.castShadow=true;load.add(linen)
+  const blades=new T.InstancedMesh(new T.ConeGeometry(.006,.3,4),new T.MeshStandardMaterial({color:0x7c8b45,roughness:.95}),170),m=new T.Object3D()
+  for(let i=0;i<170;i++){const a=i*2.4,r=.2*Math.sqrt((i%43)/43);m.position.set(r*cos(a)*1.1,.2+.04*sin(i*3.1),r*sin(a)*.85);m.rotation.set(.9*sin(a)+.3*sin(i),0,-.9*cos(a)+.3*cos(i*1.7));m.updateMatrix();blades.setMatrixAt(i,m.matrix)}
+  blades.castShadow=true;load.add(blades);load.position.set(0,1.3,-.33);load.rotation.x=.12;lady.root.add(load)
+  for(const s of [-1,1]){const strap=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[s*.13,1.42,-.16],[s*.14,1.5,-.02],[s*.13,1.4,.13],[s*.1,1.2,.17]].map(q=>new V(...q))),14,.016,6),new T.MeshStandardMaterial({color:0x9a8b70,roughness:.95}));lady.root.add(strap)}
+ }
+ function dusk(){leave('soumrak');yard.glow(1);lady.stand(...gateAt,PI);d.state='heel';d.x=at.door[0]+.8;d.z=at.door[1]+1.3;d.yaw=0}
+ scenes.ven=[
+  {end:.5,cut:'out',view:()=>views.siroko(),finish(){audio.gateSound?.(false);dusk()}},
+  {end:3.2,cut:'in',begin(){put(at.door[0],at.door[1]+.75,0)},view:()=>shot([-.7,1.6,-7.9],[1.9,1.3,-11.2],.01*play.time,1.2),finish(){play.land(at.door[0]-.3,at.door[1]+1,look(at.door,gateAt))}}
+ ]
+ const met2=[.1,-1.95],overHer=()=>shot([-.3,1.66,.62],[met2[0]+.12,1.46,met2[1]],0,1.25),overHim=()=>shot([-.62,1.66,-2.75],[gateAt[0],1.42,gateAt[1]],0,1.25),aside=()=>shot([2.9,1.45,-3.1],[.1,1.2,-.95],.008*play.time,1.25)
+ const gateView=who=>who===mother?overHim():overHer()
+ scenes.branka=[
+  {...talk([mother,'Kdo jste a co děláte u mojí holky?'],[me,'Kubínek. Zaslechl jsem zpěv.'],[mother,'Ten s knížkami. A co stojí?'],[me,'Nic. Je zaplacená.'],[mother,'To je to nejhorší. Vy odejdete a ona bude čekat na další.',.4],[mother,'Víte, co mě stojí naděje? Nejvíc ze všeho. A živit ji musím já.',.4],[me,'Máte pravdu. Proto přijdu zas.'],[mother,'To říkal i doktor.',.8]),
+   begin(){put(...met2,0);d.x=.95;d.z=-1.5;d.yaw=-.7;pozor.pose('sit',false)},view:(who,t,first)=>first?aside():gateView(who)},
+  {end:Infinity,offer:'Zeptat se',view:aside},
+  {lines:[[0,me,'Kdy se naposled smála?'],[3,mother,'…'],[5,mother,'Dneska. Slyšela jsem ji až na mez.']],end:8.8,view:who=>who===me?overHer():overHim()},
+  {...talk([me,'Vrátím se, až rozkvete ta kytka v okně.'],[mother,'Ta ještě nikdy nekvetla.'],[me,'Tak budu mít čas dojít.'],[mother,'Knihu tu nechte. Ale jestli mi ji necháte čekat zbytečně, už sem nechoďte.',.8]),view:gateView},
+  // She steps aside and he goes on, past the lit window.
+  {end:1.6,view:aside,act(dt,t){const f=smoothstep(t,.1,1.4);lady.stand(lerp(gateAt[0],-.5,f),lerp(gateAt[1],-.85,f),PI-1.2*f)}},
+  {end:11.5,cut:'out',skip:'Přeskočit závěr',begin(){lady.stand(-.55,-1,.4)},
+   walk(dt,delta){
+    const t=play.time,q=t<4.2?[.1+.1*sin(t),-1.95+1.05*t]:way1(.2+.98*(t-4.2)),x=lerp(pos.x,q[0],1-Math.exp(-dt*6)),z=lerp(pos.z,q[1],1-Math.exp(-dt*6))
+    delta.set(x-pos.x,0,z-pos.z);pos.x=x;pos.z=z},
+   act(){singing(play.time>3.4)},view:(who,t)=>t<4?shot([3.3,1.5,4.9],[.2,1.15,-.6],0,1.2):shot([-3.6,1.75+.05*t,-1.6-.12*t],[lerp(-2.45,at.window[0],smoothstep(t,4,9)),1.4,at.window[1]],0,1.15),
+   finish(){singing(false);done.add('branka');store();lady.away();ended()}}
+ ]
+ spots.push({near:()=>done.has('modlitba')&&!done.has('branka')&&!indoors&&close(...gateAt,2.6),prompt:()=>'Promluvit s hospodyní',act(){play.begin('branka')}})
+
+ // The dog's hint and the first words at the gate.
+ let speed=0
+ return {
+  room,girl,dog:pozor,shelf,d,
+  get inside(){return indoors},get away(){return away},
+  passable:room.passable,camera:(yaw,pitch,view)=>room.camera(pos,cam,yaw,pitch,view),
+  openCase(){shelf.look()},
+  hint(){
+   if(!done.has('pes'))return gate?'Projdi dvorkem k oknu. Pomalu.':'Někdo zpívá. Jdi za hlasem.'
+   if(!done.has('okno'))return 'Nahlédni do okna.'
+   if(!done.has('modlitba'))return 'Dveře do světnice jsou otevřené.'
+   if(!done.has('branka'))return indoors?'Venku se stmívá.':'V brance někdo stojí.'
+   return 'Podzim se chystá.'
+  },
+  // Where the player stands after a reload.
+  resume(){
+   if(done.has('modlitba')){light.set('soumrak');dusk();return [at.door[0]-.3,at.door[1]+1,look(at.door,gateAt)]}
+   return done.has('okno')?[1.2,-10.2,look([1.2,-10.2],at.door)]:done.has('pes')?[-1.2,-8.6,look([-1.2,-8.6],at.window)]:[...way1(-11.6),PI/2]
+  },
+  update(dt,moved){
+   speed=speed*.6+.4*(dt>0?moved/dt:0)
+   if(!indoors&&!done.has('okno')&&!play.step)singing(true)
+   if(!gate&&!play.busy&&close(0,1,2)){gate=true;tell(me,'Tuhle znám. Ale takhle jsem ji ještě neslyšel.');refresh()}
+   if(!indoors&&!done.has('pes'))guard(dt,speed)
+   paws.hidden=indoors||play.busy||d.state!=='guard'
+   if(done.has('modlitba')&&!done.has('branka')&&!indoors&&!play.busy&&close(...gateAt,1.75))play.begin('branka')
+  },
+  show(on){if(!on)paws.hidden=true}
+ }
+}

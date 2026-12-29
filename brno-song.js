@@ -32,6 +32,8 @@ export function song({touch,audio,me,voices,crowd=[]}){
  // mode: listen, play, free or last. During listen the first of beats runs.
  let mode='',round=0,beats=[],at=0,step=0,idle=0,shown=true,rounds=[],joined=[],played=0,choir=null,rest=0,missed=false,shownPhrase=-1
  let sounding=[],sung=0
+ // The last tones the player pressed, for a bird that repeats them.
+ const recent=[]
  // What the body of the player follows.
  const body={key:4,press:0,extension:0,low:0,high:0,since:9,open:false}
  const hush=(release=.12)=>{for(const stop of sounding)stop(release);sounding=[]}
@@ -65,7 +67,7 @@ export function song({touch,audio,me,voices,crowd=[]}){
  function paint(){
   ui.classList.toggle('listening',mode==='listen')
   output.textContent=choir?`Hlasy ${joined.length}/${choir.length}`:`Hlasy ${joined.length}/7`
-  output.parentNode.hidden=mode==='last'||mode==='free'
+  output.parentNode.hidden=mode==='last'||mode==='free'||choir?.length<3
  }
  // The next phrase, the whole song or the end.
  function next(){
@@ -96,7 +98,7 @@ export function song({touch,audio,me,voices,crowd=[]}){
  function remarks(){
   const {after}=rounds[round];round++
   if(!after)return next()
-  mode='listen';beats=after.map(([name,said,view,voice])=>({end:voice?voice[2]-voice[1]+.15:1.1+said.split(' ').length/2.4,cue:[0,name,said,voice],view}));at=0
+  mode='listen';beats=after.map(([name,said,view,voice,begin])=>({begin,end:voice?voice[2]-voice[1]+.15:1.1+said.split(' ').length/2.4,cue:[0,name,said,voice],view}));at=0
   // The last syllable may ring out first.
   beats.unshift({end:.7});for(const b of beats)b.said=true;status.textContent='Krásně to zní.';paint()
  }
@@ -107,7 +109,7 @@ export function song({touch,audio,me,voices,crowd=[]}){
   if(!shown||ui.hidden||!(together||['play','free','last'].includes(mode)))return
   const list=target()
   if(list&&step>=list.length)return
-  sound(i);played++;idle=0
+  sound(i);played++;idle=0;recent.push(tones[i]);if(recent.length>3)recent.shift()
   if(!list)return
   const one=list[step]
   // A wrong tone costs nothing, the right button only lights up.
@@ -151,6 +153,7 @@ export function song({touch,audio,me,voices,crowd=[]}){
    idle+=dt;rest+=dt;body.since+=dt
    const one=now()
    if(one){
+    if(one.begin){one.begin(recent);one.begin=null}
     if(one.notes&&!one.on){
      // Everybody sings from one start, so they stay together to the end.
      one.on=true;one.last=-1;const list=[...one.singers,...one.crowd&&!choir?crowd:[]]
