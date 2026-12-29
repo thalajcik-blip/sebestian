@@ -155,7 +155,7 @@ function head(k,face,look,rand){
  const traits=portrait(rand,look)
  const g=face.clone(),{position:p,color:c}=g.attributes,scarf=!!look.scarf,edge=new Float32Array(p.count).fill(-1)
  for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=abs(x),ear=look.woman?0:smoothstep(u,.074,.081)*smoothstep(y,1.615,1.63)*(1-smoothstep(y,1.692,1.704))*(1-smoothstep(abs(z+.004),.026,.036))
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=abs(x),ear=look.woman?0:smoothstep(u,.074,.081)*smoothstep(y,1.615,1.63)*(1-(look.chops?smoothstep(y,1.681,1.689):smoothstep(y,1.692,1.704)))*(1-smoothstep(abs(z+.004),.026,.036))*(look.chops?1-smoothstep(z,.012,.02):1)
   // The hairline: high on the forehead, down past the temples to the nape.
   const line=traits.hairline(x,z)
   let cover=smoothstep(y,line-.004,line+.008)*(1-ear)
@@ -164,6 +164,9 @@ function head(k,face,look,rand){
   // Join whiskers to the temples in front of the ear, tapering at the cheek.
   let beard=look.chops||look.full?jaw*smoothstep(y,1.635,1.67)*(1-smoothstep(z,.034,.057)):0
   if(look.chops)beard=max(beard,jaw*smoothstep(u,.058,.068)*smoothstep(y,1.579,1.597)*(1-smoothstep(y,1.672,1.69))*(1-smoothstep(z,.052,.075)))
+  // The few vertices at the temple differ from side to side. This strip in front
+  // of the ear keeps the whiskers joined to the hair on both.
+  if(look.chops)beard=max(beard,.8*smoothstep(u,.06,.068)*smoothstep(z,.008,.018)*(1-smoothstep(z,.052,.066))*smoothstep(y,1.645,1.66)*(1-smoothstep(y,1.715,1.735)))
   if(look.full)beard=max(beard,jaw*(1-smoothstep(y,1.592,1.602)),jaw*smoothstep(u,.053,.065)*(1-smoothstep(y,1.64,1.68))*(1-smoothstep(z,.058,.077)))
   const sideburns=beard*(1-ear)
   if(look.moustache)beard=max(beard,exp(-(((y-1.6205)/.0075)**2))*(1-smoothstep(u,.034,.042))*smoothstep(z,.07,.08))
