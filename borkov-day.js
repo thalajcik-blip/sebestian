@@ -1,6 +1,6 @@
 // Chapter V, the story of Verunka: tasks, the panel „U Verunky“ and the save.
-// Scenes finish a task by adding its id to `done`. So far there are the summer,
-// played as Šebestián, and the autumn and the winter, played as Verunka.
+// Scenes finish a task by adding its id to `done`. The summer and the spring are
+// played as Šebestián, the autumn and the winter as Verunka.
 import {slot} from './save.js?slots'
 import {roadman} from './tomas.js?slim'
 import {articulation} from './articulation.js?lip2'
@@ -9,6 +9,8 @@ import {dock} from './hud-stack.js'
 import {director} from './summer-scenes.js'
 import {summer,memories} from './borkov-summer.js'
 import {autumn,order as fall} from './borkov-autumn.js'
+import {spring,order as thaw} from './borkov-spring.js'
+import {closing} from './borkov-history.js'
 import {album} from './album.js'
 import {kennel} from './dog.js'
 import {byre} from './cow.js'
@@ -21,10 +23,10 @@ const tasks=[
  {text:'Putovat z postele',steps:['postel','posluchac','mapa'],needs:['branka'],when:'Podzim'},
  {text:'Krejcar ke krejcaru',steps:['zapis','ruzence','noc','rano','cteni'],needs:['mapa'],when:'Podzim'},
  {text:'Číst při peří',steps:['pozvani','beseda','cetba','mleko','slova'],needs:['cteni'],when:'Zima'},
- {text:'Vrátit se',when:'Jaro'}
+ {text:'Vrátit se',steps:thaw,needs:['slova'],when:'Jaro'}
 ]
 // What the player may skip over inside a task is saved as well.
-const order=['pes','okno','satek','sednout','hlas','pout','kniha','dekuji','modlitba','branka',...fall]
+const order=['pes','okno','satek','sednout','hlas','pout','kniha','dekuji','modlitba','branka',...fall,...thaw]
 const pages=[{...memories.satek,id:'satek'},{...memories.pout,id:'pout'},{...memories.predeni,id:'kniha'},{...memories.slova,id:'slova'}],earlier=9
 
 export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touch,audio,light}){
@@ -33,7 +35,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  // ?ukol=3 at dusk with only the talk at the gate to come.
  const asked=new URLSearchParams(location.search).get('ukol'),trial=asked!==null
  const saved=trial?null:savedProgress(),done=new Set()
- const upTo=[[],order.slice(0,2),order.slice(0,6),order.slice(0,9),order.slice(0,10),order.slice(0,13),order.slice(0,17),order.slice(0,18),order.slice(0,25),order.slice(0,27)]
+ const upTo=[[],order.slice(0,2),order.slice(0,6),order.slice(0,9),order.slice(0,10),order.slice(0,13),order.slice(0,17),order.slice(0,18),order.slice(0,25),order.slice(0,27),order.slice(0,29),order.slice(0,31),order.slice(0,33),order.slice(0,34),order.slice(0,35),order.slice(0,36)]
  if(trial)for(const id of upTo[Math.min(upTo.length-1,+asked||0)])done.add(id)
  // It starts anew once it has been told to its end.
  else if(!saved?.done?.includes(order.at(-1)))for(const id of saved?.done??[])if(order.includes(id))done.add(id)
@@ -57,7 +59,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  badge.innerHTML='<kbd>V</kbd><span>Album<span class="full"> vzpomínek</span></span> <output></output>'
  if(!dock(badge,launch)){const keepsakes=document.createElement('div');keepsakes.id='keepsakes';keepsakes.append(launch,badge);panel.append(keepsakes)}
 
- let running=false,part=null,ended=false
+ let running=false,part=null
  function say(who,line){
   if(who&&dialogue.textContent!==line){dialogue.dataset.speaker=who;dialogue.textContent=line}
   dialogue.hidden=!who||!running
@@ -73,7 +75,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   launch.querySelector('output').textContent=(done.has('kniha')?2:3)+' / 3'
   $('#journey output').textContent='Hosté '+(done.has('beseda')?7:done.has('posluchac')?2:done.has('sednout')?1:0)+'/7'
   $('#journey strong').textContent=part?.hint()??''
-  clock.textContent=late.on?late.name:light.name
+  clock.textContent=late.on?late.name:part===last?last.name:light.name
   badge.querySelector('output').textContent=[...Array(earlier+pages.length).keys()].filter(seen).length+' / '+(earlier+pages.length)
   rows.forEach((row,i)=>{
    const {text,steps,needs,when}=tasks[i],finished=has(steps),open=!!steps&&has(needs)
@@ -86,17 +88,19 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  function store(){if(!trial)saveProgress({done:[...done]});refresh()}
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say})
  const dialog=$('#ending')
- dialog.querySelector('small').textContent='Kapitola V　◆　Konec zimy'
- dialog.querySelector('h2').textContent='Verunka'
- dialog.querySelector('p').textContent='Jaro u Verunky se ještě chystá.'
+ dialog.querySelector('small').textContent='Konec kapitoly V　◆　Borkov'
+ dialog.querySelector('h2').textContent='S almárkou na cestách'
+ dialog.querySelector('p').textContent='Nohama neušla ani krok. Slova donesla do celé vesnice.'
  dialog.onkeydown=e=>e.stopPropagation()
  dialog.onclose=()=>story.onclose()
- // The end of the summer turns into the autumn with the next frame.
- let turning=false
- const warm=summer({play:scenes,yard,light,touch,audio,done,store,refresh,obstacles,ended(){turning=true}})
- for(const s of scenes.spots){const near=s.near;s.near=(...a)=>!late.on&&near(...a)}
- const late=autumn({play:scenes,summer:warm,yard:season,light,touch,audio,done,store,refresh,template:template.root,ended(){ended=true;refresh();dialog.showModal();document.exitPointerLock?.()}})
- part=done.has('branka')?late:warm
+ closing(dialog,()=>{})
+ // The end of one part turns into the next with the next frame.
+ let turning=null
+ const warm=summer({play:scenes,yard,light,touch,audio,done,store,refresh,obstacles,ended(){turning=late}})
+ for(const s of scenes.spots){const near=s.near;s.near=(...a)=>part===warm&&near(...a)}
+ const late=autumn({play:scenes,summer:warm,yard:season,light,touch,audio,done,store,refresh,template:template.root,ended(){late.end();turning=last}})
+ const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){refresh();dialog.showModal();document.exitPointerLock?.()}})
+ part=done.has('slova')?last:done.has('branka')?late:warm
  let family=null
  // Pages of the family and of Brno come before those of this chapter.
  const bring=async()=>family??=[...(await import('./spring-home.js?album')).familyPages,...(await import('./borkov-album.js')).town]
@@ -110,18 +114,18 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  article.style.cssText='pointer-events:auto;cursor:pointer';article.onclick=interact
  const story={
   resumed,interact,openCase,openAlbum,openJournal(){},openCard(){},onclose(){},
-  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open},get covered(){return false},get away(){return !late.on&&warm.away},
+  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open},get covered(){return false},get away(){return part===warm&&warm.away},
   // In autumn the player lies in bed, looks around and never walks.
-  get lying(){return late.lying},get autumn(){return late.on},get rain(){return late.rain},clamp:late.clamp,stepOut:late.stepOut,get still(){return late.still},get tilt(){const t=late.tilt;late.tilt=null;return t},
+  get lying(){return late.lying},get autumn(){return late.on},get rain(){return last.on?last.rain:late.rain},clamp:late.clamp,stepOut:late.stepOut,get still(){return late.still},get tilt(){const t=late.tilt;late.tilt=null;return t},
   // The chapter is quiet: she sings in the yard and the room has no music.
   get hush(){return true},get staged(){return scenes.staged},get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,
   get indoors(){return late.on?!late.outside:warm.inside},passable:warm.passable,camera:(...a)=>(late.on?late:warm).camera(...a),
-  turned:scenes.turned,walk:scenes.walk,leaving(){scenes.remark('away')},
-  toggle(){if(!scenes.busy)button.click()},start:resumed&&part===warm?warm.resume():null,part:warm,late,
-  show(on){running=on;scenes.show(on);warm.show(on&&!late.on);late.show(on);refresh()},
+  turned:scenes.turned,walk:scenes.walk,leaving(){if(!scenes.busy)scenes.remark('away')},
+  toggle(){if(!scenes.busy)button.click()},start:resumed&&part===warm?warm.resume():null,part:warm,late,last,
+  show(on){running=on;scenes.show(on);warm.show(on&&part===warm);late.show(on);refresh()},
   update(dt,moved,controls){
-   if(turning){turning=false;part=late;warm.show(false);late.begin()}
-   scenes.update(dt,moved);if(!late.on)warm.update(dt,moved)
+   if(turning){part=turning;turning=null;warm.show(false);part.begin()}
+   scenes.update(dt,moved);if(part===warm)warm.update(dt,moved);else if(part===last)last.update()
    const text=scenes.prompt()
    prompt(controls.display(text?'E　·　'+text:'',false,scenes.busy,false))
   }
@@ -129,6 +133,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  Object.assign(scenes.remarks,{away:'Ten hlas jde od chalupy.',run:'Kam ten spěch? Písnička neuteče.'})
  warm.shelf.onclose=()=>story.onclose()
  if(part===late)late.begin()
+ else if(part===last)story.start=last.begin()
  else if(!resumed)scenes.begin('uvod')
  refresh()
  return story

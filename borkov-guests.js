@@ -155,6 +155,8 @@ export function guests(play,havelka){
  return {
   all,walk,out,door,seat,loose,hat,tufts,heapAt,mood,
   get working(){return working},
+  // In spring nobody wears a kerchief or fur.
+  light(){for(const g of girls)g.hood.visible=false;for(const w of warm)w.visible=false;fur.visible=hat.visible=false},
   // Everybody at the table, or back out of the room.
   gather(on){working=on;down.visible=on;for(const id of order)if(on){state[id].ready=false;mood[id]='work';seat(id)}},
   // Only what they brought, while they are still coming in.

@@ -311,7 +311,9 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  })
  const way=new V(),spot=new V()
  const api={
-  tilt:null,road,rosary,cold,
+  tilt:null,road,rosary,cold,area,whisper:hint,reach,book,
+  // The spring is told by Šebestián again. Nothing of her stage stays behind.
+  end(){on=out=false;frame.hidden=true;reach(false);pilna.show(false);sock.visible=false;rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
   get on(){return on},get outside(){return out},get lying(){return on&&!out&&!play.busy},get rain(){return on?(out?hour==='dest'?1:0:{dest:.5,noc:.34,svicka:.3}[hour]??0):0},
   get name(){return names[hour]??''},
   // From the end of the summer, or after a reload.

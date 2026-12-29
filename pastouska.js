@@ -9,6 +9,7 @@ import {thatch} from './thatch.js?seated'
 import {kit} from './spring-props.js'
 import {trees,woods} from './landscapes.js'
 import {noise} from './brno-fields.js'
+import {onQuality} from './settings.js'
 
 const {sin,cos,tan,PI,abs,max,min,hypot}=Math,{lerp,smoothstep}=T.MathUtils
 // Room, hall and cowshed under one roof. The front looks south to the road.
@@ -202,14 +203,16 @@ export function pastouska(root,y,leaves){
  // ---- Bench under the eaves, marigolds and one row of hollyhocks by the window.
  const [bx,bz]=at.bench
  wood.box(0x94836b,bx,.45,bz,1.55,.055,.34);for(const s of [-.58,.58])k.box(0x8d8476,bx+s,.21,bz,.26,.42,.28,0,.1*s)
- const blooms=[0xc93a4d,0xf0a7b2,0xfff0e2,0x9c2440]
+ const petals=kit(),blooms=[0xc93a4d,0xf0a7b2,0xfff0e2,0x9c2440]
  for(const [px,n] of [[-1.35,3],[.45,2]])for(let i=0;i<n;i++){
   const a=px+(i-(n-1)/2)*.25,b=front+.25+.1*(i%2),h=1.05+.5*rand(),lean=.12*(rand()-.5)
   k.stick(0x58752f,[a,0,b],[a+lean,h,b+.05],.013,.008)
   for(let j=0;j<5;j++)bead(0x64853a,a+.1*cos(j*2.4),.1+.1*j,b+.08*sin(j*2.4),.1,.03,.08,.4,j)
   const color=blooms[(i+n)%4]
-  for(let j=0;j<6;j++){const f=.4+.095*j;bead(j>4?0x7c9448:color,a+lean*f+.04*cos(j*2.2),h*f,b+.06+.03*sin(j*2.2),.052-.004*j,.05-.004*j,.028)}
+  for(let j=0;j<6;j++){const f=.4+.095*j;(j>4?k:petals).piece(new T.SphereGeometry(1,7,5).scale(.052-.004*j,.05-.004*j,.028),j>4?0x7c9448:color,a+lean*f+.04*cos(j*2.2),h*f,b+.06+.03*sin(j*2.2))}
  }
+ // They bloom only in summer.
+ const hollyhocks=petals.build(yard)
 
  // ---- The fence: crooked pales on two rails, mended here and there.
  const fence=(ax,az,cx,cz)=>{
@@ -290,8 +293,43 @@ export function pastouska(root,y,leaves){
   for(let j=0;j<pears;j++){spot.fromBufferAttribute(p,Math.floor(rand()*p.count)).applyMatrix4(o.matrix);spot.y-=.08;fruit.setMatrixAt(j,matrix.makeTranslation(spot));fruit.setColorAt(j,new T.Color([0xc9b23c,0xd9a63a,0xa9ad45][j%3]))}
  }
  fruit.frustumCulled=false;yard.add(fruit)
- // Autumn takes the leaves and the fruit of the pear by the room.
- return {root:yard,pane,bare(on){pear.visible=fruit.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
+ // ---- Spring: the pear stands in white, the door is open and the passion
+ // flower blooms on the sill. Nothing of it is built before it is needed.
+ let spring=null
+ function bloom(on){
+  if(!on){if(spring)spring.visible=false;return}
+  if(!spring){
+   spring=new T.Group();yard.add(spring)
+   // Clusters of five white petals with a green heart, on crossed planes.
+   const white=picture(256,256,c=>{
+    const flower=(x,y,r,a)=>{for(let i=0;i<5;i++){const q=a+i*2*PI/5;c.fillStyle=i%2?'#ffffff':'#f6efe9';c.beginPath();c.ellipse(x+r*.55*cos(q),y+r*.55*sin(q),r*.5,r*.4,q,0,2*PI);c.fill()}c.fillStyle='#c9cf8a';c.beginPath();c.arc(x,y,r*.2,0,2*PI);c.fill();c.fillStyle='#a8586a';for(let i=0;i<6;i++){c.beginPath();c.arc(x+r*.36*cos(i*1.05),y+r*.36*sin(i*1.05),r*.06,0,2*PI);c.fill()}}
+    c.fillStyle='#8fa653';for(let i=0;i<9;i++){const a=i*.7;c.beginPath();c.ellipse(128+74*cos(a),128+74*sin(a),30,12,a,0,2*PI);c.fill()}
+    for(let i=0;i<17;i++){const a=i*2.4,r=94*Math.sqrt(i/17);flower(128+r*cos(a),128+r*sin(a),25+4*sin(i*3),i)}
+   },false)
+   const card=(a,b)=>new T.PlaneGeometry(.52,.52).rotateX(a).rotateY(b),g=[card(-.5,0),card(.4,2.1),card(-1.4,4.2)],p=[],n=[],uv=[]
+   for(const o of g.map(o=>o.toNonIndexed())){p.push(...o.attributes.position.array);uv.push(...o.attributes.uv.array)}
+   // Lit from above on all sides, as a crown of light petals is.
+   for(let i=0;i<p.length;i+=3){const l=hypot(p[i],p[i+1]+.5,p[i+2]);n.push(p[i]/l,(p[i+1]+.5)/l,p[i+2]/l)}
+   const tuft=new T.BufferGeometry();tuft.setAttribute('position',new T.Float32BufferAttribute(p,3));tuft.setAttribute('normal',new T.Float32BufferAttribute(n,3));tuft.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   const at2=pear.geometry.attributes.position,count=640,petals=new T.InstancedMesh(tuft,new T.MeshLambertMaterial({map:white,alphaTest:.45,side:T.DoubleSide,emissive:0x8f8a80,emissiveMap:white}),count),o=new T.Object3D()
+   pear.parent.updateMatrix()
+   for(let i=0;i<count;i++){spot.fromBufferAttribute(at2,Math.floor(i/count*at2.count)).applyMatrix4(pear.parent.matrix);o.position.copy(spot);o.rotation.set(.5*sin(i),i*2.4,.4*cos(i*1.7));o.scale.setScalar(.75+.5*((i*7)%10)/10);o.updateMatrix();petals.setMatrixAt(i,o.matrix)}
+   petals.castShadow=petals.receiveShadow=true;petals.frustumCulled=false;spring.add(petals);onQuality(q=>{petals.count=Math.round(count*(q.blossom??1))})
+   // The hall behind the open door: clay in the light, darkness further in.
+   const hall=picture(128,256,(c,w,h)=>{
+    c.fillStyle='#15100c';c.fillRect(0,0,w,h);const f=c.createLinearGradient(0,h*.72,0,h);f.addColorStop(0,'#2a2018');f.addColorStop(1,'#a58a63');c.fillStyle=f;c.beginPath();c.moveTo(34,h*.72);c.lineTo(w-22,h*.72);c.lineTo(w,h);c.lineTo(0,h);c.fill()
+    // The leaf of the door stands inside against the wall.
+    for(let i=0;i<4;i++){c.fillStyle=['#4c3f31','#5a4b3a'][i%2];c.beginPath();c.moveTo(i*8.5,0);c.lineTo(i*8.5+8,0);c.lineTo(i*8.5+8,h-(i+1)*17);c.lineTo(i*8.5,h-i*17);c.fill()}
+    c.fillStyle='#c9bb9d';c.globalAlpha=.16;c.fillRect(w-22,0,22,h)
+   },false)
+   const open=new T.Mesh(new T.PlaneGeometry(door.w,door.h),new T.MeshBasicMaterial({map:hall}));open.position.set(dx,.08+door.h/2,front-.05);spring.add(open)
+   const s=kit(),px=wx+.2,py=high-.36,pz=front+.1
+   for(let i=0;i<10;i++){const a=i*PI/5;s.piece(new T.SphereGeometry(1,7,5).scale(.032,.012,.006),i%2?0xf4f3ea:0xe6ecd8,px+.034*cos(a),py+.034*sin(a),pz,0,0,a)}
+   s.piece(new T.TorusGeometry(.024,.007,6,20),0x6d5fae,px,py,pz+.008);s.piece(new T.SphereGeometry(.011,8,6),0xb9c25a,px,py,pz+.016);s.build(spring)
+  }
+  spring.visible=true
+ }
+ return {root:yard,pane,bloom,bare(on){pear.visible=fruit.visible=hollyhocks.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
   // Where no grass grows: under the walls, at the well, the kennel and the wood.
   built:(a,b)=>a>west-.3&&a<east+1.3&&b<front+.35&&b>back-.3||hypot(a-at.well[0],b-at.well[1])<.95||abs(a-at.kennel[0])<.5&&abs(b-at.kennel[1])<.7||hypot(a-9.4,b+10.7)<.5||abs(a-at.garden[0])<4.9&&abs(b-at.garden[1])<1.3}
 }

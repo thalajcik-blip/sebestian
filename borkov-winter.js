@@ -287,7 +287,8 @@ export function winter(stage){
  }
  const lines={cizek:['Tebe zima netrápí. Ty máš peří na sobě.','Zpívej nahlas. Třeba se někdo zastaví.'],mucenka:['Spí. Nebudu tě budit.','Taky čekáš, viď. Ale koukej, listy ještě držíš.']}
  return {
-  opening,things,lines,crowd,storm,
+  opening,things,lines,crowd,storm,held,
+  end(){held.visible=shelf.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();room.table.visible=true;girl.lie(false)},
   days:[['zima','Sněží. A všichni jenom chodí kolem.'],['zima','Támhle jde někdo s putnou. Nevidí mě. Jak by mohl.']],
   get part(){return part},get phase(){return phase2||phase},get way(){return storm[part]?.way},get offerAt(){return invited.indexOf(id)%2?0:1},
   // From the end of the autumn or after a reload.

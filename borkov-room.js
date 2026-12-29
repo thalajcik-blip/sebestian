@@ -6,6 +6,7 @@ import {masonry,dice} from './brno-masonry.js'
 import {washes,motes} from './brno-details.js'
 import {crucifixModel} from './spring-crucifix.js'
 import {pictureMap} from './pictures.js'
+import {leafBlade} from './borkov-flower.js'
 
 const {sin,cos,PI,min,max,abs,hypot}=Math,V=T.Vector3,{clamp,lerp,smoothstep}=T.MathUtils
 export const level=50
@@ -93,10 +94,8 @@ export function parlour(scene){
  k.turned('stone',0xa3532f,...pot,[[0,0],[.066,0],[.092,.14],[.1,.145],[.1,.165],[.085,.165],[.08,.14],[0,.14]],22)
  const line=new T.CatmullRomCurve3([[pot[0],pot[1]+.14,pot[2]],[pot[0]+.09,1.3,deep+.03],[pot[0]+.17,1.62,deep-.02],[pot[0]+.2,1.95,deep-.025],[wx+.2,2.06,deep-.025],[wx-.15,2.03,deep-.025],[wx-.45,2.08,deep-.025],[wx-.66,1.93,deep-.025],[wx-.7,1.72,deep-.025]].map(p=>new V(...p)))
  k.put('stone',new T.TubeGeometry(line,60,.0055,5),0x5d6b33)
- const p=new V(),lobes=new T.Shape()
- // One leaf of five pointed lobes, hanging from its stalk at the origin.
- lobes.moveTo(0,0);for(const [a,l] of [[-2.05,.62],[-1.05,.9],[0,1.12],[1.05,.9],[2.05,.62]]){const at=(q,r)=>[r*sin(a+q),-r*cos(a+q)];lobes.lineTo(...at(-.42,.3));lobes.quadraticCurveTo(...at(-.34,l*.72),...at(0,l));lobes.quadraticCurveTo(...at(.34,l*.72),...at(.42,.3))}
- const blade=new T.ShapeGeometry(lobes,4);{const q=blade.attributes.position;for(let i=0;i<q.count;i++)q.setZ(i,.22*hypot(q.getX(i),q.getY(i))**2-.1*abs(q.getX(i)));blade.computeVertexNormals()}
+ const p=new V()
+ const blade=leafBlade()
  const vine=masonry(),leaf=(x,y,z,s,a,c)=>vine.put('stone',blade.clone().scale(s,s,-s).rotateX(-.35+.35*sin(a*1.7)).rotateZ(.55*sin(a*2.3)).rotateY(.55*cos(a)).translate(x,y,z),c)
  for(let i=0;i<58;i++){line.getPoint((i+.7)/58,p);const a=i*2.4,r=.04+.025*rand();leaf(p.x+r*cos(a),p.y+r*sin(a)*.8,p.z-.03-.03*rand(),.05+.026*rand(),a,[0x456529,0x587a34,0x375722,0x6a8a3f][i%4])}
  for(const f of [.2,.52,.8]){line.getPoint(f,p);k.put('stone',new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:14},(_,i)=>new V(p.x-.02-.009*i+.016*cos(i*1.1),p.y-.011*i,p.z-.05+.014*sin(i*1.1)))),30,.0023,4),0x7c8f47)}
@@ -165,7 +164,7 @@ export function parlour(scene){
  const specks=[];for(let i=0;i<70;i++)specks.push(wx-.5+1.2*age(),.5+1.3*age(),deep-.2-1.6*age());const dust=motes(root,specks,0xffe2b4,.007)
 
  // ---- What the window shows and the patch of evening sun on the wall.
- const meadows=outlook(),fields=outlook(['#9aa4b2','#c3c4c0','#d9d3c2'],['#8a7449','#5e5535'],['#8b8a90','#a08a58','#8d7c64','#b8862f']),snows=outlook(['#a9b4c6','#c9d0da','#d9dde3'],['#cfd6e2','#aab4c8'],['#9aa3b4','#dde3ec','#bcc5d3','#77727a'])
+ const meadows=outlook(),fields=outlook(['#9aa4b2','#c3c4c0','#d9d3c2'],['#8a7449','#5e5535'],['#8b8a90','#a08a58','#8d7c64','#b8862f']),greens=outlook(['#7fa8d6','#c4dcea','#e2ecdf'],['#8fae58','#5c7d38'],['#8ea1a0','#9dbb62','#b3a483','#f1ece2']),snows=outlook(['#a9b4c6','#c9d0da','#d9dde3'],['#cfd6e2','#aab4c8'],['#9aa3b4','#dde3ec','#bcc5d3','#77727a'])
  const view=new T.Mesh(new T.PlaneGeometry(3.4,2.5).rotateY(PI),new T.MeshBasicMaterial({map:meadows}));view.position.set(wx,sill+.45,deep+1.15);root.add(view)
  const patch=painted(128,128,c=>{c.fillStyle='#000';c.fillRect(0,0,128,128);c.shadowBlur=9;c.shadowColor=c.fillStyle='#fff';c.fillRect(18,16,40,42);c.fillRect(70,16,40,42);c.fillRect(18,68,40,42);c.fillRect(70,68,40,42)})
  const beam=new T.Mesh(new T.PlaneGeometry(.95,.8),new T.MeshBasicMaterial({map:patch,color:0,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));beam.position.set(.55,1.42,-deep+.012);root.add(beam)
@@ -175,6 +174,8 @@ export function parlour(scene){
  bulbs[0].position.set(wx+.1,1.62,deep-.42);bulbs[1].position.set(candle[0],1.2,candle[2]+.12)
  const looks={
   vecer:{all:.8,tint:0xd2c4b6,win:4.2,warm:0xffc890,lamp:1.7,pane:[1.15,.98,.8],sun:1},
+  // The sky closes over Borkov in the middle of a spring day.
+  lijak:{all:.6,tint:0xa9b0ba,win:1.5,warm:0xb9c6d6,lamp:3,pane:[.3,.34,.39],sun:0},
   sero:{all:.62,tint:0xa6a3bd,win:2.1,warm:0x9da6dd,lamp:3.6,pane:[.3,.31,.46],sun:0},
   // Autumn: a wet noon, a yellow afternoon, the night with embers, a pale
   // morning and the evening after it.
@@ -186,6 +187,8 @@ export function parlour(scene){
   // Winter: snow light, the evening by the oven and the candle, a clear morning.
   zima:{all:.76,tint:0xb7c0d2,win:3.5,warm:0xc9d8f2,lamp:1.1,pane:[.92,.98,1.1],sun:0,frost:.62},
   beseda:{all:.62,tint:0xb0a6ac,win:2.1,warm:0xffb478,lamp:1.75,pane:[.06,.08,.17],sun:0,frost:.5,fire:1},
+  // Spring: the wings are open again and the sun is high.
+  jaro:{all:.88,tint:0xd3d2c6,win:4.6,warm:0xfff1d6,lamp:.5,pane:[1.32,1.34,1.22],sun:1},
   mraz:{all:.84,tint:0xc3c6d2,win:4.2,warm:0xffe2bc,lamp:.6,pane:[1.25,1.2,1.12],sun:.8,frost:.85}
  }
  for(const o of Object.values(looks)){o.rain??=0;o.oven??=0;o.frost??=0;o.fire??=0}
@@ -205,7 +208,7 @@ export function parlour(scene){
   // Summer with open wings, or autumn behind the panes. f turns the leaves of
   // the passion flower yellow, one after another.
   season(name,f=1){
-   const winter=name==='zima',autumn=name==='podzim'||winter;open.visible=!autumn;shut.visible=bell.visible=autumn;ice.visible=winter;table.visible=true;view.material.map=winter?snows:autumn?fields:meadows
+   const winter=name==='zima',autumn=name==='podzim'||winter;open.visible=!autumn;shut.visible=bell.visible=autumn;ice.visible=winter;table.visible=true;view.material.map=winter?snows:autumn?fields:name==='jaro'?greens:meadows
    this.yellow(autumn?f:0);if(!autumn)stool.position.set(.02,0,-1.2)
   },
   yellow(f){yellow=turn.value=f},

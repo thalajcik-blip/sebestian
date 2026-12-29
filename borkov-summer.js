@@ -104,7 +104,9 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  }
 
  // ---- Cameras in the room, kept between its walls.
- const view=(a,b,push=0,reach=1.35)=>{shot([a[0],level+a[1],a[2]],[b[0],level+b[1],b[2]],push,reach);room.keep(cam)}
+ const view=(a,b,push=0,reach=1.35)=>{shot([a[0],level+a[1],a[2]],[b[0],level+b[1],b[2]],push,reach);room.keep(cam)
+  // Over his shoulder on a tall screen the camera would look out of his head.
+  if(player.root.userData.floor&&cam.position.distanceTo(eyes.set(pos.x,level+1.02,pos.z))<.62)player.root.visible=false}
  // Faces stay in the upper half, the words are below them.
  const her=[-2.29,.98,1.86],his=[inside.floor[0],.72,inside.floor[1]]
  const views={
@@ -411,6 +413,8 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   get inside(){return indoors},get away(){return away},
   passable:room.passable,camera:(yaw,pitch,view)=>room.camera(pos,cam,yaw,pitch,view),
   openCase(){shelf.look()},
+  // The spring plays in the same yard and room.
+  stage:{view,views,standing,sitting,sits,facing,caseDown,caseUp,put,run,turnTo,bark,stand,toHer,gateAt,kept,sill,room,girl,voice,pozor,twitter},
   hint(){
    if(!done.has('pes'))return gate?'Projdi dvorkem k oknu. Pomalu.':'Někdo zpívá. Jdi za hlasem.'
    if(!done.has('okno'))return 'Nahlédni do okna.'
