@@ -32,7 +32,7 @@ const bark=await new T.TextureLoader().loadAsync('tree.png')
 loading(15)
 const day=daylight(scene)
 await carve()
-square(scene)
+const fountain=square(scene)
 loading(35)
 const player=await walker(scene,audio.contact,e=>{if(e.total>0)loading(35+32*e.loaded/e.total)},false,linen)
 loading(68)
@@ -202,6 +202,7 @@ function frame(dt){
  audio.ambience('gathering',market?0:.16*crowd)
  // Water and cooing grow as he comes nearer.
  const outside=!(story.indoors||story.covered||story.away)
+ if(outside)fountain.advance(dt)
  nearby('fountain',outside?Math.hypot(pos.x-fountainAt[0],pos.z-fountainAt[1]):99,2.5,15)
  nearby('pigeons-coo',outside?flock.nearest(pos):99,1.2,8)
  // The draught in the cell steps back for prayers, memories and songs.

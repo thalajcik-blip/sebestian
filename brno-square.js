@@ -4,6 +4,7 @@
 import * as T from 'three'
 import {masonry,opening,pane,dice} from './brno-masonry.js'
 import {church} from './brno-church.js'
+import {fountainWater} from './brno-fountain.js'
 import {column} from './brno-column.js'
 
 const {sin,cos,PI,hypot,atan2,abs,min,max}=Math
@@ -114,13 +115,14 @@ function fountain(k){
  k.at(x,0,z,0,()=>{
   k.turned('stone',0xb2a78f,0,0,0,[[1.95,0],[1.95,.14],[1.75,.14]],8,PI/8)
   k.turned('stone',0xcbbfa6,0,.12,0,[[1.5,0],[1.62,.1],[1.52,.22],[1.55,.62],[1.72,.72],[1.72,.86],[1.42,.86],[1.4,.3],[0,.3]],8,PI/8)
-  k.turned('stone',0xbeb298,0,.3,0,[[.62,0],[.5,.5],[.32,.8],[.3,1.25],[.85,1.5],[.95,1.66],[.88,1.68],[.4,1.6],[.24,1.7],[.26,2.1],[.4,2.25],[0,2.3]],20)
+  k.turned('stone',0xbeb298,0,.3,0,[[.62,0],[.5,.5],[.32,.8],[.3,1.25],[.85,1.5],[.95,1.66],[.88,1.68],[.4,1.6],[.24,1.7],[.26,2.1],[.41,2.24],[.405,2.27],[.374,2.27],[.34,2.21],[.23,2.21],[0,2.21]],20)
   // A water bearer with a jug, weathered by the years.
-  k.turned('stone',0xcbbfa6,0,2.55,0,[[.24,0],[.21,.25],[.15,.62],[.18,.85],[.17,.95],[.07,1.03],[.06,1.1],[0,1.1]],14);k.ball('stone',0xcbbfa6,0,3.72,0,.095,.12,.1);k.turned('stone',0xb2a78f,.22,3.42,.05,[[.03,0],[.1,.08],[.11,.2],[.05,.32],[.07,.38]],10);k.stick('stone',0xcbbfa6,[.17,3.42,0],[.27,3.62,.06],.04);k.stick('stone',0xcbbfa6,[-.17,3.42,0],[-.2,3.05,.1],.04)
-  for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.stick('gilt',0x4d4a46,[.34*sin(a),1.35,.34*cos(a)],[.62*sin(a),1.28,.62*cos(a)],.03)}
+  k.turned('stone',0xcbbfa6,0,2.51,0,[[.24,0],[.24,.04],[.21,.25],[.15,.62],[.18,.85],[.17,.95],[.07,1.03],[.06,1.1],[0,1.1]],14);k.ball('stone',0xcbbfa6,0,3.72,0,.095,.12,.1);k.turned('stone',0xb2a78f,.22,3.42,.05,[[.03,0],[.1,.08],[.11,.2],[.05,.32],[.07,.38]],10);k.stick('stone',0xcbbfa6,[.17,3.42,0],[.27,3.62,.06],.04);k.stick('stone',0xcbbfa6,[-.17,3.42,0],[-.2,3.05,.1],.04)
+  for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.stick('gilt',0x4d4a46,[.28*sin(a),1.365,.28*cos(a)],[.62*sin(a),1.28,.62*cos(a)],.03)}
  })
- const water=new T.Mesh(new T.CircleGeometry(1.4,8,PI/8).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x4d6a6e,roughness:.12,metalness:.2}))
- water.position.set(x,.84,z);return water
+ const flow=fountainWater()
+ flow.water.position.set(x,.84,z)
+ return flow
 }
 function stand(k,x,z,yaw,cloth){
  k.at(x,0,z,yaw,()=>{
@@ -158,7 +160,7 @@ export function square(root){
   for(const [u,kind,color] of [[-6.6,'F1',0xd6b792],[1,'F3',0xcfc0a4],[8.6,'F2',0xc8cbbb]])k.at(u,0,-17,0,()=>house(k,kind,7.6,color,rand,false))
  })
  tallTower(k)
- const water=fountain(k)
+ const {water,advance}=fountain(k)
  for(const s of stands)stand(k,...s);for(const p of lamps)lamp(k,...p)
  // Cobbles, with worn paths where the carts and the people go: around the church
  // and from the street in the west past the column.
@@ -170,5 +172,5 @@ export function square(root){
  }
  ground.setAttribute('color',new T.BufferAttribute(c,3));k.put('cobble',ground,0)
  const town=k.build(root);town.add(water)
- return {town,water,church:church(root),column:column(root,...columnAt)}
+ return {town,water,advance,church:church(root),column:column(root,...columnAt)}
 }
