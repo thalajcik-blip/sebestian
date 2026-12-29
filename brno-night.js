@@ -16,6 +16,8 @@ import {names} from './brno-friends.js'
 import {talk,shoulder} from './brno-forenoon.js'
 import {choice} from './summer-choice.js'
 import {me} from './summer-scenes.js'
+import {pictureMap} from './pictures.js'
+import {hands} from './summer-hands.js'
 import {rosaryModel} from './spring-find-models.js?carved'
 
 const {sin,cos,PI,atan2,hypot,min,max}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
@@ -43,26 +45,31 @@ export const horses={
 const stations=['Odsouzen k smrti','Bere na sebe kříž','Padá poprvé','Potkává svou Matku','Šimon pomáhá nést kříž','Veronika podává roušku','Padá podruhé','Utěšuje plačící ženy','Padá potřetí','Vzali mu i šaty','Přibíjejí ho na kříž','Dal za nás život','V náručí své Matky','Uložen do hrobu']
 const thanks={blazej:['Dám si ho do čepice. Tam mi neprší.',['thanks',0,3.1,-.8]],vincek:['Poprvé se těším do práce.',['thanks',3.12,5.1,1]],ferda:['První list, co jsem dneska vyhrál.',['thanks',5.12,7.65,-1.3]],matous:['Děkuju.',['thanks',7.7,8.9,5.5]]}
 
-// A small holy picture of Our Lady, as he gives them away.
+// The small holy pictures he gives away: a saint for each man, Our Lady for the
+// lady on the square. The back is bare paper.
 const gifts={
- blazej:['#476b47','Blažeji, svatý Martin dal půl pláště promrzlému žebrákovi. Ani tebe by neminul.'],
- vincek:['#85472c','Vincku, to je svatý Josef. Tesař. I on měl večer ruce plné třísek.'],
- ferda:['#364e89','Ferdo, svatý Petr třikrát zapřel Ježíše. A přece dostal klíče od nebe.'],
- matous:['#70472c','Matouši, svatý František říkal lidem „Pokoj a dobro“. To ti přeju i já.']
+ blazej:['martin','Blažeji, svatý Martin dal půl pláště promrzlému žebrákovi. Ani tebe by neminul.',['gifts',0,6.62,2.8]],
+ vincek:['joseph','Vincku, to je svatý Josef. Tesař. I on měl večer ruce plné třísek.',['gifts',6.78,12.58,1.5]],
+ ferda:['peter','Ferdo, svatý Petr třikrát zapřel Ježíše. A Pán mu přece nechal klíče od nebe.',['gifts',12.74,19.05,6]],
+ matous:['francis','Matouši, svatý František říkal lidem „Pokoj a dobro“. To ti přeju i já.',['gifts',19.27,25.39,4.6]]
 }
+const sheet=new T.PlaneGeometry(.08,.12)
 export function smallPicture(id){
- const c=document.createElement('canvas');c.width=64;c.height=96;const b=c.getContext('2d')
- b.fillStyle='#f0dfb4';b.fillRect(0,0,64,96);b.strokeStyle='#a5742f';b.lineWidth=4;b.strokeRect(5,5,54,86)
- b.fillStyle='#e7bd57';b.beginPath();b.arc(32,30,14,0,7);b.fill();b.fillStyle='#e2b78c';b.beginPath();b.arc(32,31,8,0,7);b.fill();b.fillStyle=gifts[id]?.[0]??'#3f679a';b.beginPath();b.moveTo(20,40);b.quadraticCurveTo(32,32,44,40);b.lineTo(50,84);b.lineTo(14,84);b.fill();b.fillStyle='#b9453a';b.fillRect(28,44,8,40)
- if(id){
-  b.fillStyle='#ffe397';b.strokeStyle=b.fillStyle;b.lineWidth=3
-  if(id==='blazej'){b.fillStyle='#ba4332';b.beginPath();b.moveTo(20,40);b.lineTo(48,80);b.lineTo(15,76);b.fill()}
-  if(id==='vincek'){b.fillRect(22,51,20,5);b.fillRect(30,55,4,19)}
-  if(id==='ferda'){b.beginPath();b.arc(32,54,5,0,7);b.stroke();b.fillRect(30,59,4,15);b.fillRect(34,68,6,4)}
-  if(id==='matous'){b.fillRect(21,51,22,5);b.fillRect(30,52,4,20)}
- }
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
- const m=new T.Mesh(new T.PlaneGeometry(.08,.12),new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.8}));m.visible=false;return m
+ const face=pictureMap(`journal-art/saint-${gifts[id]?.[0]??'mary'}.webp`,4)
+ const m=new T.Mesh(sheet,new T.MeshStandardMaterial({map:face,roughness:.8}))
+ // In the dim cell it is lighter than its paper, so that it can be read.
+ m.material.color.setScalar(id?2:1.08)
+ const back=new T.Mesh(sheet,new T.MeshStandardMaterial({color:0xe6d6b4,roughness:.9}))
+ back.rotation.y=PI;m.add(back);m.visible=false;return m
+}
+// The card as its new owner sees it, a little above the middle of the screen,
+// so that the subtitles stay below. The camera slowly comes closer.
+const eye=new V(),onto=new V()
+export function readPicture(cam,card,t){
+ card.updateWorldMatrix(true,false)
+ card.localToWorld(onto.set(0,-.045,0))
+ card.localToWorld(eye.set(0,-.045,Math.max(.172,.073/cam.aspect)*(1-.012*min(t,6))))
+ cam.position.copy(eye);cam.lookAt(onto)
 }
 
 export function night({play,touch,audio,light,done,has,refresh,store,early,day}){
@@ -424,72 +431,160 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const advance=ui.querySelector('.advance'),hint=ui.querySelector('[role=status]')
  const art=name=>'journal-art/stations/'+name+'.webp'
  const faces=stations.map((_,i)=>art(String(i+1).padStart(2,'0')))
- // Avoid offering two nearly identical falls together.
- const distractors=[[1,4],[2,5],[3,7],[5,7],[1,6],[4,7],[5,9],[3,12],[7,10],[11,13],[9,12],[10,13],[3,11],[9,12]]
- let index,phase,elapsed
- function button(file,label,click){
-  const b=document.createElement('button')
-  b.type='button';b.setAttribute('aria-label',label)
-  const img=new Image();img.alt='';img.src=file;b.append(img)
-  b.onclick=click;hand.append(b)
-  return b
+ // Small rounds fit a phone, and no round holds two of the nearly identical falls.
+ const groups=[[0,4],[4,8],[8,11],[11,14]],falls=2
+ let round,phase,elapsed,picked,moved,tries,dragged=false
+ const cards=()=>[...hand.querySelectorAll('.card')],loose=()=>cards().filter(c=>!c.disabled)
+ const placeOf=c=>+c.parentNode.dataset.place
+ const explain=()=>hint.textContent='Seřaď obrázky, jak šly za sebou. Přetáhni jeden na druhý, nebo na oba postupně ťukni.'
+ function pick(c){picked?.classList.remove('picked');picked?.setAttribute('aria-pressed','false');picked=c;c?.classList.add('picked');c?.setAttribute('aria-pressed','true')}
+ const calm=matchMedia('(prefers-reduced-motion:reduce)')
+ // Two pictures change places. They pass each other in an arc, the one the
+ // player moved on top, and both glow for a while where they have landed.
+ function swap(a,b){
+  if(a===b||a.disabled||b.disabled)return
+  const from=[a,b].map(c=>c.getBoundingClientRect()),pa=a.parentNode,pb=b.parentNode,focus=document.activeElement
+  for(const c of [a,b]){for(const run of c.getAnimations())run.cancel();c.classList.remove('landed','no');c.style.transform=''}
+  pa.append(b);pb.append(a);moved=true;audio.packSound('page')
+  if(focus===a||focus===b)focus.focus({preventScroll:true})
+  hint.textContent=`Vyměněno: ${stations[a.dataset.id]} a ${stations[b.dataset.id]}.`
+  ;[a,b].forEach((c,i)=>{
+   const r=c.getBoundingClientRect(),dx=from[i].left-r.left,dy=from[i].top-r.top,far=Math.hypot(dx,dy)
+   const glow=()=>{if(c.isConnected&&!c.disabled)c.classList.add('landed')}
+   if(calm.matches||far<2){glow();return}
+   const side=(i?-.16:.16)/far*Math.min(far,r.width),bow=far>r.width*.6?1:0
+   const run=c.animate([
+    {transform:`translate(${dx}px,${dy}px)`,zIndex:3-i},
+    {transform:`translate(${dx/2+dy*side*bow}px,${dy/2-dx*side*bow}px) scale(${1+(i?-.06:.06)*bow})`,zIndex:3-i},
+    {transform:'none',zIndex:3-i}],{duration:T.MathUtils.clamp(far*2.2,180,620),easing:'ease-in-out'})
+   run.onfinish=glow
+  })
+ }
+ function card(id){
+  const c=document.createElement('button'),img=new Image(),name=document.createElement('span')
+  c.type='button';c.className='card';c.dataset.id=id;c.setAttribute('aria-pressed','false')
+  img.alt='';img.src=faces[id];img.draggable=false;name.textContent=stations[id];c.append(img,name)
+  c.onanimationend=()=>c.classList.remove('landed')
+  // Where the drag began, the places as they lay then and the one aimed at.
+  let start=null,places=[],aim=null
+  // The other picture moves over at once, so the swap shows before the drop.
+  function aimAt(to){
+   if(aim===to)return
+   if(aim){aim.slot.classList.remove('aim');aim.card.style.transform=''}
+   aim=to
+   if(aim){
+    const own=places.find(p=>p.card===c)
+    aim.slot.classList.add('aim')
+    aim.card.style.transform=`translate(${own.x-aim.x}px,${own.y-aim.y}px)`
+   }
+  }
+  function letGo(){start=null;c.classList.remove('held');c.parentNode.classList.remove('source');hand.classList.remove('sorting')}
+  c.onclick=()=>{
+   if(dragged){dragged=false;return}
+   if(phase!=='choose')return
+   if(!picked){pick(c);hint.textContent='A teď ťukni na obrázek, se kterým si vymění místo.';return}
+   const other=picked;pick(null)
+   if(other===c)explain();else swap(other,c)
+  }
+  c.onpointerdown=e=>{dragged=false;if(phase==='choose'&&e.isPrimary&&e.button===0){start=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)}}
+  c.onpointermove=e=>{
+   if(!start)return
+   const dx=e.clientX-start[0],dy=e.clientY-start[1]
+   if(!dragged&&Math.hypot(dx,dy)<8)return
+   if(!dragged){
+    dragged=true;pick(null)
+    for(const o of loose()){for(const run of o.getAnimations())run.cancel();o.classList.remove('landed')}
+    places=loose().map(o=>{const r=o.getBoundingClientRect();return {card:o,slot:o.parentNode,x:r.left,y:r.top,w:r.width}})
+    c.classList.add('held');c.parentNode.classList.add('source');hand.classList.add('sorting')
+   }
+   c.style.transform=`translate(${dx}px,${dy}px) rotate(1.5deg) scale(1.04)`
+   const own=places.find(p=>p.card===c),away=p=>Math.hypot(p.x-own.x-dx,p.y-own.y-dy)
+   const near=places.reduce((a,b)=>away(b)<away(a)?b:a)
+   aimAt(near!==own&&away(near)<near.w?near:null)
+  }
+  c.onpointerup=()=>{
+   if(!start)return
+   const over=aim?.card
+   if(over){
+    aim.slot.classList.remove('aim');aim=null
+    // Measure before the classes go, the pictures slide on from there.
+    const slot=c.parentNode;swap(c,over);slot.classList.remove('source');letGo()
+   }else{letGo();c.style.transform=''}
+  }
+  c.onpointercancel=()=>{aimAt(null);if(start)letGo();c.style.transform='';dragged=false}
+  // The arrows move a picture to the nearest place that is still open.
+  c.onkeydown=e=>{
+   dragged=false
+   const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!step||phase!=='choose')return
+   e.preventDefault();const open=loose(),to=open[open.indexOf(c)+step];if(to){pick(null);swap(c,to)}
+  }
+  return c
  }
  function deal(){
   audio.packSound('page')
-  phase='choose';hand.replaceChildren();ui.dataset.phase=phase
-  title.textContent=(index+1)+'. zastavení · '+stations[index]
-  hint.textContent='Vyber obrázek, který patří k tomuto zastavení.'
-  advance.hidden=true
-  const options=distractors[index].slice()
-  options.splice(Math.floor(Math.random()*3),0,index)
-  for(const id of options){
-   const b=button(faces[id],stations[id],()=>{
-    if(phase!=='choose')return
-    if(id!==index){
-     b.disabled=true;hint.textContent=stations[id]+'. Zkus jiný obrázek.'
-     return
-    }
-    phase='view';elapsed=0;ui.dataset.phase=phase
-    audio.packSound('page');hand.replaceChildren(b);b.disabled=true
-    trail.children[index].classList.add('done')
-    cell.draw(index+1)
-    hint.textContent=''
-    advance.textContent=index===13?'Dokončit':'Další zastavení'
-    advance.hidden=index===8
-    if(!advance.hidden)advance.focus({preventScroll:true})
-   })
+  const [from,to]=groups[round],ids=stations.map((_,i)=>i).slice(from,to)
+  phase='choose';ui.dataset.phase=phase;pick(null);moved=false;tries=0
+  title.textContent=`${from+1}. až ${to}. zastavení`;explain()
+  // Every picture starts away from its place.
+  let mixed;do{mixed=ids.slice().sort(()=>Math.random()-.5)}while(mixed.some((id,i)=>id===ids[i]))
+  hand.dataset.count=ids.length
+  hand.replaceChildren(...ids.map((place,i)=>{
+   const slot=document.createElement('div'),n=document.createElement('div')
+   slot.className='place';slot.dataset.place=place;n.textContent=place+1+'.';slot.append(n,card(mixed[i]));return slot
+  }))
+  advance.hidden=false;advance.textContent='Je to tak?'
+ }
+ function check(){
+  if(!moved){explain();return}
+  moved=false;tries++;pick(null)
+  const open=loose(),wrong=open.filter(c=>+c.dataset.id!==placeOf(c))
+  for(const c of open)if(!wrong.includes(c)){c.disabled=true;c.classList.remove('landed');c.classList.add('right')}
+  if(wrong.length){
+   audio.packSound('paper')
+   for(const c of wrong){c.classList.remove('no','landed');void c.offsetWidth;c.classList.add('no')}
+   const next=Math.min(...wrong.map(placeOf)),laid=cards().length-wrong.length
+   hint.textContent=tries>1?`${next+1}. zastavení: ${stations[next]}.`:laid?'Něco už je na svém místě. Zbylé ještě prohoď.':'Ještě ne. Zkus to jinak.'
+   return
   }
+  const end=groups[round][1]
+  phase='view';elapsed=0;ui.dataset.phase=phase;audio.packSound('page')
+  for(let i=0;i<end;i++)trail.children[i].classList.add('done')
+  cell.draw(end);hint.textContent=''
+  advance.textContent=round===groups.length-1?'Dokončit':'Další zastavení'
+  advance.hidden=round===falls
+  if(!advance.hidden)advance.focus({preventScroll:true})
  }
  function proceed(){
+  if(phase==='choose')return check()
   if(phase==='bundle')return deal()
   if(phase!=='view'||advance.hidden)return
-  if(++index===stations.length)return play.next()
+  if(++round===groups.length)return play.next()
   deal()
  }
  advance.onclick=proceed
  ui.querySelector('.skip').onclick=()=>play.next()
  const passion=talk([me,'Teď půjdeme s Pánem Ježíšem. Čtrnáct zastavení.',['stations',0,4.08,6.3]],[ferda,'Kam bys chtěl chodit? Je tu osm kroků.',['stations',4.1,7.32,.5]],[me,'Stačí. On taky nešel daleko. A šel to za nás.',['stations',7.34,11.65,6.5]])
- // At the third fall, the ninth cross.
+ // Once the round with the third fall is in order.
  const fell=[0,me,'Třikrát upadl, Ferdo.',['stations',11.9,13.72,5.7]],rose=[0,me,'A třikrát vstal.',['stations',13.82,15.35,5.3]]
  scenes.krizky=[
   {...passion,end:passion.end+.5,crowd:true,
    begin(){here(-.6,.1,PI/2)},view:who=>who===me?see([.65,1.55,-.4],[-.6,1.45,.1]):face[ferda]()},
   {end:Infinity,mouse:true,crowd:true,
    begin(){
-    index=0;phase='bundle';ui.dataset.phase=phase;ui.hidden=false
+    round=0;phase='bundle';ui.dataset.phase=phase;ui.hidden=false
     for(const src of faces){const img=new Image();img.src=src}
     here(-2.14,.73,0);closedCase(true);audio.packSound('open')
     title.textContent='Čtrnáct zastavení';hint.textContent='';advance.hidden=false;advance.textContent='Rozvázat balíček'
     trail.replaceChildren(...stations.map(()=>document.createElement('i')))
-    hand.replaceChildren();button(art('cards_bundle'),'Rozvázat balíček',proceed)
+    const pack=document.createElement('button'),img=new Image();pack.type='button';pack.setAttribute('aria-label','Rozvázat balíček');img.alt='';img.src=art('cards_bundle');pack.append(img);pack.onclick=proceed;hand.replaceChildren(pack)
    },
    act(dt){
-    if(phase==='view'&&index===8){
+    if(phase==='view'&&round===falls){
      elapsed+=dt
      if(elapsed>=3.65&&advance.hidden){advance.hidden=false;advance.focus({preventScroll:true})}
     }
    },
-   live:()=>phase==='view'&&index===8&&elapsed<3.65?elapsed<1.92?fell:rose:undefined,
+   live:()=>phase==='view'&&round===falls&&elapsed<3.65?elapsed<1.92?fell:rose:undefined,
    press:proceed,visible(v){ui.hidden=!v},
    view:()=>see([-3.73,1.43,-.62],[-2.23,.85,1]),
    finish(){phase='';ui.hidden=true;closedCase(false);cell.draw(14)}},
@@ -645,16 +740,33 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  for(const id of ids){
   const card=smallPicture(id),[x,z]=seats[id],s=Math.sign(z),h=atan2(.62,s*.62),a=list[id]
   card.scale.setScalar(1.55);cell.root.add(card)
+  // He takes the lower corner on the side of his own hand s: the thumb in
+  // front of the picture, straight fingers behind it.
+  const hand=hands(a.root,undefined,{kinds:['loose','card'],bare:true}),wrist=new V(.008*s,-.295,.061)
+  const fingers=new V(),index=new V(),face=new V(),wristTo=new V(),slope=.5
+  let held=0
+  hand.show(false)
+  play.extras.push(()=>{if(held)hand.turn(fingers,index,s,held)})
+  function letGo(){held=0;hand.show(false);a.root.userData.palms=null;card.visible=false;men.sit(id)}
   function give(t){
    const offer=smoothstep(t,.25,1.35),take=smoothstep(t,.72,1.36),pull=smoothstep(t,1.58,2.52)
-   const end=lap(id);end.y+=.08
+   lap(id);const size=a.root.scale.y,end=men.local(a,0,.96*size,.47*a.root.scale.z)
    mine.set(pos.x+.29*sin(h)-.14*cos(h),level+1.12,pos.z+.29*cos(h)+.14*sin(h))
    chest.set(x-.32,level+1.06,z-s*.39)
    const print=mine.clone().lerp(chest,offer).lerp(end,pull)
    card.position.copy(print).y-=level
-   card.rotation.set(-.42-.44*pull,h-s*.57*(1-pull),.13*offer,'YXZ')
-   const hand=print.clone();hand.x+=.04;hand.y-=.055
-   a.work({only:'arms',hands:s<0?[hand,null]:[null,hand],grip:take,roll:1.1,at:print,heed:take})
+   card.rotation.set(-.42-.44*pull,h-s*.57*(1-pull),.13*offer*(1-.6*pull),'YXZ')
+   card.translateZ(.012*pull)
+   fingers.set(s*sin(slope),cos(slope),0).applyQuaternion(card.quaternion)
+   index.set(-s*cos(slope),sin(slope),0).applyQuaternion(card.quaternion)
+   face.set(0,0,1).applyQuaternion(card.quaternion)
+   // The tip of the thumb rests on this point of the card.
+   wristTo.set(-s*.0255,-.047,0).multiply(card.scale).applyQuaternion(card.quaternion).add(card.position)
+   wristTo.y+=level
+   wristTo.addScaledVector(fingers,-.088*size).addScaledVector(index,-.038*size).addScaledVector(face,-.0137*size)
+   held=take;hand.hold(take>.4?'card':'loose')
+   a.root.userData.palms=s<0?[wrist,null]:[null,wrist]
+   a.work({only:'arms',hands:s<0?[wristTo,null]:[null,wristTo],grip:take,at:print,heed:take})
    if(t<2.6){
     fist.copy(mine).lerp(chest,offer);fist.x-=.04;fist.y-=.035
     fist.lerp(mine,smoothstep(t,1.56,2.52))
@@ -662,10 +774,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    }
   }
   scenes['obrazek-'+id]=[
-   {...talk([me,gifts[id][1]]),crowd:true,begin(){men.sit(id);here(x-.68,s*.5,h);card.visible=true;audio.packSound('page')},
-    view:()=>gift(id),walk:()=>give(play.time)},
+   {...talk([me,...gifts[id].slice(1)]),crowd:true,begin(){men.sit(id);here(x-.68,s*.5,h);card.visible=true;hand.show(true);audio.packSound('page')},
+    view:()=>play.time<2.75?gift(id):readPicture(cam,card,play.time-2.75),walk:()=>give(play.time)},
    {...talk([a.name,...thanks[id]]),crowd:true,begin(){give(3)},view:()=>gift(id),
-    finish(){card.visible=false;men.sit(id);given.add(id);free(pos.x-.15,.1*s,player.root.rotation.y)}}
+    finish(){letGo();given.add(id);free(pos.x-.15,.1*s,player.root.rotation.y)}}
   ]
  }
  // The constable hums the player's tune. Every tone of the game has its note in

@@ -7,7 +7,8 @@ import {me,reading} from './summer-scenes.js'
 import {columnAt,fountainAt} from './brno-square.js'
 import {walkable} from './brno-ground.js'
 import {shoulder,talk} from './brno-forenoon.js'
-import {smallPicture} from './brno-night.js'
+import {smallPicture,readPicture} from './brno-night.js'
+import {glove} from './summer-hands.js'
 import {vincek} from './brno-prisoners.js'
 import {level} from './brno-jail.js'
 import {topHat} from './brno-people.js'
@@ -138,6 +139,16 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  const card=smallPicture(),edges=[new V(),new V()],withdraw=new V()
  dame.mesh.rotation.y=dame.yaw
  dame.mesh.add(card);card.scale.setScalar(1.65)
+ // Gloves with fingers for the picture: thumbs in front of its lower corners,
+ // fingers behind. They hide the simple hands, whose middle goes to `edges`.
+ const palms=[1,-1].map(s=>{
+  const m=glove(s,'card',0xf1ece0),k=.88/1.65,slope=.72
+  const fingers=new V(s*sin(slope),cos(slope),0),index=new V(-s*cos(slope),sin(slope),0),down=fingers.clone().negate()
+  m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new V().crossVectors(down,index),down,index))
+  m.position.set(-s*.0275,-.044,0).addScaledVector(fingers,-.088*k).addScaledVector(index,-.038*k);m.position.z-=.0137*k
+  m.scale.setScalar(k);m.visible=false;card.add(m)
+  return {m,middle:m.position.clone().addScaledVector(fingers,.022*k).add(new V(0,0,-.017))}
+ })
  const ladyView=who=>who===lady?over(ladyFront,ladyAt,1,1.22,1,.1):over(ladyAt,ladyFront,-1,1.48)
  // The card stays in the lady's coordinate system, face towards her.
  // Both gloves meet its edges before he releases the lower corner.
@@ -145,10 +156,10 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   const offer=smoothstep(t,.05,1.14),take=smoothstep(t,.46,1.22)
   const release=smoothstep(t,1.36,2.32),read=smoothstep(t,1.52,2.64)
   card.visible=true
-  card.position.set(.17*(1-offer),1.16+.15*offer+.043*sin(PI*offer)-.055*read,
-   lerp(.89,.46,offer)-.15*read)
-  card.rotation.set(.16+.48*read,PI,-.13*(1-offer),'YXZ')
-  for(const [i,s] of [[0,1],[1,-1]])card.localToWorld(edges[i].set(-s*.041,-.015,0))
+  card.position.set(.17*(1-offer),1.16+.15*offer+.043*sin(PI*offer)-.11*read,
+   lerp(.89,.46,offer)-.04*read)
+  card.rotation.set(.1-1.05*read,PI,-.13*(1-offer),'YXZ')
+  for(const i of [0,1]){card.localToWorld(edges[i].copy(palms[i].middle));palms[i].m.visible=take>.8}
   folk.lead(dame,edges,take)
   dame.bowed=.34*smoothstep(t,.48,1.85)
   if(release<1){
@@ -161,11 +172,11 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  const asked=talk([lady,'Haben Sie das auch auf Deutsch?',['lady',0,1.86,2.9]],[me,'Německé knížky nemám, milostpaní. Ale tenhle obrázek rozumí každé řeči.',['lady',1.88,7.8,-.8]])
  scenes.pani=[
   {...asked,crowd:true,begin(){play.put(...ladyFront,dame.yaw+PI)},view:ladyView},
-  {end:2.7,crowd:true,begin(){audio.packSound('page')},
-   view:(who,t)=>shot([14.23,1.69,-11.32],[14.61,1.25,-9.91],.018*t,1.3),
+  {end:4.9,crowd:true,begin(){audio.packSound('page')},
+   view:(who,t)=>t>2.55?readPicture(cam,card,t-2.55):shot([14.23,1.69,-11.32],[14.61,1.25,-9.91],.018*t,1.3),
    walk(){givePicture(play.time)}},
   {...talk([lady,'Ach… wie schön. Děkuji.',['lady',7.82,10.95,4.5]]),crowd:true,view:ladyView,
-   begin(){givePicture(2.7)},act(dt,t){dame.bowed=.34*(1-smoothstep(t,.85,1.75))+.13*sin(PI*smoothstep(t,2,2.8))},
+   begin(){givePicture(4.9)},act(dt,t){dame.bowed=.34*(1-smoothstep(t,.85,1.75))+.13*sin(PI*smoothstep(t,2,2.8))},
    finish(){dame.bowed=0;finish('picture')}}
  ]
 

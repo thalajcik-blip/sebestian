@@ -1,6 +1,6 @@
 // Hands with jointed fingers for the lads of chapter II: hanging loosely,
-// closed around a rope, cupping the bowl of a pipe or holding a cap by its
-// peak. The carpenter borrows them while he takes his cap off.
+// closed around a rope, cupping the bowl of a pipe, holding a cap by its peak
+// or a small picture by its corner, the thumb in front and the fingers behind. The carpenter borrows them while he takes his cap off.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -27,7 +27,9 @@ const poses={
  pinch:{bends:[[.55,.75,.35],[.6,.8,.4],[.7,.85,.45],[.8,.9,.5]],
   thumb:[[.012,.02,.009],[.038,.04,.028],[.062,.04,.047],[.084,.03,.06]],bent:true},
  brim:{bends:[[.06,.26,.24],[.08,.28,.26],[.1,.3,.28],[.14,.32,.3]],
-  thumb:[[.012,.02,.009],[.03,.044,.032],[.046,.046,.06],[.077,.034,.08]]}
+  thumb:[[.012,.02,.009],[.03,.044,.032],[.046,.046,.06],[.077,.034,.08]]},
+ card:{bends:[[-.04,.02,.03],[-.05,.02,.03],[-.04,.02,.03],[-.02,.04,.05]],
+  thumb:[[.012,.02,.009],[.038,.044,.02],[.064,.046,.0275],[.088,.038,.0268]]}
 }
 function build(s,pose,skin){
  const list=[],tone=new T.Color(),base=new T.Color(skin)
@@ -108,6 +110,10 @@ function build(s,pose,skin){
  return mergeGeometries(list)
 }
 
+// One such hand by itself, in the colour of a glove. Fingertips along -y, the
+// index finger towards z, the palm looks to -x for the hand s=1.
+export const glove=(s,name,color)=>new T.Mesh(build(s,poses[name],color),new T.MeshStandardMaterial({color,roughness:.85}))
+
 // Replaces both hands. hold(name) picks a pose, turn() leads a wrist.
 // Below rolled sleeves the arm stays bare, without a cuff.
 export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=false}={}){
@@ -120,7 +126,7 @@ export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=fal
   if(!bare)root.getObjectByName('forearm'+s).scale.set(.86,1,.86)
   const wrist=new T.Group()
   wrist.position.copy(wristAt(s));elbow.add(wrist)
-  const shapes=Object.fromEntries(Object.entries(poses).filter(([name])=>kinds.includes(name)&&(s===1||name==='loose'||name==='rope'||name==='pinch')).map(([name,pose])=>{
+  const shapes=Object.fromEntries(Object.entries(poses).filter(([name])=>kinds.includes(name)&&(s===1||name==='loose'||name==='rope'||name==='pinch'||name==='card')).map(([name,pose])=>{
    const m=new T.Mesh(build(s,pose,skin),material)
    m.castShadow=m.receiveShadow=true;m.visible=name==='loose'
    wrist.add(m)

@@ -1,7 +1,7 @@
 // Chapter IV, August 1850. Loaded by menu.js for ?chapter=4.
 // This is the loop, the story is in brno-day.js.
 import * as T from 'three'
-import {fetchPictures} from './pictures.js'
+import {fetchPictures,picturesReady} from './pictures.js'
 import {canvas,audioContext,loading} from './menu.js?three'
 import {touchControls,touchDevice} from './touch.js?keycaps'
 import {walker} from './walker.js?levels'
@@ -215,6 +215,7 @@ function tick(time){
 loading(95)
 frame(0)
 // Both numbers of lamps the day can show.
+await picturesReady()
 if(!story.jailed){day.set('poledne');await draw.warm(0,2);light()}
 else await draw.warm(0)
 await loading(100)

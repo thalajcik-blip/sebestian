@@ -117,19 +117,26 @@ body.singing #film[hidden]~#dialogue{bottom:auto!important;top:max(5%,calc(env(s
 #roch li:has(.card){border-color:transparent}
 #roch li:has(.card) i{display:none}
 #roch .loose{margin-top:12px;min-height:60px}
-#roch .card{position:relative;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:3px;background:none;box-shadow:0 3px 9px #3c220d70;cursor:pointer;letter-spacing:0;transition:transform .15s}
+#roch .card{position:relative;display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:3px;background:none;box-shadow:0 3px 9px #3c220d70;cursor:zoom-in;letter-spacing:0;transition:transform .15s}
 #roch .card img{display:block;width:100%;height:auto;border-radius:3px}
 #roch .card kbd{position:absolute;left:6px;top:6px;display:grid;place-items:center;min-width:22px;height:22px;border-radius:4px;background:#2f2112;color:#fff3d6;font:700 12px system-ui}
 #roch .loose .card:nth-child(odd){transform:rotate(-1.6deg)}
 #roch .loose .card:nth-child(even){transform:rotate(1.3deg)}
 #roch .loose .card:is(:hover,:focus-visible){transform:translateY(-4px)}
-#roch .card.laid{cursor:default;opacity:1;box-shadow:none}
+#roch .card.laid{box-shadow:none}
 #roch .card.no{animation:sway .32s 2}
-#roch :is(.card,.close):focus-visible{outline:3px solid #a45a1e;outline-offset:2px}
+#roch :is(.card,.close,.zoom button):focus-visible{outline:3px solid #a45a1e;outline-offset:2px}
 #roch .close{min-height:46px;margin:14px 0 0;padding:8px 28px;font:600 15px system-ui;letter-spacing:.02em;color:#fff3d6;background:#5a331c;border:0;border-radius:7px;cursor:pointer}
-#roch .close[hidden]{display:none}
+#roch [hidden]{display:none!important}
+/* The picked picture fills the screen. The size leaves room for the words and buttons. */
+#roch .zoom{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6dvh,14px);padding:8px;background:#160c06e8}
+#roch .zoom img{width:min(96vw,1200px,(100dvh - 150px)*4/3);height:auto;aspect-ratio:4/3;border-radius:5px;background:#f4ead0 center/cover;box-shadow:0 10px 40px #000a}
+#roch .zoom p{margin:0;min-height:2.7em;max-width:min(94vw,760px);color:#fff0cf}
+#roch .zoom div{display:flex;gap:14px}
+#roch .zoom button{min-height:46px;margin:0;padding:8px 24px;font:600 15px system-ui;letter-spacing:.02em;text-transform:none;border-radius:7px;cursor:pointer;color:#fff0cf;background:#3a2415;border:1px solid #ffedc47a}
+#roch .zoom .lay,#roch .zoom .back:has(+.lay[hidden]){color:#40230d;background:#ffdf9a;border-color:#ffdf9a}
 @media(max-width:620px){#roch :is(ol,.loose){grid-template-columns:repeat(6,1fr);gap:8px}#roch :is(li,.loose .card){grid-column:span 2}#roch :is(li,.loose .card):nth-child(4){grid-column:2/span 2}}
-@media(max-height:480px){#roch h2{display:none}#roch :is(ol,.loose){max-width:620px;margin-inline:auto}#roch p{min-height:1.4em}#roch .close{margin-top:8px}}
+@media(max-height:480px){#roch h2{display:none}#roch :is(ol,.loose){max-width:620px;margin-inline:auto}#roch p{min-height:1.4em}#roch .zoom img{width:min(96vw,(100dvh - 104px)*4/3)}#roch .close{margin-top:8px}}
 
 /* Illustrated stations on the cell floor. */
 #stations{position:fixed;inset:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:1.6vh;box-sizing:border-box;padding:max(10px,env(safe-area-inset-top)) 4vw max(12px,env(safe-area-inset-bottom));background:radial-gradient(ellipse,#32190821,#140901c9),url(journal-art/stations/floor.webp) center/cover;color:#fff4d8;text-align:center;text-shadow:0 2px 6px #160800;font:clamp(16px,3vh,24px) Georgia,serif}
@@ -147,21 +154,45 @@ body.singing #film[hidden]~#dialogue{bottom:auto!important;top:max(5%,calc(env(s
 #stations i{width:min(5vw,3.8vh,29px);aspect-ratio:3/4;background:url(journal-art/stations/card_back.webp) center/cover;box-shadow:0 1px 3px #160800;border-radius:2px;opacity:.6}
 #stations i.done{background:#ffe9ba;opacity:1;color:#492916;display:grid;place-items:center;text-shadow:none;font-size:min(4vw,3vh,23px)}
 #stations i.done:after{content:'✝'}
-#stations .hand{min-width:0;gap:2.5vw;min-height:0}
-#stations .hand button{height:96%;max-width:100%;aspect-ratio:3/4;min-width:0;filter:drop-shadow(0 5px 6px #17090099)}
-#stations[data-phase=bundle] .hand button{aspect-ratio:4/3}
+#stations .hand{--cols:4;--rows:1;min-width:0;min-height:0;container-type:size}
+#stations .hand[data-count="3"]{--cols:3}
+#stations[data-phase=bundle] .hand button{height:96%;max-width:100%;aspect-ratio:4/3;filter:drop-shadow(0 5px 6px #17090099)}
 #stations img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#stations[data-phase=choose] .hand button:disabled{opacity:.36;filter:grayscale(1)}
+/* Numbered places in a row, on a narrow screen in two rows. */
+#stations:not([data-phase=bundle]) .hand{display:grid;grid-template-columns:repeat(var(--cols),auto);gap:1.2vh min(2vw,22px);place-content:center}
+#stations .place{position:relative;--w:min((100cqw - (var(--cols) - 1)*min(2vw,22px))/var(--cols),((100cqh - (var(--rows) - 1)*1.2vh)/var(--rows) - 4.1em)*.75);width:var(--w);display:flex;flex-direction:column;align-items:center;font-size:clamp(13px,2.3vh,18px)}
+#stations .place div{line-height:1.4em;color:#ffdf9a}
+#stations .card{width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;filter:drop-shadow(0 5px 6px #17090099);cursor:grab}
+#stations .card img{height:auto;aspect-ratio:3/4}
+#stations .card span{display:block;height:2.5em;padding-top:.2em;line-height:1.15;overflow-wrap:break-word}
+#stations .card{position:relative}
+#stations .card.held{z-index:4;cursor:grabbing;filter:drop-shadow(0 16px 13px #170900c0)}
+/* While one picture is held, the other makes room and the places show through. */
+#stations .sorting .card:not(.held){transition:transform .24s ease-out}
+#stations .place:after{content:'';position:absolute;z-index:-1;inset:1.4em 0 2.5em;border:2px dashed transparent;border-radius:3px}
+#stations .place.source:after{border-color:#ffe3a880;background:#0d050040}
+#stations .place.aim:after{border:3px solid #ffd583;background:#ffd58333;box-shadow:0 0 20px #ffc85a}
+#stations .place.aim div{color:#fff6dc;scale:1.35}
+#stations .place div{transition:scale .2s}
+#stations .card.picked{outline:3px solid #ffd583;outline-offset:3px;translate:0 -6px;scale:1.03;z-index:2}
+#stations .card.landed img{animation:landed 1.3s ease-out}
+@keyframes landed{0%,45%{box-shadow:0 0 0 4px #ffd583,0 0 26px 5px #ffc85a}to{box-shadow:0 0 0 4px #ffd58300,0 0 26px 5px #ffc85a00}}
+#stations .card.right img{box-shadow:0 0 0 3px #ffdf9a,0 0 14px #ffc85a}
+#stations .card.no{animation:sway .32s 2}
 #stations button:disabled{cursor:default}
-#stations .hand button:enabled:hover{filter:brightness(1.09) drop-shadow(0 0 7px #ffcf69)}
+#stations button:enabled:hover:not(.held){filter:brightness(1.07) drop-shadow(0 0 7px #ffcf69)}
+#stations footer{gap:8px 18px;flex-wrap:wrap}
 body:has(#stations:not([hidden])) #dialogue{z-index:4;bottom:2%!important;pointer-events:none}
 @media(orientation:portrait){
- #stations[data-phase=choose] .hand{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,minmax(0,1fr));justify-items:center}
- #stations[data-phase=choose] .hand button:last-child{grid-column:span 2;max-width:45vw}
+ #stations .hand,#stations .hand[data-count="3"]{--cols:2;--rows:2}
+ #stations footer{min-height:calc(3.7em + 54px);font-size:clamp(16px,2.1vh,24px);align-content:start}
+ #stations footer span{width:100%;min-height:3.7em;display:grid;place-items:center}
+ #stations[data-phase=bundle] footer span{min-height:0}
+ #stations .hand[data-count="3"] .place:last-child{grid-column:span 2;justify-self:center}
 }
 #journey.eighth{animation:eighth 1.5s 4 alternate}
 @keyframes eighth{to{filter:brightness(1.35) drop-shadow(0 0 16px #ffd65c)}}
-@media(prefers-reduced-motion:reduce){#journey.eighth,#roch .card.no{animation:none}}
+@media(prefers-reduced-motion:reduce){#journey.eighth,#roch .card.no,#stations .card.no{animation:none}#stations .sorting .card:not(.held),#stations .place div{transition:none}}
 
 /* The old map as a film and a walk to Prague. */
 #journeyMap{--ink:#5a3a1e;position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
