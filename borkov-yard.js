@@ -9,6 +9,7 @@ import {lane,earth,stone,sheaves,hills,noise,edge,tuft as ridgeAt} from './brno-
 import {pastouska,at,fenced} from './pastouska.js'
 import {road,roadside} from './borkov-ground.js'
 import {onQuality} from './settings.js'
+import {cover,snowed,snowy,flakes} from './borkov-snow.js'
 
 const {abs,max,sin,hypot,PI}=Math,{smoothstep,lerp}=T.MathUtils
 // Level where one walks, rolling fields beyond.
@@ -101,7 +102,7 @@ export function borkov(scene,leaves){
   const green=d<2.7,v=.35+.25*rand();m.position.set(x,height(x,z),z);m.rotation.set(0,rand()*6,0);m.scale.set(v,abs(d)<.3?.09:green?.17+.2*rand():.13,v);m.updateMatrix()
   grass.setMatrixAt(i,m.matrix);grass.setColorAt(i++,tint.set(green?[0xa9b452,0x97a544,0xc3b95e][i%3]:0xe6c069).multiplyScalar(1.15))
  }
- grass.frustumCulled=false;grass.receiveShadow=true;root.add(grass);onQuality(q=>{grass.count=Math.round(count*q.grass)})
+ grass.frustumCulled=false;grass.receiveShadow=true;root.add(grass);let share=1,dense=1;const mown=()=>{grass.count=Math.round(count*dense*share)};onQuality(q=>{dense=q.grass;mown()})
  const range=new T.Group();range.scale.set(1.75,1.5,1.75);range.position.y=-.4;root.add(range);hills(range,[-.93,-.37])
 
  // ---- Autumn: the sheaves are in the barns, the pear by the room is bare and
@@ -125,13 +126,16 @@ export function borkov(scene,leaves){
   const n=1500,p=[],tail=[];for(let i=0;i<n;i++){const x=-11+19*rand(),y=7*rand(),z=-11.2+15*rand();p.push(x,y,z,x,y,z);tail.push(0,1)}
   streaks.setAttribute('position',new T.Float32BufferAttribute(p,3));streaks.setAttribute('tail',new T.Float32BufferAttribute(tail,1));drops.frustumCulled=false;drops.visible=false;drops.renderOrder=8;root.add(drops)
  }
+ // Winter: snow over everything, only the ruts and the ways stay greyer.
+ snowy(ground,true);snowy(way,true,.8);snowy(skin,true,.8);snowy(grass.material,true,.72);snowed(range,{even:true,most:.8});snowed(root);const flurry=flakes(root)
  const green=leaves?.color.clone(),plainly=ground.color.clone(),meadowy=grass.material.color.clone()
  function season(name,rain=0){
-  const autumn=name==='podzim'
-  harvest.visible=!autumn;fall.visible=autumn;home.bare(autumn);drops.visible=autumn&&rain>0;wet.value=rain
+  const autumn=name==='podzim',winter=name==='zima'
+  harvest.visible=!autumn&&!winter;fall.visible=autumn;home.bare(autumn||winter);drops.visible=autumn&&rain>0;wet.value=rain
+  cover.value=+winter;flurry.fall(winter?rain:0);share=winter?.3:1;mown();if(leaves)leaves.visible=!winter
   leaves?.color.copy(green);ground.color.copy(plainly);grass.material.color.copy(meadowy)
   if(autumn){leaves?.color.multiply(tint.setRGB(2.5,1.25,.55));ground.color.multiply(tint.setRGB(.82,.76,.72));grass.material.color.multiply(tint.setRGB(.98,.8,.62))}
  }
  const smoke=chimneys(root,[home.chimney,...smokes.slice(0,2)],0xf0dcc8)
- return {root,home,season,update(dt,t){smoke(dt,t);time.value=t}}
+ return {root,home,season,update(dt,t){smoke(dt,t);time.value=t;flurry.update(t)}}
 }

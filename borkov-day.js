@@ -1,6 +1,6 @@
 // Chapter V, the story of Verunka: tasks, the panel „U Verunky“ and the save.
 // Scenes finish a task by adding its id to `done`. So far there are the summer,
-// played as Šebestián, and the autumn, played as Verunka.
+// played as Šebestián, and the autumn and the winter, played as Verunka.
 import {slot} from './save.js?slots'
 import {roadman} from './tomas.js?slim'
 import {articulation} from './articulation.js?lip2'
@@ -20,12 +20,12 @@ const tasks=[
  {text:'Najít jí knihu',steps:['kniha','modlitba','branka'],needs:['pout']},
  {text:'Putovat z postele',steps:['postel','posluchac','mapa'],needs:['branka'],when:'Podzim'},
  {text:'Krejcar ke krejcaru',steps:['zapis','ruzence','noc','rano','cteni'],needs:['mapa'],when:'Podzim'},
- {text:'Číst při peří',when:'Zima'},
+ {text:'Číst při peří',steps:['pozvani','beseda','cetba','mleko','slova'],needs:['cteni'],when:'Zima'},
  {text:'Vrátit se',when:'Jaro'}
 ]
 // What the player may skip over inside a task is saved as well.
 const order=['pes','okno','satek','sednout','hlas','pout','kniha','dekuji','modlitba','branka',...fall]
-const pages=[{...memories.satek,id:'satek'},{...memories.pout,id:'pout'},{...memories.predeni,id:'kniha'}],earlier=9
+const pages=[{...memories.satek,id:'satek'},{...memories.pout,id:'pout'},{...memories.predeni,id:'kniha'},{...memories.slova,id:'slova'}],earlier=9
 
 export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touch,audio,light}){
  const {savedProgress,saveProgress}=slot(5)
@@ -33,7 +33,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  // ?ukol=3 at dusk with only the talk at the gate to come.
  const asked=new URLSearchParams(location.search).get('ukol'),trial=asked!==null
  const saved=trial?null:savedProgress(),done=new Set()
- const upTo=[[],order.slice(0,2),order.slice(0,6),order.slice(0,9),order.slice(0,10),order.slice(0,13),order.slice(0,17)]
+ const upTo=[[],order.slice(0,2),order.slice(0,6),order.slice(0,9),order.slice(0,10),order.slice(0,13),order.slice(0,17),order.slice(0,18),order.slice(0,25),order.slice(0,27)]
  if(trial)for(const id of upTo[Math.min(upTo.length-1,+asked||0)])done.add(id)
  // It starts anew once it has been told to its end.
  else if(!saved?.done?.includes(order.at(-1)))for(const id of saved?.done??[])if(order.includes(id))done.add(id)
@@ -71,7 +71,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   article.hidden=!running
   launch.hidden=badge.hidden=scenes.busy;launch.querySelector('span').textContent=late.on?'Kniha':'Almárka';launch.querySelector('output').hidden=late.on
   launch.querySelector('output').textContent=(done.has('kniha')?2:3)+' / 3'
-  $('#journey output').textContent='Hosté '+(done.has('posluchac')?2:done.has('sednout')?1:0)+'/7'
+  $('#journey output').textContent='Hosté '+(done.has('beseda')?7:done.has('posluchac')?2:done.has('sednout')?1:0)+'/7'
   $('#journey strong').textContent=part?.hint()??''
   clock.textContent=late.on?late.name:light.name
   badge.querySelector('output').textContent=[...Array(earlier+pages.length).keys()].filter(seen).length+' / '+(earlier+pages.length)
@@ -86,9 +86,9 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  function store(){if(!trial)saveProgress({done:[...done]});refresh()}
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say})
  const dialog=$('#ending')
- dialog.querySelector('small').textContent='Kapitola V　◆　Konec podzimu'
+ dialog.querySelector('small').textContent='Kapitola V　◆　Konec zimy'
  dialog.querySelector('h2').textContent='Verunka'
- dialog.querySelector('p').textContent='Zima a jaro u Verunky se ještě chystají.'
+ dialog.querySelector('p').textContent='Jaro u Verunky se ještě chystá.'
  dialog.onkeydown=e=>e.stopPropagation()
  dialog.onclose=()=>story.onclose()
  // The end of the summer turns into the autumn with the next frame.

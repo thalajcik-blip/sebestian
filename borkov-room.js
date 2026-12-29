@@ -57,9 +57,11 @@ export function parlour(scene){
  const seat=masonry(),stool=new T.Group();stool.position.set(.02,0,-1.2);root.add(stool)
  seat.turned('wood',shade(old),0,.4,0,[[0,0],[.17,0],[.175,.04],[0,.045]],20);for(let i=0;i<3;i++){const a=i*2.1;seat.stick('wood',dark,[.15*cos(a),0,.15*sin(a)],[.09*cos(a),.41,.09*sin(a)],.017)}
  seat.build(stool,false)
- k.turned('stone',0x8a5a38,tx-.42,.765,tz-.08,[[0,0],[.055,0],[.085,.07],[.09,.12],[.06,.19],[.052,.215],[.062,.24],[.052,.24],[.042,.21],[0,.19]],22)
- k.turned('stone',0xb98d58,tx+.1,.765,tz+.12,[[0,0],[.05,0],[.105,.05],[.11,.062],[.1,.06],[.05,.02],[0,.018]],22)
- k.ball('plaster',0x9c6a3c,tx+.36,.8,tz-.1,.12,.06,.09,16);k.box('plaster',0xe0c79c,tx+.27,.8,tz-.1,.006,.085,.13)
+ const laid=masonry(),table=new T.Group();root.add(table)
+ laid.turned('stone',0x8a5a38,tx-.42,.765,tz-.08,[[0,0],[.055,0],[.085,.07],[.09,.12],[.06,.19],[.052,.215],[.062,.24],[.052,.24],[.042,.21],[0,.19]],22)
+ laid.turned('stone',0xb98d58,tx+.1,.765,tz+.12,[[0,0],[.05,0],[.105,.05],[.11,.062],[.1,.06],[.05,.02],[0,.018]],22)
+ laid.ball('plaster',0x9c6a3c,tx+.36,.8,tz-.1,.12,.06,.09,16);laid.box('plaster',0xe0c79c,tx+.27,.8,tz-.1,.006,.085,.13)
+ laid.build(table,false)
  // Candle in a tin holder.
  const candle=[tx-.12,.767,tz-.16]
  k.turned('stone',0x5b544a,...candle,[[0,0],[.06,0],[.065,.012],[.02,.014],[.018,.03],[0,.03]],18);k.turned('plaster',0xeadfbe,candle[0],candle[1]+.02,candle[2],[[0,0],[.013,0],[.012,.085],[0,.088]],12)
@@ -125,6 +127,13 @@ export function parlour(scene){
   });wet.wrapS=wet.wrapT=T.RepeatWrapping
   var drops=[0,1].map(i=>{const m=wet.clone();m.needsUpdate=true;m.repeat.set(i?1.6:1,i?1.6:1);const o=new T.Mesh(new T.PlaneGeometry(pane[0]-.06,pane[1]-.06).rotateY(PI),new T.MeshBasicMaterial({map:m,transparent:true,depthWrite:false,opacity:0}));o.position.set(wx,mid,deep+.25+.004*i);o.renderOrder=2+i;shut.add(o);return o})
  }
+ // Winter: ferns of ice on the panes, thickest in the corners.
+ const ice=new T.Mesh(new T.PlaneGeometry(pane[0]-.06,pane[1]-.06).rotateY(PI),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:painted(512,512,(c,W)=>{
+  const g=c.createRadialGradient(W/2,W*.46,W*.16,W/2,W/2,W*.72);g.addColorStop(0,'#eaf2ff00');g.addColorStop(.55,'#e4eefc70');g.addColorStop(1,'#f2f7ffe6');c.fillStyle=g;c.fillRect(0,0,W,W)
+  c.strokeStyle='#ffffff';c.lineCap='round'
+  const fern=(x,y,a,l,n)=>{let u=x,v=y;const m=n>1?15:7;for(let i=0;i<m;i++){a+=.1*(rand()-.42);const s=l/m,f=1-i/m;c.lineWidth=.5+n*.8*f;c.globalAlpha=.22+.3*f;c.beginPath();c.moveTo(u,v);u+=s*cos(a);v+=s*sin(a);c.lineTo(u,v);c.stroke();if(n>0&&i>0)for(const q of [-1,1])fern(u,v,a+q*(.75+.2*rand()),l*.34*f+4,n-1)}}
+  for(let i=0;i<22;i++){const a=i/22*2*PI+.2*rand(),x=W/2+W*.52*max(-1,min(1,1.35*cos(a))),y=W/2+W*.52*max(-1,min(1,1.35*sin(a)));fern(x,y,Math.atan2(W/2-y,W/2-x)+1.1*(rand()-.5),W*(.16+.2*rand()),2)}
+ })}));ice.position.set(wx,sill+pane[1]/2,deep+.256);ice.renderOrder=4;ice.visible=false;shut.add(ice)
  const bell=new T.Group();bell.position.set(-1.6,1.78,1.6);bell.visible=false;root.add(bell)
  {
   const b=masonry();b.stick('wood',0xa58e66,[0,.42,0],[0,-.38,0],.0035,.0035,5);b.ball('wood',0xa58e66,0,-.38,0,.009,.012,.009)
@@ -156,7 +165,7 @@ export function parlour(scene){
  const specks=[];for(let i=0;i<70;i++)specks.push(wx-.5+1.2*age(),.5+1.3*age(),deep-.2-1.6*age());const dust=motes(root,specks,0xffe2b4,.007)
 
  // ---- What the window shows and the patch of evening sun on the wall.
- const meadows=outlook(),fields=outlook(['#9aa4b2','#c3c4c0','#d9d3c2'],['#8a7449','#5e5535'],['#8b8a90','#a08a58','#8d7c64','#b8862f'])
+ const meadows=outlook(),fields=outlook(['#9aa4b2','#c3c4c0','#d9d3c2'],['#8a7449','#5e5535'],['#8b8a90','#a08a58','#8d7c64','#b8862f']),snows=outlook(['#a9b4c6','#c9d0da','#d9dde3'],['#cfd6e2','#aab4c8'],['#9aa3b4','#dde3ec','#bcc5d3','#77727a'])
  const view=new T.Mesh(new T.PlaneGeometry(3.4,2.5).rotateY(PI),new T.MeshBasicMaterial({map:meadows}));view.position.set(wx,sill+.45,deep+1.15);root.add(view)
  const patch=painted(128,128,c=>{c.fillStyle='#000';c.fillRect(0,0,128,128);c.shadowBlur=9;c.shadowColor=c.fillStyle='#fff';c.fillRect(18,16,40,42);c.fillRect(70,16,40,42);c.fillRect(18,68,40,42);c.fillRect(70,68,40,42)})
  const beam=new T.Mesh(new T.PlaneGeometry(.95,.8),new T.MeshBasicMaterial({map:patch,color:0,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));beam.position.set(.55,1.42,-deep+.012);root.add(beam)
@@ -173,26 +182,30 @@ export function parlour(scene){
   podzim:{all:.8,tint:0xd3c9b8,win:4,warm:0xffdcab,lamp:.9,pane:[1.2,1.08,.86],sun:.85,rain:.12},
   noc:{all:.27,tint:0x7f86b0,win:.55,warm:0x8d9ce0,lamp:3.3,pane:[.035,.045,.09],sun:0,rain:.5,oven:1},
   rano:{all:.66,tint:0xb4bccb,win:3.2,warm:0xc4d2ec,lamp:.6,pane:[.78,.86,1],sun:0,rain:.2},
-  svicka:{all:.44,tint:0xa79ab0,win:.9,warm:0x8f9ad2,lamp:4.2,pane:[.1,.11,.2],sun:0,rain:.35}
+  svicka:{all:.44,tint:0xa79ab0,win:.9,warm:0x8f9ad2,lamp:4.2,pane:[.1,.11,.2],sun:0,rain:.35},
+  // Winter: snow light, the evening by the oven and the candle, a clear morning.
+  zima:{all:.76,tint:0xb7c0d2,win:3.5,warm:0xc9d8f2,lamp:1.1,pane:[.92,.98,1.1],sun:0,frost:.62},
+  beseda:{all:.62,tint:0xb0a6ac,win:2.1,warm:0xffb478,lamp:1.75,pane:[.06,.08,.17],sun:0,frost:.5,fire:1},
+  mraz:{all:.84,tint:0xc3c6d2,win:4.2,warm:0xffe2bc,lamp:.6,pane:[1.25,1.2,1.12],sun:.8,frost:.85}
  }
- for(const o of Object.values(looks)){o.rain??=0;o.oven??=0}
+ for(const o of Object.values(looks)){o.rain??=0;o.oven??=0;o.frost??=0;o.fire??=0}
  let now={...looks.vecer},goal=now,speed=0,yellow=0
  const color=new T.Color()
  function look(name,seconds=0){goal=looks[name];speed=seconds?3/seconds:0;if(!seconds)settle(1)}
  function settle(f){
   const mix=(a,b)=>new T.Color(a).lerp(color.setHex(b),f).getHex()
-  now={all:lerp(now.all,goal.all,f),win:lerp(now.win,goal.win,f),lamp:lerp(now.lamp,goal.lamp,f),sun:lerp(now.sun,goal.sun,f),rain:lerp(now.rain,goal.rain,f),oven:lerp(now.oven,goal.oven,f),tint:mix(now.tint,goal.tint),warm:mix(now.warm,goal.warm),pane:now.pane.map((v,i)=>lerp(v,goal.pane[i],f))}
+  now={all:lerp(now.all,goal.all,f),win:lerp(now.win,goal.win,f),lamp:lerp(now.lamp,goal.lamp,f),sun:lerp(now.sun,goal.sun,f),rain:lerp(now.rain,goal.rain,f),oven:lerp(now.oven,goal.oven,f),frost:lerp(now.frost,goal.frost,f),fire:lerp(now.fire,goal.fire,f),tint:mix(now.tint,goal.tint),warm:mix(now.warm,goal.warm),pane:now.pane.map((v,i)=>lerp(v,goal.pane[i],f))}
  }
  // The siskin turns his head all the time and hops when he sings.
  let song=0,rung=0
- const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),hearth=new V(ox-1.08,.86,oz+.25)
+ const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
  const solid=[[-3,-.78,1.36,2.5],[-2.1,-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
-  root,look,ribbon,bird,cage,stool,bell,
+  root,look,ribbon,bird,cage,stool,bell,table,
   // Summer with open wings, or autumn behind the panes. f turns the leaves of
   // the passion flower yellow, one after another.
   season(name,f=1){
-   const autumn=name==='podzim';open.visible=!autumn;shut.visible=bell.visible=autumn;view.material.map=autumn?fields:meadows
+   const winter=name==='zima',autumn=name==='podzim'||winter;open.visible=!autumn;shut.visible=bell.visible=autumn;ice.visible=winter;table.visible=true;view.material.map=winter?snows:autumn?fields:meadows
    this.yellow(autumn?f:0);if(!autumn)stool.position.set(.02,0,-1.2)
   },
   yellow(f){yellow=turn.value=f},
@@ -224,10 +237,10 @@ export function parlour(scene){
    sky.intensity=now.all;sky.color.setHex(now.tint);sky.groundColor.setHex(now.tint).multiplyScalar(.62)
    bulbs[0].color.setHex(now.warm);bulbs[0].intensity=now.win;bulbs[1].color.setHex(0xffa850).lerp(ember,now.oven);bulbs[1].intensity=now.lamp*f
    // At night the only warmth comes from the mouth of the oven.
-   bulbs[1].position.lerpVectors(taper,hearth,now.oven);flame.visible=now.oven<.5
+   bulbs[1].position.lerpVectors(taper,hearth,now.oven);bulbs[0].position.lerpVectors(pale,blaze,now.fire);ice.material.opacity=now.frost;ice.material.color.setRGB(...now.pane.map(v=>min(1,v*1.05+.03)));flame.visible=now.oven<.5
    for(const [i,o] of drops.entries()){o.material.opacity=now.rain*(i?.55:.8);o.material.map.offset.y=(t*(i?.045:.02))%1}
    rung=max(0,rung-dt);bell.rotation.z=.32*rung*sin(t*11);bell.rotation.x=.12*rung*sin(t*9)
-   view.material.color.setRGB(...now.pane);beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun);flame.scale.set(1,f,1);embers.material.opacity=.35+.12*now.oven+.2*f*sin(t*2.1)**2
+   view.material.color.setRGB(...now.pane);beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun);flame.scale.set(1,f,1);embers.material.opacity=.35+.12*now.oven+.3*now.fire+.2*f*sin(t*2.1)**2
    stains.material.color.setScalar(min(1,now.all/.72)**1.4*(1-.5*now.rain))
    dust(t,.1+.4*now.sun,.12)
    song=max(0,song-dt)

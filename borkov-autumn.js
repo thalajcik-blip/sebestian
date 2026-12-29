@@ -14,6 +14,7 @@ import {journey} from './borkov-journey.js'
 import {beads,mugAt} from './borkov-beads.js'
 import {names} from './borkov-light.js'
 import {cow} from './cow.js'
+import {winter,order as snowy} from './borkov-winter.js'
 
 const {sin,cos,atan2,hypot,min,max,PI,random}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 const narrator='Vypravěč',mother='Paní Pilná',farmer='Havelka',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1])
@@ -23,13 +24,15 @@ function talk(...lines){
  const timed=lines.map(([who,text,rest=0])=>{const start=t;t+=spoken(text)+rest;return [start,who,text]})
  return {lines:timed,end:t+.3}
 }
-export const order=['postel','posluchac','mapa','zapis','ruzence','noc','rano','cteni']
+export const order=['postel','posluchac','mapa','zapis','ruzence','noc','rano','cteni',...snowy]
 
 export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,template,ended}){
  const {scene,cam,pos,shot,scenes,spots,tell}=play,{room,girl,voice,dog}=summer
  const bed=[face[0],face[2]],bz=inside.bed[1],eye=new V(face[0]+.03,level+1.235,bz)
  const save=id=>{done.add(id);store()}
  const her2=new V();let astray=false
+ // The winter goes on in the same bed.
+ let year='podzim',cold=null
  let on=false,out=false,yaw=-PI/2,pitch=-.12,aimed=null,clock=0,tried=false,hour='dest',rained=0
 
  // ---- Her mother sits: by the oven, on the stool, over the mug or on the bed.
@@ -38,13 +41,13 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const pilna=play.seated(mother,{root:sitting.root,raise:sitting.raise,pose(...a){arms.release();sitting.pose(...a);arms.apply()}});pilna.show(false)
  sitting.root.traverse(o=>{if(o.isMesh)o.castShadow=false})
  const seats={
-  pec:[1.5,-1.3,-PI/2+.35,.52],stolicka:[-.98,1.08,look([-.98,1.08],[-2.1,1.75]),.445],stul:[-1.35,-2.12,0,.478],postel:[-1.52,1.5,-PI/2-.42,.56]
+  pec:[1.5,-1.3,-PI/2+.35,.52],stolicka:[-.98,1.08,look([-.98,1.08],[-2.1,1.75]),.445],stul:[-1.35,-2.12,0,.478],postel:[-1.52,1.5,-PI/2-.42,.56],drani:[-.36,-1.36,-PI/2+.42,.445]
  }
  let seat='pec',work='latani',stitch=0,quiet=false
  function sit(name,does='klid'){
   seat=name;work=does;const [x,z,turn,h]=seats[name]
   sitting.place(x,z,turn,false,level+base+h-height);pilna.show(true)
-  const pull=name==='stolicka';room.stool.position.set(pull?x:.02,0,pull?z:-1.2)
+  const pull=name==='stolicka'||name==='drani';room.stool.position.set(pull?x:.02,0,pull?z:-1.2)
  }
  // A stocking, grey like all of them, and the needle that goes through it.
  const sock=new T.Group();scene.add(sock);sock.visible=false
@@ -68,6 +71,11 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
    if(!quiet&&t-dt<.18&&t>=.18)voice.click('needle',seat==='pec'?.8:1.2)
    arms.set({only:'arms',hands:[hr,hl],roll:[.5,.9],at:quiet||pilna.talking?eye:gaze,heed:.85})
   }else if(work==='hrnek'){put(hl,.09,.8,.44);put(hr,-.09,.8,.44);put(gaze,0,.8,.42);arms.set({only:'arms',hands:[hr,hl],at:pilna.talking?eye:gaze,heed:.8})}
+  // Feathers on the table in winter.
+  else if(work==='peri'){
+   if(!quiet)stitch+=dt;const t=stitch%1.8,go=quiet?0:smoothstep(t,.2,.7)-smoothstep(t,1.1,1.6)
+   put(hl,.07,.86,.34);put(hr,-.05-.06*go,.87+.1*go,.35);put(gaze,0,.8,.42);arms.set({only:'arms',hands:[hr,hl],roll:[.6,.8],at:quiet||pilna.talking?eye:gaze,heed:.9})
+  }
   // Her hand beside Verunka's on the blanket.
   else if(work==='ruka'){hr.set(-1.86,level+.76,bz-.1);put(hl,.1,high+.2,.24);arms.set({only:'arms',hands:[hr,hl],at:eye,heed:.9})}
   else{put(hl,.07,high+.19,.27);put(hr,-.07,high+.2,.27);arms.set({only:'arms',hands:[hr,hl],at:eye,heed:.7})}
@@ -80,7 +88,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   for(const s of [-1,1]){k.box('wood',0x2b6f9c,s*.064,.002,0,.126,.004,.18);k.put('plaster',page(s,.026),0xe9dcb8);k.put('plaster',page(s,.021),0xcdbc92);for(let i=0;i<13;i++)k.box('stone',0x6f5e48,s*.062,.027,-.066+.0105*i,.078,.0008,.0022,0,0,-s*.13)}
   k.build(open,false)
  }
- function book(state){volume.visible=state==='zavrena';open.visible=state==='otevrena';if(volume.visible){volume.position.set(-1.62,level+.7,bz-.17);volume.rotation.set(0,PI/2+.3,.06)}else if(open.visible){open.position.set(-1.9,level+.845,bz);open.rotation.set(0,-PI/2,0);open.rotation.order='YXZ';open.rotation.x=.95}}
+ function book(state){volume.visible=state==='zavrena';open.visible=state==='otevrena'||state==='nad';if(volume.visible){volume.position.set(-1.62,level+.7,bz-.17);volume.rotation.set(0,PI/2+.3,.06)}else if(open.visible){open.position.set(-1.9,level+.845,bz);open.rotation.set(0,-PI/2,0);open.rotation.order='YXZ';open.rotation.x=.95;if(state==='nad'){open.position.set(-2.03,level+.905,bz);open.rotation.x=1.12}}}
 
  // ---- Both games are played with a finger over the whole picture.
  const area=document.createElement('div');area.id='finger';area.hidden=true;document.body.append(area)
@@ -95,13 +103,13 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
 
  // ---- The room and the yard behind the window.
  function enter(name){
-  hour=name;summer.enter(name);room.season('podzim');out=false;play.put(...bed,0);pos.y=level;girl.eyes(false);girl.watch(null)
+  hour=name;summer.enter(name);room.season(year);out=false;play.put(...bed,0);pos.y=level;girl.eyes(false);girl.watch(null)
   road.show(false);rosary.show(false);reach(false);girl.hold('rest',false);book('zavrena')
  }
  const frame=document.createElement('div');frame.id='casement';frame.hidden=true;document.body.append(frame)
  const window1=[at.window[0]+.1,1.42,at.window[1]+.16]
  function outside(name){
-  out=true;summer.leave(name);room.season('podzim');yard.season('podzim',name==='dest'?1:0);pilna.show(false);sock.visible=volume.visible=open.visible=false;rosary.money(null);road.show(false);rosary.show(false)
+  out=true;summer.leave(name);room.season(year);yard.season(year,name==='dest'||name==='zima'?1:0);pilna.show(false);sock.visible=volume.visible=open.visible=false;rosary.money(null);road.show(false);rosary.show(false)
   frame.hidden=false
  }
  // The panes, drawn over the picture only while the game runs.
@@ -156,14 +164,14 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  ]
  let day=0
  const seenOut=(tx=.2,tz=-.4,push=0)=>shot(window1,[tx,1.0,tz],push,1)
- function lookOut(){const [name,line]=days[done.has('mapa')?1+day%2:day%3];day++
+ function lookOut(){const winter=year==='zima',[name,line]=winter?cold.days[day%2]:days[done.has('mapa')?1+day%2:day%3];day++
   scenes.okno2=[{end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*smoothstep(play.time,0,.4)),finish(){outside(name)}},
    {...talk([ve,line,2.2]),cut:'in',...behind,skip:'Přeskočit',view:()=>seenOut(.6-.12*play.time,-.4)},
-   {end:.4,cut:'out',...behind,view:()=>seenOut(.6-.12*(play.time+4),-.4),finish(){inner(done.has('mapa')?'podzim':'dest');settle(-2.1,.02)}}]
+   {end:.4,cut:'out',...behind,view:()=>seenOut(.6-.12*(play.time+4),-.4),finish(){inner(winter?'zima':done.has('mapa')?'podzim':'dest');settle(-2.1,.02)}}]
   play.begin('okno2')
  }
  const lately={}
- const say=(id,...lines)=>{const i=lately[id]??=0;lately[id]=(i+1)%lines.length;tell(ve,lines[i])}
+ const say=(id,...lines)=>{if(year==='zima')lines=cold.lines[id];const i=lately[id]??=0;lately[id]=(i+1)%lines.length;tell(ve,lines[i])}
  const things={
   okno:{at:[-1.42,1.42,2.62],r:.3,prompt:'Podívat se z okna',act:lookOut},
   cizek:{at:[room.cage[0],1.62,room.cage[2]],r:.17,prompt:'Promluvit na čížka',act(){say('cizek','Ty jsi taky zavřený. Ale zpíváš, jako bys to nevěděl.','No co. Dneska prší i tobě.');setTimeout(()=>{if(on&&!out)room.sing(voice.chirp(1)??0)},2600)}},
@@ -269,6 +277,14 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  scenes.noc=[...quarrel(),...farewell()]
  scenes.rano=farewell()
 
+ // ---- The winter, played on the same stage.
+ const stage={play,summer,yard,touch,audio,done,save,ended,refresh,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,behind,frame,hint,settle,enter,outside,inner,seated,sit,book,reach,toMother,toHer,near,both,
+  get year(){return year},set year(y){year=y},set astray(v){astray=v},set quiet(v){quiet=v}}
+ cold=winter(stage)
+ for(const [id,w] of Object.entries(cold.things)){
+  const t=things[id],{act}=t,get=Object.getOwnPropertyDescriptor(t,'prompt'),old=get.get??(()=>get.value)
+  Object.defineProperty(t,'prompt',{get:()=>year==='zima'?w.prompt():old()});t.act=()=>{if(year!=='zima'||w.act(act)===false)act()}
+ }
  // ---- The closed book.
  scenes.cteni=[
   // She touches it and turns her head to the window.
@@ -278,7 +294,8 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   {end:4.4,begin(){girl.laugh(true);girl.hold('face')},view:near,act(dt,t){if(t>2.9)girl.hold('rest')},finish(){girl.laugh(false)}},
   {end:2,begin(){book('otevrena');girl.hold('book');audio.packSound('page')},view:()=>view([-1.1,1.2,2.02],[-2.1,.84,1.76],.02*play.time,1.3)},
   {...talk([ve,'Kapitola první. O tom, jak jsme ráno zavřeli branku a šli za sluncem.',.7],[ve,'Cesta byla dlouhá. Ale nikdo z nás nešel sám.',1.6]),skip:'Přeskočit',view:()=>view([-1.1,1.2,2.02],[-2.1,.84,1.76],.04+.012*play.time,1.3),act(dt,t){room.look('noc',9)},cut:'out'},
-  {end:.3,black:true,view:()=>both(),finish(){save('cteni');book('zavrena');room.look(hour='svicka');quiet=false;settle(-1.6,-.2);ended()}}
+  {end:.3,black:true,view:()=>both(),finish(){save('cteni');book('zavrena');quiet=false}},
+  ...cold.opening()
  ]
  for(const [id,t] of Object.entries(things))spots.push({inside:true,near:()=>on&&!out&&aimed===id&&!!t.prompt,prompt:()=>t.prompt,act:t.act})
 
@@ -286,6 +303,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   if(!on)return
   clock+=dt
   if(!out){hands(dt)}else drove(dt)
+  if(year==='zima')cold.update(dt,t)
   if(!play.busy){girl.eyes(true);girl.watch(null)}
   // In a talk she looks at her mother.
   else if(!astray&&!out)girl.watch(pilna.on?her2.set(sitting.root.position.x,level+seats[seat][3]+.62,sitting.root.position.z):null)
@@ -293,17 +311,19 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  })
  const way=new V(),spot=new V()
  const api={
-  tilt:null,road,rosary,
+  tilt:null,road,rosary,cold,
   get on(){return on},get outside(){return out},get lying(){return on&&!out&&!play.busy},get rain(){return on?(out?hour==='dest'?1:0:{dest:.5,noc:.34,svicka:.3}[hour]??0):0},
   get name(){return names[hour]??''},
   // From the end of the summer, or after a reload.
   begin(){
-   on=true;tried=done.has('posluchac');yard.season('podzim',0);dog.root.visible=false;dog.pose('sit',false)
+   on=true;tried=done.has('posluchac');year=done.has('cteni')?'zima':'podzim';yard.season(year,0);dog.root.visible=false;dog.pose('sit',false)
+   if(year==='zima')return cold.begin()
    if(!done.has('postel'))return play.begin('podzim')
    enter(done.has('ruzence')?'svicka':done.has('mapa')?'podzim':'dest');seated();settle()
    if(!done.has('rano')){if(done.has('noc'))play.begin('rano');else if(done.has('ruzence'))play.begin('noc');else if(done.has('zapis'))play.begin('ruzence')}
   },
   openBook(){
+   if(year==='zima')return cold.things.kniha.act()
    if(!done.has('mapa'))return play.begin(done.has('posluchac')?'mapa2':'mapa')
    if(!done.has('zapis'))return play.begin('zapis')
    if(done.has('rano'))return play.begin('cteni')
@@ -324,7 +344,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
    if(!done.has('mapa'))return done.has('posluchac')?'Kniha leží na přikrývce. Co bylo dál?':'Rozhlédni se. Co máš na dosah ruky?'
    if(!done.has('ruzence'))return 'Kniha je dočtená potřetí. Promluv si s maminkou.'
    if(!done.has('cteni'))return 'Kniha leží zavřená na přikrývce.'
-   return 'Zima se chystá.'
+   return cold.hint()
   },
   show(v){if(!v){reach(false);frame.hidden=true}}
  }

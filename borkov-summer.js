@@ -31,7 +31,10 @@ export const memories={
   art:[[0,'pout-louka','Tatínek nese Verunku přes louku k barevným stánkům',true],[1,'pout-tanec','Děvčata tancují, Verunka sedí na lavičce',true],[2,'pout-harmonikar','Slepý harmonikář se usmívá směrem k ní',true]]},
  predeni:{title:'Čtení při předení',where:'Blažovice',hint:'Najdi Verunce knihu.',
   lines:[[0,'Když jsem byl kluk, půjčila mi teta Apolena bibli.'],[4.45,'V zimě ženy předly a já jim četl. Kolovraty vrčely, a já musel číst hodně nahlas.'],[11.82,'Jedna mi tenkrát řekla: My máme ruce, ty máš oči. Dohromady jsme celý člověk.']],
-  art:[[0,'predeni-bible','Teta podává chlapci velkou knihu, sotva ji udrží',true],[1,'predeni-zima','Ženy u kolovratů a uprostřed chlapec s knihou',true],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]}
+  art:[[0,'predeni-bible','Teta podává chlapci velkou knihu, sotva ji udrží',true],[1,'predeni-zima','Ženy u kolovratů a uprostřed chlapec s knihou',true],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]},
+ slova:{title:'Kam došla slova',where:'Borkov',hint:'Přečti sousedům v zimě z nové knihy.',
+  lines:[[0,'Rézka to ráno vyprávěla u potoka. Prádlo jí málem uplavalo.'],[4.87,'Tonča to řekla muzikantům. Přestali hrát, aby slyšeli konec.'],[9.32,'Baruša to povídala vnukům. Trochu jinak. Ale lépe.'],[13.35,'Neušla jsem ani krok. A byla jsem v každém domě.']],
+  art:[[0,'slova-potok','Ženy u zimního potoka, Rézka rozhazuje rukama a košile jí odplouvá',true],[1,'slova-muzika','Muzikanti s nástroji na kolenou poslouchají Tonču',true],[2,'slova-perina','Stará Baruša a tři děti pod jednou peřinou',true],[3,'slova-okna','Noční Borkov shora, sníh a v každém okně světlo',true]]}
 }
 // How long a line takes to say, and lines one after another.
 const spoken=text=>.9+text.split(/\s+/).length/2.4

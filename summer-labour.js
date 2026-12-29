@@ -206,7 +206,8 @@ export function labour(root){
    const {s,shoulder,elbow,upper}=a,palm=palms?.[i]??a.palm,open=Array.isArray(roll)?roll[i]:roll
    target.copy(body.worldToLocal(socket.copy(hands[i]))).sub(shoulder.position)
    const angle=hinge(upper,palm,target.length(),true)
-   shoulder.quaternion.slerp(point(turned,upper,palm,angle,target,a.pole),grip)
+   // pose.poles leads the elbows of whoever sits close to somebody.
+   shoulder.quaternion.slerp(point(turned,upper,palm,angle,target,pose.poles?.[i]??a.pole),grip)
    elbow.rotation.x=lerp(elbow.rotation.x,angle,grip)
    if(open)elbow.quaternion.multiply(turnOut.setFromAxisAngle(reachAlong.copy(palm).normalize(),-s*open*grip))
   })

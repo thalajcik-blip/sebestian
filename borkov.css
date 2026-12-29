@@ -24,3 +24,6 @@
 #casement::after{top:0;bottom:0;left:calc(50% + min(36vw,62vh));width:4vmin;background:linear-gradient(90deg,#4a3828,#8a7253 45%,#3d2e20)}
 @media (max-aspect-ratio:1/1){#casement::after{display:none}}
 .abed #camera,.still #stick{display:none}
+/* She reads aloud or under her breath. */
+.aloud #dialogue{font-size:clamp(20px,3.4vh,30px)!important}
+.softly #dialogue{font-style:italic;opacity:.86}

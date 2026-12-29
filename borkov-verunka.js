@@ -16,6 +16,26 @@ export function cover(x,z){
  const leg=max(...[-1,1].map(s=>exp(-(((z-s*.09)/.085)**2)))),shin=smoothstep(x,-1.55,-1.42),knee=exp(-(((x+1.98)/.2)**2))
  return .515+leg*((.155+.035*knee)*(1-smoothstep(x,-1.52,-1.36))+.05*exp(-(((x+1.52)/.06)**2)))*(1-.25*shin)
 }
+// A knitted shawl over the shoulders of a child, crossed on the breast.
+export function knitted(bust,material,[main,edge,deep]=[0x8c5a4c,0xc79a7a,0x6a4238]){
+  const parts=[],wool=new T.Color(main),stripe=new T.Color(edge),dark=new T.Color(deep)
+  sheet((g)=>parts.push(g),72,18,(u,v,tone)=>{
+   const a=PI*(2*u-1)*.985,front=smoothstep(cos(a),.2,.95),back=smoothstep(-cos(a),.1,1),side=abs(sin(a))
+   const y=lerp(101.5,81-7*back+3*front,v),k=smoothstep(v,0,.36),rx=lerp(6.4,24.4,k)*(1-.06*v),rz=lerp(6.2,14.6,smoothstep(v,0,.6))+1.5*front*v
+   const drop=5.2*k*side**2.4*(1-v*.6),fold=.35*sin(a*17+v*3)*v+.22*sin(a*41)*v
+   const row=(v*26)%1<.5?0:.1
+   tone.copy(wool).lerp(dark,.35*smoothstep(sin(a*17+v*3),.2,1)*v+row);if(v>.84&&v<.9)tone.copy(stripe)
+   return [(rx+fold)*sin(a),y-drop,(rz+fold)*cos(a)+.9]
+  })
+  const mesh=new T.Mesh(parts[0],material);mesh.receiveShadow=true;bust.add(mesh)
+  // Its two ends, one over the other.
+  const ends=[]
+  for(const s of [-1,1])sheet(g=>ends.push(g),10,12,(u,v,tone)=>{
+   const x=s*lerp(7.6,-6.5,v)+(u-.5)*(6.5+2*v),y=lerp(95,73,v),z=lerp(12.2,15.4,sin(min(1,v*1.2)*PI*.6))+(s>0?.9:.1)-.03*x*x
+   tone.copy(wool).lerp(dark,.25*(sin(u*19)*.5+.5));if(v>.9)tone.copy(stripe);return [x,y,z]
+  })
+  for(const g of ends)bust.add(new T.Mesh(g,material))
+}
 export function verunka(play){
  const girl=play.kid(name,true,look),frame=girl.root,body=frame.children[0],[hips,standing,lap]=body.children
  standing.visible=lap.visible=false
@@ -26,26 +46,7 @@ export function verunka(play){
  hips.rotation.x=-.3;neck.rotation.x=.2
  frame.traverse(o=>{if(o.isMesh)o.castShadow=false})
 
- // ---- A knitted shawl over the shoulders, crossed on her breast.
- {
-  const parts=[],wool=new T.Color(0x8c5a4c),stripe=new T.Color(0xc79a7a),dark=new T.Color(0x6a4238)
-  sheet((g)=>parts.push(g),72,18,(u,v,tone)=>{
-   const a=PI*(2*u-1)*.985,front=smoothstep(cos(a),.2,.95),back=smoothstep(-cos(a),.1,1),side=abs(sin(a))
-   const y=lerp(101.5,81-7*back+3*front,v),k=smoothstep(v,0,.36),rx=lerp(6.4,24.4,k)*(1-.06*v),rz=lerp(6.2,14.6,smoothstep(v,0,.6))+1.5*front*v
-   const drop=5.2*k*side**2.4*(1-v*.6),fold=.35*sin(a*17+v*3)*v+.22*sin(a*41)*v
-   const row=(v*26)%1<.5?0:.1
-   tone.copy(wool).lerp(dark,.35*smoothstep(sin(a*17+v*3),.2,1)*v+row);if(v>.84&&v<.9)tone.copy(stripe)
-   return [(rx+fold)*sin(a),y-drop,(rz+fold)*cos(a)+.9]
-  })
-  const mesh=new T.Mesh(parts[0],standing.material);mesh.receiveShadow=true;bust.add(mesh)
-  // Its two ends, one over the other.
-  const ends=[]
-  for(const s of [-1,1])sheet(g=>ends.push(g),10,12,(u,v,tone)=>{
-   const x=s*lerp(7.6,-6.5,v)+(u-.5)*(6.5+2*v),y=lerp(95,73,v),z=lerp(12.2,15.4,sin(min(1,v*1.2)*PI*.6))+(s>0?.9:.1)-.03*x*x
-   tone.copy(wool).lerp(dark,.25*(sin(u*19)*.5+.5));if(v>.9)tone.copy(stripe);return [x,y,z]
-  })
-  for(const g of ends)bust.add(new T.Mesh(g,standing.material))
- }
+ knitted(bust,standing.material)
 
  // ---- Pillow and the blanket over her legs.
  const bed=new T.Group();bed.position.y=level;bed.visible=false;play.scene.add(bed)
@@ -97,13 +98,15 @@ export function verunka(play){
   ribbon:[[-2.075,.735,bz+.035],[-1.78,.93,bz-.33]],
   give:[[-2.075,.735,bz+.035],[-1.95,.9,bz-.4]],
   book:[[-2.0,.85,bz+.105],[-2.0,.85,bz-.105]],
+  // Lying down she holds it above her.
+  above:[[-2.06,.9,bz+.118],[-2.06,.9,bz-.118]],
   pray:[[-2.08,.93,bz+.012],[-2.08,.93,bz-.012]],
   // Before her face, when she laughs and cries at once.
   face:[[-2.075,.735,bz+.035],[-2.245,1.02,bz-.03]],
   // One hand works on the blanket and `point()` says where, as in the games.
   work:[[-1.9,.8,bz+.12],[-1.98,.74,bz-.15]]
  }
- let pose='rest',lean=0,laugh=0,glad=0,watch=null,quick=5
+ let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,watch=null,quick=5
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  const api={
   girl,bed,
@@ -111,6 +114,8 @@ export function verunka(play){
   // One of the poses, at once without `slowly`.
   hold(id,slowly=true){pose=id;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
   laugh(on){laugh=+on},
+  // On a bad day she lies deeper in the pillows.
+  lie(on){down=+on},
   watch(point){watch=point},
   // Looking through her own eyes, her head would be in the way.
   eyes(on){neck.visible=!on},
@@ -124,8 +129,8 @@ export function verunka(play){
    right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)
-   lean=damp(lean,pose==='work'?.3:0,5,dt);hips.rotation.x=-.3+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);hips.rotation.y=damp(hips.rotation.y,pose==='give'||pose==='ribbon'?.24:.1,3,dt)
-   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'?[0,-1,-.2]:pose==='face'?[0,.6,.6]:[0,1,.1]
+   lean=damp(lean,pose==='work'?.3:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);hips.rotation.y=damp(hips.rotation.y,pose==='give'||pose==='ribbon'?.24:.1,3,dt)
+   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:pose==='face'?[0,.6,.6]:[0,1,.1]
    girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
    aim.copy(watch??to);eyes.x=damp(eyes.x,aim.x,5,dt);eyes.y=damp(eyes.y,aim.y,5,dt);eyes.z=damp(eyes.z,aim.z,5,dt)
    girl.gaze(eyes,1)

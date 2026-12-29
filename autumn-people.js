@@ -31,20 +31,24 @@ export function shawl(root,wool=0x7d2230,trim=0xd9a43a){
  k.build(body,'shawl')
 }
 // A sheepskin waistcoat with the fleece showing at its edges.
-export function fleece(root){
+export function curls(root){
  const body=root.getObjectByName('shirt').parent,k=pieces(),wool=[0xe9dcc0,0xd8c8a6,0xf2e8d2]
  let seed=31
  const rand=()=>(seed=seed*16807%2147483647)/2147483647
- const curls=(n,r,at)=>{for(let i=0;i<n;i++){const [x,y,z]=at((i+.5)/n);k.ball(wool[i%3],x+.006*(rand()-.5),y+.006*(rand()-.5),z+.006*(rand()-.5),r*(.8+.5*rand()),r*(.8+.5*rand()),r*(.8+.5*rand()),6)}}
+ const tufts=(n,r,at)=>{for(let i=0;i<n;i++){const [x,y,z]=at((i+.5)/n);k.ball(wool[i%3],x+.006*(rand()-.5),y+.006*(rand()-.5),z+.006*(rand()-.5),r*(.8+.5*rand()),r*(.8+.5*rand()),r*(.8+.5*rand()),6)}}
  // Round the neck, down both sides of the opening and along the hem.
- curls(44,.0125,t=>{const a=.62+(2*PI-1.24)*t;return [.112*sin(a),.525-.02*cos(a),.092*cos(a)]})
+ tufts(44,.0125,t=>{const a=.62+(2*PI-1.24)*t;return [.112*sin(a),.525-.02*cos(a),.092*cos(a)]})
  for(const s of [-1,1]){
-  curls(30,.0105,t=>{const y=lerp(.52,-.03,t),a=lerp(.62,.27,smoothstep(t,0,.45)),w=lerp(.112,.214,smoothstep(t,0,.3)),d=lerp(.092,.176,smoothstep(t,0,.32));return [s*w*sin(a),y,d*cos(a)]})
+  tufts(30,.0105,t=>{const y=lerp(.52,-.03,t),a=lerp(.62,.27,smoothstep(t,0,.45)),w=lerp(.112,.214,smoothstep(t,0,.3)),d=lerp(.092,.176,smoothstep(t,0,.32));return [s*w*sin(a),y,d*cos(a)]})
   // Armholes.
-  curls(24,.0105,t=>{const a=2*PI*t;return [s*.196,.4+.088*cos(a),.012+.078*sin(a)]})
+  tufts(24,.0105,t=>{const a=2*PI*t;return [s*.196,.4+.088*cos(a),.012+.078*sin(a)]})
  }
- curls(50,.012,t=>{const a=.3+(2*PI-.6)*t;return [.216*sin(a),-.034,.158*cos(a)]})
+ tufts(50,.012,t=>{const a=.3+(2*PI-.6)*t;return [.216*sin(a),-.034,.158*cos(a)]})
  k.build(body,'fleece')
+}
+// The same with jointed hands for a man of chapter III.
+export function fleece(root){
+ curls(root)
  return hands(root,0xe0a98a,{kinds:['loose']})
 }
 function plaid(){
