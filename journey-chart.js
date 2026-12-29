@@ -55,7 +55,6 @@ function hills(list){
 }
 const woods=list=>list.map(([x,y])=>`<path d="M${x} ${y}V${y-6}M${x-6} ${y-6}Q${x} ${y-22} ${x+6} ${y-6}Z" class="relief"/>`).join('')
 export const chart=`<svg viewBox="0 0 1000 750" aria-hidden="true">
- <path d="M610 30Q560 120 600 200Q520 250 480 330Q440 370 445 440Q400 520 330 560Q300 620 240 660" class="border"/>
  ${river(waters.labe,8)}
  ${river('M40 720Q90 620 80 520Q110 420 84 320Q100 220 92 150Q110 100 122 72',6)}
  ${river('M880 40Q850 140 880 230Q900 330 860 420Q880 520 850 600Q870 680 840 740',7)}

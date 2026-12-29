@@ -53,7 +53,8 @@ export function melody(audio,finish,toggleAudio){
  // Duet clock in crotchets, so the tempo can ease without losing the place.
  let song,clock,pace,streak,best,hits,exact,slips,frame,previous,played,line
  let take=[]
- const eighth=360
+ // Milliseconds. Calm enough for children to watch which button goes down.
+ const eighth=520
  const labelSound=()=>get('.mute').textContent=audio.enabled?'Ztlumit zvuk':'Zapnout zvuk'
  get('.mute').onclick=()=>{toggleAudio();labelSound()}
  get('.concert').onclick=show.onclick=()=>leave(true)
@@ -68,7 +69,7 @@ export function melody(audio,finish,toggleAudio){
   keys[n-1].classList.add('lit')
   folds.classList.add('pull')
   audio.reed(n)
-  release=setTimeout(rest,phase==='duet'?170:300)
+  release=setTimeout(rest,phase==='duet'?170:phase==='listen'?400:300)
  }
  function halt(){
   clearTimeout(timer)

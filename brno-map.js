@@ -5,7 +5,7 @@
 import {chart,places,landmarks,ways,smooth} from './journey-chart.js'
 import {me} from './summer-scenes.js'
 
-const {hypot,min,max,abs,sin,exp}=Math,clamp=(v,a,b)=>max(a,min(b,v))
+const {hypot,min,max,abs,sin,exp,floor}=Math,clamp=(v,a,b)=>max(a,min(b,v))
 const towns={
  ...places,
  brno:{...places.brno,said:'Brno. Velké město. Tady se jednou zastavím na dýl.'},
@@ -39,12 +39,10 @@ const villages=[[172,196],[214,236],[292,254],[250,298],[338,250],[372,292],[296
 const later=[[726,430],[748,468],[776,418],[790,452],[838,402],[836,440],[700,430],[866,376],[812,390]]
 const crosses=list=>list.map(([x,y])=>`<g class="village" transform="translate(${x} ${y})"><g><path d="M0 7V-13M-6-7H6"/></g></g>`).join('')
 // Šebestián with the case on his back, his feet at the origin, walking right.
-const figure=`<ellipse cx="0" cy="1" rx="19" ry="4.5" class="shade"/>
- <g class="stick"><path d="M17-33L22 0"/></g>
- <g class="leg"><path d="M0-22L0-3L6-1"/></g><g class="leg"><path d="M0-22L0-3L6-1"/></g>
- <g class="man"><path d="M-9-47H-26V-19H-9Z" class="case"/><path d="M-22-43H-13V-23H-22Z" class="panel"/>
- <path d="M-9-48Q0-54 8-47L11-18Q1-13-10-18Z" class="shirt"/><path d="M-6-49Q3-40-3-19" class="strap"/><path d="M3-43L17-33" class="sleeve"/>
- <circle cx="3" cy="-57" r="8" class="face"/><path d="M-3-58Q-2-45 5-43Q12-46 11-56Q6-53 2-57Z" class="beard"/><path d="M-9-61Q3-66 15-61L11-64Q10-75 3-75Q-4-75-5-64Z" class="hat"/></g>`
+// The sheet has six frames of 132 x 202, in linen above and in winter below.
+const figure=`<ellipse cx="0" cy="0" rx="25" ry="5" class="shade"/><svg x="-37" y="-91" width="62.7" height="96" viewBox="0 0 132 202"><image href="journal-art/journey-walk.webp" width="792" height="404"/></svg>`
+// How far he gets on the map in one turn of the sheet.
+const stride=52
 // Snow lies in overlapping drifts, which melt from Prague towards Brno.
 const drifts=Array.from({length:42},(_,i)=>{const x=(i%7)*160+20+44*sin(i*2.7),y=Math.floor(i/7)*140+22+30*sin(i*4.1);return `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="150" ry="118" style="transition-delay:${(hypot(x-100,y-140)/330).toFixed(2)}s"/>`}).join('')
 const flakes=Array.from({length:46},(_,i)=>`<i style="left:${(i*37.7)%104-2}%;--s:${(3+(i*7)%5).toFixed(0)}px;animation-duration:${(6+(i*13)%7).toFixed(1)}s;animation-delay:-${((i*29)%130)/10}s"></i>`).join('')
@@ -60,7 +58,7 @@ export function journeyMap(audio,touch){
  <svg class="live" viewBox="0 0 1000 750" aria-hidden="true"><polyline class="driven"/><g class="walker"><g>${figure}</g></g></svg></div><div class="flakes" aria-hidden="true">${flakes}</div><p role="status"></p>`
  // Below the subtitles, the curtain and the album.
  document.querySelector('#film').before(ui)
- const q=s=>ui.querySelector(s),map=q('.chart'),note=q('p'),walker=q('.walker'),driven=q('.driven'),legs=[...ui.querySelectorAll('.leg')],man=q('.man'),stick=q('.stick')
+ const q=s=>ui.querySelector(s),map=q('.chart'),note=q('p'),walker=q('.walker'),driven=q('.driven'),sheet=q('.walker image')
  const spots=Object.fromEntries(Object.keys(towns).map(id=>[id,q('.'+id)])),shrines=[...ui.querySelectorAll('.village')]
  let mode='',way=winter,s=0,speed=0,facing=-1,gone=0,step=0,wait=0,idle=0,time=0,said=null,saying=0,shown=true,pointer=null,target=null,trail=[],music=null,refused=0
  const keys=new Set()
@@ -136,11 +134,9 @@ export function journeyMap(audio,touch){
  function place(){
   const [x,y,tx]=way.at(s),w=map.clientWidth||1000,k=max(1,540/w)
   if(abs(tx)>.15&&(mode!=='cesta'||abs(speed)>4))facing=tx*(speed<-4?-1:1)>0?1:-1
-  const moving=mode==='cesta'?min(1,abs(speed)/30):walking?1:0,swing=26*sin(gone*.19)*moving
+  const moving=mode==='cesta'?abs(speed)>4:walking,frame=moving?floor(gone/stride*6)%6:4
   walker.setAttribute('transform',`translate(${x.toFixed(1)} ${(y+3).toFixed(1)})scale(${(facing*k).toFixed(2)} ${k.toFixed(2)})`)
-  legs.forEach((l,i)=>l.setAttribute('transform',`rotate(${(i?-swing:swing).toFixed(1)} 0 -22)`))
-  man.setAttribute('transform',`translate(0 ${(-1.4*abs(sin(gone*.19))*moving).toFixed(2)})rotate(${ui.classList.contains('winter')?5:1})`)
-  stick.setAttribute('transform',`rotate(${(-.45*swing).toFixed(1)} 17 -33)`)
+  sheet.setAttribute('x',-132*frame);sheet.setAttribute('y',ui.classList.contains('winter')?-202:0)
   const [a,b]=trail.at(-1)??[1e9,0]
   if(hypot(a-x,b-y)>7){trail.push([x,y]);driven.setAttribute('points',trail.map(p=>p.map(v=>v.toFixed(0)).join()).join(' '))}
 

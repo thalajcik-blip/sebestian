@@ -138,6 +138,16 @@ if(town){
  document.querySelector('main > em').textContent='Nač tu sochu máte?'
  loader.querySelector('small').textContent='Kapitola IV　◆　Léto 1850'
  loader.querySelector('.loading-title').textContent='Nač tu sochu máte?'
+ // From the village through the harvest to Brno, seen from below Petrov as on the map.
+ for(const image of loader.querySelectorAll('.landscape image')){
+  const kind=image.getAttribute('href').match(/loader-(\w+)/)[1]
+  if(kind==='landscape')image.setAttribute('href','loader-summer-landscape.webp')
+  else if(kind==='tower')for(const [key,value] of Object.entries({href:'journal-art/forman/brno.webp',x:660,y:-6,width:152,height:152}))image.setAttribute(key,value)
+  else if(kind==='birch'||kind==='oak'){
+   if(+image.getAttribute('x'))image.remove()
+   else image.setAttribute('href','loader-spring-birch.webp')
+  }
+ }
  for(const file of ['spring-home.css?board','summer.css','brno.css']){
   const sheet=document.createElement('link')
   sheet.rel='stylesheet';sheet.href=file

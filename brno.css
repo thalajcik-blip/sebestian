@@ -223,12 +223,8 @@ body:has(#stations:not([hidden])) #dialogue{z-index:4;bottom:2%!important;pointe
 #journeyMap .village>g{opacity:0;transform:scale(.2);transform-origin:0 7px;transition:opacity .35s,transform .45s cubic-bezier(.3,1.6,.5,1)}
 #journeyMap .village.on>g{opacity:1;transform:none}
 #journeyMap .village path{stroke:#7c2716;stroke-width:3.6}
-#journeyMap .walker{stroke:#38200f;stroke-width:1.8}
-#journeyMap .leg{stroke:#e8dcc0;stroke-width:6}
-#journeyMap .shirt{fill:#f3ead4}#journeyMap .sleeve{stroke:#e3d6b8;stroke-width:5.5}
-#journeyMap .case{fill:#3f6242}#journeyMap .panel{stroke:#e0b25a;stroke-width:1.4}#journeyMap .strap{stroke:#7a4d27;stroke-width:2.2}
-#journeyMap .face{fill:#dba884}#journeyMap .beard{fill:#8a7a68}#journeyMap .hat{fill:#2b221c}#journeyMap .stick{stroke:#6b4522;stroke-width:3}
-#journeyMap.winter .shirt{fill:#a5764a}#journeyMap.winter .sleeve{stroke:#8f6239}#journeyMap.winter .leg{stroke:#4a3222}
+/* The painted figure stands on its own ground in summer. */
+#journeyMap:not(.winter) .walker .shade{display:none}
 #journeyMap .flakes{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s}
 #journeyMap.winter .flakes{opacity:.95}
 #journeyMap .flakes i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;box-shadow:0 0 4px #fff8;animation:flake linear infinite}
@@ -271,14 +267,15 @@ body.mapping #film[hidden]~#dialogue{bottom:max(116px,17%)!important}
 #feeding[hidden],#letter[hidden],#feeding [hidden]{display:none!important}
 #feeding p,#letter p{position:absolute;left:50%;top:max(7%,20px);translate:-50% 0;width:max-content;max-width:88vw;box-sizing:border-box;margin:0;padding:8px 20px;border-radius:18px;background:#1c140ed0;color:#fff4dc;font:italic clamp(16px,2.4vh,20px)/1.35 Georgia,serif;text-align:center;text-wrap:balance}
 #feeding p:empty{display:none}
-#feeding .scatter{--calm:0;position:absolute;right:max(7%,28px);bottom:max(24%,112px);width:128px;height:128px;margin:0;padding:10px;border:0;border-radius:50%;pointer-events:auto;touch-action:manipulation;cursor:pointer;display:grid;place-content:center;gap:4px;color:#38281a;text-transform:none;letter-spacing:0;font:600 16px/1.15 Georgia,serif;
- background:radial-gradient(#fdf3da 0 60%,#eed9ac 61% 62%,#0000 63%),conic-gradient(#e7ae3c calc(var(--calm)*1turn),#2c1a0fb8 0);box-shadow:0 4px 18px #0007}
-#feeding .scatter::after{content:attr(data-count);font:700 15px system-ui;color:#8a4c1d}
-#feeding .scatter.ready{box-shadow:0 0 26px #ffd65cb0}
-#feeding .scatter:not(.ready) span{opacity:.6}
-#feeding .scatter:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#feeding .seven{position:absolute;left:50%;top:calc(max(7%,20px) + 3.6em);translate:-50% 0;display:flex;gap:6px;padding:5px 14px;border-radius:18px;background:#1c140ea6;font-size:clamp(16px,2.4vh,20px)}
+#feeding .seven svg{width:32px;height:24px;fill:#8b93a0;stroke:#fff4dc;stroke-width:1.4;stroke-linejoin:round;opacity:calc(.3 + .5*var(--fed,0));transition:opacity .3s,scale .3s}
+#feeding .seven svg:nth-child(-n+2){fill:#4a4f5a}#feeding .seven svg:last-child{fill:#fff}
+#feeding .seven .full{opacity:1;scale:1.14;filter:drop-shadow(0 0 5px #ffd65c)}
+#feeding .aim{position:absolute;width:52px;height:28px;translate:-50% -50%;box-sizing:border-box;border:2.5px solid #fff4c8;border-radius:50%;box-shadow:0 0 0 1px #3a200d70,inset 0 0 0 1px #3a200d40}
+#feeding.done :is(.aim,.seven,.skip){visibility:hidden}
 :is(#feeding,#letter) .skip{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));min-height:44px;margin:0;padding:8px 16px;border:1px solid #ae805388;border-radius:8px;background:#1c140ec0;color:#fff4dc;font:600 14px system-ui;letter-spacing:0;text-transform:none;pointer-events:auto;cursor:pointer}
-@media(max-aspect-ratio:1){#feeding .scatter{right:auto;left:50%;translate:-50% 0;bottom:max(13%,96px)}}
+@media(max-aspect-ratio:1){#feeding .seven{top:calc(max(7%,20px) + 5em)}}
+@media(max-height:500px){#feeding p{top:8px}#feeding .seven{top:calc(8px + 2.9em)}}
 
 /* The letter V is drawn right on the wall behind it. */
 #letter svg{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(62vh,82vw);aspect-ratio:1;overflow:visible;pointer-events:auto;touch-action:none;cursor:crosshair}

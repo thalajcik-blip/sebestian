@@ -83,7 +83,6 @@
 :is(#carterMap,#journeyMap) .chart>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
 :is(#carterMap,#journeyMap) .river{stroke:#7f9a9c;opacity:.75}
 :is(#carterMap,#journeyMap) .relief{stroke:#8f6b3f;stroke-width:2;opacity:.6}
-:is(#carterMap,#journeyMap) .border{stroke:#a4472f;stroke-width:4;stroke-dasharray:14 9;opacity:.6}
 :is(#carterMap,#journeyMap) text{fill:#6e4a28;font:italic 24px Georgia,serif}
 :is(#carterMap,#journeyMap) .land{font-size:34px;opacity:.5}
 :is(#carterMap,#journeyMap) .water{fill:#54757a;font-size:22px}

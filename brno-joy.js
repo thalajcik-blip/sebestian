@@ -12,6 +12,7 @@ import {glove} from './summer-hands.js'
 import {vincek} from './brno-prisoners.js'
 import {level} from './brno-jail.js'
 import {topHat} from './brno-people.js'
+import {feast} from './brno-feeding.js'
 
 const {sin,cos,PI,hypot,atan2,min,max,random}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
 const lady='Paní',sir='Pán rada',[cx,cz]=columnAt,[fx,fz]=fountainAt
@@ -187,48 +188,76 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  scenes.andel=[{lines:[[.4,me,'Tak zvoní aspoň odjinud.',['lines-joy',13.58,15.45,4]]],end:2.8,begin(){if(noon<=0)audio.ring(0)},view(who,t){const h=player.root.rotation.y;shot([pos.x+1.5*sin(h+.55),1.62,pos.z+1.5*cos(h+.55)],[pos.x,1.48,pos.z],.01*t,1.4)}},
   {pray:true,skip:'',lines:[[.9,me,'Anděl Páně zvěstoval Panně Marii…',['lines-joy',15.5,18.3,6.5]],[4.4,null,'']],end:7,finish(){noon=0;finish('angelus')}}]
 
- // ---- C: crumbs for seven pigeons. Whoever waits for calm between two
- // handfuls gets one more bird, a quick hand chases some away.
+ // ---- C: crumbs for seven pigeons. The player picks the place on the pavement
+ // where a crumb falls, the rules of the birds are in brno-feeding.js.
  const ui=document.createElement('section');ui.id='feeding';ui.hidden=true;ui.setAttribute('aria-label','Nakrmit holuby')
- ui.innerHTML='<p role="status"></p><button class="scatter"><span>Sypat drobky</span></button><button class="skip">Zpět na náměstí</button>'
+ const bird='<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M2 24 12 17Q15 9 23 10 24 3 30 3 35 3 35 8L39 10 35 11Q35 21 25 23L24 28H21V23Q12 24 2 24Z"/></svg>'
+ ui.innerHTML='<p role="status"></p><div class="seven" role="img">'+bird.repeat(7)+'</div><i class="aim"></i><button class="skip">Zpět na náměstí</button>'
  document.body.append(ui)
- const status=ui.querySelector('p'),button=ui.querySelector('.scatter'),goal=7,handfuls=[1,2,1,2,1]
- let calm=0,thrown=9,count=0,joyful=0
- const crumbs=new T.InstancedMesh(new T.SphereGeometry(.013,6,5),new T.MeshStandardMaterial({color:0xe2c68f,roughness:1}),60),bits=[],m=new T.Matrix4();crumbs.count=0;crumbs.visible=false;crumbs.frustumCulled=false;scene.add(crumbs)
+ const status=ui.querySelector('p'),row=ui.querySelector('.seven'),icons=[...row.children],aim=ui.querySelector('.aim'),ground=document.querySelector('canvas')
+ const crumbs=new T.InstancedMesh(new T.SphereGeometry(.017,6,5),new T.MeshStandardMaterial({color:0xf0d49c,roughness:1}),60),m=new T.Matrix4();crumbs.count=0;crumbs.visible=false;crumbs.frustumCulled=false;scene.add(crumbs)
  const bread=new T.Mesh(new T.SphereGeometry(1,16,12).scale(.07,.045,.055),new T.MeshStandardMaterial({color:0xa9682f,roughness:.9}));bread.visible=false;scene.add(bread)
- const place=i=>{
-  const angle=i*2*PI/7+.24,r=.77+.07*sin(3*angle)
-  return [flockAt[0]+r*sin(angle),flockAt[1]+r*cos(angle),angle+PI]
- }
  const handful=[[.04,.74],[.87,1.59],[1.72,2.36],[2.49,3.14]]
- let tossed=0
+ let game=null,tossed=0,thrown=9,joyful=0,told='',since=0,spot={x:flockAt[0],z:flockAt[1]}
+ const steer=new Set(),ray=new T.Raycaster(),paving=new T.Plane(new V(0,1,0),0),hit=new V(),flat=new V()
+ const say=(id,text)=>{if(told!==id){told=id;since=0;status.textContent=text}}
  function scatter(){
-  if(joyful||thrown<.7)return
+  if(joyful||thrown<.6||!game||game.crumbs.length>5)return
   thrown=0;if(!audio.voices?.effects.start('crumbs',.01,handful[tossed++%4]))audio.packSound('paper')
-  const quiet=calm>=1;calm=0
-  for(let i=0;i<10;i++){if(bits.length>=60)bits.shift();bits.push({t:0,x:flockAt[0]+1.7*(random()-.5),z:flockAt[1]+1.7*(random()-.5),h:.35+.3*random()})}
-  if(quiet){for(let i=handfuls[count++%handfuls.length];i>0&&flock.called<goal;i--)flock.invite(place);status.textContent=''}
-  else if(flock.called){flock.startle(2);status.textContent='Pomalu. Počkej, až se holubi uklidní.'}
-  else status.textContent='Pomalu. Rychlého pohybu se holubi bojí.'
+  game.toss(spot.x,spot.z)
  }
- button.onclick=scatter;ui.querySelector('.skip').onclick=()=>play.next()
+ function point(e){
+  const box=ground.getBoundingClientRect()
+  cam.updateMatrixWorld();ray.setFromCamera({x:(e.clientX-box.left)/box.width*2-1,y:1-(e.clientY-box.top)/box.height*2},cam)
+  if(ray.ray.intersectPlane(paving,hit))spot=game.aim(hit.x,hit.z)
+ }
+ const pointing=e=>{if(!joyful)point(e)},throwing=e=>{if(e.button||joyful)return;point(e);scatter()}
+ const steering=e=>{const way=/^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code);if(!way||e.ctrlKey||e.metaKey)return;if(e.type==='keydown'){steer.add(e.code);e.preventDefault()}else steer.delete(e.code)}
+ const drop=()=>steer.clear()
+ function listen(on){
+  const f=on?'addEventListener':'removeEventListener'
+  ground[f]('pointermove',pointing);ground[f]('pointerdown',throwing);window[f]('keydown',steering);window[f]('keyup',steering);window[f]('blur',drop);steer.clear()
+ }
+ // What helps right now: where to aim, whom to spare and when to lure the bold ones away.
+ function advise(news){
+  const stolen=news.find(n=>n.stolen)?.stolen,rest=game.hungry().filter(b=>b.kind!=='bold'),alone=rest.length===1&&rest[0]===game.shy
+  if(news.some(n=>n.bite===game.shy))return say('bite','Snědla kousek! Ještě jeden.')
+  if(game.sated)return say('sated','Drzí holubi už mají dost. Teď je klid pro ostatní.')
+  if(stolen===game.shy||alone&&told!=='now'&&told!=='lure'&&since>2.5)return say('lure','Bílá holubička se bojí. Odlákej drzé holuby drobkem na druhou stranu.')
+  if(told==='lure'&&since>1&&game.bold.every(b=>hypot(b.x-game.shy.x,b.z-game.shy.z)>1.25))return say('now','Teď! Hoď drobek k bílé holubičce.')
+  if(stolen)return say('near','Tmaví holubi jsou rychlí. Miř přímo k tomu, kdo má ještě hlad.')
+ }
+ ui.querySelector('.skip').onclick=()=>play.next()
  play.places.holubi=[...feeding,...flockAt]
  const seven=[0,me,'Sedm. A nikdo se nehádá, kdo je první.',['lines-joy',18.34,21.47,-0.4]]
- scenes.holubi=[{end:Infinity,mouse:true,press:scatter,get offer(){return calm>=1&&!joyful&&!touch?'Sypat drobky':''},
-  begin(){calm=.4;thrown=9;count=joyful=0;bits.length=0;flock.feeding=true;crumbs.visible=bread.visible=true;ui.hidden=false;status.textContent='Sypej pomalu. Počkej vždycky, až se kruh zaplní.';document.body.classList.add('singing')},
+ scenes.holubi=[{end:Infinity,mouse:true,press:scatter,get offer(){return !joyful&&!touch?'Hodit drobek':''},
+  begin(){
+   game=feast(flockAt,(x,z)=>walkable(x,z,.08));flock.borrow(game.birds);thrown=9;joyful=since=0;told='';spot={x:flockAt[0],z:flockAt[1]}
+   say('start',touch?'Ťukni na dlažbu, kam má drobek dopadnout. Ať se dostane na všechny.':'Klikni na dlažbu, kam má drobek dopadnout. Ať se dostane na všechny.')
+   crumbs.visible=bread.visible=true;ui.hidden=false;ui.classList.remove('done');document.body.classList.add('singing');listen(true)
+  },
   act(dt){
-   calm=min(1,calm+dt/2.3);thrown+=dt
-   button.style.setProperty('--calm',calm);button.classList.toggle('ready',calm>=1);button.dataset.count=flock.landed+' / '+goal
-   if(!joyful&&flock.landed>=goal){joyful=.001;button.hidden=true;status.textContent=''}
+   thrown+=dt;since+=dt
+   const k=(...n)=>+n.some(c=>steer.has(c)),dx=k('ArrowRight','KeyD')-k('ArrowLeft','KeyA'),dz=k('ArrowDown','KeyS')-k('ArrowUp','KeyW')
+   if(dx||dz)spot=game.aim(spot.x+dx*1.5*dt,spot.z+dz*1.5*dt)
+   const news=game.update(dt);if(!joyful)advise(news)
+   if(news.some(n=>n.stolen===game.shy))audio.flutter?.(3)
+   icons.forEach((o,i)=>{const b=game.birds[i],f=min(1,b.had/b.needs);o.style.setProperty('--fed',f);o.classList.toggle('full',b.fed)})
+   row.setAttribute('aria-label','Najedli se: '+game.birds.filter(b=>b.fed).length+' ze 7')
+   if(!joyful&&game.done){joyful=.001;status.textContent='';ui.classList.add('done')}
    if(joyful&&(joyful+=dt)>4.4){finish('pigeons');play.next();return}
-   bits.forEach((b,i)=>{b.t=min(1,b.t+dt*1.7);const p=palm();m.makeTranslation(lerp(p.x,b.x,b.t),lerp(p.y,.012,b.t)+b.h*sin(PI*b.t),lerp(p.z,b.z,b.t));crumbs.setMatrixAt(i,m)})
-   crumbs.count=bits.length;crumbs.instanceMatrix.needsUpdate=true
+   let n=0
+   for(const c of game.crumbs)for(let i=0;i<3&&n<60;i++){const p=palm(),t=c.t,a=i*2.1+c.x*9,o=i?.022:0;m.makeTranslation(lerp(p.x,c.x+o*sin(a),t),lerp(p.y,.014,t)+.45*sin(PI*t),lerp(p.z,c.z+o*cos(a),t));crumbs.setMatrixAt(n++,m)}
+   crumbs.count=n;crumbs.instanceMatrix.needsUpdate=true
   },
   live:()=>joyful>.3?seven:undefined,
   walk(){const h=player.root.rotation.y,p=palm(),f=thrown<.7?sin(PI*thrown/.7):0;p.x+=.2*sin(h)*f;p.z+=.2*cos(h)*f;p.y+=.12*f;bread.position.copy(p).setY(p.y+.03);player.reach(pos,p,.1+.08*f,0,h)},
-  view(){if(joyful)shot([14.3,.62,-13.2],[12.1,.6,-15.2],.006*joyful,1.3);else shot([14.5,1.75,-12.7],[12.1,.62,-15.2],0,1.35)},
-  visible(v){ui.hidden=!v},
-  finish(){flock.feeding=false;ui.hidden=true;button.hidden=false;crumbs.visible=bread.visible=false;document.body.classList.remove('singing')}}]
+  view(){
+   if(joyful)shot([14.3,.62,-13.2],[12.1,.6,-15.2],.006*joyful,1.3);else shot([12.55,2.55,-12.1],[12.35,.2,-14.85],0,1.6)
+   cam.updateMatrixWorld();flat.set(spot.x,0,spot.z).project(cam);aim.style.left=50+50*flat.x+'%';aim.style.top=50-50*flat.y+'%'
+  },
+  visible(v){ui.hidden=!v;if(!v)steer.clear()},
+  finish(){listen(false);flock.release();ui.hidden=true;crumbs.visible=bread.visible=false;document.body.classList.remove('singing')}}]
 
  // ---- F: two strokes on the wall of the cell. The player draws them with a
  // finger, then Vincek tries it himself.
