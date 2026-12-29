@@ -127,10 +127,9 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
    row.lastChild.textContent=text+(open||finished?count:when?' · '+when:'')
   })
  }
- // The player's tune is remembered, the constable hums it in the evening.
  const seen=i=>i<earlier||done.size>0&&i===earlier||done.has(pages[i-earlier].id)
- let tune=saved?.tune??null,late=null,dark=null,ended=false,fun=null,search=null,cards=null
- function store(played){if(played?.length)tune=played;if(!trial&&!ended)saveProgress({done:[...done],tune,finds:search?.list??saved?.finds??[],joy:fun?.state??saved?.joy});refresh()}
+ let late=null,dark=null,ended=false,fun=null,search=null,cards=null
+ function store(){if(!trial&&!ended)saveProgress({done:[...done],finds:search?.list??saved?.finds??[],joy:fun?.state??saved?.joy});refresh()}
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say})
  // With the third book given the bells ring and the sun stands over the roofs.
  let due=false
@@ -139,7 +138,6 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  const early=forenoon({play:scenes,folk,touch,audio,done,sold,has,refresh,store,noon(){due=true}})
  const sun={set:light.set,get settled(){return !due&&!scenes.busy}}
  late=afternoon({play:scenes,folk,touch,audio,light:sun,done,has,refresh,store,cast:early.cast,later:early.later})
- late.kept=tune
  dark=night({play:scenes,touch,audio,light,done,has,refresh,store,early,day:late})
  const allowed=()=>running&&!scenes.busy&&!due&&!late.following
  fun=joy({play:scenes,folk,flock,touch,audio,done,dark,light:sun,allowed,refresh,store})

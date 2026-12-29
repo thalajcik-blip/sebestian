@@ -92,7 +92,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
    spin(hat.position.x+dx/left*speed*dt,.17+.16*Math.abs(sin(turn*.5)),hat.position.z+dz/left*speed*dt,turn)
   }else if(fly==='jump'){
    gust+=dt;const f=min(1,gust/.8),[x,z]=gale.at(-1);spin(lerp(x,float[0],f),lerp(.2,.88,f)+.8*sin(PI*f),lerp(z,float[1],f),turn+f*4)
-   if(f===1){fly='wet';wet=true;audio.splash?.(pos);refresh()}
+   if(f===1){fly='wet';wet=true;if(!audio.voices?.effects.start('hat-splash'))audio.splash?.(pos);refresh()}
   }else if(fly==='wet'){gust+=dt;hat.position.set(float[0],.86+.012*sin(gust*2),float[1]);hat.rotation.set(.1*sin(gust*1.3)+PI,gust*.12,.08*sin(gust*1.7))}
  }
  let at=null

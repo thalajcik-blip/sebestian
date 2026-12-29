@@ -18,7 +18,7 @@ const {apolena:ap,lojzik:lo,anezka:an}=names,[cx,cz]=columnAt
 // Where he lays the flower, where he kneels and where the others stand.
 const rail=[-20.75,-2.42],knees=[-20.3,-1],facing=atan2(cx-knees[0],cz-knees[1])
 const around={anezka:[-18.75,-1.35],lojzik:[-21.75,-.55],apolena:[-21.35,.75]}
-// The constable stands over him while he plays the last five tones.
+// The constable stands over him while he finishes the song.
 const over5=[-19.45,-.25]
 const onlookers=[[-24.2,-.8],[-23.8,.9],[-22.9,2.4],[-21.5,3.3],[-20,3.7],[-17.4,4.3],[-24.9,2.5],[-22.4,4.4],[-20.6,5],[-16.7,-3.9]]
 // More of them come with every question he asks the constable.
@@ -43,12 +43,14 @@ export const villages={
 
 export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,cast,later}){
  const {scene,player,pos,shot,tell,close,scenes,spots}=play,over=shoulder(shot)
- const officer=guard(play,(p,side)=>audio.contact({x:p.x,y:0,z:p.z},p.yaw,side,.06,.85/(1+.12*hypot(p.x-pos.x,p.z-pos.z)),'steps-boots')),tune=song({touch,audio,me,voices:{
-  [me]:{octave:.5,size:.94},[an]:{octave:2,size:1.3,level:.3,side:.35},
-  [lo]:{octave:2,size:1.24,level:.5,side:-.35,off:38,delay:.05},[ap]:{octave:1,size:1.12,level:.8,side:-.12,delay:.02},
+ const officer=guard(play,(p,side)=>audio.contact({x:p.x,y:0,z:p.z},p.yaw,side,.06,.85/(1+.12*hypot(p.x-pos.x,p.z-pos.z)),'steps-boots')),tune=song({touch,audio,me,crowd:['muž','druhý muž'],voices:{
+  [me]:{file:'sebestian',size:.94},[an]:{file:'anezka',octave:1,size:1.3,loud:.5,side:.35},
+  [lo]:{file:'lojzik',octave:1,size:1.24,loud:.45,side:-.35},[ap]:{file:'apolena',size:1.12,loud:.5,side:-.12},
+  // Two of the onlookers, heard only when the whole square sings.
+  muž:{file:'ferda',loud:.35,side:-.6,size:1.03},'druhý muž':{file:'blazej',loud:.35,side:.6,size:.97},
   // The men of the night in the cell.
-  [blazej]:{octave:.5,size:.97,level:.6,side:-.3,off:-12,delay:.03},[vincek]:{octave:1,size:1.02,level:.4,side:.15,off:14},
-  [ferda]:{octave:.5,size:1.03,level:.5,side:.35,off:9,delay:.02},[matous]:{octave:.5,size:.84,level:.7,side:.05,off:-6,delay:.04}}})
+  [blazej]:{file:'blazej',size:.97,loud:.62,side:-.3},[vincek]:{file:'vincek',size:1.05,loud:.62,side:.15},
+  [ferda]:{file:'ferda',size:1.03,loud:.62,side:.35},[matous]:{file:'matous',size:.84,loud:.62,side:.05}}})
  folk.others.push({p:officer.man.root.position,mesh:{id:0},still:true,pace:0,rest:0})
  const instrument=accordion((g,m)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;scene.add(o);return o},{x:0,z:0})
  instrument.root.visible=false
@@ -156,9 +158,11 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   prichod:()=>shot([-20.9,1.55,-1.95],[-17.6,1.12,.8],0,1.25)
  }
  const rounds=[
-  {count:3,who:an,after:[['Pán','Co to tu vyvádí? To je divadlo?','dav',['crowd',0,3.3,3]],['Druhý pán','Rozumíte mu někdo? Já ani slovo.','dav2',['crowd',3.4,6.75,2]]]},
-  {count:4,who:lo,after:[['Dáma','Schau, wie er kniet!','dav2',['crowd',7.05,9.75,8]],['Učeň','Hele, bosej dědek!','dav',['crowd',10.05,12.45,1]]]},
-  {count:5,who:ap,after:[['Stará paní','Nechte ho. Vždyť se modlí.','dav',['crowd',12.55,15.2,1]]]}
+  {alone:true},
+  {phrase:0,who:an,after:[['Pán','Co to tu vyvádí? To je divadlo?','dav',['crowd',0,3.3,3]]]},
+  {phrase:1,who:lo,after:[['Dáma','Schau, wie er kniet!','dav2',['crowd',7.05,9.75,8]],['Učeň','Hele, bosej dědek!','dav',['crowd',10.05,12.45,1]]]},
+  {phrase:2,who:ap,after:[['Stará paní','Nechte ho. Vždyť se modlí.','dav',['crowd',12.55,15.2,1]]]},
+  {phrase:3},{together:true,view:[an,lo,ap]},{together:true,crowd:true,view:['zpev','dav2','dav','zpev']}
  ]
  const flower=cast.flower,railTop=1.02,fist=new V(),palm=new V(),laid=new V(rail[0]-.05,railTop,cz+2.55)
  function flat(){flower.position.copy(laid);flower.rotation.set(PI/2-.05,0,.5);flower.visible=true}
@@ -168,7 +172,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   mouse:true,end:Infinity,live:()=>arrival>0&&arrival<4&&called?hey:tune.cue(),
   singing:tune.singing,pose:plays,
   begin(){document.body.classList.add('singing');tune.start(rounds);arrival=0;called=false},
-  finish(){document.body.classList.remove('singing');tune.stop();store(tune.tune);refresh()},
+  finish(){document.body.classList.remove('singing');tune.stop();store();refresh()},
   visible:on=>tune.visible(on),
   get skip(){return tune.mode==='listen'?'Dál':tune.free?'Přestat hrát':'Přeskočit písničku'},
   press(){
@@ -259,9 +263,9 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
    {end:2.2,crowd:true,pose:arguing,begin:chuckle,view:()=>play.time<1.1?views.dav():below(),act(dt){officer.rest(look(route[0],knees),dt);stern();blush(smoothstep(play.time,.2,1.8))},finish(){blush(1)}},
    {...talk([guardName,'Dost! Předpis je předpis. Přestanete, nebo půjdete do šatlavy.',['dispute-3',0,5.68,-2.5]],[me,'Vy máte svůj předpis. Já mám taky jeden: Bez přestání se modlete.',['dispute-3',5.8,12.25,1.3]],[guardName,'Takže nepřestanete.',['dispute-3',12.35,14.35,-3]],
      [me,'Ne. Ale utíkat vám nebudu. Jen tu písničku dokončím.',['dispute-3',14.4,19.1,2]]),crowd:true,pose:arguing,act:stern,view:arguedView},
-   // Five tones, nobody hurries him and nobody can take them away.
+   // The last phrase, nobody hurries him and nobody can take it away.
    {mouse:true,end:Infinity,crowd:true,pose:plays,singing:tune.singing,offer:'',press(){},visible:on=>tune.visible(on),
-    begin(){document.body.classList.add('singing');officer.set(...over5,look(over5,knees));tune.finale(5)},finish(){document.body.classList.remove('singing');tune.stop();officer.set(...route[0],look(route[0],knees))},
+    begin(){document.body.classList.add('singing');officer.set(...over5,look(over5,knees));tune.finale()},finish(){document.body.classList.remove('singing');tune.stop();officer.set(...route[0],look(route[0],knees))},
     walk(dt){clock+=dt;tune.update(dt)},act(){stern();if(tune.over)play.next()},view:()=>shot([-19.8,1.12,-2.75],[-20,1.02,-.6],0,1.3)},
    {...talk([me,'Tak. Teď můžeme jít.',['dispute-4',0,2.15,4.5]],[an,'Ale on nic neudělal!',['dispute-4',2.16,4.27,1.5]],[me,'Neboj se, Anežko. Pan strážník dělá, co musí. A já taky.',['dispute-4',4.27,9.45,3]],
      [guardName,'A tu skříňku si vezměte. Hlídat vám ji nebudu.',['dispute-4',9.5,13.2,-2.5]]),crowd:true,pose:arguing,view:arguedView,

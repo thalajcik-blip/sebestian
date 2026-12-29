@@ -10,7 +10,7 @@ import {prisoners,seats,prays,blazej,vincek,ferda,matous} from './brno-prisoners
 import {rosary} from './brno-rosary.js'
 import {shadows,stage} from './brno-shadows.js'
 import {rochDialog} from './brno-roch.js'
-import {refrain} from './brno-song.js'
+import {phrases} from './brno-song.js'
 import {guardName,inside as gate} from './brno-guard.js'
 import {names} from './brno-friends.js'
 import {talk,shoulder} from './brno-forenoon.js'
@@ -658,9 +658,11 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  ]
 
  // ---- Before the dawn: the song without an aim, the key, the bread.
- const bothLines=refrain,rounds=[
-  {count:4,verses:[bothLines[0]]},{count:4,verses:[bothLines[1]]},
-  {count:4,verses:[bothLines[0]],after:[[guardName,'Abyste neochraptěl.','dvirka',['night-song',.05,2.1,1.3]]]},{count:4,verses:[bothLines[1]]},{count:4,verses:bothLines}
+ // The men know it from the window, he sang it on the square. Each of them
+ // starts the phrase that lies best in his voice.
+ const rounds=[
+  {phrase:0,lead:matous,view:'zpev3'},{phrase:1,lead:ferda,view:'zpev4',after:[[guardName,'Abyste neochraptěl.','dvirka',['night-song',.05,2.1,1.3]]]},
+  {phrase:2,lead:vincek,view:'zpev2'},{phrase:3,lead:blazej,view:'zpev1'},{together:true,view:['zpev5','zpev2','zpev1']},{together:true,view:['zpev4','zpev3','zpev5']}
  ]
  const songViews={
   hra:()=>see([.35,1.02,-.7],[-.85,.72,.05]),
@@ -730,8 +732,8 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     if(tune.view==='dvirka'){
      if(!passed){passed=true;post(-4.55,0,PI/2);hatch(true)}
      cell.jug.visible=true;cell.jug.position.set(-3.82,1.425,0)
-    }else if(passed===true&&tune.mode==='play'){passed='gone';hatch(false);officer.man.away();floorJug()}
-    if(tune.free){lit+=dt;if(lit>5)play.next()}
+    }else if(passed===true){passed='gone';hatch(false);officer.man.away();floorJug()}
+    if(tune.free&&tune.idle>5)play.next()
    }},
   {end:4,begin(){sound=0;cell.look('svitani');hatch(false)},pose:()=>day.playing(PI/2),view:()=>see([-1.1,1.55,-.6],[-3.9,1.2,.05],.01*play.time),
    act(dt,t){sounds(t,[.2,()=>audio.lockSound(true)],[1.4,()=>audio.lockSound(false)],[2.1,()=>{audio.gateSound(false);cell.door=1;post(-4.5,0,PI/2)}]);if(t>2.7)crossThreshold(t)},
@@ -847,12 +849,12 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     finish(){letGo();given.add(id);free(pos.x-.15,.1*s,player.root.rotation.y)}}
   ]
  }
- // The constable hums the player's tune. Every tone of the game has its note in
- // the recording: from, to and how much faster it plays to be in tune.
- const notesOf=[[9.04,9.51,.978],[4.72,5.2,1.003],[8.55,9.01,1.011],[13.02,13.43,.992],[2.31,2.76,1.015]]
- const hum=i=>{const [from,to,rate]=notesOf[i];if(!audio.voices?.effects.start('hum',.03,[from,to],1,rate))audio.sing([196,220,261.63,293.66,329.63][i]*.5,'u',.42,{level:.75,size:.9})}
+ // The constable hums the end of the song. Every tone has its note in the
+ // recording: from, to and how much faster it plays to be in tune.
+ const notesOf={2:[8.55,9.01,1.011],3:[13.02,13.43,.992],4:[2.31,2.76,1.015]},last=phrases[3].map(([,tone])=>tone)
+ const hum=i=>{const [from,to,rate]=notesOf[i];if(!audio.voices?.effects.start('hum',.03,[from,to],1,rate))audio.sing({2:130.8,3:146.8,4:164.8}[i],'u',.42,{level:.75,size:.9})}
  // The men go on without him.
- function behindDoor(){let t=.8;for(const [,notes] of refrain.slice(0,1))for(const [i,n,v] of notes){for(const [k,o,s] of [[0,.5,.98],[1,1,1.03],[2,.5,.85]])audio.sing([196,220,261.63,293.66,329.63][i]*o,v,n*.42,{delay:t+.02*k,level:.2,size:s,side:.2*(k-1)});t+=n*.43}}
+ function behindDoor(){for(const [file,side] of [['blazej',-.2],['vincek',.1],['ferda',.25],['matous',0]])audio.voices?.effects.start('sing-'+file,1.2,[0,6],.22,1,side)}
  // He never leaves without the books. The case goes on his back first.
  scenes.almarka=[
   {end:2.1,begin(){here(caseAt[0]+.05,caseAt[1]-.88,0);closedCase(false);audio.packSound('case-close')},view:()=>see([-.85,1.5,.05],[-2.3,.8,1.1],.012*play.time),
@@ -874,7 +876,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    act(dt,t){
     officer.rest(PI/2-.25,dt)
     // He locks up and does not notice what he is humming.
-    sounds(t,[.6,()=>audio.lockSound(false)],...(day.tune.tune?.length?day.tune.tune:day.kept?.length?day.kept:[2,3,4,3,2]).map((tone,n)=>[2+.46*n,()=>hum(tone)]))
+    sounds(t,[.6,()=>audio.lockSound(false)],...last.map((tone,n)=>[2+.5*n,()=>hum(tone)]))
    },
    walk(dt,delta){const t=play.time,f=min(1,t/3.6),x=lerp(-5.2,-9.6,f),z=lerp(6.25,4.2,f);delta.set(x-pos.x,0,z-pos.z);pos.x=x;pos.z=z},
    finish(){officer.man.away();play.land(-9.6,4.2,-PI/2-.25);glow()}}

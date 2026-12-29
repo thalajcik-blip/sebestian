@@ -16,14 +16,16 @@ const road={'wagon-road':-9,'wagon-stop':-11,'horse-snort':-10,'autumn-rain':-12
 // song has a silence at its end, so all of it repeats.
 const square={market:-13,mouse:21,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':4.3,hum:17,gust:-11,
  fountain:-8,'pigeons-coo':-11,'pigeons-fly':-6,jackdaws:-4,charcoal:-8,'jail-door-open':-3,'jail-door-shut':-2,hatch:-4,
- 'bread-tear':-5,'crowd-laugh':-6,lantern:-7,'noon-bells':-5,cards:-7,straw:-7,crumbs:-8,clock:-9,'evening-field':-12,'cell-night':-14}
+ 'bread-tear':-5,'crowd-laugh':-6,lantern:-7,'noon-bells':-5,cards:-7,'hat-splash':-3,straw:-7,crumbs:-8,clock:-9,'evening-field':-12,'cell-night':-14,
+ // The refrain, one file for each singer, all with the same times.
+ 'sing-sebestian':-1,'sing-anezka':-1,'sing-lojzik':-1,'sing-apolena':-1,'sing-blazej':-1,'sing-vincek':-1,'sing-ferda':-1,'sing-matous':-1}
 // The wind that takes the hat comes from chapter II.
 const shared={gust:'chapter-two-'}
 Object.assign(loops,{market:28,fountain:20,'pigeons-coo':28.4,clock:8,'evening-field':28.5,'cell-night':28.5})
 const banks={two:[files,'chapter-two-'],four:[square,'chapter-four-']},whole=['journey','autumn-rain','wagon-road','lonely-song']
 
 export function sounds(ctx,destination,chapter='two'){
- const music=volume(ctx,'music',destination),output=volume(ctx,'effects',destination),buffers={},live=new Set()
+ const music=volume(ctx,'music',destination),output=volume(ctx,'effects',destination),sung=volume(ctx,'voices',destination),buffers={},live=new Set()
  let request,trip
  const load=()=>request??=fetchGroup(...banks[chapter])
  const prepareRoad=()=>trip??=fetchGroup(road,'minivoice/forman/')
@@ -57,15 +59,16 @@ export function sounds(ctx,destination,chapter='two'){
   // Returns a function that fades the sound out, or null without a recording.
   // Its at() tells the seconds into the recording. A file with several takes
   // plays the one between from and to, loud multiplies its usual gain and
-  // rate tunes a note.
-  start(name,attack=.01,[from=0,to]=[],loud=1,rate=1){
+  // rate tunes a note and side places the sound from -1 on the left to 1.
+  start(name,attack=.01,[from=0,to]=[],loud=1,rate=1,side=0){
    const buffer=buffers[name]
    if(!buffer)return null
    // Its own node, so a change of level never fights with the fade-in.
    const fade=ctx.createGain(),mix=ctx.createGain(),level=loud*10**((banks[chapter][0][name]??road[name])/20)
    const begin=name in road||whole.includes(name)?0:seam,loop=whole.includes(name)?buffer.duration:loops[name],now=ctx.currentTime
    fade.gain.setValueAtTime(0,now);fade.gain.linearRampToValueAtTime(level,now+attack)
-   fade.connect(mix).connect(name==='journey'?music:output)
+   const out=name==='journey'?music:name.startsWith('sing-')?sung:output
+   if(side){const pan=ctx.createStereoPanner();pan.pan.value=side;fade.connect(mix).connect(pan).connect(out)}else fade.connect(mix).connect(out)
    const s={name,buffer,loop,begin,rate,fade,offset:from,to,source:null};live.add(s)
    if(on)resume(s)
    return Object.assign((release=.3)=>{
