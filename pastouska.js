@@ -279,16 +279,19 @@ export function pastouska(root,y,leaves){
  // ---- The pear tree by the room, a young plum by the gate, fruit trees around.
  const spot=new T.Vector3(),matrix=new T.Matrix4(),pears=70
  const fruit=new T.InstancedMesh(new T.LatheGeometry([[0,-.062],[.04,-.045],[.046,-.015],[.028,.03],[.014,.058],[0,.064]].map(p=>new T.Vector2(...p)),8),new T.MeshStandardMaterial({roughness:.6}),pears)
+ let pear=null
  const grown=[[...at.pear,1.22,0,2.5],[-7.2,-2.6,.62,1,.6],[9.2,-19,1,1,.2],[-12.6,-13.5,1.15,2,1.2],[-12.2,-4.6,1,1,4.4],[14.2,-18,1.2,2,3.4],[15.2,-5,1.05,1,1.1]]
  for(const [i,[o,shape]] of woods(yard,grown,0x9a8068,false).entries()){
   o.position.y=0;o.children[0].castShadow=o.children[0].receiveShadow=true
   const crown=new T.Mesh(trees()[shape].leaves,leaves);crown.castShadow=true;o.add(crown);o.updateMatrix()
   if(i)continue
+  pear=crown
   const p=crown.geometry.attributes.position
   for(let j=0;j<pears;j++){spot.fromBufferAttribute(p,Math.floor(rand()*p.count)).applyMatrix4(o.matrix);spot.y-=.08;fruit.setMatrixAt(j,matrix.makeTranslation(spot));fruit.setColorAt(j,new T.Color([0xc9b23c,0xd9a63a,0xa9ad45][j%3]))}
  }
  fruit.frustumCulled=false;yard.add(fruit)
- return {root:yard,pane,chimney:[chimney[0],y+ridge+1,chimney[1]],
+ // Autumn takes the leaves and the fruit of the pear by the room.
+ return {root:yard,pane,bare(on){pear.visible=fruit.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
   // Where no grass grows: under the walls, at the well, the kennel and the wood.
   built:(a,b)=>a>west-.3&&a<east+1.3&&b<front+.35&&b>back-.3||hypot(a-at.well[0],b-at.well[1])<.95||abs(a-at.kennel[0])<.5&&abs(b-at.kennel[1])<.7||hypot(a-9.4,b+10.7)<.5||abs(a-at.garden[0])<4.9&&abs(b-at.garden[1])<1.3}
 }

@@ -316,7 +316,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
 
  // ---- The book.
  let chosen=false
- const volume3=()=>kase.take('cesta'),held=new V(),mine=new V()
+ const tome=()=>book??=kase.take('cesta'),held=new V(),mine=new V()
  let book=null
  function reading(){return [
   {...talk([me,'A čteš ráda?'],[ve,'Všechno, co mám. Kalendář umím nazpaměť. I tu stranu o dobytčích trzích.'],[me,'A jsi v některém Dědictví?'],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.'],[me,'Tak já tě zapíšu a zaplatím to sám.'],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.'],[me,'Mně ne. Ale někomu určitě.']),pose:sits,view:talking},
@@ -325,7 +325,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
     shelf.ask({who:ve,her:true,book:'cesta',text:'Všechno, co mám, už umím nazpaměť.',no:{trpelivost:'Verunka: „Tu už mám dvakrát. Nosí mi ji každý.“',rady:'Verunka: „Krávu mám jednu a ta si poradí sama.“'}},()=>{chosen=true;play.next()})}},
   // From the shelf over his knees into her hands.
   {...talk([ve,'To je daleko?'],[me,'Dál už to snad ani nejde.'],[ve,'Tak tu.',.9]),pose:sits,
-   begin(){book=volume3();held.copy(book.position);audio.packSound('page')},
+   begin(){tome();held.copy(book.position);audio.packSound('page')},
    act(dt,t){
     const f=smoothstep(t,.1,1.5),g=smoothstep(t,3.4,5);mine.set(inside.floor[0]-.12,level+.8,inside.floor[1]+.42)
     book.position.lerpVectors(held,mine,f);if(g){mine.set(-1.965,level+.875,face[2]);book.position.lerp(mine,g)}
@@ -338,7 +338,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  ]}
  // The book rests on her blanket for as long as he is there.
  function lay(){
-  if(!book){book=kase.take('cesta')}
+  tome()
   book.visible=true;kept.add(book);book.position.set(-1.62,level+.7,face[2]-.17);book.rotation.set(0,PI/2+.3,.06)
  }
 
@@ -366,16 +366,16 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
 
  // ---- Dusk. Her mother stands in the gate with grass on her back.
  const lady=play.woman(mother,{scarf:'#5a4a55',knot:0x483a44,hair:0x6d5a4a,vest:0x3a3431,apron:'#8d8068',skirt:0x37312f,belt:0x4a3a34})
- const gateAt=[.05,.12];lady.away()
+ const gateAt=[.05,.12],load=new T.Group();lady.away()
  {
   // A load of grass tied in a linen sheet.
-  const load=new T.Group(),cloth=new T.SphereGeometry(.3,26,18),p=cloth.attributes.position
+  const cloth=new T.SphereGeometry(.3,26,18),p=cloth.attributes.position
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.07*sin(atan2(z,x)*9+y*8);p.setXYZ(i,x*k*1.08,y*k*.86,z*k*.82)}
   cloth.computeVertexNormals();const linen=new T.Mesh(cloth,new T.MeshStandardMaterial({color:0xa99a7e,roughness:.97}));linen.castShadow=true;load.add(linen)
   const blades=new T.InstancedMesh(new T.ConeGeometry(.006,.3,4),new T.MeshStandardMaterial({color:0x7c8b45,roughness:.95}),170),m=new T.Object3D()
   for(let i=0;i<170;i++){const a=i*2.4,r=.2*Math.sqrt((i%43)/43);m.position.set(r*cos(a)*1.1,.2+.04*sin(i*3.1),r*sin(a)*.85);m.rotation.set(.9*sin(a)+.3*sin(i),0,-.9*cos(a)+.3*cos(i*1.7));m.updateMatrix();blades.setMatrixAt(i,m.matrix)}
   blades.castShadow=true;load.add(blades);load.position.set(0,1.3,-.33);load.rotation.x=.12;lady.root.add(load)
-  for(const s of [-1,1]){const strap=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[s*.13,1.42,-.16],[s*.14,1.5,-.02],[s*.13,1.4,.13],[s*.1,1.2,.17]].map(q=>new V(...q))),14,.016,6),new T.MeshStandardMaterial({color:0x9a8b70,roughness:.95}));lady.root.add(strap)}
+  for(const s of [-1,1]){const strap=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[s*.13,1.42,-.16],[s*.14,1.5,-.02],[s*.13,1.4,.13],[s*.1,1.2,.17]].map(q=>new V(...q))),14,.016,6),new T.MeshStandardMaterial({color:0x9a8b70,roughness:.95}));strap.position.copy(load.position).negate().applyAxisAngle(new V(1,0,0),-.12);strap.rotation.x=-.12;load.add(strap)}
  }
  function dusk(){leave('soumrak');yard.glow(1);lady.stand(...gateAt,PI);d.state='heel';d.x=at.door[0]+.8;d.z=at.door[1]+1.3;d.yaw=0}
  scenes.ven=[
@@ -404,7 +404,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  // The dog's hint and the first words at the gate.
  let speed=0
  return {
-  room,girl,dog:pozor,shelf,d,
+  room,girl,dog:pozor,shelf,d,voice,enter,leave,volume:tome,lady,load,
   get inside(){return indoors},get away(){return away},
   passable:room.passable,camera:(yaw,pitch,view)=>room.camera(pos,cam,yaw,pitch,view),
   openCase(){shelf.look()},

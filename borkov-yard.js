@@ -7,7 +7,7 @@ import {kit} from './spring-props.js'
 import {tuft} from './garden.js?canopy'
 import {lane,earth,stone,sheaves,hills,noise,edge,tuft as ridgeAt} from './brno-fields.js'
 import {pastouska,at,fenced} from './pastouska.js'
-import {road} from './borkov-ground.js'
+import {road,roadside} from './borkov-ground.js'
 import {onQuality} from './settings.js'
 
 const {abs,max,sin,hypot,PI}=Math,{smoothstep,lerp}=T.MathUtils
@@ -35,7 +35,7 @@ export function borkov(scene,leaves){
   c.lerp(meadow,max(1-smoothstep(abs(d),1.6,2.8),smoothstep(x,-12,-9.5)*(1-smoothstep(x,13.5,17))*(1-smoothstep(d,.5,2))*smoothstep(z,-24,-21)))
   if(inside(x,z))c.lerp(soil,bare(x,z))
  }
- plain(root,paint,height)
+ plain(root,paint,height);const floor=root.children.at(-1),ground=floor.material=floor.material.clone()
  // The ground between its corners a metre apart, so the edges of the ways match.
  const corner=new Map(),mixed=new T.Color()
  const under=(c,x,z)=>{
@@ -87,7 +87,8 @@ export function borkov(scene,leaves){
   for(const s of [-1,1])k.box(0x43392f,x+s*.62,y+6,z+1.31,.55,1.1,.05)
  }
  k.build(root)
- sheaves(root,[[-17,9.4,'hat',8],[-11.2,10.6,'hat',7],[-5.6,9.6,'bare',6],[.8,11.2,'hat',8],[6.4,9.7,'lying',9],[12.4,11.6,'hat',7],[-21,12.6,'bare',7],[-8.4,14.4,'hat',7],[4,15.4,'hat',8],[-2.4,8.9,'fallen'],[-15,-4,'hat',8],[-18.4,-9,'bare',6],[-14.6,-12.4,'hat',7]],height)
+ const harvest=new T.Group();root.add(harvest)
+ sheaves(harvest,[[-17,9.4,'hat',8],[-11.2,10.6,'hat',7],[-5.6,9.6,'bare',6],[.8,11.2,'hat',8],[6.4,9.7,'lying',9],[12.4,11.6,'hat',7],[-21,12.6,'bare',7],[-8.4,14.4,'hat',7],[4,15.4,'hat',8],[-2.4,8.9,'fallen'],[-15,-4,'hat',8],[-18.4,-9,'bare',6],[-14.6,-12.4,'hat',7]],height)
  const home=pastouska(root,0,leaves)
  for(const [o,shape] of woods(root,[[-20,-14,1.1,1,3],[-17,-20,1.2,2,2],[17.6,-11,1.15,1,1],[19,2,1.05,2,5],[20,-17,1.2,0,.6],[-24,6.8,1.15,1,4],[3.5,-26,1.2,2,.4],[-7,-26,1.1,1,2.2],[27,-15,1.2,1,2],[30,-9,1.1,2,1]],0x8a7462,false)){
   o.position.y=height(o.position.x,o.position.z)-.05;o.add(new T.Mesh(trees()[shape].leaves,leaves))
@@ -102,6 +103,35 @@ export function borkov(scene,leaves){
  }
  grass.frustumCulled=false;grass.receiveShadow=true;root.add(grass);onQuality(q=>{grass.count=Math.round(count*q.grass)})
  const range=new T.Group();range.scale.set(1.75,1.5,1.75);range.position.y=-.4;root.add(range);hills(range,[-.93,-.37])
+
+ // ---- Autumn: the sheaves are in the barns, the pear by the room is bare and
+ // its leaves lie on the ground. Rain falls only while somebody looks out.
+ const fall=new T.InstancedMesh(new T.PlaneGeometry(.075,.05,2,1),new T.MeshLambertMaterial({side:T.DoubleSide}),900)
+ {
+  const p=fall.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.012*(1-abs(p.getX(i))/.0375)-.004);fall.geometry.computeVertexNormals()
+  const under=[[...at.pear,3.4,330],[-7.2,-2.6,1.7,110],[9.2,-19,2.4,40],[...roadside[1].slice(0,2),3.2,170],[...roadside[0].slice(0,2),3.2,110],[0,-6.5,8,140]]
+  let i=0;for(const [x,z,r,n] of under)for(let j=0;j<n;j++){
+   let u,v;do{const a=rand()*6.28,d=r*Math.sqrt(rand());u=x+d*Math.cos(a);v=z+d*sin(a)}while(home.built(u,v))
+   m.position.set(u,height(u,v)+.02+.03*rand(),v);m.rotation.set(-PI/2+.5*(rand()-.5),.5*(rand()-.5),rand()*6);m.scale.setScalar(.8+.7*rand());m.updateMatrix()
+   fall.setMatrixAt(i,m.matrix);fall.setColorAt(i++,tint.set([0xc98f2c,0xb5702a,0x8f5a28,0xd7a63c][j%4]).multiplyScalar(.8+.3*rand()))
+  }
+  fall.receiveShadow=true;fall.frustumCulled=false;fall.visible=false;root.add(fall)
+ }
+ const wet={value:0},time={value:0},streaks=new T.BufferGeometry(),drops=new T.LineSegments(streaks,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{wet,time},
+  vertexShader:'attribute float tail;uniform float time;varying float vTail;void main(){vec3 p=position;float speed=8.+3.*fract(p.x*7.3);p.y=mod(p.y-time*speed,7.);p.x+=.05*p.y+.022*tail;p.y+=.34*tail;vTail=tail;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+  fragmentShader:'uniform float wet;varying float vTail;void main(){gl_FragColor=vec4(.86,.9,.95,wet*(.34-.26*vTail));}'}))
+ {
+  // Between the window and the road, where she looks.
+  const n=1500,p=[],tail=[];for(let i=0;i<n;i++){const x=-11+19*rand(),y=7*rand(),z=-11.2+15*rand();p.push(x,y,z,x,y,z);tail.push(0,1)}
+  streaks.setAttribute('position',new T.Float32BufferAttribute(p,3));streaks.setAttribute('tail',new T.Float32BufferAttribute(tail,1));drops.frustumCulled=false;drops.visible=false;drops.renderOrder=8;root.add(drops)
+ }
+ const green=leaves?.color.clone(),plainly=ground.color.clone(),meadowy=grass.material.color.clone()
+ function season(name,rain=0){
+  const autumn=name==='podzim'
+  harvest.visible=!autumn;fall.visible=autumn;home.bare(autumn);drops.visible=autumn&&rain>0;wet.value=rain
+  leaves?.color.copy(green);ground.color.copy(plainly);grass.material.color.copy(meadowy)
+  if(autumn){leaves?.color.multiply(tint.setRGB(2.5,1.25,.55));ground.color.multiply(tint.setRGB(.82,.76,.72));grass.material.color.multiply(tint.setRGB(.98,.8,.62))}
+ }
  const smoke=chimneys(root,[home.chimney,...smokes.slice(0,2)],0xf0dcc8)
- return {root,home,update:smoke}
+ return {root,home,season,update(dt,t){smoke(dt,t);time.value=t}}
 }

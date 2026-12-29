@@ -11,6 +11,11 @@ const look={hair:0x7d4c26,light:0xbd8147,eyes:0x566f86,vest:0x5f6f80,skirt:0x4c5
 // Her hips on the straw, metres in the world. She looks along the bed.
 const seat=[-2.36,.585],bz=inside.bed[1]
 export const face=[-2.31,level+1.2,bz]
+// Height of the blanket over her legs at x and at z from the middle of the bed.
+export function cover(x,z){
+ const leg=max(...[-1,1].map(s=>exp(-(((z-s*.09)/.085)**2)))),shin=smoothstep(x,-1.55,-1.42),knee=exp(-(((x+1.98)/.2)**2))
+ return .515+leg*((.155+.035*knee)*(1-smoothstep(x,-1.52,-1.36))+.05*exp(-(((x+1.52)/.06)**2)))*(1-.25*shin)
+}
 export function verunka(play){
  const girl=play.kid(name,true,look),frame=girl.root,body=frame.children[0],[hips,standing,lap]=body.children
  standing.visible=lap.visible=false
@@ -76,9 +81,7 @@ export function verunka(play){
   const u=(i%(cols+1))/cols,v=(i/(cols+1)|0)/rows,q=(2*v-1),along=smoothstep(abs(q),.3,.5)
   // From her waist to the board at her feet, hanging over both sides.
   const from=lerp(seat[0]+.15,seat[0]-.03,along),x=lerp(from,-.945,u),wide=.47,across=q*.62,z=clamp(across,-wide,wide),over=max(0,abs(across)-wide)
-  const leg=max(...[-1,1].map(s=>exp(-(((z-s*.09)/.085)**2)))),shin=smoothstep(x,-1.55,-1.42),knee=exp(-(((x+1.98)/.2)**2))
-  const height=(.155+.035*knee)*(1-smoothstep(x,-1.52,-1.36))+.05*exp(-(((x+1.52)/.06)**2)),waist=1-smoothstep(u,0,.12)
-  const y=.515+leg*height*(1-.25*shin)+.055*waist*(1-along)+.007*sin(x*31+z*9)*(1-over)+.006*sin(z*44+x*13)-over*1.55
+  const waist=1-smoothstep(u,0,.12),y=cover(x,z)+.055*waist*(1-along)+.007*sin(x*31+z*9)*(1-over)+.006*sin(z*44+x*13)-over*1.55
   rest.set([x,y,bz+z+(over?Math.sign(q)*(.022+.016*sin(x*24)):0)],3*i)
   spread[2*i]=u;spread[2*i+1]=v;tone.setScalar(.93+.07*sin(x*31+z*9)).toArray(rgb,3*i)
  }
@@ -94,9 +97,13 @@ export function verunka(play){
   ribbon:[[-2.075,.735,bz+.035],[-1.78,.93,bz-.33]],
   give:[[-2.075,.735,bz+.035],[-1.95,.9,bz-.4]],
   book:[[-2.0,.85,bz+.105],[-2.0,.85,bz-.105]],
-  pray:[[-2.08,.93,bz+.012],[-2.08,.93,bz-.012]]
+  pray:[[-2.08,.93,bz+.012],[-2.08,.93,bz-.012]],
+  // Before her face, when she laughs and cries at once.
+  face:[[-2.075,.735,bz+.035],[-2.245,1.02,bz-.03]],
+  // One hand works on the blanket and `point()` says where, as in the games.
+  work:[[-1.9,.8,bz+.12],[-1.98,.74,bz-.15]]
  }
- let pose='rest',laugh=0,glad=0,watch=null
+ let pose='rest',lean=0,laugh=0,glad=0,watch=null,quick=5
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  const api={
   girl,bed,
@@ -105,16 +112,20 @@ export function verunka(play){
   hold(id,slowly=true){pose=id;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
   laugh(on){laugh=+on},
   watch(point){watch=point},
+  // Looking through her own eyes, her head would be in the way.
+  eyes(on){neck.visible=!on},
+  // Where the hands work, [x, height, z] in the room, the right one first.
+  point(a,b){poses.work=[a,b??poses.work[1]];quick=16},
   get left(){return w.copy(left).setY(left.y+level)},
   update(dt,t,to){
    if(!bed.visible)return
    const [a,b]=poses[pose],move=pose==='smooth'?.1*sin(t*2.4):0
-   goalR.set(...a);goalL.set(...b);goalR.x+=move;goalL.x+=move*.9
-   right.x=damp(right.x,goalR.x,5,dt);right.y=damp(right.y,goalR.y,5,dt);right.z=damp(right.z,goalR.z,5,dt)
-   left.x=damp(left.x,goalL.x,5,dt);left.y=damp(left.y,goalL.y,5,dt);left.z=damp(left.z,goalL.z,5,dt)
+   const pull=pose==='work'?quick:5;goalR.set(...a);goalL.set(...b);goalR.x+=move;goalL.x+=move*.9
+   right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
+   left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)
-   hips.rotation.x=-.3+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);hips.rotation.y=damp(hips.rotation.y,pose==='give'||pose==='ribbon'?.24:.1,3,dt)
-   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'?[0,-1,-.2]:[0,1,.1]
+   lean=damp(lean,pose==='work'?.3:0,5,dt);hips.rotation.x=-.3+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);hips.rotation.y=damp(hips.rotation.y,pose==='give'||pose==='ribbon'?.24:.1,3,dt)
+   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'?[0,-1,-.2]:pose==='face'?[0,.6,.6]:[0,1,.1]
    girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
    aim.copy(watch??to);eyes.x=damp(eyes.x,aim.x,5,dt);eyes.y=damp(eyes.y,aim.y,5,dt);eyes.z=damp(eyes.z,aim.z,5,dt)
    girl.gaze(eyes,1)

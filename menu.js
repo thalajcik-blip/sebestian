@@ -18,7 +18,7 @@ function fetchAhead(){
  if(!town&&!borkov)files.push('tomas.glb?collar','atlas.png','light.bin?barn-trees','world.json?school-tree')
  if(!town)files.push('journal-art/holy-pictures.jpg')
  if(!town&&!borkov)files.push('journal-art/butterflies.png')
- if(borkov)files.push('tomas.glb?collar','dog.glb')
+ if(borkov)files.push('tomas.glb?collar','dog.glb','cow.glb')
  else if(town)files.push('brno-heads.bin?portraits','brno-saints.glb','tomas.glb?collar','chapter-four-opening-1.mp3')
  else if(spring)files.push('chapter-one-intro.mp3','journal-art/ferdinand.jpg','journal-art/brotherhood.jpg')
  else if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones','journal-art/ferdinand.jpg')

@@ -8,8 +8,14 @@ const {sin,cos,PI,min,max}=Math,V=T.Vector3
 const ray=(side,high)=>new V(sin(side*PI/180)*cos(high*PI/180),sin(high*PI/180),-cos(side*PI/180)*cos(high*PI/180))
 export const parts={
  vecer:{name:'Léto · podvečer',sun:ray(246,20),power:3.4,color:0xffb87a,sky:.92,above:0xccd2ec,below:0xb08a62,gold:.8,dusk:0,air:.3,back:0xe2c9a4,fog:0xe4c8a0,haze:.006},
- soumrak:{name:'Léto · po západu slunce',sun:ray(280,9),power:.62,color:0xff9a68,sky:.62,above:0x99a3dc,below:0x5c4a58,gold:.2,dusk:.86,air:.08,back:0x4b4458,fog:0x5a4d5e,haze:.008}
+ soumrak:{name:'Léto · po západu slunce',sun:ray(280,9),power:.62,color:0xff9a68,sky:.62,above:0x99a3dc,below:0x5c4a58,gold:.2,dusk:.86,air:.08,back:0x4b4458,fog:0x5a4d5e,haze:.008},
+ // What Verunka sees in autumn: a wet noon, a yellow afternoon, a pale morning.
+ dest:{name:'Podzim · déšť',sun:ray(200,30),power:.75,color:0xd6dbe0,sky:1.35,above:0xc3c9d0,below:0x7c7060,gold:.06,dusk:.12,air:.1,back:0xaeb3b6,fog:0xaeb2b4,haze:.024},
+ podzim:{name:'Podzim · odpoledne',sun:ray(236,22),power:3,color:0xffc684,sky:.95,above:0xced4e4,below:0xa8855a,gold:.62,dusk:0,air:.3,back:0xe2cda6,fog:0xe2c9a0,haze:.01},
+ rano:{name:'Podzim · ráno',sun:ray(112,13),power:2.1,color:0xffd9b4,sky:1,above:0xc2cde2,below:0x8c7a68,gold:.3,dusk:.08,air:.3,back:0xc9cdd2,fog:0xcdd0d4,haze:.022}
 }
+// The hours of the room in autumn, whose yard is not always seen.
+export const names={dest:'Podzim · déšť',podzim:'Podzim · odpoledne',noc:'Podzim · noc',rano:'Podzim · ráno',svicka:'Podzim · večer'}
 // seen: points the shadow map has to cover.
 export function daylight(scene,seen){
  const sun=new T.DirectionalLight(0xffffff,3),sky=new T.HemisphereLight(0xffffff,0x888888,1),centre=new V(0,0,-6)

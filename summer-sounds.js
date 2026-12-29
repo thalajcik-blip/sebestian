@@ -21,8 +21,8 @@ const square={market:-13,mouse:21,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonel
  'sing-sebestian':-1,'sing-anezka':-1,'sing-lojzik':-1,'sing-apolena':-1,'sing-blazej':-1,'sing-vincek':-1,'sing-ferda':-1,'sing-matous':-1}
 // The wind that takes the hat comes from chapter II.
 // Chapter V, whose Verunka sings the song from the end of chapter IV.
-const cottage={'lonely-song':4.3,'evening-field':-12,'bread-tear':-5}
-const shared={gust:'chapter-two-','lonely-song':'chapter-four-','evening-field':'chapter-four-','bread-tear':'chapter-four-'}
+const cottage={'lonely-song':4.3,'autumn-rain':-12,'evening-field':-12,'bread-tear':-5}
+const shared={gust:'chapter-two-','autumn-rain':'minivoice/forman/','lonely-song':'chapter-four-','evening-field':'chapter-four-','bread-tear':'chapter-four-'}
 Object.assign(loops,{market:28,fountain:20,'pigeons-coo':28.4,clock:8,'evening-field':28.5,'cell-night':28.5})
 const banks={two:[files,'chapter-two-'],four:[square,'chapter-four-'],five:[cottage,'chapter-five-']},whole=['journey','autumn-rain','wagon-road','lonely-song']
 

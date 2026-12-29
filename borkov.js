@@ -58,7 +58,7 @@ const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
 day.set('vecer');glow(0)
 const light={sun:day.sun,sky:day.sky,shut:day.shut,set:day.set,get name(){return day.part.name}}
 const obstacles=[]
-const story=await borkovDay({scene,cam,pos,player,obstacles,yard:{...yard.home,glow},touch:touchDevice,audio,light})
+const story=await borkovDay({scene,cam,pos,player,obstacles,yard:{...yard.home,glow},season:yard,touch:touchDevice,audio,light})
 fetchPictures()
 recordings?.rest()
 if(story.start){const [x,z,facing]=story.start;pos.set(x,0,z);yaw=facing-Math.PI;player.root.rotation.y=yaw+Math.PI}
@@ -68,6 +68,7 @@ function look(dx,dy){
  pitch=T.MathUtils.clamp(pitch-dy,-1.45,1.45)
 }
 function camera(){
+ if(story.autumn)return
  view.toggle()
  $('b').hidden=!view.firstPerson
 }
@@ -136,12 +137,14 @@ function frame(dt){
  input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
  input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run?3.6:1.95)
- if(story.busy){vel.setScalar(0);input.setScalar(0)}
+ // Verunka cannot walk. She tries it once.
+ if(story.lying&&input.lengthSq()>.1)story.stepOut()
+ if(story.busy||story.autumn){vel.setScalar(0);input.setScalar(0)}
  vel.lerp(input,1-Math.exp(-dt*10))
  const clear=story.indoors?story.passable:open
- if(!story.busy)unstuck(pos,clear)
+ if(!story.busy&&!story.autumn)unstuck(pos,clear)
  delta.copy(pos)
- for(const a of ['x','z']){
+ if(!story.autumn)for(const a of ['x','z']){
   pos[a]+=vel[a]*dt
   const out=!story.indoors&&away(pos.x,pos.z)
   if(out||!clear(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
@@ -151,16 +154,19 @@ function frame(dt){
  story.walk(dt,delta)
  step+=delta.length()*4.4
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.indoors)
+ if(story.lying)[yaw,pitch]=story.clamp(yaw,pitch)
  if(story.indoors&&!story.staged)story.camera(yaw,pitch,view)
- player.update(pos,delta,dt,!view.firstPerson||story.staged,true,story.pose())
- $('b').hidden=!view.firstPerson||story.staged
+ player.update(pos,delta,dt,(!view.firstPerson||story.staged)&&!story.autumn,true,story.pose())
+ $('b').hidden=!story.lying&&(!view.firstPerson||story.staged||story.autumn)
  story.update(dt,delta.length(),controls)
  pointer()
- yaw=story.turned()??yaw
- $('aside').textContent=story.busy?'':story.indoors?'Světnice':place()
+ document.body.classList.toggle('abed',story.autumn);document.body.classList.toggle('still',story.still)
+ yaw=story.turned()??yaw;pitch=story.tilt??pitch
+ $('aside').textContent=story.busy||story.autumn?'':story.indoors?'Světnice':place()
  if(!story.indoors)yard.update(dt,previous/1000)
  // Crickets and a wide field, behind the wall when he is inside.
- ambient('evening-field',story.indoors?.22:1)
+ ambient('evening-field',story.autumn?0:story.indoors?.22:1)
+ ambient('autumn-rain',story.rain)
  audio.update(pos,yaw,story.hush?'room':null)
  advanceWind(dt)
  // The dog and the leaves would smear in the frames kept for a still camera.
