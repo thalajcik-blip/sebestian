@@ -30,6 +30,10 @@ const poses={
   thumb:[[.012,.02,.009],[.03,.044,.032],[.046,.046,.06],[.077,.034,.08]]},
  card:{bends:[[-.04,.02,.03],[-.05,.02,.03],[-.04,.02,.03],[-.02,.04,.05]],
   thumb:[[.012,.02,.009],[.038,.044,.02],[.064,.046,.0275],[.088,.038,.0268]]},
+ // Pressed against the other palm at n .0235, which no part of it crosses. The
+ // fingers lean over to the plane and the thumb lies along the index finger.
+ pray:{bends:[[.12,.06,.03],[.11,.06,.03],[.12,.06,.03],[.14,.06,.03]],
+  thumb:[[.012,.02,.006],[.04,.041,.0085],[.068,.0515,.0095],[.093,.0535,.0105]]},
  // A book five centimetres thick lies on the straight fingers, its edge at
  // u .066 and its lower cover at n .01, and the thumb rests on its top.
  book:{bends:[[-.02,.03,.04],[-.03,.03,.04],[-.02,.03,.04],[0,.05,.05]],
@@ -131,7 +135,7 @@ export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=fal
   if(!bare)root.getObjectByName('forearm'+s).scale.set(.86,1,.86)
   const wrist=new T.Group()
   wrist.position.copy(wristAt(s));elbow.add(wrist)
-  const shapes=Object.fromEntries(Object.entries(poses).filter(([name])=>kinds.includes(name)&&(s===1||name==='loose'||name==='rope'||name==='pinch'||name==='card')).map(([name,pose])=>{
+  const shapes=Object.fromEntries(Object.entries(poses).filter(([name])=>kinds.includes(name)&&(s===1||name==='loose'||name==='rope'||name==='pinch'||name==='card'||name==='pray')).map(([name,pose])=>{
    const m=new T.Mesh(build(s,pose,skin),material)
    m.castShadow=m.receiveShadow=true;m.visible=name==='loose'
    wrist.add(m)

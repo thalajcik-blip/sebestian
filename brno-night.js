@@ -17,7 +17,7 @@ import {talk,shoulder} from './brno-forenoon.js'
 import {choice} from './summer-choice.js'
 import {me} from './summer-scenes.js'
 import {pictureMap} from './pictures.js'
-import {hands,glove} from './summer-hands.js'
+import {glove} from './summer-hands.js'
 import {rosaryModel} from './spring-find-models.js?carved'
 
 const {sin,cos,PI,atan2,hypot,min,max}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
@@ -496,7 +496,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const faces=stations.map((_,i)=>art(String(i+1).padStart(2,'0')))
  // Small rounds fit a phone, and no round holds two of the nearly identical falls.
  const groups=[[0,4],[4,8],[8,11],[11,14]],falls=2
- let round,phase,elapsed,picked,moved,tries,dragged=false
+ let round,phase,elapsed,picked,misses,dragged=false
  const cards=()=>[...hand.querySelectorAll('.card')],loose=()=>cards().filter(c=>!c.disabled)
  const placeOf=c=>+c.parentNode.dataset.place
  const explain=()=>hint.textContent='Seřaď obrázky, jak šly za sebou. Přetáhni jeden na druhý, nebo na oba postupně ťukni.'
@@ -507,13 +507,27 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  function swap(a,b){
   if(a===b||a.disabled||b.disabled)return
   const from=[a,b].map(c=>c.getBoundingClientRect()),pa=a.parentNode,pb=b.parentNode,focus=document.activeElement
-  for(const c of [a,b]){for(const run of c.getAnimations())run.cancel();c.classList.remove('landed','no');c.style.transform=''}
-  pa.append(b);pb.append(a);moved=true;audio.packSound('card')
-  if(focus===a||focus===b)focus.focus({preventScroll:true})
-  hint.textContent=`Vyměněno: ${stations[a.dataset.id]} a ${stations[b.dataset.id]}.`
+  for(const c of [a,b]){for(const run of c.getAnimations())run.cancel();c.classList.remove('landed');c.style.transform=''}
+  pa.append(b);pb.append(a);audio.packSound('card')
+  // Whatever has come to its own place stays there. It is locked at once and
+  // gets its tick when it lands.
+  const right=[a,b].filter(c=>+c.dataset.id===placeOf(c))
+  for(const c of right)c.disabled=true
+  if(focus===a||focus===b)(focus.disabled?loose()[0]:focus)?.focus({preventScroll:true})
+  if(right.length){misses=0;hint.textContent='Správně: '+right.map(c=>`${placeOf(c)+1}. ${stations[c.dataset.id]}`).join(', ')+'.'}
+  else if(++misses<3)hint.textContent=`Vyměněno: ${stations[a.dataset.id]} a ${stations[b.dataset.id]}.`
+  else{const next=Math.min(...loose().map(placeOf));hint.textContent=`${next+1}. zastavení: ${stations[next]}.`}
+  let rang=false
+  const settle=c=>{
+   if(!c.isConnected||c.classList.contains('right'))return
+   c.classList.add('right');c.setAttribute('aria-label',`${placeOf(c)+1}. zastavení, ${stations[c.dataset.id]}, na svém místě`)
+   trail.children[placeOf(c)].classList.add('done')
+   if(!rang){rang=true;audio.discovery(true)}
+   if(!loose().length&&cards().every(c=>c.classList.contains('right'))&&phase==='choose'){phase='done';elapsed=0}
+  }
   ;[a,b].forEach((c,i)=>{
    const r=c.getBoundingClientRect(),dx=from[i].left-r.left,dy=from[i].top-r.top,far=Math.hypot(dx,dy)
-   const glow=()=>{if(c.isConnected&&!c.disabled)c.classList.add('landed')}
+   const glow=()=>{if(c.disabled)settle(c);else if(c.isConnected)c.classList.add('landed')}
    if(calm.matches||far<2){glow();return}
    const side=(i?-.16:.16)/far*Math.min(far,r.width),bow=far>r.width*.6?1:0
    const run=c.animate([
@@ -586,7 +600,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  function deal(){
   for(let i=0;i<3;i++)setTimeout(()=>audio.packSound('card'),150*i)
   const [from,to]=groups[round],ids=stations.map((_,i)=>i).slice(from,to)
-  phase='choose';ui.dataset.phase=phase;pick(null);moved=false;tries=0
+  phase='choose';ui.dataset.phase=phase;pick(null);misses=0
   title.textContent=`${from+1}. až ${to}. zastavení`;explain()
   // Every picture starts away from its place.
   let mixed;do{mixed=ids.slice().sort(()=>Math.random()-.5)}while(mixed.some((id,i)=>id===ids[i]))
@@ -595,20 +609,9 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    const slot=document.createElement('div'),n=document.createElement('div')
    slot.className='place';slot.dataset.place=place;n.textContent=place+1+'.';slot.append(n,card(mixed[i]));return slot
   }))
-  advance.hidden=false;advance.textContent='Je to tak?'
+  advance.hidden=true
  }
- function check(){
-  if(!moved){explain();return}
-  moved=false;tries++;pick(null)
-  const open=loose(),wrong=open.filter(c=>+c.dataset.id!==placeOf(c))
-  for(const c of open)if(!wrong.includes(c)){c.disabled=true;c.classList.remove('landed');c.classList.add('right')}
-  if(wrong.length){
-   audio.packSound('card')
-   for(const c of wrong){c.classList.remove('no','landed');void c.offsetWidth;c.classList.add('no')}
-   const next=Math.min(...wrong.map(placeOf)),laid=cards().length-wrong.length
-   hint.textContent=tries>1?`${next+1}. zastavení: ${stations[next]}.`:laid?'Něco už je na svém místě. Zbylé ještě prohoď.':'Ještě ne. Zkus to jinak.'
-   return
-  }
+ function complete(){
   const end=groups[round][1]
   phase='view';elapsed=0;ui.dataset.phase=phase;audio.packSound('page')
   for(let i=0;i<end;i++)trail.children[i].classList.add('done')
@@ -620,7 +623,6 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   if(!advance.hidden)advance.focus({preventScroll:true})
  }
  function proceed(){
-  if(phase==='choose')return check()
   if(phase==='bundle')return deal()
   if(phase!=='view'||advance.hidden)return
   if(++round===groups.length)return play.next()
@@ -644,6 +646,8 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     const pack=document.createElement('button'),img=new Image();pack.type='button';pack.setAttribute('aria-label','Rozvázat balíček');img.alt='';img.src=art('cards_bundle');pack.append(img);pack.onclick=proceed;hand.replaceChildren(pack)
    },
    act(dt){
+    // A moment for the last tick before the crosses.
+    if(phase==='done'&&(elapsed+=dt)>.9)complete()
     if(phase==='view'&&round===falls){
      elapsed+=dt
      if(elapsed>=3.65&&advance.hidden){advance.hidden=false;advance.focus({preventScroll:true})}
@@ -811,7 +815,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   card.scale.setScalar(1.55);cell.root.add(card)
   // He takes the lower corner on the side of his own hand s: the thumb in
   // front of the picture, straight fingers behind it.
-  const hand=hands(a.root,undefined,{kinds:['loose','card'],bare:true}),wrist=new V(.008*s,-.295,.061)
+  const {hand}=a,wrist=new V(.008*s,-.295,.061)
   const fingers=new V(),index=new V(),face=new V(),wristTo=new V(),slope=.5
   let held=0
   hand.show(false)

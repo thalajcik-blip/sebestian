@@ -27,6 +27,9 @@ function face(c,x,y){
  blob(c,[x+4,y-2],[x+7.5,y+2],[x+5,y+2],[x+5,y+6],[x+2,y+10],[x-3,y+5])
  line(c,6,[x-1,y+4],[x-2,y+10])
 }
+// A figure turned around its own axis x, k from 1 to -1. In between the hands
+// show it from the front, so it never gets thinner than that.
+const turned=(c,x,k,draw)=>{c.save();c.translate(x,0);c.scale(k<0?min(k,-.5):max(k,.5),1);c.translate(-x,0);draw();c.restore()}
 const drawings={
  // A traveller with a bundle and a stick.
  pocestny(c,o){face(c,52,20);blob(c,[43,15],[52,6,63,15],[66,17],[42,18]);blob(c,[44,28],[53,24,60,30],[61,47],[66,67],[56,65],[52,68],[37,65],[43,45]);legs(c,51,58,o);line(c,5,[56,33],[66,47],[73+o*.5,45]);line(c,2.8,[75+o,26],[69-o,97]);blob(c,[44,30],[30,27,30,40],[31,51,43,49])},
@@ -34,12 +37,16 @@ const drawings={
  knez(c,o){face(c,53,21);blob(c,[45,17],[46,6],[53,2],[60,6],[61,17]);blob(c,[58,24],[62,36],[54,36]);blob(c,[44,28],[53,24,61,30],[66+o,95],[36-o,95],[40,60,44,28]);line(c,6,[57,34],[66,50],[60,54])},
  levita(c,o){face(c,52,20);blob(c,[44,20],[42,8,54,10],[62,12,61,18],[52,16,46,34],[40,34]);blob(c,[43,29],[52,24,60,30],[63+o,95],[38-o,95],[41,60,43,29]);line(c,5.5,[55,34],[64,46],[72,42]);blob(c,[68,34],[73,33],[76,49],[71,50])},
  // The Samaritan leads a donkey. Its ears come from somebody else's hands.
- samaritan(c,o){face(c,74,22);blob(c,[66,22],[64,10,76,12],[84,14,82,20],[74,18,68,36],[62,36]);blob(c,[66,30],[74,26,81,32],[80,47],[85,68],[74,66],[60,68],[65,48]);legs(c,73,60,o);line(c,5,[72,36],[62,46],[56,42]);line(c,1.35,[56,42],[48,49],[35,52],[17,46])},
+ samaritan(c,o){face(c,74,22);blob(c,[66,22],[64,10,76,12],[84,14,82,20],[74,18,68,36],[62,36]);blob(c,[66,30],[74,26,81,32],[80,47],[85,68],[74,66],[60,68],[65,48]);legs(c,73,60,o)},
+ // His arm with the halter always reaches back to the donkey.
+ // He lets the halter go before he kneels.
+ uzda(c,holds){line(c,5,[72,36],[62,46],[56,42]);if(holds)line(c,1.35,[56,42],[48,49],[35,52],[17,46])},
  osel(c,o){blob(c,[8,50],[20,42,38,48],[46,38],[52,34],[60,42],[59,47],[50,48],[44,60],[42,68,24,68],[12,68,8,50]);for(const [x,s] of [[13,1],[19,-1],[36,-1],[41,1]])line(c,4.6,[x,60],[x+s*o*.8,78],[x+s*o*1.4,95]);line(c,2.4,[9,52],[4,64],[5,72])},
  usi(c){for(const [a,b] of [[-3,-13],[4,6]]){blob(c,[47+a,38],[42+b,24,47+b,19],[53+b,24,51+a,37])}},
  raneny(c){head(c,22,85,6);blob(c,[27,83],[44,74,62,84],[88,89],[90,95],[26,96]);line(c,5,[40,86],[34,95],[26,95]);line(c,6,[64,88],[74,78],[84,94])},
- // The Samaritan on his knees beside the wounded man.
- sklonen(c){head(c,68,46);blob(c,[60,46],[60,35,71,37],[78,39,76,45],[68,43,62,58],[56,58]);blob(c,[58,53],[68,48,78,58],[86,84],[88,95],[60,95],[62,82]);line(c,5.5,[62,60],[50,72],[42,82])}
+ // The Samaritan on his knees beside the wounded man, in the same square as
+ // him: turned back to his head, with one hand under it and one on his chest.
+ sklonen(c){turned(c,62,-1,()=>{face(c,73,47);blob(c,[65,47],[63,35,75,37],[83,39,81,45],[73,43,67,61],[61,61]);blob(c,[61,56],[70,50,78,58],[77,72],[80,95],[42,95],[45,83,54,77],[57,64]);line(c,5.2,[73,60],[84,71],[95,82]);line(c,5.2,[69,63],[76,77],[85,81])})}
 }
 // Every sentence with its recording [file, from, to, decibels].
 const story=[
@@ -122,6 +129,7 @@ export function shadows({root,audio,touch}){
   ctx.translate(-50,-50);draw(ctx,stride);ctx.restore()
  }
  ctx.lineCap=ctx.lineJoin='round'
+ const samaritan=(c,o)=>{turned(c,74,Math.cos(PI*smoothstep(turn,0,1)),()=>drawings.samaritan(c,o));drawings.uzda(c,phase!=='stoji'||t===0)}
  function hills(c){
   blob(c,[3,84],[22,76,39,83],[71,82,97,77],[86,85],[61,86,52,84],[34,82,16,87])
   for(const [x,side] of [[17,1],[84,-1]]){
@@ -142,12 +150,12 @@ export function shadows({root,audio,touch}){
   paint(hills,0,ground+.45-stage[1],3.15,1.38)
   texture.needsUpdate=true
  }
- let act=0,x=-half,goal=-half,phase='',t=0,pushing=false,drag=null,shown=true,gone=0,cue=null,clock=0,still=0,queue=[],earsUp=0,nudged=false
+ let act=0,x=-half,goal=-half,phase='',t=0,pushing=false,drag=null,shown=true,gone=0,cue=null,clock=0,still=0,queue=[],earsUp=0,nudged=false,turn=0
  const set=(p,at=0)=>{phase=p;t=at}
  const speak=(who,text,voice)=>{queue.push([who,text,audio.voices?.length(voice,lasts(text),.15)??lasts(text),voice])}
  function enter(i){
   let1();drag=null;button.querySelector('span').textContent='Vést stín'
-  act=i;x=goal=-half+.27;gone=0;still=0;set(i===3?'usi':'cesta');nudged=false
+  act=i;x=goal=-half+.27;gone=0;turn=0;still=0;set(i===3?'usi':'cesta');nudged=false
   speak(me,...story[i].begin);status.textContent=i===3?'Osla Šebestián sám neudělá…':story[i].how+' Drž tlačítko nebo táhni doprava.'
   if(i===3)api.onears()
  }
@@ -182,6 +190,8 @@ export function shadows({root,audio,touch}){
    if(cue&&(cue[2]-=dt)<=0)cue=null
    if(!cue&&queue.length)cue=[...queue.shift()]
    const now=story[act]
+   // He turns back to the man on the ground as soon as he stops, then kneels.
+   if(phase==='pomoc'||phase==='stoji'){turn=min(1,turn+dt/.6);if(turn<1&&phase==='stoji')t=0}
    if(phase==='usi'){if(t>4.6){set('cesta');status.textContent=now.how+' Drž tlačítko.'}else if(t>2.2)earsUp=smoothstep(t,2.2,2.8)}
    if(phase==='cesta'){
     // Hands cannot follow a quick finger.
@@ -224,8 +234,8 @@ export function shadows({root,audio,touch}){
     if(earsUp>0)paint(drawings.usi,lead,y+.12*size*(1-earsUp),size,size*earsUp,.018*sin(clock*3))
    }
    if(phase!=='usi'&&phase!=='co'&&fall<.96){
-    if(bow>.85)paint(drawings.sklonen,x+.24,base,size,size)
-    else paint(drawings[story[act].id],x+exit-.025*fall,base+lift-.105*bow-.31*fall,size,size*(1-.23*bow),.018*sin(travel)-1.48*fall-.22*bow,step)
+    if(bow>.85)paint(drawings.sklonen,x+.12,base,size,size)
+    else paint(act===3?samaritan:drawings[story[act].id],x+exit-.025*fall,base+lift-.105*bow-.31*fall,size,size*(1-.23*bow),.018*sin(travel)-1.48*fall-.22*bow,step)
    }
   }
  }

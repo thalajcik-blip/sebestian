@@ -179,7 +179,9 @@ body.singing #film[hidden]~#dialogue{bottom:auto!important;top:max(5%,calc(env(s
 #stations .card.landed img{animation:landed 1.3s ease-out}
 @keyframes landed{0%,45%{box-shadow:0 0 0 4px #ffd583,0 0 26px 5px #ffc85a}to{box-shadow:0 0 0 4px #ffd58300,0 0 26px 5px #ffc85a00}}
 #stations .card.right img{box-shadow:0 0 0 3px #ffdf9a,0 0 14px #ffc85a}
-#stations .card.no{animation:sway .32s 2}
+/* A tick in the corner of a picture that has found its place. */
+#stations .card.right:after{content:'✓';position:absolute;top:-.45em;right:-.45em;width:1.5em;height:1.5em;display:grid;place-items:center;border-radius:50%;background:#4f7a35;color:#fff8e2;border:2px solid #ffe9ba;box-shadow:0 2px 6px #170900b0;font:bold clamp(15px,2.4vh,22px)/1 Georgia,serif;text-shadow:none;animation:ticked .42s ease-out}
+@keyframes ticked{0%{scale:0}65%{scale:1.25}to{scale:1}}
 #stations button:disabled{cursor:default}
 #stations button:enabled:hover:not(.held){filter:brightness(1.07) drop-shadow(0 0 7px #ffcf69)}
 #stations footer{gap:8px 18px;flex-wrap:wrap}
@@ -193,7 +195,7 @@ body:has(#stations:not([hidden])) #dialogue{z-index:4;bottom:2%!important;pointe
 }
 #journey.eighth{animation:eighth 1.5s 4 alternate}
 @keyframes eighth{to{filter:brightness(1.35) drop-shadow(0 0 16px #ffd65c)}}
-@media(prefers-reduced-motion:reduce){#journey.eighth,#roch .card.no,#stations .card.no{animation:none}#stations .sorting .card:not(.held),#stations .place div{transition:none}}
+@media(prefers-reduced-motion:reduce){#journey.eighth,#roch .card.no,#stations .card.right:after{animation:none}#stations .sorting .card:not(.held),#stations .place div{transition:none}}
 
 /* The old map as a film and a walk to Prague. */
 #journeyMap{--ink:#5a3a1e;position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
