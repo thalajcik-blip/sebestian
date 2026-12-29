@@ -128,8 +128,8 @@ export function films({play,light,touch,audio,done,finished}){
     const [x,y,z]=path(t),k=wide()
     if(t<5.3)see([-5.6-1.2*(k-1),1.55,6.6+1.4*(k-1)-.12*t],[x+.9,1.25,z-1.2])
     else if(t<11.1)see([x-1.15-.35*(k-1),1.5,z-1.75-.5*(k-1)+.02*t],[x+.12,1.42,z])
-    else if(t<14.4){const f=(t-11.1)/3.3;yard([lerp(-.95,-.45,f),1.68,lerp(3,1.9,f)+1.6*(k-1)],[1.35+.7*min(1,k-1),1.72,-4.2])}
-    else{const f=smoothstep(t,14.4,21.8);yard([lerp(-4.8,-1.9,f),lerp(1.7,2.45,f),lerp(11.4,7.6,f)+3.2*(k-1)],[lerp(-1.3,.5,f),lerp(1.35,1.75,f),lerp(3,-2.5,f)])}
+    else if(t<14.4){const f=(t-11.1)/3.3;road.cottage?yard([lerp(-1.5,-1.75,f),1.62,lerp(-6.6,-7.8,f)+1.2*(k-1)],[-2.45,1.5,-12]):yard([lerp(-.95,-.45,f),1.68,lerp(3,1.9,f)+1.6*(k-1)],[1.35+.7*min(1,k-1),1.72,-4.2])}
+    else{const f=smoothstep(t,14.4,21.8);road.cottage?yard([lerp(-4.8,-1.7,f),lerp(1.7,2.3,f),lerp(11.4,6,f)+3.2*(k-1)],[lerp(-1.3,.3,f),lerp(1.35,1.7,f),lerp(3,-6,f)]):yard([lerp(-4.8,-1.9,f),lerp(1.7,2.45,f),lerp(11.4,7.6,f)+3.2*(k-1)],[lerp(-1.3,.5,f),lerp(1.35,1.75,f),lerp(3,-2.5,f)])}
    },
    finish(){leave();done.add('zaver');finished();card.open()}}
  ]

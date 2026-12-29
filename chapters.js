@@ -29,7 +29,7 @@ chapters.innerHTML=`<form method="dialog"><h2 id="chaptersTitle">Kapitoly</h2><b
  <a href="./${extra.replace('&','?')}"${current(!chapter)}>
   <figure><img src="blazovice-menu.jpg?hat" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>
  <a href="?chapter=4${extra}"${current(chapter==='4')}>
-  <figure><img src="brno-menu.webp" alt=""></figure><span><small>Léto 1850</small><strong>Nač tu sochu máte?</strong><em>ve výrobě</em></span></a>
+  <figure><img src="brno-menu.webp" alt=""></figure><span><small>Léto 1850</small><strong>Nač tu sochu máte?</strong><em>${status(4)}</em></span></a>
 </nav>`
 document.body.append(chapters)
 // The current chapter is already loaded behind the dialog.
