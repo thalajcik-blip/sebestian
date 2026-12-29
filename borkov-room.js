@@ -174,8 +174,6 @@ export function parlour(scene){
  bulbs[0].position.set(wx+.1,1.62,deep-.42);bulbs[1].position.set(candle[0],1.2,candle[2]+.12)
  const looks={
   vecer:{all:.8,tint:0xd2c4b6,win:4.2,warm:0xffc890,lamp:1.7,pane:[1.15,.98,.8],sun:1},
-  // The sky closes over Borkov in the middle of a spring day.
-  lijak:{all:.6,tint:0xa9b0ba,win:1.5,warm:0xb9c6d6,lamp:3,pane:[.3,.34,.39],sun:0},
   sero:{all:.62,tint:0xa6a3bd,win:2.1,warm:0x9da6dd,lamp:3.6,pane:[.3,.31,.46],sun:0},
   // Autumn: a wet noon, a yellow afternoon, the night with embers, a pale
   // morning and the evening after it.
@@ -187,7 +185,10 @@ export function parlour(scene){
   // Winter: snow light, the evening by the oven and the candle, a clear morning.
   zima:{all:.76,tint:0xb7c0d2,win:3.5,warm:0xc9d8f2,lamp:1.1,pane:[.92,.98,1.1],sun:0,frost:.62},
   beseda:{all:.62,tint:0xb0a6ac,win:2.1,warm:0xffb478,lamp:1.75,pane:[.06,.08,.17],sun:0,frost:.5,fire:1},
-  // Spring: the wings are open again and the sun is high.
+  // The blue hour with ice on the panes.
+  podvecer:{all:.5,tint:0x9da5c6,win:1.7,warm:0x93a4ea,lamp:3.3,pane:[.26,.32,.54],sun:0,frost:.8},
+  // Spring: the wings are open again and the sun is high, later it is low.
+  navecer:{all:.8,tint:0xd2c6b8,win:4.2,warm:0xffd09c,lamp:1.4,pane:[1.18,1.02,.82],sun:1},
   jaro:{all:.88,tint:0xd3d2c6,win:4.6,warm:0xfff1d6,lamp:.5,pane:[1.32,1.34,1.22],sun:1},
   mraz:{all:.84,tint:0xc3c6d2,win:4.2,warm:0xffe2bc,lamp:.6,pane:[1.25,1.2,1.12],sun:.8,frost:.85}
  }

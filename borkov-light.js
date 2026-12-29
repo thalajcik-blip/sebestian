@@ -13,15 +13,17 @@ export const parts={
  dest:{name:'Podzim · déšť',sun:ray(200,30),power:.75,color:0xd6dbe0,sky:1.35,above:0xc3c9d0,below:0x7c7060,gold:.06,dusk:.12,air:.1,back:0xaeb3b6,fog:0xaeb2b4,haze:.024},
  podzim:{name:'Podzim · odpoledne',sun:ray(236,22),power:3,color:0xffc684,sky:.95,above:0xced4e4,below:0xa8855a,gold:.62,dusk:0,air:.3,back:0xe2cda6,fog:0xe2c9a0,haze:.01},
  rano:{name:'Podzim · ráno',sun:ray(112,13),power:2.1,color:0xffd9b4,sky:1,above:0xc2cde2,below:0x8c7a68,gold:.3,dusk:.08,air:.3,back:0xc9cdd2,fog:0xcdd0d4,haze:.022},
- // Spring: a bright morning and the rain that comes the same evening.
+ // Spring: a bright morning and the evening of the same day.
  jaro:{name:'Jaro · ráno',sun:ray(112,33),power:3.3,color:0xfff0d2,sky:1.15,above:0xc4d8f2,below:0x8f9a62,gold:.08,dusk:0,air:.06,back:0xcfdde6,fog:0xd3dfe2,haze:.007},
- lijak:{name:'Jaro · déšť',sun:ray(96,24),power:.6,color:0xd8dce2,sky:1,above:0xa9b4c4,below:0x5f6a4a,gold:.04,dusk:.3,air:.05,back:0x7c858f,fog:0x868f97,haze:.017},
- // Winter: a grey afternoon with snow in the air and a clear cold morning.
+ navecer:{name:'Jaro · podvečer',sun:ray(254,12),power:3,color:0xffb074,sky:.86,above:0xbfc6ec,below:0x93845f,gold:1,dusk:.2,air:.3,back:0xe2c6a2,fog:0xe2c39c,haze:.007},
+ // Winter: a grey afternoon with snow in the air, the blue hour before
+ // Christmas and a clear cold morning.
  zima:{name:'Zima · sněží',sun:ray(205,22),power:.7,color:0xdfe6f2,sky:1.25,above:0xc6d0e0,below:0x9aa2b2,gold:.04,dusk:.14,air:.05,back:0xb9c1cc,fog:0xb8c1ce,haze:.026},
+ podvecer:{name:'Zima · podvečer',sun:ray(238,12),power:.42,color:0xb8c2f2,sky:.62,above:0x8593cc,below:0x5d6484,gold:.12,dusk:.8,air:.05,back:0x535c7c,fog:0x59627f,haze:.014},
  mraz:{name:'Zima · ráno',sun:ray(128,15),power:2.3,color:0xffdcb8,sky:.95,above:0xb4c6e8,below:0x8d95ac,gold:.34,dusk:.04,air:.2,back:0xc6d0de,fog:0xccd4e0,haze:.013}
 }
 // The hours of the room in autumn, whose yard is not always seen.
-export const names={dest:'Podzim · déšť',podzim:'Podzim · odpoledne',noc:'Podzim · noc',rano:'Podzim · ráno',svicka:'Podzim · večer',zima:'Zima · sněží',beseda:'Zima · večer',mraz:'Zima · ráno',jaro:'Jaro · ráno'}
+export const names={dest:'Podzim · déšť',podzim:'Podzim · odpoledne',noc:'Podzim · noc',rano:'Podzim · ráno',svicka:'Podzim · večer',zima:'Zima · sněží',beseda:'Zima · večer',podvecer:'Zima · podvečer',mraz:'Zima · ráno',jaro:'Jaro · ráno'}
 // seen: points the shadow map has to cover.
 export function daylight(scene,seen){
  const sun=new T.DirectionalLight(0xffffff,3),sky=new T.HemisphereLight(0xffffff,0x888888,1),centre=new V(0,0,-6)

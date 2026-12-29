@@ -9,7 +9,7 @@ import {lane,earth,stone,sheaves,hills,noise,edge,tuft as ridgeAt} from './brno-
 import {pastouska,at,fenced} from './pastouska.js'
 import {road,roadside} from './borkov-ground.js'
 import {onQuality} from './settings.js'
-import {cover,snowed,snowy,flakes} from './borkov-snow.js'
+import {cover,gloom,snowed,snowy,flakes} from './borkov-snow.js'
 
 const {abs,max,sin,hypot,PI}=Math,{smoothstep,lerp}=T.MathUtils
 // Level where one walks, rolling fields beyond.
@@ -129,15 +129,14 @@ export function borkov(scene,leaves){
  // Winter: snow over everything, only the ruts and the ways stay greyer.
  snowy(ground,true);snowy(way,true,.8);snowy(skin,true,.8);snowy(grass.material,true,.72);snowed(range,{even:true,most:.8});snowed(root);const flurry=flakes(root)
  const green=leaves?.color.clone(),plainly=ground.color.clone(),meadowy=grass.material.color.clone()
- // east moves the rain along the road, for whoever runs in it.
  const hillside=new Set();range.traverse(o=>{if(o.material)hillside.add(o.material)})
- function season(name,rain=0,east=0){
+ function season(name,rain=0,dusk=false){
   const autumn=name==='podzim',winter=name==='zima',spring=name==='jaro'
-  harvest.visible=name==='leto';fall.visible=autumn;home.bare(name!=='leto');home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;drops.position.x=east;wet.value=rain
-  cover.value=+winter;flurry.fall(winter?rain:0);share=winter?.3:1;mown();if(leaves)leaves.visible=!winter
+  harvest.visible=name==='leto';fall.visible=autumn;home.bare(name!=='leto');home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain
+  cover.value=+winter;gloom.value.setRGB(...dusk?[.3,.34,.56]:[1,1,1]);flurry.fall(winter?rain:0);share=winter?.3:1;mown();if(leaves)leaves.visible=!winter
   leaves?.color.copy(green);ground.color.copy(plainly);grass.material.color.copy(meadowy)
   if(autumn){leaves?.color.multiply(tint.setRGB(2.5,1.25,.55));ground.color.multiply(tint.setRGB(.82,.76,.72));grass.material.color.multiply(tint.setRGB(.98,.8,.62))}
-  for(const m of hillside)m.color?.setRGB(...spring?rain?[.36,.5,.42]:[.62,.98,.62]:[1,1,1])
+  for(const m of hillside)m.color?.setRGB(...spring?[.62,.98,.62]:[1,1,1])
   // Young corn on the fields and leaves that have just opened.
   if(spring){leaves?.color.multiply(tint.setRGB(.82,1.3,.7));ground.color.multiply(tint.setRGB(.6,.92,.55));grass.material.color.multiply(tint.setRGB(.74,1.02,.6))}
  }

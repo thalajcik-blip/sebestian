@@ -61,7 +61,7 @@ const obstacles=[]
 const story=await borkovDay({scene,cam,pos,player,obstacles,yard:{...yard.home,glow},season:yard,touch:touchDevice,audio,light})
 fetchPictures()
 recordings?.rest()
-if(story.start){const [x,z,facing]=story.start;pos.set(x,0,z);yaw=facing-Math.PI;player.root.rotation.y=yaw+Math.PI}
+if(story.start){const [x,z,facing,y=0]=story.start;pos.set(x,y,z);yaw=facing-Math.PI;player.root.rotation.y=yaw+Math.PI}
 function look(dx,dy){
  if(!active||story.busy)return
  yaw-=dx
@@ -137,8 +137,6 @@ function frame(dt){
  input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
  input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run?3.6:1.95)
- // Verunka cannot walk. She tries it once.
- if(story.lying&&input.lengthSq()>.1)story.stepOut()
  if(story.busy||story.autumn){vel.setScalar(0);input.setScalar(0)}
  vel.lerp(input,1-Math.exp(-dt*10))
  const clear=story.indoors?story.passable:open
@@ -160,7 +158,8 @@ function frame(dt){
  $('b').hidden=!story.lying&&(!view.firstPerson||story.staged||story.autumn)
  story.update(dt,delta.length(),controls)
  pointer()
- document.body.classList.toggle('abed',story.autumn);document.body.classList.toggle('still',story.still)
+ // Verunka cannot walk, so there is no stick to move her.
+ document.body.classList.toggle('abed',story.autumn)
  yaw=story.turned()??yaw;pitch=story.tilt??pitch
  $('aside').textContent=story.busy||story.autumn?'':story.indoors?'Světnice':place()
  if(!story.indoors)yard.update(dt,previous/1000)

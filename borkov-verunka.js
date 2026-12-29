@@ -101,8 +101,6 @@ export function verunka(play){
   // Lying down she holds it above her.
   above:[[-2.06,.9,bz+.118],[-2.06,.9,bz-.118]],
   pray:[[-2.08,.93,bz+.012],[-2.08,.93,bz-.012]],
-  // Before her face, when she laughs and cries at once.
-  face:[[-2.075,.735,bz+.035],[-2.245,1.02,bz-.03]],
   // One hand works on the blanket and `point()` says where, as in the games.
   work:[[-1.9,.8,bz+.12],[-1.98,.74,bz-.15]]
  }
@@ -130,7 +128,7 @@ export function verunka(play){
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)
    lean=damp(lean,pose==='work'?.3:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);hips.rotation.y=damp(hips.rotation.y,pose==='give'||pose==='ribbon'?.24:.1,3,dt)
-   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:pose==='face'?[0,.6,.6]:[0,1,.1]
+   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
    aim.copy(watch??to);eyes.x=damp(eyes.x,aim.x,5,dt);eyes.y=damp(eyes.y,aim.y,5,dt);eyes.z=damp(eyes.z,aim.z,5,dt)
    girl.gaze(eyes,1)

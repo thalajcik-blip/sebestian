@@ -1,4 +1,4 @@
-// "Cesta do Svaté země": a painted map unfolds from the book over the blanket.
+// "Cesta po přikrývce": a painted map unfolds from the book over the blanket.
 // Her knees under it are the mountains. The player leads a small paper girl on a
 // crutch by the finger from place to place. On a bad day the finger trembles and
 // the girl sits down now and then. Waiting is all it takes, rest is no mistake.
@@ -18,7 +18,7 @@ export const stops=[
  {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.35,.89],text:'Tady mu maminka prala košile. Taky asi reptala.'},
  {id:'betlem',name:'Betlém',at:[.5,.13],art:[.3,.17],text:'Narodil se ve chlévě. Takže vlastně jako u nás.'},
  {id:'jordan',name:'Jordán',at:[.79,.42],art:[.895,.33],text:'Voda teče, i když se na ni nikdo nedívá.'},
- {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.82,.84],text:'Byla bouře, všichni se báli. A On spal. To bych taky chtěla umět.'},
+ {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.82,.84],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“'},
  {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],text:'Tady to bolelo nejvíc.',more:'Ale tady to neskončilo.'}
 ]
 const start=[.1,.45],ink='#4a3322'

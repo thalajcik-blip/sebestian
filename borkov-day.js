@@ -9,7 +9,8 @@ import {dock} from './hud-stack.js'
 import {director} from './summer-scenes.js'
 import {summer,memories} from './borkov-summer.js'
 import {autumn,order as fall} from './borkov-autumn.js'
-import {spring,order as thaw} from './borkov-spring.js'
+import {spring,order as thaw,extra} from './borkov-spring.js'
+import {invited} from './borkov-winter.js'
 import {closing} from './borkov-history.js'
 import {album} from './album.js'
 import {kennel} from './dog.js'
@@ -18,15 +19,15 @@ import {byre} from './cow.js'
 // steps finish a task, guests is how many people have come to sit by her then.
 const tasks=[
  {text:'Jít za zpěvem',steps:['pes','okno'],needs:[]},
- {text:'Sednout si k Verunce',steps:['hlas','pout'],needs:['okno']},
- {text:'Najít jí knihu',steps:['kniha','modlitba','branka'],needs:['pout']},
+ {text:'Poznat Verunku',steps:['hlas','pout'],needs:['okno']},
+ {text:'Najít jí knihu',steps:['kniha','modlitba','slib','branka'],needs:['pout']},
  {text:'Putovat z postele',steps:['postel','posluchac','mapa'],needs:['branka'],when:'Podzim'},
  {text:'Krejcar ke krejcaru',steps:['zapis','ruzence','noc','rano','cteni'],needs:['mapa'],when:'Podzim'},
  {text:'Číst při peří',steps:['pozvani','beseda','cetba','mleko','slova'],needs:['cteni'],when:'Zima'},
  {text:'Vrátit se',steps:thaw,needs:['slova'],when:'Jaro'}
 ]
 // What the player may skip over inside a task is saved as well.
-const order=['pes','okno','satek','sednout','hlas','pout','kniha','dekuji','modlitba','branka',...fall,...thaw]
+const order=['pes','okno','satek','sednout','hlas','pout','kniha','dekuji','modlitba','slib','branka',...fall,...thaw]
 const pages=[{...memories.satek,id:'satek'},{...memories.pout,id:'pout'},{...memories.predeni,id:'kniha'},{...memories.slova,id:'slova'}],earlier=9
 
 export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touch,audio,light}){
@@ -35,10 +36,15 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  // ?ukol=3 at dusk with only the talk at the gate to come.
  const asked=new URLSearchParams(location.search).get('ukol'),trial=asked!==null
  const saved=trial?null:savedProgress(),done=new Set()
- const upTo=[[],order.slice(0,2),order.slice(0,6),order.slice(0,9),order.slice(0,10),order.slice(0,13),order.slice(0,17),order.slice(0,18),order.slice(0,25),order.slice(0,27),order.slice(0,29),order.slice(0,31),order.slice(0,33),order.slice(0,34),order.slice(0,35),order.slice(0,36)]
- if(trial)for(const id of upTo[Math.min(upTo.length-1,+asked||0)])done.add(id)
+ const starts=['pes','satek','kniha','branka','postel','zapis','cteni','zima','rezka','beseda','mleko','jaro','plno','kcemu','domu']
+ if(trial)for(const id of order.slice(0,order.indexOf(starts[Math.min(starts.length-1,+asked||0)])))done.add(id)
  // It starts anew once it has been told to its end.
- else if(!saved?.done?.includes(order.at(-1)))for(const id of saved?.done??[])if(order.includes(id))done.add(id)
+ else if(!saved?.done?.includes(order.at(-1))){
+  for(const id of saved?.done??[])if(order.includes(id)||extra.includes(id))done.add(id)
+  // Saves from before the promise and the evening with the lantern.
+  if(done.has('branka'))done.add('slib')
+  if(invited.some(id=>done.has(id)))done.add('kroky')
+ }
  const resumed=done.size>0,has=ids=>!!ids&&ids.every(id=>done.has(id))
  const [template]=await Promise.all([roadman(scene),kennel(),byre()])
  scene.remove(template.root);articulation(template.root,false)(0)
@@ -116,7 +122,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   resumed,interact,openCase,openAlbum,openJournal(){},openCard(){},onclose(){},
   get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open},get covered(){return false},get away(){return part===warm&&warm.away},
   // In autumn the player lies in bed, looks around and never walks.
-  get lying(){return late.lying},get autumn(){return late.on},get rain(){return last.on?last.rain:late.rain},clamp:late.clamp,stepOut:late.stepOut,get still(){return late.still},get tilt(){const t=late.tilt;late.tilt=null;return t},
+  get lying(){return late.lying},get autumn(){return late.on},get rain(){return last.on?0:late.rain},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
   // The chapter is quiet: she sings in the yard and the room has no music.
   get hush(){return true},get staged(){return scenes.staged},get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,
   get indoors(){return late.on?!late.outside:warm.inside},passable:warm.passable,camera:(...a)=>(late.on?late:warm).camera(...a),
