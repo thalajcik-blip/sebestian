@@ -43,7 +43,7 @@ export const villages={
 
 export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,cast,later}){
  const {scene,player,pos,shot,tell,close,scenes,spots}=play,over=shoulder(shot)
- const officer=guard(play),tune=song({touch,audio,me,voices:{
+ const officer=guard(play,(p,side)=>audio.contact({x:p.x,y:0,z:p.z},p.yaw,side,.06,.85/(1+.12*hypot(p.x-pos.x,p.z-pos.z)),'steps-boots')),tune=song({touch,audio,me,voices:{
   [me]:{octave:.5,size:.94},[an]:{octave:2,size:1.3,level:.3,side:.35},
   [lo]:{octave:2,size:1.24,level:.5,side:-.35,off:38,delay:.05},[ap]:{octave:1,size:1.12,level:.8,side:-.12,delay:.02},
   // The men of the night in the cell.
@@ -218,7 +218,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
   },
   view(who){if(answer)arguedView(who);else shot([-21.75,1.75,-1.75],[-18.9,1.02,.15],0,1.3)}
  }
- const chuckle=()=>{for(let i=0;i<5;i++)audio.sing(150*(1.3-.07*i),'a',.11,{delay:.1+i*.2,level:.3,side:-.3,size:1})}
+ const chuckle=()=>{if(!audio.voices?.effects.start('crowd-laugh',.05))for(let i=0;i<5;i++)audio.sing(150*(1.3-.07*i),'a',.11,{delay:.1+i*.2,level:.3,side:-.3,size:1})}
  const doorway=()=>shot([-7.4,1.75,8],[-2.9,1.35,5.9],0,1.35)
  // From behind his shoulder up to the statue of his patron, on an arc around
  // the column. The saint stands in its south-western corner.
@@ -268,7 +268,7 @@ export function afternoon({play,folk,touch,audio,light,done,has,refresh,store,ca
     act(dt){officer.rest(look(route[0],knees),dt);blush(1-smoothstep(play.time,1,9))}},
    {end:Infinity,crowd:true,pose:arguing,offer:'Vzít almárku a harmoniku',begin(){blush(0)},view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3)},
    {end:.5,cut:'out',pose:arguing,view:()=>shot([-22.2,1.7,.35],[-20,.8,-1],0,1.3),finish(){leaveHat();rise();done.add('zpev');store()}},
-   {end:2.6,cut:'in',begin(){play.put(-19.5,-.35,look([-19.5,-.35],route[0]));audio.packSound()},view:()=>shot([-22.7,1.6,-1.2],[-19.3,.85,-.4],.02*play.time,1.3),
+   {end:2.6,cut:'in',begin(){play.put(-19.5,-.35,look([-19.5,-.35],route[0]));audio.packSound('case-back')},view:()=>shot([-22.7,1.6,-1.2],[-19.3,.85,-.4],.02*play.time,1.3),
     finish(){play.land(-19.5,-.35,look([-19.5,-.35],route[1]));walk()}}],
   satlava:[{end:3,cut:'out',begin(){play.put(...inside,PI/2);officer.set(-3.55,7.2,PI-.5);sounds=0},view:doorway,
     act(dt,t){if(t>.7&&sounds<1){sounds=1;audio.gateSound(false)}}},

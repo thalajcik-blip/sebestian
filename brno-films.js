@@ -74,21 +74,24 @@ export function films({play,light,touch,audio,done,finished}){
   hidden=scene.children.filter(o=>o.visible&&!o.isLight&&!keep.has(o));for(const o of hidden)o.visible=false
   light.set('odpoledne');light.sun.color.setHex(0xffb070);light.sun.intensity=3;light.sky.intensity=.95;light.sky.color.setHex(0xc9cdea);light.sky.groundColor.setHex(0xb08a62)
   scene.fog.color.setHex(0xe9bd92);scene.fog.density=.011;light.sun.userData.air=0;light.sun.userData.shafts=0
-  away=true;road.root.visible=true;audio.outdoors(.5);sung=note=0
+  light.visit(road.centre,road.seen,248,20)
+  away=true;road.root.visible=true;field=audio.voices?.effects.start('evening-field',2.5);audio.outdoors(field?.2:.5);sung=note=0
  }
  function leave(){
-  song?.(1.2);song=null;away=false
+  song?.(1.2);song=null;field?.(1.2);field=null;away=false
   road.root.visible=false;for(const o of hidden)o.visible=true
   hidden=[];light.set('rano');audio.outdoors(1);play.land(24.6,-1.2,-PI/2)
  }
  const V=a=>road.toWorld(a),wide=()=>max(1,1.15/cam.aspect)
  const see=(from,to,push=0)=>{cam.position.set(...V(from));cam.lookAt(...V(to))}
+ // The same from the middle of the gate, looking into the yard.
+ const yard=(from,to)=>{const at=([a,y,b])=>{const [x,z]=road.out(a,b);return [x,y,z]};see(at(from),at(to))}
  const stop=.8,path=t=>{
-  // Along the road, a stop to listen, then over the footpath to the window.
+  // Along the road, a stop to listen, then over the footpath to the gate.
   if(t<14.4){const z=lerp(6.4,stop,min(1,t/4.7));return road.road(z)}
-  const [x0,,z0]=road.road(stop),[x1,,z1]=road.road(-1.1),g=t-14.4,a=min(1,g/1.6),b=smoothstep(g,1.5,6.5)*.62
-  const x=lerp(lerp(x0,x1,a),road.window[0],b),z=lerp(lerp(z0,z1,a),road.window[2]+1.2,b)
-  return [x,road.height(x,z),z]
+  // Even steps between a gentle start and end.
+  const f=min(1,(t-14.4)/6.8),a=.09,k=1/(2*a*(1-a))
+  return road.way(road.halt*(f<a?f*f*k:f>1-a?1-(1-f)**2*k:(f-a/2)/(1-a)))
  }
  function sing(t,dt){
   if(t<1.2)return
@@ -101,22 +104,32 @@ export function films({play,light,touch,audio,done,finished}){
   sung=length
   audio.sing(392*2**(tone/12),vowel,length*.97,{size:1.2,side:.3,level:lerp(.12,.42,smoothstep(t,1,11))})
  }
- let ticked=0
+ let ticked=0,clock=null,alone=false
+ // Someone sings over the crickets.
+ let field=null
+ // The clock on the wall ticks under the questions and is alone in the silence.
+ function chimes(t){
+  if(t>opens&&t<verdict&&!clock){alone=false;clock=audio.voices?.effects.start('clock',.05);clock?.gain(.5)}
+  if(!clock)return false
+  if(t>silence&&!alone){alone=true;clock.gain(1)}
+  if(t>=verdict){clock(.25);clock=null}
+  return true
+ }
  scenes.zaver=[
   {end:2.6,cut:'out',begin(){play.put(23.6,-1.1,PI/2)},view:()=>shot([20.2,1.8,.5],[25.4,1.4,-1.1],0,1.2),walk(dt,delta){const x=min(26.8,pos.x+1.25*dt);delta.set(x-pos.x,0,0);pos.x=x}},
   onMap({lines:onward,...heard('ending-1',8.43,10.2,1.4),cut:'in',skip:'Přeskočit vyprávění',begin(){map.start('vyskov')}}),
-  onMap({memory:trial,end:verdict+3.8,live:()=>pronounced.findLast(([at])=>play.time>=at),begin(){ticked=0},act(dt){map.update(dt);const t=play.time;if(t>opens&&t<verdict&&t>ticked){ticked=Math.floor(t)+1;audio.packSound('tick')}},finish(){map.hide()}}),
+  onMap({memory:trial,end:verdict+3.8,live:()=>pronounced.findLast(([at])=>play.time>=at),begin(){ticked=0},act(dt){map.update(dt);const t=play.time;if(chimes(t))return;if(t>opens&&t<verdict&&t>ticked){ticked=Math.floor(t)+1;audio.packSound('tick')}},finish(){clock?.(.2);clock=null;map.hide()}}),
   {lines:[[5.5,me,'Slyšíš, harmoniko? Tady někdo zpívá sám.',['ending-2',0,3.75,6.3]],[9.4,me,'Tak se půjdeme zastavit.',['ending-2',3.85,5.48,-2.2]]],end:21.8,cut:'in out',skip:'Přeskočit závěr',
    live(){const t=play.time;return t>5.5&&t<9.25?this.lines[0]:t>9.4&&t<11.2?this.lines[1]:undefined},
    begin(){enter();const [x,y,z]=V(path(0));pos.set(x,y,z);player.root.rotation.y=PI},
-   walk(dt,delta){const p=path(play.time);walkTo.set(...V(p));delta.set(walkTo.x-pos.x,0,walkTo.z-pos.z);pos.copy(walkTo);road.shade(p[0],p[2])},
+   walk(dt,delta){const p=path(play.time);walkTo.set(...V(p));delta.set(walkTo.x-pos.x,0,walkTo.z-pos.z);pos.copy(walkTo)},
    act(dt,t){road.update(t);sing(t,dt)},
    view(who,t){
     const [x,y,z]=path(t),k=wide()
     if(t<5.3)see([-5.6-1.2*(k-1),1.55,6.6+1.4*(k-1)-.12*t],[x+.9,1.25,z-1.2])
     else if(t<11.1)see([x-1.15-.35*(k-1),1.5,z-1.75-.5*(k-1)+.02*t],[x+.12,1.42,z])
-    else if(t<14.4){const [wx,wy,wz]=road.window,f=(t-11.1)/3.3;see([lerp(-.2,.35,f),1.6,lerp(-1,-1.5,f)+1.4*(k-1)],[wx+.15,wy,wz])}
-    else{const f=smoothstep(t,14.4,21.8);see([lerp(-3.4,-4.8,f),lerp(1.7,3.3,f),lerp(4.4,7.4,f)+3.2*(k-1)],[lerp(.4,2.1,f)+.7*min(1,k-1),lerp(1.3,1.9,f),-4])}
+    else if(t<14.4){const f=(t-11.1)/3.3;yard([lerp(-.95,-.45,f),1.68,lerp(3,1.9,f)+1.6*(k-1)],[1.35+.7*min(1,k-1),1.72,-4.2])}
+    else{const f=smoothstep(t,14.4,21.8);yard([lerp(-4.8,-1.9,f),lerp(1.7,2.45,f),lerp(11.4,7.6,f)+3.2*(k-1)],[lerp(-1.3,.5,f),lerp(1.35,1.75,f),lerp(3,-2.5,f)])}
    },
    finish(){leave();done.add('zaver');finished();card.open()}}
  ]

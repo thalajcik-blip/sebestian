@@ -70,7 +70,7 @@ export function bookDialog(touch,audio,sold){
  ui.innerHTML='<h2 id="bookcaseTitle">Almárka</h2><p></p><div class="shelves"></div><output aria-live="polite"></output><button class="close">Zavřít</button>'
  document.body.append(ui)
  const clue=ui.querySelector('p'),shelves=ui.querySelector('.shelves'),note=ui.querySelector('output'),close=ui.querySelector('.close')
- let asked=null,finished=null
+ let asked=null,finished=null,taken=false
  const buttons=books.map((b,i)=>{
   const x=document.createElement('button');x.className='book'
   x.innerHTML=`<i>${spines(6,i*9+2)}</i>`+cover(b)+`<span>${touch?'':`<kbd>${i+1}</kbd>`}<strong>${b.name}</strong><small>${b.about}</small></span>`
@@ -79,7 +79,7 @@ export function bookDialog(touch,audio,sold){
  function pick(b,button){
   if(!asked||sold.has(b.id)||button.disabled)return
   if(b.id===asked.book){
-   const done=finished;asked=null;audio.packSound('page');ui.close();done();return
+   const done=finished;asked=null;taken=true;audio.packSound('page');ui.close();done();return
   }
   // The book goes back to its shelf with a smile.
   button.disabled=true;audio.packSound('close');button.classList.add('back');setTimeout(()=>button.classList.remove('back'),600)
@@ -89,13 +89,14 @@ export function bookDialog(touch,audio,sold){
  function open(){
   document.exitPointerLock?.()
   buttons.forEach((x,i)=>{const gone=sold.has(books[i].id);x.disabled=gone;x.classList.toggle('gone',gone)})
-  note.textContent='';ui.showModal();audio.packSound('open')
+  note.textContent='';ui.showModal();audio.packSound('case-open')
  }
  ui.oncancel=e=>{if(asked)e.preventDefault()}
  ui.onkeydown=e=>{
   const i=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code.replace('Numpad','Digit'))
   if(i>=0&&!e.repeat)buttons[i].click()
-  if(e.code==='KeyR'&&!asked&&!e.repeat)ui.close()
+  // The square listens to the same key and would open the case again.
+  if(e.code==='KeyR'&&!asked&&!e.repeat){e.stopPropagation();ui.close()}
  }
  close.onclick=()=>ui.close()
  const api={
@@ -113,6 +114,7 @@ export function bookDialog(touch,audio,sold){
    open()
   }
  }
- ui.onclose=()=>api.onclose()
+ // After a mere look the door shuts, a chosen book leaves it open.
+ ui.onclose=()=>{if(!taken)audio.packSound('case-close');taken=false;api.onclose()}
  return api
 }

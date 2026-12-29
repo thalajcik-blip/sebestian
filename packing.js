@@ -124,7 +124,7 @@ export function packing(audio,finish){
   lifting=setTimeout(()=>{
    lifting=0
    dialog.classList.remove('lifting')
-   audio.thud()
+   audio.packSound('case-down')
    if(d){
     audio.cue('balance','then')
     say('Almárka táhne '+(d<0?'doleva':'doprava')+'. Přesuň něco na druhou stranu.')
@@ -133,7 +133,7 @@ export function packing(audio,finish){
    audio.cue('packed','then')
    dialog.classList.add('packed')
    say('Výborně! Almárka je vyvážená'+(advice?'':', a to bez jediné rady')+'. Můžeme vyrazit.')
-   setTimeout(()=>audio.packSound('close'),950)
+   setTimeout(()=>audio.packSound('case-close'),950)
    setTimeout(()=>{dialog.close();finish(true)},2050)
   },1250)
  }
@@ -299,6 +299,6 @@ export function packing(audio,finish){
   audio.cue('fit','replace')
   refresh();feedback(false)
   dialog.showModal()
-  audio.packSound('open')
+  audio.packSound('case-open')
  }
 }

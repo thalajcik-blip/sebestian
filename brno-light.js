@@ -68,7 +68,7 @@ export function daylight(scene){
  let now
  function set(key){
   now=parts[key]
-  sun.position.copy(now.sun).multiplyScalar(68);fit();sun.intensity=now.power;sun.color.setHex(now.color)
+  sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();sun.position.copy(now.sun).multiplyScalar(68);fit();sun.intensity=now.power;sun.color.setHex(now.color)
   sun.userData.course=(sun.userData.course??0)+1;sun.userData.air=now.air;sun.userData.shafts=.4*(1-now.dusk)
   sky.intensity=now.sky;sky.color.setHex(now.dusk?0x8f9ce0:0xe4eefc);sky.groundColor.setHex(now.dusk?0x54465a:0xb8a88c)
   uniforms.sunward.value.copy(now.sun);uniforms.gold.value=now.gold;uniforms.dusk.value=now.dusk
@@ -77,11 +77,21 @@ export function daylight(scene){
   for(const l of spills){l.visible=!!now.dusk;l.intensity=16}
  }
  function flicker(time){if(now.dusk)for(const [i,l] of spills.entries())l.intensity=16+.7*sin(time*9+i*4)*sin(time*5.3+i)}
+ // The same sun over another place, with the shadow map fitted to its points.
+ function visit(at,points,side,high){
+  const c=sun.shadow.camera,xs=[],ys=[],way=ray(side,high)
+  sun.target.position.copy(at);sun.target.updateMatrixWorld();sun.position.copy(at).addScaledVector(way,68)
+  across.lookAt(sun.position,at,c.up).transpose()
+  const zero=at.clone().applyMatrix4(across)
+  for(const p of points){const q=p.clone().applyMatrix4(across).sub(zero);xs.push(q.x);ys.push(q.y)}
+  Object.assign(c,{left:Math.min(...xs),right:Math.max(...xs),bottom:Math.min(...ys),top:Math.max(...ys)});c.updateProjectionMatrix()
+  sun.userData.course++
+ }
  // Nothing of the day reaches the jail, which brings two lamps of its own and
  // sets the light of the sky by itself. set() brings the day back.
  function shut(){
   sun.intensity=0;sun.userData.air=0;sun.userData.shafts=0;scene.fog.density=0;scene.background.setHex(0x050404)
   glow.value=0;halos.visible=false;for(const l of spills)l.visible=false
  }
- return {sun,sky,shut,set,flicker,get part(){return now},dusk:uniforms.dusk}
+ return {sun,sky,shut,set,visit,flicker,get part(){return now},dusk:uniforms.dusk}
 }

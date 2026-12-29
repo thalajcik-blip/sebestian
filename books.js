@@ -71,7 +71,7 @@ export function bookPacking(scene,player,wood,audio){
   const cue=(at,type)=>{if(prev<at&&time>=at)audio.packSound(type)}
   if(prev<3&&time>=3)audio.say('readers','books')
   if(prev<7.62&&time>=7.62)audio.say('packed','books')
-  cue(.32,'open')
+  cue(.32,'case-open')
   door.rotation.y=2.12*(ease(.32,1.05)-ease(6.96,7.63))
   const atDoor=()=>grip.copy(knob).applyQuaternion(door.quaternion).add(door.position)
   const spine=(v,i)=>v.set(.145,.064+i*.163,0)
@@ -126,7 +126,7 @@ export function bookPacking(scene,player,wood,audio){
   stance.z=4.78-.13*(1-ease(.98,1.36)+ease(6.58,6.96))
   stance.x=-1.28-.045*ease(7.63,8.22)
   if(time<9.12)player.reach(stance,target,.32*(1-smoothstep(grip.y,.03,.49)),-.34,-Math.PI/2,ease(7.78,8.16))
-  cue(7.62,'close')
+  cue(7.62,'case-close')
   if(time>=9.12){
    packed=true;busy=false
    table.visible=false

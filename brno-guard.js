@@ -48,7 +48,8 @@ function hat(root){
  cap.geometry=made.geometry.applyMatrix4(cap.matrix.clone().invert());cap.material=made.material
 }
 
-export function guard(play){
+// tread(p) is called with every step he takes on the square.
+export function guard(play,tread){
  const man=play.man(guardName,{vest:false,shaven:true,hair:0x57483b,trousers:0x4b4f57,size:[1.05,1.03,1.05],whiskers:{style:'moustache',color:0x6b5540,wax:.5}})
  man.root.getObjectByName('collar').visible=false
  coat(man.root);hat(man.root);hands(man.root,undefined,{kinds:['loose']})
@@ -59,7 +60,10 @@ export function guard(play){
  const spot=new T.Vector3(),ahead=new T.Vector3()
  // The legs follow the distance he has really covered.
  function legs(step,dt,going){
-  turns+=step/cycle;stride+=(going-stride)*(1-Math.exp(-dt*(going?5:7)))
+  const landed=Math.floor(turns*2)
+  turns+=step/cycle
+  if(Math.floor(turns*2)>landed)tread?.(p,landed%2?1:-1)
+  stride+=(going-stride)*(1-Math.exp(-dt*(going?5:7)))
   if(stride<.01)stride=0
   man.stand(p.x,p.z,p.yaw);man.walk(turns*2*PI,stride,cycle)
  }

@@ -59,7 +59,7 @@ const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
 function light(){day.set(part);folk.crowd(day.part.people)}
 light()
 // The story moves the day, ?cas= overrules where it starts.
-const sunlight={sun:day.sun,sky:day.sky,shut:day.shut,get name(){return day.part.name},set(key,first){if(first&&parts[fixed])return;part=key;light()}}
+const sunlight={sun:day.sun,sky:day.sky,shut:day.shut,visit:day.visit,get name(){return day.part.name},set(key,first){if(first&&parts[fixed])return;part=key;light()}}
 const obstacles=[]
 const story=await townDay({scene,cam,pos,player,obstacles,folk,flock,touch:touchDevice,audio,light:sunlight})
 fetchPictures()
@@ -200,11 +200,25 @@ function frame(dt){
  if(crowd&&!market)market=audio.voices?.effects.start('market',1.5)
  if(market&&crowd!==murmur)market.gain(murmur=crowd)
  audio.ambience('gathering',market?0:.16*crowd)
+ // Water and cooing grow as he comes nearer.
+ const outside=!(story.indoors||story.covered||story.away)
+ nearby('fountain',outside?Math.hypot(pos.x-fountainAt[0],pos.z-fountainAt[1]):99,2.5,15)
+ nearby('pigeons-coo',outside?flock.nearest(pos):99,1.2,8)
+ // The draught in the cell steps back for prayers, memories and songs.
+ ambient('cell-night',story.indoors&&!story.covered?story.hush?.3:1:0)
  // The map of the journey has his accordion, so the music of the chapter waits.
  audio.update(pos,yaw,story.hush||story.covered?'room':story.indoors?'cell':null)
  advanceWind(dt)
  // Walking people would smear in the frames kept for a still camera.
  if(!story.covered)draw(true)
+}
+const around={}
+function nearby(name,d,full,gone){ambient(name,(1-T.MathUtils.smoothstep(d,full,gone))**2)}
+// A loop that starts with its first need and later only changes its level.
+function ambient(name,level){
+ const one=around[name]??={level:0}
+ if(!one.sound&&level)one.sound=audio.voices?.effects.start(name,1)
+ if(one.sound&&(Math.abs(level-one.level)>.01||!level&&one.level))one.sound.gain(one.level=level)
 }
 function tick(time){
  const elapsed=Math.max(0,Math.min(.06,(time-previous)/1000))

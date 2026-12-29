@@ -204,9 +204,16 @@ export function finds({play,cell,done,audio,inside,allowed,store}){
    finish(){stopMouse?.(.08);stopMouse=null;crumb.visible=false;mouse.visible=false}},
   {p:[crossAt(7)[0],1.42+level,wall+.05],r:1.7,stand:[-.7,-1.4],star:.32,cell:true,open:()=>done.has('krizky'),view(t){const x=lerp(-2,.45,smoothstep(t,.4,5));inCell([x+.25,1.45,-.75*(cam.aspect<1?.7:1)],[x,1.42,-2])}}
  ].map((t,id)=>{const s=new T.Sprite(gold);s.visible=false;scene.add(s);return {open:()=>true,...t,id,s}})
- // Jackdaws say their name, two or three at once.
- let caw=0
- function chatter(level){for(let i=0;i<2+(Math.random()*2|0);i++)audio.sing(690+130*Math.random(),'a',.085,{delay:.14*i+.05*Math.random(),level,size:1.5,side:.5*(Math.random()-.5)})}
+ // Jackdaws say their name, one to four calls at once. Returns how long it takes.
+ const calls=[[.03,2.4],[2.63,4.25],[4.48,5.83],[6.06,6.96],[7.19,9.54]]
+ let caw=0,call=0
+ function chatter(level){
+  call=(call+1+(Math.random()*4|0))%5
+  const [from,to]=calls[call]
+  if(audio.voices?.effects.start('jackdaws',.02,[from,to],level/.3,.97+.06*Math.random()))return to-from
+  for(let i=0;i<2+(Math.random()*2|0);i++)audio.sing(690+130*Math.random(),'a',.085,{delay:.14*i+.05*Math.random(),level,size:1.5,side:.5*(Math.random()-.5)})
+  return .5
+ }
  for(const t of targets)scenes['nalez'+t.id]=[{
   lines:[[.3,me,entries[t.id][2],spoken[t.id]]],end:max(4.6,audio.voices?.length(spoken[t.id],reading(entries[t.id][2]),.4)??reading(entries[t.id][2]))+1,skip:'Zpět do hry',cut:t.id===0?'in out':'',visible:t.visible,
   begin(){book.hush();t.begin?.();caw=0},act(dt,time){t.act?.(time)},
@@ -231,7 +238,8 @@ export function finds({play,cell,done,audio,inside,allowed,store}){
   const a=time*.75,r=2.7+.5*sin(time*.4);daws[2].position.set(-6.4+r*cos(a),16.4+.5*sin(time*1.1),1.2+r*sin(a));daws[2].rotation.set(0,-a-PI*.02,-.3,'YXZ');daws[2].userData.beat(.15+.75*sin(time*13)*(.55+.45*sin(time*.9)))
   daws[0].rotation.y=-PI/2-.5+.5*sin(time*.9);daws[1].rotation.x=.18*max(0,sin(time*2.1))**4
   caw-=dt
-  if(caw<=0&&(play.step===scenes.nalez3?.[0]||!play.step&&close(-11.4,3.4,8))){caw=play.step?1.1:5+4*Math.random();chatter(play.step?.3:.12)}
+  const under=hypot(pos.x+8,pos.z-2)
+  if(caw<=0&&(play.step===scenes.nalez3?.[0]||!play.step&&under<19))caw=chatter(play.step?.3:.14*(1-T.MathUtils.smoothstep(under,7,19)))+(play.step?.6:4+5*Math.random())
  })
  // Doors shut out the square, the birds with it.
  return {book,open:()=>book.open(),

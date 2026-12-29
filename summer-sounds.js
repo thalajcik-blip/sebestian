@@ -11,10 +11,15 @@ const road={'wagon-road':-9,'wagon-stop':-11,'horse-snort':-10,'autumn-rain':-12
 
 // Chapter IV: the murmur of the square, whose loop ends with its first second
 // again, three takes of laughter in the jail the song beyond Vyškov and
-// the notes hummed by the constable. The
+// the notes hummed by the constable. Jackdaws, charcoal, the hatch, cards, straw
+// and crumbs hold several takes, listed where they play. The
 // song has a silence at its end, so all of it repeats.
-const square={market:-13,mouse:21,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':4.3,hum:17}
-Object.assign(loops,{market:28})
+const square={market:-13,mouse:21,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonely-song':4.3,hum:17,gust:-11,
+ fountain:-8,'pigeons-coo':-11,'pigeons-fly':-6,jackdaws:-4,charcoal:-8,'jail-door-open':-3,'jail-door-shut':-2,hatch:-4,
+ 'bread-tear':-5,'crowd-laugh':-6,lantern:-7,'noon-bells':-5,cards:-7,straw:-7,crumbs:-8,clock:-9,'evening-field':-12,'cell-night':-14}
+// The wind that takes the hat comes from chapter II.
+const shared={gust:'chapter-two-'}
+Object.assign(loops,{market:28,fountain:20,'pigeons-coo':28.4,clock:8,'evening-field':28.5,'cell-night':28.5})
 const banks={two:[files,'chapter-two-'],four:[square,'chapter-four-']},whole=['journey','autumn-rain','wagon-road','lonely-song']
 
 export function sounds(ctx,destination,chapter='two'){
@@ -24,7 +29,7 @@ export function sounds(ctx,destination,chapter='two'){
  const prepareRoad=()=>trip??=fetchGroup(road,'minivoice/forman/')
  const fetchGroup=(group,prefix)=>Promise.all(Object.keys(group).map(async name=>{
   try{
-   const response=await fetch(prefix+name+'.mp3',{priority:'low'})
+   const response=await fetch((shared[name]??prefix)+name+'.mp3',{priority:'low'})
    if(!response.ok)throw Error(response.statusText)
    buffers[name]=await ctx.decodeAudioData(await response.arrayBuffer())
   }catch(error){console.warn('Missing sound',name,error)}
@@ -56,10 +61,11 @@ export function sounds(ctx,destination,chapter='two'){
   start(name,attack=.01,[from=0,to]=[],loud=1,rate=1){
    const buffer=buffers[name]
    if(!buffer)return null
-   const fade=ctx.createGain(),level=loud*10**((banks[chapter][0][name]??road[name])/20)
+   // Its own node, so a change of level never fights with the fade-in.
+   const fade=ctx.createGain(),mix=ctx.createGain(),level=loud*10**((banks[chapter][0][name]??road[name])/20)
    const begin=name in road||whole.includes(name)?0:seam,loop=whole.includes(name)?buffer.duration:loops[name],now=ctx.currentTime
    fade.gain.setValueAtTime(0,now);fade.gain.linearRampToValueAtTime(level,now+attack)
-   fade.connect(name==='journey'?music:output)
+   fade.connect(mix).connect(name==='journey'?music:output)
    const s={name,buffer,loop,begin,rate,fade,offset:from,to,source:null};live.add(s)
    if(on)resume(s)
    return Object.assign((release=.3)=>{
@@ -67,7 +73,10 @@ export function sounds(ctx,destination,chapter='two'){
     const t=ctx.currentTime
     fade.gain.cancelScheduledValues(t);fade.gain.setTargetAtTime(0,t,release/3)
     s.source?.stop(t+release*1.5)
-   },{gain:value=>fade.gain.setTargetAtTime(level*value,ctx.currentTime,.18),at:()=>s.source?s.time():s.offset})
+   },{gain(value){
+    const t=ctx.currentTime
+    if(t<now+.02)mix.gain.value=value;else mix.gain.setTargetAtTime(value,t,.18)
+   },at:()=>s.source?s.time():s.offset})
   },
   play(active){on=active;for(const s of live)if(on)resume(s);else halt(s)}
  }

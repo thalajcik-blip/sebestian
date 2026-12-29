@@ -14,22 +14,22 @@ export const rise=(x,z)=>.1*sin(x*.31+1)*cos(z*.27)*smoothstep(hypot(x,z),1,4)+.
 export const bend=z=>-2.15+.5*sin(z*.16)
 export const dice=seed=>()=>(seed=seed*16807%2147483647)/2147483647
 
-export function plain(root,paint){
+export function plain(root,paint,height=rise){
  const g=new T.PlaneGeometry(110,100,110,100).rotateX(-PI/2),p=g.attributes.position,color=new Float32Array(3*p.count),c=new T.Color()
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i)
-  p.setY(i,rise(x,z));paint(c,x,z);c.toArray(color,3*i)
+  p.setY(i,height(x,z));paint(c,x,z);c.toArray(color,3*i)
  }
  g.setAttribute('color',new T.BufferAttribute(color,3));g.deleteAttribute('uv');g.computeVertexNormals()
  const k=kit();k.ball(0,0,0,0,.01)
  const mesh=k.build(root);mesh.geometry.dispose();mesh.geometry=g;mesh.castShadow=false
 }
 // A strip of ground along the road.
-export function strip(k,side,half,color,lift){
+export function strip(k,side,half,color,lift,height=rise){
  const g=new T.PlaneGeometry(1,1,1,70),q=g.attributes.position
  for(let i=0;i<q.count;i++){
   const z=9-46*(.5-q.getY(i)),x=bend(z)+side+q.getX(i)*2*half
-  q.setXYZ(i,x,rise(x,z)+lift,z)
+  q.setXYZ(i,x,height(x,z)+lift,z)
  }
  g.computeVertexNormals();k.piece(g,color)
 }

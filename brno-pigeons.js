@@ -93,6 +93,8 @@ export function pigeons(scene,noise){
  // Feeding: birds come one by one to [x, z] places and leave when startled.
  return Object.defineProperties(update,Object.getOwnPropertyDescriptors({
   set feeding(on){feeding=on},get landed(){return birds.filter(b=>b.guest&&!b.air).length},get called(){return birds.filter(b=>b.guest).length},
+  // How far the nearest bird on the ground is.
+  nearest(p){let d=99;for(let i=0;i<shown;i++)if(!birds[i].air)d=min(d,hypot(birds[i].x-p.x,birds[i].z-p.z));return d},
   invite(place){
    // A startled bird can vacate any slot, not necessarily the last one.
    const slot=birds.findIndex((_,i)=>!birds.some(o=>o.guest&&o.slot===i))

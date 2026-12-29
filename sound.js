@@ -28,11 +28,13 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  const recorded={},town=spring==='town'
  const names=['well-crank','bucket-splash','water-pour','steps-dirt','steps-grass','barn-gate','page','quill']
  // The farewell never steps inside.
- if(town)names.push('steps-wood','gathering')
+ if(town)names.push('steps-paving','steps-boots','staff','gathering','keys-lock')
  else if(spring)names.push('steps-wood','clap','stove','room-day','pond')
  // Only chapter I races boats and goes to school.
  if(spring&&!voices&&!town)names.push('blow','ducks','classroom','hammer','gathering')
- // Firewood, apples, the house keys and the tomcat belong to the farewell.
+ // Firewood, apples, the house keys and the tomcat belong to the farewell. The
+ // constable in Brno borrows the keys.
+ if(!spring||town)names.push('case-open','case-close','case-down')
  if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3',{priority:'low'}).then(r=>{
   if(!r.ok)throw new Error(r.statusText)
@@ -79,7 +81,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   osc.start(t);osc.stop(t+duration)
  }
  // Plays part of a recorded sound with short fades at both ends.
- function excerpt(buffer,t,offset,duration,volume,pan,rate=1,fade=.03){
+ function excerpt(buffer,t,offset,duration,volume,pan,rate=1,fade=.03,room=null){
   const source=ctx.createBufferSource(),gain=voice(source,t,1,volume,pan,0,true)
   source.buffer=buffer;source.playbackRate.value=rate
   const length=Math.min(duration,(buffer.duration-offset)/rate)
@@ -87,6 +89,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   gain.gain.setValueAtTime(volume,t+length-fade);gain.gain.linearRampToValueAtTime(0,t+length)
   source.onended=()=>gain.disconnect()
   source.start(t,offset);source.stop(t+length)
+  if(room)gain.stereo.connect(room)
  }
  function init(){
   ctx=audioContext||new AudioContext()
@@ -152,7 +155,13 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   master.gain.setTargetAtTime(audible?.76:0,ctx.currentTime,audible?.12:.018)
  }
  document.addEventListener('visibilitychange',()=>play(playing))
+ // At noon in Brno two other towers ring from afar for tolled seconds.
+ let tolled=0
  function ring(lead){
+  if(town&&ctx&&voices?.effects.start('noon-bells',.05)){
+   const from=ctx.currentTime;tolled=from+20
+   return ()=>ctx.currentTime-from
+  }
   if(!ctx){
    const start=performance.now()/1000+lead
    return ()=>performance.now()/1000-start
@@ -181,7 +190,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  function update(pos,yaw,solo){
   speech?.update()
   if(ctx&&playing&&enabled&&!document.hidden){
-   const bell=channel&&ctx.currentTime>=channel.start-.15,speaking=!!dialogueTrack||speech.speaking||voices?.time!=null
+   const bell=channel&&ctx.currentTime>=channel.start-.15||ctx.currentTime<tolled,speaking=!!dialogueTrack||speech.speaking||voices?.time!=null
    score.update(solo==='cell'?'room':solo,bell,speaking);cellar?.update(solo==='cell'?null:'room',bell,speaking)
   }
   if(channel){
@@ -217,13 +226,29 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   }
   nextSong=t+(spring?random(.7,2.7):random(1.6,5.6))
  }
- function contact(pos,angle,side,run,pace){
+ // The bare walls of the cell answer with a short echo.
+ let walls=null
+ function echo(){
+  if(walls)return walls
+  const length=.7*ctx.sampleRate|0,answer=ctx.createBuffer(2,length,ctx.sampleRate),wet=ctx.createGain()
+  for(let c=0;c<2;c++){
+   const data=answer.getChannelData(c);let low=0
+   for(let i=0;i<length;i++){low+=.35*(random(-1,1)-low);data[i]=low*Math.exp(-6.5*i/length)}
+  }
+  walls=ctx.createConvolver();walls.buffer=answer;wet.gain.value=.55
+  walls.connect(wet).connect(sounds)
+  return walls
+ }
+ // surface names the recording for whoever does not walk barefoot in Brno.
+ function contact(pos,angle,side,run,pace,surface){
   if(!ctx||!playing||!enabled||document.hidden)return
   const lateral=side<0?.355:.094,forward=side<0?.55:.32
   const x=pos.x+side*lateral*Math.cos(angle)+forward*Math.sin(angle)
   const z=pos.z-side*lateral*Math.sin(angle)+forward*Math.cos(angle)
-  // Rooms lie high above the village and all have a plank floor.
-  const indoors=pos.y>1
+  // Rooms lie high above the village and all have a plank floor. In Brno the
+  // cell at 50 m is paved like the square, the field road at 70 m is not.
+  const indoors=pos.y>1&&!town,room=town&&pos.y>1&&pos.y<60?echo():null
+  const paved=town&&pos.y<60&&!surface&&recorded['steps-paving']
   const grass=!indoors&&!town&&Math.hypot(x-2,z+8)>1.65?clamp((grassMargin(x,z)+.25)/.53):0
   const t=ctx.currentTime,pan=.21*side*Math.cos(angle-heading)
   const strength=random(.84,1.1)*pace*(1+.35*run)
@@ -231,12 +256,12 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   if(grass>.5)grassSteps++
   // Twelve recorded steps on each surface, half a second apart, never the
   // same twice in a row. At the edge of the meadow both are heard.
-  const amount=indoors&&recorded['steps-wood']?{'steps-wood':.4}:{'steps-dirt':.4*(1-grass),'steps-grass':.36*grass}
+  const amount=recorded[surface]?{[surface]:.42}:paved?{'steps-paving':.45}:indoors&&recorded['steps-wood']?{'steps-wood':.4}:{'steps-dirt':.4*(1-grass),'steps-grass':.36*grass}
   if(recorded['steps-dirt']&&recorded['steps-grass']){
    let n=Math.floor(random(0,12))
    if(n===lastStep)n=(n+1)%12
    lastStep=n
-   for(const name in amount)if(amount[name]>.02)excerpt(recorded[name],t,.045+n*.5,.445,strength*amount[name],pan,random(.94,1.06))
+   for(const name in amount)if(amount[name]>.02)excerpt(recorded[name],t,.045+n*.5,.445,strength*amount[name],pan,random(.94,1.06),.03,room)
   }else{
    // Soft sole impact followed by the surface brushing against the toes.
    note(t,random(134,165),82,51,.118,.115*strength,pan)
@@ -251,6 +276,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    taps++
    const tap=.064*strength*(1-.64*grass)
    const p=.36*Math.cos(angle-heading)
+   if(paved&&recorded.staff){excerpt(recorded.staff,t,.05+.5*(taps%7),.42,.24*strength,p,random(.95,1.05),.03,room);return}
    air(t,1750,1.4,4*tap,p,.058,.001)
    for(const f of [493,1172,2310])note(t,f,f,f*.98,.083,tap*493/f,p,.001)
   }
@@ -258,6 +284,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // A flock of pigeons takes off, `d` metres away.
  function flutter(d){
   if(!ctx||!playing||!enabled||document.hidden)return
+  if(voices?.effects.start('pigeons-fly',.02,[],1/(1+.3*d),random(.94,1.08)))return
   const t=ctx.currentTime,level=.5/(1+.3*d)
   for(let i=0;i<22;i++)air(t+i*.052+random(0,.03),random(620,1350),1.1,level*(1-i/26),random(-.6,.6),.075,.012)
  }
@@ -514,6 +541,8 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }
  function gateSound(shut){
   if(!ctx||!playing||!enabled||document.hidden)return
+  // Every gate of chapter IV is the door of the jail.
+  if(town&&voices?.effects.start('jail-door-'+(shut?'shut':'open')))return
   const t=ctx.currentTime,gate=recorded['barn-gate']
   // Unlatching with a creak, and from 2.75 seconds the thump of the latch.
   if(gate)return shut?excerpt(gate,t,2.745,1.4,.75,0,1,.004):excerpt(gate,t,.04,2.2,.75,0)
@@ -558,9 +587,27 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
    note(t+i*.105,f,f,f,.52,.064,0,.009)
   }
  }
+ // Nine small pictures slid and laid down, one after another.
+ const cards=[[.03,.56],[.7,1.16],[1.3,1.82],[1.95,2.43],[2.56,3.05],[3.18,3.75],[3.88,4.42],[4.55,5.09],[5.22,5.77]]
+ let cardCount=0,caseCount=0
+ // The green case: from, how long and how loud. On his back it is set down softer.
+ const casing={'case-open':[[.03,1.6],[1.76,1.04]],'case-close':[[.03,.82],[1.01,.94],[2.1,.5]],'case-down':[[.03,.97],[1.16,.91],[2.23,.92]]}
  function packSound(type){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime
+  if(type==='card'){
+   if(voices?.effects.start('cards',.01,cards[cardCount++%9]))return
+   type='page'
+  }
+  if(type?.startsWith('case-')){
+   const back=type==='case-back',name=back?'case-down':type,takes=casing[name]
+   if(recorded[name]){
+    excerpt(recorded[name],t,...takes[caseCount++%takes.length],back?.28:.55,0,random(.97,1.03),.01)
+    return
+   }
+   if(name==='case-down')return thud()
+   type=name.slice(5)
+  }
   if(type==='charcoal'){
    // A dry stroke over coarse plaster, with brief grains catching.
    air(t,random(1250,1600),.9,.18,0,.32,.018)

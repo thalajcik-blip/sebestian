@@ -241,26 +241,39 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  const beadsAt=objection.lines.at(-1)[0]-.6
  const myFace=()=>see([-1.35,1.5,.5],[-2.75,1.42,0])
  let sound=0
+ // The hatch with its latch, heard once each way.
+ let ajar=false
+ function hatch(on){
+  cell.hatch=on?1:0
+  if(on===ajar)return
+  ajar=on
+  if(!audio.voices?.effects.start('hatch',.01,on?[.04,1.3]:[2.2,3.75]))audio.lockSound(false)
+ }
  const sounds=(t,...plan)=>{while(plan[sound]&&t>=plan[sound][0])plan[sound++][1]()}
  const since={}
  beadsGame.onjoin=id=>{since[id]=0}
  // Steps in the corridor come closer and stop.
- const doorstep=new V(-5.2,0,0);let paced=null
+ const doorstep=new V(-5.2,level,0);let paced=null
  beadsGame.onsteps=()=>{paced=0}
  function pace(dt){
   if(paced===null)return
   const before=paced;paced+=dt
-  for(let i=0;i<4;i++)if(before<=i*.52&&paced>i*.52)audio.contact(doorstep,0,i%2?1:-1,.06,.35+.12*i)
+  for(let i=0;i<4;i++)if(before<=i*.52&&paced>i*.52)audio.contact(doorstep,0,i%2?1:-1,.06,.35+.12*i,'steps-boots')
   if(paced>1.7)paced=null
  }
  beadsGame.onlaugh=()=>laugh(3,.4)
  beadsGame.ondone=()=>play.next()
+ const straws=[[.04,.98],[1.16,2.17],[2.35,3.37],[3.55,4.7]]
+ let rustled=0
+ const rustle=(loud=1)=>audio.voices?.effects.start('straw',.02,straws[rustled++%4],loud)
  function join(dt){
   for(const id of beadsGame.joined){
    since[id]=(since[id]??9)+dt
    const wait=id==='blazej'?1.7:id==='matous'?1.1:.15,t=since[id]-wait
    if(t<0){if(id==='matous'){men.stand('matous',2.2,.45,-PI/2-.2)}}
    else men.kneel(id,min(1,t/1.5))
+   // His knees reach the straw.
+   if(t>=.7&&t-dt<.7)rustle()
   }
  }
  const kneelView=(id,name,a,b)=>since[id]!==undefined&&since[id]>(id==='blazej'?1.75:.2)?see(a,b):face[name]()
@@ -277,7 +290,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  }
  function allKneel(){for(const id of ids)men.kneel(id,1)}
  const guardLooks=()=>see([-2.75,1.55,.42],[-4,1.5,0])
- function hang(){cell.lamp.visible=true;cell.carry(null);cell.look('noc',1.2);audio.packSound()}
+ function hang(){cell.lamp.visible=true;cell.carry(null);cell.look('noc',1.2);if(!audio.voices?.effects.start('lantern',.01))audio.packSound()}
  // Matouš turns his broad back on everybody and later looks round.
  // Lean over the planted boots before lifting the hips. Each landing
  // records the centre and heading of the stance for that foot.
@@ -338,7 +351,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     fist.copy(box.position).y+=.69
     fist.lerp(target.set(pos.x-.26,level+.95,pos.z+.25),release)
     player.leanTo(pos,fist,0,.49*lower*(1-release),-.4)
-    sounds(t,[.35,()=>audio.packSound('open')],[2.2,()=>audio.packSound()])
+    sounds(t,[.35,()=>audio.packSound('open')],[2.2,()=>{rustle(.7);audio.packSound('case-down')}])
    },finish(){closedCase(false)}},
   {memory:haystack,voice:['memory-haystack',0,18.4],end:19.8},
   {end:4.6,cut:'in',begin(){here(...prays,PI/2);cell.look('sero')},pose:t=>(search.heading=PI/2,search.phase=.6*smoothstep(t,.8,1.9)*(1-smoothstep(t,3.4,4.4)),search),view:()=>see([.55,1.55,-.5],[-.85,1.46,.05],.012*play.time)},
@@ -376,8 +389,8 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {end:6.5,cut:'out',crowd:true,silent:true,begin(){allKneel();cell.look('noc',5)},pose:()=>kneeling(1,.4),view:()=>see([-3.1,1.76,1.65],[1.6,.96,-.05],.01*play.time),
    finish(){done.add('ruzenec');store();state();cell.lamp.visible=false}},
   {end:4.4,cut:'in',begin(){sound=0;here(-1.5,.35,-PI/2);cell.look('sero');post(-4.55,0,PI/2)},view:guardLooks,
-   act(dt,t){cell.hatch=1;sounds(t,[.2,()=>audio.lockSound(false)],[2.2,hang])},finish(){if(!cell.lamp.visible)hang()}},
-  {...lampLines,end:lampLines.end+1.2,view:who=>who===me?lampFace():guardLooks(),finish(){cell.hatch=0;officer.man.away();cell.look('noc');free(-1.6,.35,PI/2)}}
+   act(dt,t){hatch(true);sounds(t,[2.2,hang])},finish(){if(!cell.lamp.visible)hang()}},
+  {...lampLines,end:lampLines.end+1.2,view:who=>who===me?lampFace():guardLooks(),finish(){hatch(false);officer.man.away();cell.look('noc');free(-1.6,.35,PI/2)}}
  ]
 
  // ---- Night: the Samaritan on the wall and Saint Roch.
@@ -460,7 +473,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    live:()=>shade.cue(),skip:'Přeskočit příběh',act(dt){holdLamp();eared+=dt;shade.update(dt);ears(shade.act<3?0:smoothstep(eared,.5,1.9))},
    view:()=>shade.phase==='usi'&&eared<2.3?group[matous]():wallView()},
   {...said,end:said.end+.4,crowd:true,act:holdLamp,view:who=>(group[who]??wallView)(),finish(){shade.hide();done.add('stiny');store();cell.carry(null);men.seat();refresh()}},
-  {end:4,begin(){here(-1.4,.3,PI/2);post(-4.52,0,PI/2);cell.hatch=1},view:()=>see([-2.6,1.6,.3],[-4.1,1.55,0],.02*play.time),finish(){cell.hatch=0;officer.man.away()}}
+  {end:4,begin(){here(-1.4,.3,PI/2);post(-4.52,0,PI/2);hatch(true)},view:()=>see([-2.6,1.6,.3],[-4.1,1.55,0],.02*play.time),finish(){hatch(false);officer.man.away()}}
  ]
  const confession=talk([vincek,'Tak on seděl taky? A nic neudělal?',['roch-2',0,2.95,8.5]],[me,'Nic. A pět let se za ty druhé modlil.',['roch-2',2.97,6.55,4.2]],[vincek,'Já ten bochník vzal, strýčku. Doma jsou čtyři malí.',['roch-2',6.6,10.62,12.5]],[me,'Vím, že to tíží. Až tě pustí, řekni to pekaři a odpracuj mu ho.',['roch-2',10.67,16.43,3.3]])
  const roch1=[{...talk([me,'A teď život svatého, jehož památka je dnes. Abyste měli příklad, jak máme na světě žít. Vincku, pomůžeš mi?',['roch-1',0,9.95,.2]],[vincek,'Já? Já neumím číst.',['roch-1',10.02,12.68,1.5]],[me,'Ale vidět umíš. Srovnej ty obrázky.',['roch-1',12.75,16.1,-1.6]]),crowd:true,
@@ -495,7 +508,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   if(a===b||a.disabled||b.disabled)return
   const from=[a,b].map(c=>c.getBoundingClientRect()),pa=a.parentNode,pb=b.parentNode,focus=document.activeElement
   for(const c of [a,b]){for(const run of c.getAnimations())run.cancel();c.classList.remove('landed','no');c.style.transform=''}
-  pa.append(b);pb.append(a);moved=true;audio.packSound('page')
+  pa.append(b);pb.append(a);moved=true;audio.packSound('card')
   if(focus===a||focus===b)focus.focus({preventScroll:true})
   hint.textContent=`Vyměněno: ${stations[a.dataset.id]} a ${stations[b.dataset.id]}.`
   ;[a,b].forEach((c,i)=>{
@@ -571,7 +584,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   return c
  }
  function deal(){
-  audio.packSound('page')
+  for(let i=0;i<3;i++)setTimeout(()=>audio.packSound('card'),150*i)
   const [from,to]=groups[round],ids=stations.map((_,i)=>i).slice(from,to)
   phase='choose';ui.dataset.phase=phase;pick(null);moved=false;tries=0
   title.textContent=`${from+1}. až ${to}. zastavení`;explain()
@@ -590,7 +603,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   const open=loose(),wrong=open.filter(c=>+c.dataset.id!==placeOf(c))
   for(const c of open)if(!wrong.includes(c)){c.disabled=true;c.classList.remove('landed');c.classList.add('right')}
   if(wrong.length){
-   audio.packSound('paper')
+   audio.packSound('card')
    for(const c of wrong){c.classList.remove('no','landed');void c.offsetWidth;c.classList.add('no')}
    const next=Math.min(...wrong.map(placeOf)),laid=cards().length-wrong.length
    hint.textContent=tries>1?`${next+1}. zastavení: ${stations[next]}.`:laid?'Něco už je na svém místě. Zbylé ještě prohoď.':'Ještě ne. Zkus to jinak.'
@@ -599,7 +612,9 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   const end=groups[round][1]
   phase='view';elapsed=0;ui.dataset.phase=phase;audio.packSound('page')
   for(let i=0;i<end;i++)trail.children[i].classList.add('done')
+  // Each cross is two strokes of charcoal on the wall.
   cell.draw(end);hint.textContent=''
+  if(!audio.voices?.effects.start('charcoal',.02,[1.51,4.74],.8))audio.packSound('charcoal')
   advance.textContent=round===groups.length-1?'Dokončit':'Další zastavení'
   advance.hidden=round===falls
   if(!advance.hidden)advance.focus({preventScroll:true})
@@ -623,7 +638,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    begin(){
     round=0;phase='bundle';ui.dataset.phase=phase;ui.hidden=false
     for(const src of faces){const img=new Image();img.src=src}
-    here(-2.14,.73,0);closedCase(true);audio.packSound('open')
+    here(-2.14,.73,0);closedCase(true);audio.packSound('case-open')
     title.textContent='Čtrnáct zastavení';hint.textContent='';advance.hidden=false;advance.textContent='Rozvázat balíček'
     trail.replaceChildren(...stations.map(()=>document.createElement('i')))
     const pack=document.createElement('button'),img=new Image();pack.type='button';pack.setAttribute('aria-label','Rozvázat balíček');img.alt='';img.src=art('cards_bundle');pack.append(img);pack.onclick=proceed;hand.replaceChildren(pack)
@@ -652,7 +667,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   zpev1:()=>face[blazej](),zpev2:()=>see([-.4,1.3,.1],[2.3,.95,-.1]),zpev3:()=>face[matous](),zpev4:()=>see([-2.6,1.55,-1],[1,.85,.1]),zpev5:()=>see([-3.3,1.5,.6],[3.6,1.55,0],.004*play.time%.1),
   dvirka:guardLooks,okno:()=>see([.2,1.35,.3],[3.9,1.75,0],.02*play.time)
  }
- let passed=false,lit=0
+ let passed=false,lit=0,torn=false
  const doorTalk={[guardName]:()=>see([-2.35,1.5,-.55],[-3.55,1.5,0]),[me]:()=>see([-2.35,1.15,.55],[-.85,.98,.05])}
  const bread=talk([lo,'Chleba pro šatlavu. Od mistra… Strýčku! Vy jste tady?',['bread',0,5.4,4.5]],[vincek,'Ty jsi od pekaře? Ten bochník minulý týden… to jsem vzal já.',['bread',5.42,10.75,6.8]],[lo,'To jsi byl ty? Mistr z toho byl celý červený!',['bread',10.78,14.85,2.8]],
   [vincek,'Řekni mu, že ho odpracuju. Jen… neumím ani číst.',['bread',14.88,18.85,3.4]],[lo,'Já taky skoro ne. Ale mám slabikář. Naučíme se to spolu.',['bread',18.86,23.24,3.7]])
@@ -705,7 +720,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   {end:2.6,silent:true,view:()=>see([.35,1.2,-.8],[-.85,.9,.05]),begin(){here(...prays,PI/2);cell.look('noc');player.root.userData.booksPacked=false},pose:down},
   {end:Infinity,mouse:true,crowd:true,silent:true,singing:tune.singing,live:()=>tune.cue(),pose:()=>day.playing(PI/2),
    begin(){document.body.classList.add('singing');passed=false;lit=0;tune.start(rounds,ids.map(id=>list[id].name))},
-   finish(){document.body.classList.remove('singing');tune.stop();cell.look('svitani');cell.hatch=0;officer.man.away();cell.jug.visible=true;floorJug()},
+   finish(){document.body.classList.remove('singing');tune.stop();cell.look('svitani');hatch(false);officer.man.away();cell.jug.visible=true;floorJug()},
    visible:v=>tune.visible(v),get skip(){return tune.mode==='listen'?'Dál':'Přestat hrát'},
    press(){if(tune.mode==='listen')tune.skip();else play.next()},
    view:()=>(tune.free?songViews.okno:songViews[tune.view]??songViews.hra)(),
@@ -713,19 +728,19 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     day.during(dt);tune.update(dt)
     if(tune.round>=3&&!lit){lit=1;cell.look('svitani',26)}
     if(tune.view==='dvirka'){
-     if(!passed){passed=true;post(-4.55,0,PI/2);cell.hatch=1;audio.lockSound(false)}
+     if(!passed){passed=true;post(-4.55,0,PI/2);hatch(true)}
      cell.jug.visible=true;cell.jug.position.set(-3.82,1.425,0)
-    }else if(passed===true&&tune.mode==='play'){passed='gone';cell.hatch=0;officer.man.away();floorJug()}
+    }else if(passed===true&&tune.mode==='play'){passed='gone';hatch(false);officer.man.away();floorJug()}
     if(tune.free){lit+=dt;if(lit>5)play.next()}
    }},
-  {end:4,begin(){sound=0;cell.look('svitani');cell.hatch=0},pose:()=>day.playing(PI/2),view:()=>see([-1.1,1.55,-.6],[-3.9,1.2,.05],.01*play.time),
+  {end:4,begin(){sound=0;cell.look('svitani');hatch(false)},pose:()=>day.playing(PI/2),view:()=>see([-1.1,1.55,-.6],[-3.9,1.2,.05],.01*play.time),
    act(dt,t){sounds(t,[.2,()=>audio.lockSound(true)],[1.4,()=>audio.lockSound(false)],[2.1,()=>{audio.gateSound(false);cell.door=1;post(-4.5,0,PI/2)}]);if(t>2.7)crossThreshold(t)},
    finish(){cell.open();day.instrument.root.visible=false}},
   {lines:[...waking.lines,[silent,null,''],[givesIn,guardName,'Tak chvíli. Než přijde pan komisař.',['morning',20.1,23.4,2.7]]],end:givesIn+3.9,crowd:true,
    begin(){here(...prays,-PI/2);post(-3.55,0,PI/2)},pose:()=>kneeling(1,.05,-PI/2),view:(who,t)=>t>silent+1.2&&t<givesIn?see([-.2,1.5,-.75],[-3.4,1.25,.05],.012*(t-silent-1.2)):doorTalk[who??guardName]?.()},
   {end:3.4,cut:'in',crowd:true,begin(){heel=0;right=eyes=null;cell.look('rano');here(-2.5,-.75,PI/2);post(-4.75,.75,PI/2+.5);vincekUp()},view:()=>see([2.6,1.6,.55],[-1.6,1,0],.01*play.time),
    act(dt,t){const f=smoothstep(t,.2,2.9),x=lerp(-4.4,boyAt[0],f);boy(x,boyAt[1],lerp(PI/2,boyAt[2],smoothstep(t,2.5,3.1)),f<.99?x:null)
-    if(f*10>heel+.35)audio.contact(actors.lojzik.root.position,PI/2,heel++%2?1:-1,0,.56+.22*f)
+    if(f*10>heel+.35)audio.contact(actors.lojzik.root.position,PI/2,heel++%2?1:-1,.06,.56+.22*f)
    }},
   {...bread,end:bread.end+.6,crowd:true,begin(){boy(...boyAt);vincekUp()},view:who=>breadViews[who]?.()},
   // Lojzík takes a loaf out of the basket and Vincek receives it in both hands.
@@ -743,8 +758,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
     vincekUp({stoop:.1*ready*(1-pull),hands:[-1,1].map(s=>at.clone().add(men.local(v,s*.115,0,-.02,others).sub(v.root.position)).setY(at.y-.045)),grip:ready,roll:1.2,at:men.local(a,0,1.3,0).lerp(at,smoothstep(t,.55,1.45)),heed:smoothstep(t,0,.6)})
    },finish(){right=eyes=null}},
   // He breaks it in two.
-  {end:3.1,crowd:true,begin(){loaf.scale.setScalar(1)},view:()=>see([.72,1.36,.32],[1.42,1.14,-.33],.012*play.time),
+  {end:3.1,crowd:true,begin(){loaf.scale.setScalar(1);torn=false},view:()=>see([.72,1.36,.32],[1.42,1.14,-.33],.012*play.time),
    act(dt,t){
+    // The crust cracks a second into the recording.
+    if(t>.45&&!torn){torn=true;audio.voices?.effects.start('bread-tear',.02)}
     const v=list.vincek,raise=smoothstep(t,.1,.7)*(1-smoothstep(t,1,1.5)),grab=smoothstep(t,.75,1.25),strain=smoothstep(t,1.15,1.5),apart=smoothstep(t,1.5,2.15)
     const at=men.local(v,0,1.08+.1*raise,.31-.05*raise),q=lads[2],broken=t>1.45
     loaf.visible=!broken;loaf.position.copy(at).setY(at.y-level);loaf.rotation.set(.12*raise,q,0,'YXZ')
@@ -824,7 +841,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
    }
   }
   scenes['obrazek-'+id]=[
-   {...talk([me,...gifts[id].slice(1)]),crowd:true,begin(){men.sit(id);here(x-.68,s*.5,h);card.visible=true;hand.show(true);audio.packSound('page')},
+   {...talk([me,...gifts[id].slice(1)]),crowd:true,begin(){men.sit(id);here(x-.68,s*.5,h);card.visible=true;hand.show(true);audio.packSound('card')},
     view:()=>play.time<2.75?gift(id):readPicture(cam,card,play.time-2.75),walk:()=>give(play.time)},
    {...talk([a.name,...thanks[id]]),crowd:true,begin(){give(3)},view:()=>gift(id),
     finish(){letGo();given.add(id);free(pos.x-.15,.1*s,player.root.rotation.y)}}
@@ -838,10 +855,10 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  function behindDoor(){let t=.8;for(const [,notes] of refrain.slice(0,1))for(const [i,n,v] of notes){for(const [k,o,s] of [[0,.5,.98],[1,1,1.03],[2,.5,.85]])audio.sing([196,220,261.63,293.66,329.63][i]*o,v,n*.42,{delay:t+.02*k,level:.2,size:s,side:.2*(k-1)});t+=n*.43}}
  // He never leaves without the books. The case goes on his back first.
  scenes.almarka=[
-  {end:2.1,begin(){here(caseAt[0]+.05,caseAt[1]-.88,0);closedCase(false);audio.packSound('open')},view:()=>see([-.85,1.5,.05],[-2.3,.8,1.1],.012*play.time),
+  {end:2.1,begin(){here(caseAt[0]+.05,caseAt[1]-.88,0);closedCase(false);audio.packSound('case-close')},view:()=>see([-.85,1.5,.05],[-2.3,.8,1.1],.012*play.time),
    walk(){const t=play.time;fist.set(caseAt[0],level+lerp(1.05,.62,smoothstep(t,.1,.9)),caseAt[1]-.3);player.reach(pos,fist,.34*smoothstep(t,.1,1),0,0)}},
   {end:.45,cut:'out',view:()=>see([-.85,1.5,.05],[-2.3,.8,1.1]),walk(){fist.set(caseAt[0],level+.62,caseAt[1]-.3);player.reach(pos,fist,.34,0,0)}},
-  {end:1.8,cut:'in',begin(){packed=true;kase.hide();player.root.userData.booksPacked=true;audio.packSound();here(caseAt[0]+.05,caseAt[1]-.88,-PI/2-.35)},view:()=>see([-3.35,1.5,-.75],[-2.35,1.08,.65],.012*play.time),
+  {end:1.8,cut:'in',begin(){packed=true;kase.hide();player.root.userData.booksPacked=true;audio.packSound('case-back');here(caseAt[0]+.05,caseAt[1]-.88,-PI/2-.35)},view:()=>see([-3.35,1.5,-.75],[-2.35,1.08,.65],.012*play.time),
    finish(){free(caseAt[0]+.05,caseAt[1]-.88,-PI/2-.35);refresh()}}
  ]
  let asked=null

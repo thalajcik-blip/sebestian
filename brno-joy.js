@@ -75,7 +75,9 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  function wear(){councillor.wears=hat;folk.crown(councillor).decompose(hat.position,hat.quaternion,hat.scale)}
  wear()
  const head=()=>councillor.p.clone().setY(1.742*councillor.size),spin=(x,y,z,t)=>{hat.position.set(x,y,z);hat.rotation.set(t*1.3,t,PI/2-.3*sin(t))}
- scenes.vitr=[{end:2.5,skip:'Pokračovat',begin(){fly='run';leg=1;gust=0;councillor.wears=null},
+ // Two gusts in one file. The first takes the hat, the other lifts it into the fountain.
+ const blast=(take,loud)=>audio.voices?.effects.start('gust',.05,take,loud)
+ scenes.vitr=[{end:2.5,skip:'Pokračovat',begin(){fly='run';leg=1;gust=0;councillor.wears=null;blast([.25,2.8])},
   view(who,t){over([pos.x,pos.z],[councillor.p.x,councillor.p.z],1,1.6,1,.1)},
   act(dt,t){const a=head(),[bx,bz]=gale[0],f=smoothstep(t,.7,2.4);spin(lerp(a.x,bx,f),lerp(a.y,.22,f*f)+.75*sin(PI*f),lerp(a.z,bz,f),f*7)},
   finish(){hat.position.set(gale[0][0],.2,gale[0][1]);play.land(pos.x,pos.z,atan2(gale[0][0]-pos.x,gale[0][1]-pos.z))}}]
@@ -85,7 +87,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
    gust+=dt
    // It waits for whoever falls behind and hurries when he is close.
    const speed=clamp(2.3+1.25*sin(gust*1.7)+(d<2.2?.5:0)-(d>11?1.8:0),.25,3.3)
-   if(left<.25){if(++leg===gale.length){fly='jump';gust=0;turn=0}return}
+   if(left<.25){if(++leg===gale.length){fly='jump';gust=0;turn=0;blast([3.35,6],.7)}return}
    turn+=speed*dt*5.5
    spin(hat.position.x+dx/left*speed*dt,.17+.16*Math.abs(sin(turn*.5)),hat.position.z+dz/left*speed*dt,turn)
   }else if(fly==='jump'){
@@ -172,7 +174,7 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  const asked=talk([lady,'Haben Sie das auch auf Deutsch?',['lady',0,1.86,2.9]],[me,'Německé knížky nemám, milostpaní. Ale tenhle obrázek rozumí každé řeči.',['lady',1.88,7.8,-.8]])
  scenes.pani=[
   {...asked,crowd:true,begin(){play.put(...ladyFront,dame.yaw+PI)},view:ladyView},
-  {end:4.9,crowd:true,begin(){audio.packSound('page')},
+  {end:4.9,crowd:true,begin(){audio.packSound('card')},
    view:(who,t)=>t>2.55?readPicture(cam,card,t-2.55):shot([14.23,1.69,-11.32],[14.61,1.25,-9.91],.018*t,1.3),
    walk(){givePicture(play.time)}},
   {...talk([lady,'Ach… wie schön. Děkuji.',['lady',7.82,10.95,4.5]]),crowd:true,view:ladyView,
@@ -198,9 +200,11 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
   const angle=i*2*PI/7+.24,r=.77+.07*sin(3*angle)
   return [flockAt[0]+r*sin(angle),flockAt[1]+r*cos(angle),angle+PI]
  }
+ const handful=[[.04,.74],[.87,1.59],[1.72,2.36],[2.49,3.14]]
+ let tossed=0
  function scatter(){
   if(joyful||thrown<.7)return
-  thrown=0;audio.packSound('paper')
+  thrown=0;if(!audio.voices?.effects.start('crumbs',.01,handful[tossed++%4]))audio.packSound('paper')
   const quiet=calm>=1;calm=0
   for(let i=0;i<10;i++){if(bits.length>=60)bits.shift();bits.push({t:0,x:flockAt[0]+1.7*(random()-.5),z:flockAt[1]+1.7*(random()-.5),h:.35+.3*random()})}
   if(quiet){for(let i=handfuls[count++%handfuls.length];i>0&&flock.called<goal;i--)flock.invite(place);status.textContent=''}
@@ -246,13 +250,24 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  document.body.append(board)
  const svg=board.querySelector('svg'),coals=[...board.querySelectorAll('.coal')],dot=board.querySelector('g'),says=board.querySelector('p')
  let nth=0,gone=0,auto=false,down=false
+ // The charcoal scrapes only while it moves. One recorded stroke follows another.
+ const strokes=[[.05,1.31],[1.51,2.99],[3.19,4.74],[4.94,6.28],[6.48,7.7],[7.9,9.7],[9.9,10.78]]
+ let scrape=null,moving=0,left=0,take=0
+ function rub(){
+  moving=.15
+  if(scrape)return
+  const [from,to]=strokes[take++%strokes.length];left=to-from-.05
+  scrape=audio.voices?.effects.start('charcoal',.03,[from,to])
+ }
+ function lift(){scrape?.(.12);scrape=null}
+ function scraping(dt){if(scrape&&((moving-=dt)<0||(left-=dt)<0))lift()}
  function show(){
   coals.forEach((c,i)=>{c.style.strokeDashoffset=1-(i<nth?1:i===nth?gone:0);c.style.opacity=i<nth||i===nth&&gone>0?1:0})
   const s=ends[min(nth,1)],[x,y]=s[0].map((v,i)=>lerp(v,s[1][i],nth>1?1:gone));dot.setAttribute('transform',`translate(${x} ${y})`);dot.style.display=nth>1?'none':''
   dot.querySelector('text').textContent=nth+1
   says.textContent=nth===0?'První čárka shora dolů.':nth===1?'A druhá zase nahoru.':'V jako Vincek.'
  }
- function forward(t){gone=min(1,max(gone,t));if(gone>=.985){audio.packSound('paper');nth++;gone=0;down=down&&nth<2;auto=false;if(nth===2)clock=0}show()}
+ function forward(t){if(t>gone)rub();gone=min(1,max(gone,t));if(gone>=.985){if(!scrape)audio.packSound('charcoal');nth++;gone=0;down=down&&nth<2;auto=false;if(nth===2)clock=0}show()}
  function trace(e){
   if(!down||nth>1)return
   const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100,[[a,b],[c,d]]=ends[nth],l=(c-a)**2+(d-b)**2,t=((x-a)*(c-a)+(y-b)*(d-b))/l
@@ -269,16 +284,17 @@ export function joy({play,folk,flock,touch,audio,done,dark,light,allowed,refresh
  scenes.pismeno=[
   {end:Infinity,mouse:true,begin(){nth=gone=0;auto=down=gaveUp=false;clock=0;beside();board.hidden=false;document.body.classList.add('singing');show()},
    press(){if(nth<2)auto=true},get offer(){return nth<2?'Nakreslit čárku':''},
-   act(dt){if(auto)forward(gone+dt*1.4);if(nth===2&&(clock+=dt)>1.3)play.next()},visible(v){board.hidden=!v},
+   act(dt){scraping(dt);if(auto)forward(gone+dt*1.4);if(nth===2&&(clock+=dt)>1.3)play.next()},visible(v){board.hidden=!v},
    view(){player.root.visible=false;wallShot(mine.x,1.05)},
-   finish(){gaveUp=nth<2;board.hidden=true;document.body.classList.remove('singing');if(!gaveUp)for(const o of mineV)drawn(o,1)}},
+   finish(){lift();gaveUp=nth<2;board.hidden=true;document.body.classList.remove('singing');if(!gaveUp)for(const o of mineV)drawn(o,1)}},
   {end:5.2,crowd:true,begin(){if(gaveUp)return;beside()},
    act(dt,t){
     if(gaveUp){play.next();return}
     const f=smoothstep(t,.8,2.2),g=smoothstep(t,2.7,4.1),i=t<2.45?0:1,[a,b]=hisV[i],k=i?g:f
     drawn(crooked[0],f);drawn(crooked[1],g)
+    scraping(dt);if(t>.95&&t<2.05||t>2.85&&t<3.95)rub()
     tip.set(lerp(a[0],b[0],k),level+lerp(a[1],b[1],k),back-.05);men.stand(vincekId,-.62,1.42,-.06,{hands:[null,tip]})
-   },view:()=>see([.35,1.55,.55],[-.6,1.36,1.95],.012*play.time)},
+   },finish:lift,view:()=>see([.35,1.55,.55],[-.6,1.36,1.95],.012*play.time)},
   {...started,end:started.end+.5,crowd:true,
    act(){if(gaveUp){play.next();return}men.stand(vincekId,-.62,1.3,PI/2-.15)},view:who=>talking[who]?.(),
    finish(){dark.sitAll();dark.free(.75,.35,PI/2);if(!gaveUp)finish('letter')}}

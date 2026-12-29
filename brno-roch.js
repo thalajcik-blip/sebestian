@@ -39,7 +39,7 @@ export function rochDialog(touch,audio){
   shown=b;zoom.hidden=false;others.forEach(o=>o.inert=true)
   const image=images[id];load(id);zoom.querySelector('img')?.remove();zoom.prepend(image)
   words.textContent=laid?p.line:'';lay.hidden=laid;lay.textContent=`Položit na ${next+1}. místo`;back.textContent=laid?'Zpět':'Vrátit'
-  audio.packSound('page');(laid?back:lay).focus({preventScroll:true})
+  audio.packSound('card');(laid?back:lay).focus({preventScroll:true})
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
   const q=image.getBoundingClientRect()
   image.animate([{transform:`translate(${r.x+r.width/2-q.x-q.width/2}px,${r.y+r.height/2-q.y-q.height/2}px) scale(${r.width/q.width})`},{transform:'none'}],{duration:260,easing:'ease-out'})
@@ -53,12 +53,12 @@ export function rochDialog(touch,audio){
  }
  function put(id,b){
   b.classList.add('laid');slots[next].append(b);status.textContent=pictures[id].line;b.querySelector('kbd')?.remove()
-  audio.packSound('page');audio.voices?.say(...pictures[id].voice);wrong=0;next++
+  audio.packSound('card');audio.voices?.say(...pictures[id].voice);wrong=0;next++
  }
  lay.onclick=()=>{
   const b=shown,id=+b.dataset.id
   if(id!==next){
-   hide();wrong++;audio.packSound('paper');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')
+   hide();wrong++;audio.packSound('card');b.classList.remove('no');void b.offsetWidth;b.classList.add('no')
    status.textContent=wrong<3?'To přišlo až později.':['Začíná to doma, v bohatém domě.','Potom potkal nemocné.','Potom onemocněl sám. Kdo mu pomohl?','Pak se vrátil domů.','Zbývá už jen poslední.'][next];return
   }
   // It stays large while he tells about it.
