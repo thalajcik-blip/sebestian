@@ -358,7 +358,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   {...talk([ve,'Ale ta je vaše. Je celá ohmataná.',.3,['book',4.75,8.3,5.4]],[me,'Čtu si v ní, když mě bolí nohy. Teď ji potřebuješ víc ty.',.7,['book',8.32,12.4,2]]),pose:sits,
    begin(){girl.hold('book');girl.watch(new V(-1.93,level+.86,face[2]))},act(dt,t){if(t>2.2)girl.watch(null)},view:who=>who===me&&play.time>3.6?views.on():views.onaDetail(),finish(){girl.watch(null);done.add('kniha');store()}},
   {memory:memories.predeni,voice:['memory-spinning',0,16.75,1.2],end:18.2,pose:sits},
-  {...talk([ve,'Ukažte ruku, ať vám poděkuju.',['thanks',0,2.15,5.2]],[me,'Takové hlouposti nech. Ruce se líbají svatým. Mně ji stačí podat.',.6,['thanks',2.18,7.6,2]]),pose:sits,
+  {...talk([ve,'Ukažte ruku, ať vám poděkuju.',['thanks',0,2.15,5.2]],[me,'Takové hlouposti nech. Ruce se líbají svatým. Mně ji stačí podat.',.6,['thanks-2',0,5.45,.4]]),pose:sits,
    begin(){lay();girl.hold('rest')},act(dt,t){if(t>.4)girl.hold('give')},view:who=>who===ve?views.ona():play.time>5.9?views.oba():views.on(),finish(){girl.hold('rest');done.add('dekuji');store()}},
   ...prayer()
  ]}

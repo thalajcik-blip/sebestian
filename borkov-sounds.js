@@ -10,8 +10,9 @@ const takes={
  'dog-growl':[[.15,1.18],[1.3,2.25],[2.37,3.38],[3.5,4.39],[4.51,5.27]],
  'dog-happy':[[.15,2.45],[2.57,4.62]],'dog-eat':[[.15,3.58]],
  'siskin-song':[[.15,3.63],[3.75,6.61],[6.73,11.61],[11.73,15.68]],'siskin-call':[[.15,1.08],[1.2,1.82]],
- // Waiting for their recordings: goat and milk.
- goat:[],milk:[],
+ // Líza bleats, one squeeze after another rings in the pail.
+ goat:[[.15,1.25],[1.37,2.23],[2.35,3.18],[3.3,4.32],[4.44,5.58]],
+ milking:[[.15,.67],[.79,1.29],[1.41,1.89],[2.01,2.52],[2.64,3.15],[3.27,3.8]],
  bell:[[.15,4.78],[4.9,9.37]],
  cowbell:[[.15,.8],[.92,1.57],[1.69,2.34],[2.46,3.11],[3.23,3.88],[4,4.65],[4.77,5.42],[5.54,6.19],[6.31,6.96],[7.08,7.73],[7.85,8.5]],
  cow:[[.15,2.08],[2.2,3.5]],beads:[[.15,.66],[.78,1.31],[1.43,1.94],[2.06,2.57]],
@@ -122,7 +123,7 @@ export function animals(audio){
   },
   // A stream into the pail, duller as it fills.
   milk(full=.5,side=0){
-   if(take('milk',1,side,.05))return
+   if(take('milking',1,side,.05))return
    const at=ctx.currentTime+.005,to=place(.16,side),n=noise(),b=ctx.createBiquadFilter(),e=ctx.createGain();b.type='bandpass';b.Q.value=2.2;b.frequency.setValueAtTime(3400-1700*full,at);b.frequency.exponentialRampToValueAtTime(2100-900*full,at+.24);e.gain.setValueAtTime(0,at);e.gain.linearRampToValueAtTime(1,at+.02);e.gain.exponentialRampToValueAtTime(.003,at+.27);n.connect(b).connect(e).connect(to);n.start(at,random()*.2,.28)
   },
   // Returns the function that ends his meal.
