@@ -36,7 +36,7 @@ function village(){
 
 export function spring({play,summer,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended}){
  const {scene,cam,pos,player,shot,scenes,spots,close,tell}=play,{room,girl,voice,lady,load,d,dog}=summer
- const {view,views,standing,sitting,sits,facing,caseDown,caseUp,put,run,turnTo,bark,stand,toHer,kept,sill,twitter}=summer.stage
+ const {view,views,standing,sitting,sits,facing,caseDown,caseUp,put,run,turnTo,bark,stand,toHer,kept,sill,twitter,tsooee}=summer.stage
  const {crowd}=late.cold,{all}=crowd,save=id=>{done.add(id);store()}
  let on=false,hour='jaro',told=false,smile=0,clock=0,full=false
  const sheetOf=seven(),beads=rosary(),blazovice=village();scene.add(sheetOf,beads,blazovice)
@@ -112,7 +112,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  scenes.jaro=[
   {...talk([narrator,'Zima byla dlouhá. Mučenka v okně nasadila poupě. A pak, jednoho rána, zaštěkal Pozor.',1.6,['spring',0,7.86,1.1]]),black:true,skip:'Přeskočit vyprávění',
    begin(){outdoors('jaro');put(...way(from),PI/2);barked=0;d.state='wait';d.x=.35;d.z=1.05;d.yaw=-PI/2;lady.stand(...gate,0);load.visible=false},
-   act(dt,t){const end=this.end;if(t>end-1.9&&barked<1||t>end-1.45&&barked<2||t>end-.6&&barked<3){barked++;bark()}},view:()=>shot([1.9,.95,2.1],[-6,1.1,3.3],0,1.2)},
+   act(dt,t){const end=this.end;if(t>end-1.9&&barked<1||t>end-1.45&&barked<2||t>end-.6&&barked<3){barked++;bark(.45)}},view:()=>shot([1.9,.95,2.1],[-6,1.1,3.3],0,1.2)},
   {end:9.4,cut:'in',skip:'Přeskočit',lines:[[6.1,me,'Pozore! Ty mě ještě znáš?',['spring',8.02,10.74,-4.6]]],
    live(){return play.time>6.1&&play.time<8.9?this.lines[0]:undefined},
    begin(){barked=0;d.state='wait'},
@@ -120,7 +120,8 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
    act(dt,t){
     // He barks at a stranger, stops, and knows.
     if(t<1.7){turnTo(pos.x,pos.z,dt);if(t>.25+.5*barked&&barked<3){barked++;bark()}dog.wag(.1)}
-    else if(t<2.5)dog.wag(.6)
+    else if(t<2.5){dog.wag(.6);barked=3}
+    else if(barked===3){barked=4;voice.happy(1,.2)}
     else if(!run(pos.x+.95,pos.z+.1,5.2,dt,.35))dog.wag(1)
     else turnTo(pos.x,pos.z,dt)
    },
@@ -184,10 +185,10 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   {...talk([me,'Slíbil jsem ti Vánoce, Verunko. A nepřišel jsem.',1,['answer',0,4.32,5.6]],[ve,'Já vím. Bylo mi smutno. A pak jsem zazvonila.',1.2,['answer',4.45,8.4,3.7]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   {...talk([me,'Slíbil jsem ti, že na něco přijdeme. K čemu tu jsi.',1.1,['answer',8.5,12.52,2.9]],[ve,'Oni mají ruce. Já mám oči.',.9,['answer',12.62,14.98,1.3]],[me,'A dohromady jste celý člověk.',1.2,['answer',15.06,17.64,6.2]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   // Her hands speak first.
-  {end:1.5,pose:sits,begin(){girl.hold('smooth')},view:()=>views.ruce()},
+  {end:1.5,pose:sits,begin(){girl.hold('smooth');voice.bed(1,.8)},view:()=>views.ruce()},
   {...talk([ve,'Bolí to pořád, strýčku.',1.2,['answer',17.68,19.5,2.8]],[me,'Já vím.',1.3,['answer',19.6,20.55,11]],[ve,'Ale už u toho nejsem sama.',1.4,['answer',20.58,22.34,1.6]]),pose:sits,act(dt,t){if(t>3)girl.hold('rest')},view:who=>who===ve?views.onaDetail():views.on()},
   // Six seconds of nothing. Only the siskin says something, once.
-  {end:6,silent:true,pose:sits,view:two,act(dt,t){if(t>3.2&&t-dt<=3.2)twitter()}},
+  {end:6,silent:true,pose:sits,view:two,act(dt,t){if(t>3.2&&t-dt<=3.2)tsooee()}},
   {end:.5,cut:'out',pose:sits,view:two,finish(){save('kcemu');free()}}
  ]
  // He gets up. The case waits on the floor, the flower in the window.
@@ -271,8 +272,12 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  scenes.kcemu=[again(true),...why()]
  scenes.domu=parting()
 
+ const morning={in:{'spring-morning':.25},out:{'spring-morning':1}},evening={in:{'evening-field':.12},out:{'evening-field':.6}}
  const api={
-  flower,get on(){return on},get name(){return hour==='jaro'?'Jaro · ráno':'Jaro · podvečer'},get beads(){return beads},
+  flower,get on(){return on},
+  get air(){return hour==='jaro'?summer.inside?morning.in:morning.out:summer.inside?evening.in:evening.out},
+  // Not at the gate, where he says he is sorry, nor under the song on the road.
+  get tune(){return summer.inside||hour!=='jaro'||scenes.pozde.includes(play.step)?null:'yard'},get name(){return hour==='jaro'?'Jaro · ráno':'Jaro · podvečer'},get beads(){return beads},
   hint(){
    if(!done.has('jaro'))return 'Jaro.'
    if(!done.has('pozde'))return 'V brance stojí paní Pilná.'

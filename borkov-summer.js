@@ -135,7 +135,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  // While he still stands, the camera shows him over her blanket.
  const standing=who=>who===ve?view([-1.05,1.24,.92],her,0,1.3):views.stoji()
  const sound=(step,...at)=>{let i=0;const begin=step.begin,act=step.act;return {...step,begin(){i=0;begin?.()},act(dt,t){act?.(dt,t);while(i<at.length&&t>=at[i][0])at[i++][1]()}}}
- const twitter=()=>room.sing(voice.chirp(1)??0)
+ const twitter=()=>room.sing(voice.chirp(1)??0),tsooee=()=>room.sing(voice.call(1)??0)
 
  // ---- The dog. While he barks one stands, while he is quiet one walks on.
  const paws=document.createElement('p');paws.id='paws';paws.hidden=true;paws.setAttribute('role','status');document.body.append(paws)
@@ -152,7 +152,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  }
  const turnTo=(x,z,dt)=>{const goal=atan2(x-d.x,z-d.z);d.yaw+=atan2(sin(goal-d.yaw),cos(goal-d.yaw))*(1-Math.exp(-dt*7))}
  const loud=()=>1.05/(1+(hypot(d.x-pos.x,d.z-pos.z)/7)**2)
- function bark(){pozor.bark();voice.bark(loud(),T.MathUtils.clamp((d.x-pos.x)/6,-.7,.7))}
+ function bark(level=loud()){pozor.bark();voice.bark(level,T.MathUtils.clamp((d.x-pos.x)/6,-.7,.7))}
  // He keeps between the guest and the window.
  function post(){const dx=toWindow.x-pos.x,dz=toWindow.z-pos.z,l=hypot(dx,dz)||1,far=min(1.55,max(.75,l-.2));return [pos.x+dx/l*far,pos.z+dz/l*far]}
  function phase(barks){
@@ -162,7 +162,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  function guard(dt,speed){
   if(d.state==='kennel'){
    turnTo(pos.x,pos.z,dt)
-   if(pos.z<-.55&&!play.busy){d.state='rush';pozor.pose('stand');pozor.wag(.15);bark();phase(true);d.left=9}
+   if(pos.z<-.55&&!play.busy){d.state='rush';pozor.pose('stand');pozor.wag(.15);bark();phase(true);d.left=9;d.next=.5}
    return
   }
   if(d.state==='rush'){
@@ -205,7 +205,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  {const p=bread.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=1+.16*sin(i*7.3);p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k)}bread.geometry.computeVertexNormals()}
 
  // Teeth in his trousers: the dog walks backwards and leads him to the gate.
- let trail=null,gone=0,growled=0,quip=false
+ let trail=null,gone=0,growled=0,quip=false,meal=null
  const toothless=['lines-sebestian',6.73,10.35,-1.6]
  const back=new V()
  scenes.kousnuti=[
@@ -232,7 +232,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   {...talk([ve,'Pozore! Ticho! To není zloděj, ten by nezdravil.',['dog',0,4.5,3.6]],[me,'Pozor se jmenuješ? Dobře. Tak já dávám.',.3,['dog',4.52,8.4,-.4]]),
    begin(){settle();pozor.pose('sit');d.look=null},
    view:who=>who===ve?shot([at.window[0]+(pos.x>at.window[0]?-1.5:1.5),1.5,-9.9],[at.window[0]+(pos.x>at.window[0]?.25:-.25),1.42,at.window[1]],.01*play.time,1.3):shot([d.x+.9*sin(d.yaw)+1.5*cos(d.yaw),.75,d.z+.9*cos(d.yaw)-1.5*sin(d.yaw)],[(d.x+pos.x)/2,.85,(d.z+pos.z)/2],0,1.3),
-   act(dt){turnTo(pos.x,pos.z,dt)},finish(){done.add('pes');store()}}
+   act(dt){turnTo(pos.x,pos.z,dt)},finish(){done.add('pes');store();voice.happy(.8)}}
  ]
  scenes.ticho=called
  scenes.chleba=[
@@ -247,8 +247,8 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
    act(dt,t){
     const h=player.root.rotation.y;turnTo(pos.x,pos.z,dt)
     if(t>.6&&t<1.9)run(pos.x+.82*sin(h),pos.z+.82*cos(h),1.4,dt,.03);d.look=hand
-    if(t>1.8&&growled!==99){growled=99;audio.voices?.effects.start('bread-tear',.05,[0,.6],.5)}
-   },finish(){bread.visible=false;d.look=null}},
+    if(t>1.8&&growled!==99){growled=99;meal=voice.eat(1)}
+   },finish(){meal?.(.8);bread.visible=false;d.look=null}},
   ...called
  ]
  spots.push({near:()=>d.state==='guard'&&!d.barks&&pos.z<-4.6&&hypot(d.x-pos.x,d.z-pos.z)<2.3,prompt:()=>'Ulomit kousek chleba',act(){growled=0;play.begin('chleba')}})
@@ -313,7 +313,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   {memory:memories.satek,voice:['memory-veronika',0,18.5,3.4],end:20,finish(){done.add('satek')}},
   sound({...talk([me,'A jak dlouho už ležíš?',['mistake',0,1.9,4.6]],[ve,'Kulhám od narození. A od třinácti mě bolí všechny klouby. Někdy obejdu dům. Většinou ne.',['mistake',1.94,9.03,4]],[me,'To máš velký dar od Boha. Nes trpělivě svou trnovou korunu a Pán Bůh ti dá v nebi zlatou.',.2,['mistake',9.07,16.19,3.4]]),view:standing},[.6,twitter],[9.1,twitter]),
   // She smooths the blanket and the siskin falls silent.
-  {end:2.2,begin(){girl.hold('smooth')},view:()=>views.ruce()},
+  {end:2.2,begin(){girl.hold('smooth');voice.bed(1)},view:()=>views.ruce()},
   {...talk([ve,'To mi říkají všichni, strýčku.',.3,['mistake',16.23,18.5,3.6]],[ve,'A pak vstanou a jdou domů.',.4,['mistake',18.7,20.8,7.5]]),view:()=>views.onaDetail(),finish(){girl.watch(window1)}},
   {end:4,offer:'',press(){},silent:true,view:()=>views.siroko()},
   {mouse:true,end:Infinity,silent:true,begin(){asked=new Set();offer()},finish(){ask.hide();answer=null;girl.watch(null)},visible:v=>ask.visible(v),live:()=>answer?.lines.findLast(([t])=>since>=t),
@@ -446,10 +446,12 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  return {
   room,girl,dog:pozor,shelf,d,voice,enter,leave,volume:tome,lady,load,almanac,
   get inside(){return indoors},get away(){return away},
+  // Verunka sings until he looks in, and again when he leaves.
+  get tune(){return indoors||!done.has('okno')||scenes.branka.includes(play.step)?null:'yard'},
   passable:room.passable,camera:(yaw,pitch,view)=>room.camera(pos,cam,yaw,pitch,view),
   openCase(){shelf.look();audio.voices?.say('books',10.7,14.2,1.2)},
   // The spring plays in the same yard and room.
-  stage:{view,views,standing,sitting,sits,facing,caseDown,caseUp,put,run,turnTo,bark,stand,toHer,gateAt,kept,sill,room,girl,voice,pozor,twitter},
+  stage:{view,views,standing,sitting,sits,facing,caseDown,caseUp,put,run,turnTo,bark,stand,toHer,gateAt,kept,sill,room,girl,voice,pozor,twitter,tsooee},
   hint(){
    if(!done.has('pes'))return gate?'Projdi dvorkem k oknu. Pomalu.':'Někdo zpívá. Jdi za hlasem.'
    if(!done.has('okno'))return 'Nahlédni do okna.'

@@ -119,13 +119,16 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  launch.onclick=openCase
  function interact(){if(!running||story.reading)return;expand(false);scenes.interact()}
  article.style.cssText='pointer-events:auto;cursor:pointer';article.onclick=interact
+ const wide={'evening-field':1},dim={'evening-field':.22}
  const story={
   resumed,interact,openCase,openAlbum,openJournal(){},openCard(){},onclose(){},
   get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open},get covered(){return false},get away(){return part===warm&&warm.away},
   // In autumn the player lies in bed, looks around and never walks.
-  get lying(){return late.lying},get autumn(){return late.on},get rain(){return last.on?0:late.rain},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
-  // The chapter is quiet: she sings in the yard and the room has no music.
-  get hush(){return true},get staged(){return scenes.staged},get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,
+  get lying(){return late.lying},get autumn(){return late.on},// What the air is full of, each loop with its loudness.
+  get air(){return part===late?late.air:part===last?last.air:warm.inside?dim:wide},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
+  // Music only outdoors and on the way across the blanket, never while somebody
+  // sings and never in the parlour.
+  get tune(){return part.tune},get staged(){return scenes.staged},get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,
   get indoors(){return late.on?!late.outside:warm.inside},passable:warm.passable,camera:(...a)=>(late.on?late:warm).camera(...a),
   turned:scenes.turned,walk:scenes.walk,leaving(){if(!scenes.busy)scenes.remark('away')},
   toggle(){if(!scenes.busy)button.click()},start:resumed&&part===warm?warm.resume():null,part:warm,late,last,

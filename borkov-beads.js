@@ -62,7 +62,7 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
   const o=list[i]
   // On the bad day the sixth one slips out of her fingers, once.
   if(round===1&&lost<0&&threaded()===5){lost=i;phase='lost';since=0;world(o.a,o.b,fallen,size);hint('Zrnko spadlo.');voice.click('bead',1.2);return}
-  o.on=threaded();o.s=0;voice.click('bead',.9)
+  o.on=threaded();o.s=0;voice.thread(1)
  }
  // A point on the thread, s metres behind the needle.
  function along(s,out){const f=clamp(s/step,0,links-1.001),i=f|0,t=f-i;out[0]=lerp(chain[i][0],chain[i+1][0],t);out[1]=lerp(chain[i][1],chain[i+1][1],t);return out}
@@ -95,7 +95,7 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
     list.forEach((o,i)=>{if(phase==='thread'&&o.on<0&&hypot(o.a-tip[0],o.b-tip[1])<.0165)catchBead(i)})
     if(phase==='thread'&&threaded()===count){
      if(!crossed&&since>0){crossed=.5;hint('A nakonec křížek.')}
-     if(crossed===.5&&hypot(tip[0]-crossAt[0],tip[1]-crossAt[1])<.026){crossed=1;phase='close';since=0;voice.click('bead',1);audio.discovery(true);hint('')}
+     if(crossed===.5&&hypot(tip[0]-crossAt[0],tip[1]-crossAt[1])<.026){crossed=1;phase='close';since=0;voice.thread(1);audio.discovery(true);hint('')}
     }
    }
    // The thread trails behind the needle.

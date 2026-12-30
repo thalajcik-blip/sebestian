@@ -163,10 +163,9 @@ function frame(dt){
  yaw=story.turned()??yaw;pitch=story.tilt??pitch
  $('aside').textContent=story.busy||story.autumn?'':story.indoors?'Světnice':place()
  if(!story.indoors)yard.update(dt,previous/1000)
- // Crickets and a wide field, behind the wall when he is inside.
- ambient('evening-field',story.autumn?0:story.indoors?.22:1)
- ambient('autumn-rain',story.rain)
- audio.update(pos,yaw,story.hush?'room':null)
+ // Crickets, rain, snow or a lark, whatever the season brings.
+ for(const name of airs)ambient(name,story.air[name]??0)
+ audio.update(pos,yaw,story.tune??'room')
  advanceWind(dt)
  // The dog and the leaves would smear in the frames kept for a still camera.
  if(!story.covered)draw(true)
@@ -174,11 +173,13 @@ function frame(dt){
 const around={}
 // The candle behind her window after sunset.
 function glow(f){yard.home.pane.material.color.setRGB(lerp(.05,1.7,f),lerp(.05,1.02,f),lerp(.06,.42,f))}
-// A loop that starts with its first need and later only changes its level.
+// A loop that starts with its first need, changes its level and ends in silence.
+const airs=['evening-field','autumn-rain','rain-window','winter-window','spring-morning','feathers','storm']
 function ambient(name,level){
  const one=around[name]??={level:0}
  if(!one.sound&&level)one.sound=audio.voices?.effects.start(name,1)
- if(one.sound&&(Math.abs(level-one.level)>.01||!level&&one.level))one.sound.gain(one.level=level)
+ if(one.sound&&!level){one.sound(1.2);one.sound=null;one.level=0}
+ else if(one.sound&&Math.abs(level-one.level)>.01)one.sound.gain(one.level=level)
 }
 function tick(time){
  const elapsed=Math.max(0,Math.min(.06,(time-previous)/1000))

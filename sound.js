@@ -1,6 +1,6 @@
 import {volume} from './settings.js'
 import {narrator} from './narrator.js?games'
-import {pastoral} from './pastoral.js?levels'
+import {pastoral,medley} from './pastoral.js?levels'
 import {playAccordion} from './accordion-track.js'
 import {cx,cz} from './chapel.mjs'
 import {meowSamples} from './meow.js'
@@ -36,6 +36,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // Firewood, apples, the house keys and the tomcat belong to the farewell. The
  // constable in Brno borrows the keys.
  if(!spring||town||cottage)names.push('case-open','case-close','case-down')
+ if(cottage)names.push('steps-snow')
  if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3',{priority:'low'}).then(r=>{
   if(!r.ok)throw new Error(r.statusText)
@@ -115,7 +116,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   tunes=volume(ctx,'music',master)
   talk=volume(ctx,'voices',master)
   speech=narrator(ctx,talk,location.search.includes("stats"))
-  score=chapterScore??(town?pastoral(ctx,sounds,tunes,'chapter-four-music-square.mp3',170.526):voices&&!cottage?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
+  score=chapterScore??(cottage?medley(ctx,sounds,tunes,{yard:['chapter-five-music-yard.mp3',177.1],journey:['chapter-five-music-journey.mp3',177.1],winter:['chapter-five-music-winter.mp3',140]}):town?pastoral(ctx,sounds,tunes,'chapter-four-music-square.mp3',170.526):voices?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
   // The jail of chapter IV has a quiet track of its own.
   if(town)cellar=pastoral(ctx,sounds,tunes,'chapter-four-music-jail.mp3',160,{waits:true,hushed:.05})
   chapterScore?.output.connect(master)
@@ -557,6 +558,11 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   if(!ctx||!playing||!enabled||document.hidden)return
   // Every gate of chapter IV is the door of the jail.
   if(town&&voices?.effects.start('jail-door-'+(shut?'shut':'open')))return
+  // The light door of the cottage in chapter V, two takes of each.
+  if(cottage){
+   const way=shut?'door-shut':'door-open',takes={'door-open':[[.15,2.3],[2.42,5.67]],'door-shut':[[.15,1.6],[1.72,3.6]]}[way]
+   if(voices?.effects.start(way,.004,takes[doorCount++%2]))return
+  }
   const t=ctx.currentTime,gate=recorded['barn-gate']
   // Unlatching with a creak, and from 2.75 seconds the thump of the latch.
   if(gate)return shut?excerpt(gate,t,2.745,1.4,.75,0,1,.004):excerpt(gate,t,.04,2.2,.75,0)
@@ -603,7 +609,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }
  // Nine small pictures slid and laid down, one after another.
  const cards=[[.03,.56],[.7,1.16],[1.3,1.82],[1.95,2.43],[2.56,3.05],[3.18,3.75],[3.88,4.42],[4.55,5.09],[5.22,5.77]]
- let cardCount=0,caseCount=0
+ let cardCount=0,caseCount=0,doorCount=0
  // The green case: from, how long and how loud. On his back it is set down softer.
  const casing={'case-open':[[.03,1.6],[1.76,1.04]],'case-close':[[.03,.82],[1.01,.94],[2.1,.5]],'case-down':[[.03,.97],[1.16,.91],[2.23,.92]]}
  function packSound(type){

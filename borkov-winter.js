@@ -47,7 +47,7 @@ export function winter(stage){
  const ask=choice(touch,'Verunka')
  const reader=new V(eye.x,eye.y-.1,eye.z),window2=new V(at.window[0]+.1,1.35,at.window[1]+.2)
  // Steps in the snow and boots knocked clean on the threshold.
- const stamp=(x,z,k=1)=>audio.contact({x,y:0,z},0,k,0,.6,z>0?'steps-wood':'steps-dirt')
+ const stamp=(x,z,k=1)=>audio.contact({x,y:0,z},0,k,0,.6,z>0?'steps-wood':'steps-snow')
 
  // ---- Snow on the window, the certificate from Prague goes over the bed.
  const plant=[inside.window[0]+.05,1.42,2.46],paper=certificate(),wall=[-2.965,1.5,1.2];paper.position.set(...wall);paper.rotation.y=PI/2;room.root.add(paper)
@@ -108,18 +108,18 @@ export function winter(stage){
   stranger.stand(x,z,yaw);stranger.stroll(gone);const grip=side(stranger,.3,.9+.012*sin(gone*5),.16)
   stranger.work({hands:[side(stranger,-.24,.86,.05),grip],at:null,only:'arms'})
   lantern.visible=true;lantern.position.copy(grip);lantern.rotation.z=.1*sin(gone*4.6);const pool=lantern.getObjectByName('pool');pool.position.y=.035-grip.y;pool.rotation.z=-lantern.rotation.z
-  if(floor(gone/.66)!==floor(before/.66))audio.contact({x:0,y:0,z:0},0,gone%1.32<.66?1:-1,0,.5/(1+(x/4)**2),'steps-dirt')
+  if(floor(gone/.66)!==floor(before/.66))audio.contact({x:0,y:0,z:0},0,gone%1.32<.66?1:-1,0,.6/(1+(x/4)**2),'steps-snow')
  }
  const lane1=()=>seenOut(clamp(x,-5.5,6)*.86,.6,.55)
  let breath=0
  const steps=()=>[
   {end:4,cut:'in',silent:true,begin(){stage.enter('podvecer');stage.sit('pec','latani');stage.quiet=true;dated()},view:()=>{const m=almanac.middle();sight(m.x,m.y-level,m.z,.05+.018*play.time)}},
   // Somebody walks in the snow outside.
-  {end:3.6,silent:true,begin(){gone=0;stage.astray=true},act(dt,t){if(t>.9&&floor(t/.62)!==floor((t-dt)/.62))audio.contact({x:0,y:0,z:0},0,floor(t/.62)%2?1:-1,0,.1+.03*t,'steps-dirt');if(t>1.4)girl.watch(target.set(-1.4,level+1.4,2.6))},view:()=>stage.toHer()},
+  {end:3.6,silent:true,begin(){gone=0;stage.astray=true},act(dt,t){if(t>.9&&floor(t/.62)!==floor((t-dt)/.62))audio.contact({x:0,y:0,z:0},0,floor(t/.62)%2?1:-1,0,.16+.05*t,'steps-snow');if(t>1.4)girl.watch(target.set(-1.4,level+1.4,2.6))},view:()=>stage.toHer()},
   // The ribbon from the fair goes into the book.
   {end:3.2,begin(){almanac.show(null);stage.book('otevrena');girl.hold('work');girl.point([-1.92,.9,bz+.02],[-2.0,.85,bz-.105]);stage.mark();audio.packSound('page')},act(dt,t){if(t>1.7&&t-dt<=1.7){stage.book('zavrena');girl.hold('rest');audio.packSound('close')}},view:()=>view([-1.3,1.2,1.1],[-1.93,.84,1.82],.01*play.time,1.3)},
   {end:.5,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){stage.astray=false;stage.outside('podvecer');x=-7.6;gone=0;breath=0;melt(0)}},
-  {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.hiss(.6)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},...icy,begin(){frost.hidden=false},view:()=>seenOut(-3.4,.6,.55)},
+  {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.breathe(1)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},...icy,begin(){frost.hidden=false},view:()=>seenOut(-3.4,.6,.55)},
   {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},...icy,act(dt){passing(dt)},view:lane1},
   {end:.5,cut:'out',...icy,view:lane1,finish(){stranger.stroll(null);stranger.work(null);stranger.away();lantern.visible=false;frame.hidden=frost.hidden=true;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
   {...talk([ve,'To nebyl on.',.5,['steps',2.12,3.4,8]],[mother,'Nebyl.',.7,['steps',3.6,4.75,8.5]],[ve,'Říkal, že by dal vědět.',.9,['steps',4.98,6.75,9.5]]),cut:'in',view:who=>who===mother?stage.toMother():stage.toHer()},
@@ -257,7 +257,7 @@ export function winter(stage){
   mouse:true,end:Infinity,get skip(){return phase2==='ask'?'':'Přeskočit'},press(){if(phase2!=='ask'){audio.voices?.stop();at2=99}},
   live:()=>(phase2==='read'||phase2==='dull')&&at2>=wait&&at2<spokeFor?[0,ve,storm[part].text,voiceOf(part,chosen)]:undefined,
   singing:n=>n===names.havelka&&yawn>.5&&yawn<2.2,
-  begin(){part=0;ruled=new Set();girl.lie(true);stage.book('nad');girl.hold('above');stage.reach(true);question()},
+  begin(){part=0;waves=0;still=false;ruled=new Set();girl.lie(true);stage.book('nad');girl.hold('above');stage.reach(true);question()},
   visible(v){ask.visible(v);stage.reach(v)},finish(){ask.hide();hint('');stage.reach(false);tone(-1);stage.quiet=true},
   act(dt){
    const before=at2;at2+=dt;const pass=s=>before<s&&at2>=s
@@ -291,6 +291,18 @@ export function winter(stage){
   }
  }
  let feather=null
+ // The hands slow down as they listen and begin to hear the lake. It is loudest
+ // when he gets up, sinks at his word and is gone with the last sentence.
+ let waves=0,still=false
+ const swell=[.4,.3,1,.45,0],busy=[1,.75,.6,.4,0],quietly={'winter-window':1},yardly={'winter-window':1.5},full={'winter-window':.6,feathers:0,storm:0}
+ function air(out){
+  if(!crowd.working)return out?yardly:quietly
+  const reads=play.step===reading
+  if(reads&&(phase2==='read'&&(part===4?at2>=wait:at2>spokeFor*.35)))waves=swell[part]
+  if(reads&&part===4&&phase2==='read'&&at2>=wait)still=true
+  full.storm=reads?waves*(phase2==='dull'?.4:1):0;full.feathers=still?0:reads?busy[part]:1
+  return full
+ }
  const visit=()=>[
   ...arrival(['rezka','fanynka'],[names.rezka,'Nesu to peří. A Fanynku, ta by mi doma neusnula.',['guests',0,4.13,-0.1]],{first:true,h:1.24}),
   ...arrival(['barusa'],[names.barusa,'Já se přišla jen ohřát.',['guests',4.18,6.14,-0.4]],{h:1.3}),
@@ -298,7 +310,7 @@ export function winter(stage){
   ...arrival(['havelka'],[names.havelka,'Já jen na chvilku. Postojím u dveří.',['guests',9.98,13.34,-0.8]],{h:1.46}),
   {end:2.6,cut:'in',begin(){sitDown();stage.refresh()},view:()=>view([1.15,1.5,1.35],[-1.15,.98,-1.65],.012*play.time,1.3)},
   // It is a bad day, so she reads lying down.
-  {...talk([ve,'Mami, co mám číst?',.2,['guests',13.44,15.4,4]],[mother,'Začni tou bouřkou. Ta dostala i mě.',.7,['guests',15.55,18.6,3.2]]),begin(){girl.lie(true)},view:who=>who===mother?together():stage.toHer(),finish(){save('beseda')}}
+  {...talk([ve,'Mami, co mám číst?',.2,['guests',13.44,15.4,4]],[mother,'Začni tou bouřkou. Ta dostala i mě.',.7,['guests',15.55,18.6,3.2]]),begin(){girl.lie(true);voice.bed(2)},view:who=>who===mother?together():stage.toHer(),finish(){save('beseda')}}
  ]
  const session=()=>[
   reading,
@@ -322,8 +334,8 @@ export function winter(stage){
  const outsideHim=(push=0)=>play.shot([at.window[0]+.05,1.5,at.window[1]+.05],[stop[0]-.1,1.36,stop[1]],push,1)
  const milk=()=>[
   {end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.3*play.time),finish(){stage.outside('mraz');jug.rotation.y=0;shelf.visible=jug.visible=true;shelf.position.set(...board);crowd.hat.visible=true;along=0;walked=0;carry(0,0)}},
-  {end:4.6,cut:'in',...behind,skip:'Přeskočit',act(dt,t){along=min(1,along+dt/3.7);walked+=dt*1.25*(along<1);carry(along<1?1:0,0)},view:()=>outsideHim()},
-  {end:1.9,...behind,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.click('bead',1.6)},view:()=>outsideHim(.02*play.time)},
+  {end:4.6,cut:'in',...behind,skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);walked+=dt*1.25*(along<1);carry(along<1?1:0,0)},view:()=>outsideHim()},
+  {end:1.9,...behind,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.jug(0,1)},view:()=>outsideHim(.02*play.time)},
   {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',1.4,['milk',8.88,10.98,4.6,3200]]),...behind,act(){carry(0,2)},view:()=>outsideHim(.04+.004*play.time)},
   {end:.6,cut:'out',...behind,view:()=>outsideHim(.1),finish(){frame.hidden=true;shelf.visible=jug.visible=false;crowd.out();save('mleko');morning()}}
  ]
@@ -367,6 +379,7 @@ export function winter(stage){
   // What stays in the room for the spring.
   stay(){hung();stage.mark()},
   end(){almanac.show(null);held.visible=shelf.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();room.table.visible=true;girl.lie(false)},
+  air,
   get part(){return part},get phase(){return phase2||phase},get way(){return storm[part]?.way},get alone(){return alone()},
   // From the end of the autumn or after a reload.
   begin(){
