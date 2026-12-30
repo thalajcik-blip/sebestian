@@ -37,7 +37,7 @@ export const memories={
   lines:[[0,'Když jsem byl kluk, půjčila mi teta Apolena bibli.'],[3.55,'V zimě ženy předly a já jim četl. Kolovraty vrčely, a já musel číst hodně nahlas.'],[10.2,'Jedna mi tenkrát řekla: My máme ruce, ty máš oči. Dohromady jsme celý člověk.']],
   art:[[0,'predeni-bible','Teta podává chlapci velkou knihu, sotva ji udrží',true],[1,'predeni-zima','Ženy u kolovratů a uprostřed chlapec s knihou',true],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]},
  slova:{title:'Kam došla slova',where:'Borkov',hint:'Přečti sousedům v zimě z nové knihy.',
-  lines:[[0,'Rézka to ráno vyprávěla u potoka. Prádlo jí málem uplavalo.'],[4.87,'Tonča to řekla muzikantům. Přestali hrát, aby slyšeli konec.'],[9.32,'Baruša to povídala vnukům. Trochu jinak. Ale lépe.'],[13.35,'Neušla jsem ani krok. A byla jsem v každém domě.']],
+  lines:[[0,'Rézka to ráno vyprávěla u potoka. Prádlo jí málem uplavalo.'],[4.6,'Tonča to řekla muzikantům. Přestali hrát, aby slyšeli konec.'],[9.2,'Baruša to povídala vnukům. Trochu jinak. Ale lépe.'],[13.45,'Neušla jsem ani krok. A byla jsem v každém domě.']],
   art:[[0,'slova-potok','Ženy u zimního potoka, Rézka rozhazuje rukama a košile jí odplouvá',true],[1,'slova-muzika','Muzikanti s nástroji na kolenou poslouchají Tonču',true],[2,'slova-perina','Stará Baruša a tři děti pod jednou peřinou',true],[3,'slova-okna','Noční Borkov shora, sníh a v každém okně světlo',true]]}
 }
 // How long a line takes to say, and lines one after another. After the text come
@@ -357,7 +357,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   {...talk([ve,'Ale ta je vaše. Je celá ohmataná.',.3,['book',4.75,8.3,5.4]],[me,'Čtu si v ní, když mě bolí nohy. Teď ji potřebuješ víc ty.',.7,['book',8.32,12.4,2]]),pose:sits,
    begin(){girl.hold('book');girl.watch(new V(-1.93,level+.86,face[2]))},act(dt,t){if(t>2.2)girl.watch(null)},view:who=>who===me&&play.time>3.6?views.on():views.onaDetail(),finish(){girl.watch(null);done.add('kniha');store()}},
   {memory:memories.predeni,voice:['memory-spinning',0,16.75,1.2],end:18.2,pose:sits},
-  {...talk([ve,'Ukažte ruku, ať vám poděkuju.',['thanks',0,2.15,5.2]],[me,'Takové hlouposti nech. Ruce se líbají knězi. Mně ji stačí podat.',.6,['thanks',2.18,7.6,2]]),pose:sits,
+  {...talk([ve,'Ukažte ruku, ať vám poděkuju.',['thanks',0,2.15,5.2]],[me,'Takové hlouposti nech. Ruce se líbají svatým. Mně ji stačí podat.',.6,['thanks',2.18,7.6,2]]),pose:sits,
    begin(){lay();girl.hold('rest')},act(dt,t){if(t>.4)girl.hold('give')},view:who=>who===ve?views.ona():play.time>5.9?views.oba():views.on(),finish(){girl.hold('rest');done.add('dekuji');store()}},
   ...prayer()
  ]}

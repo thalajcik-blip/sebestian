@@ -8,7 +8,7 @@
 import * as T from 'three'
 import {choice} from './summer-choice.js'
 import {guests,traces,names,places,cap} from './borkov-guests.js'
-import {memories} from './borkov-summer.js'
+import {memories,talk} from './borkov-summer.js'
 import {road} from './borkov-ground.js'
 import {at} from './pastouska.js'
 import {masonry,dice} from './brno-masonry.js'
@@ -21,29 +21,25 @@ const narrator='Vypravěč',mother='Paní Pilná'
 export const order=['zima','kroky','rezka','tonca','barusa','fanynka','havelka','pozvani','beseda','cetba','mleko','slova']
 export const invited=['rezka','tonca','barusa','fanynka','havelka']
 // What they say and what she can answer: how she feels or what has occurred to
-// her. Both ways work, everybody only takes them differently.
+// her. Both ways work, everybody only takes them differently. Each line has its recording.
 const talks={
- rezka:{says:'Nemám čas! Doma na mě čeká pytel peří.',feel:'Chybíte mi, teto.',felt:'I ty mně. Ale co s tím peřím?',idea:'A co kdybyste ho přinesla sem?',taken:'Peří? K tobě?',last:'Vezměte ho s sebou. Vy máte ruce, já mám oči.'},
- tonca:{says:'Já… jdu k muzice. Nezlob se.',feel:'Je mi smutno.',felt:'Mně taky. Můžu na chvilku?',idea:'Přijď mi potom povědět, co hráli.',taken:'Tobě ráda. Nikdo jiný neposlouchá.'},
- barusa:{says:'Neznám písmenka, děvenko. Na co bych tam lezla.',feel:'Nechci číst sama.',felt:'Sama? To znám. Udělej mi místo.',idea:'Já je znám za vás. Vy znáte všechno, co v knížkách není.',taken:'To se teda podívám.'},
- fanynka:{says:'A budou tam obrázky?',feel:'Nevím. Ale budeš tam ty.',felt:'Tak to jdu!',idea:'Když ne, tak si je vymyslíme.',taken:'Já umím psa!'},
- havelka:{says:'Knížky? Ty krávu nenahradí.',feel:'Chybí nám Stračena.',felt:'Jí vy taky. Pořád kouká k vám.',idea:'Přijďte se podívat, co za ni maminka koupila.',taken:'Jen na skok.'}
+ rezka:{says:['Nemám čas! Doma na mě čeká pytel peří.',['invite-rezka',0,2.95,-2]],feel:['Chybíte mi, teto.',['invite-rezka',3.18,4.72,7.5]],felt:['I ty mně. Ale co s tím peřím?',['invite-rezka',4.88,7.83,3]],idea:['A co kdybyste ho přinesla sem?',['invite-rezka',7.93,10.25,3.8]],taken:['Peří? K tobě?',['invite-rezka',10.27,12.03,2.2]],last:['Vezměte ho s sebou. Vy máte ruce, já mám oči.',['invite-rezka',12.05,15.55,4.3]]},
+ tonca:{says:['Já… jdu k muzice. Nezlob se.',['invite-tonca',.02,3.32,9]],feel:['Je mi smutno.',['invite-tonca',3.42,4.6,5.3]],felt:['Mně taky. Můžu na chvilku?',['invite-tonca',4.7,7.1,9.5]],idea:['Přijď mi potom povědět, co hráli.',['invite-tonca',7.13,9.28,2.9]],taken:['Tobě ráda. Nikdo jiný neposlouchá.',['invite-tonca',9.3,12,7]]},
+ barusa:{says:['Neznám písmenka, děvenko. Na co bych tam lezla.',['invite-barusa',.08,3.74,2.9]],feel:['Nechci číst sama.',['invite-barusa',3.78,5.25,6.2]],felt:['Sama? To znám. Udělej mi místo.',['invite-barusa',5.36,8.42,-1.8]],idea:['Já je znám za vás. Vy znáte všechno, co v knížkách není.',['invite-barusa',8.45,12.58,4.2]],taken:['To se teda podívám.',['invite-barusa',12.6,14.5,2.5]]},
+ fanynka:{says:['A budou tam obrázky?',['invite-fanynka',.02,1.88,1.2]],feel:['Nevím. Ale budeš tam ty.',['invite-fanynka',1.95,4.44,3.8]],felt:['Tak to jdu!',['invite-fanynka',4.46,5.52,-2.6]],idea:['Když ne, tak si je vymyslíme.',['invite-fanynka',5.54,7.9,6.4]],taken:['Já umím psa!',['invite-fanynka',7.97,9.5,-1.9]]},
+ havelka:{says:['Knížky? Ty krávu nenahradí.',['invite-havelka',.03,3,1.5]],feel:['Chybí nám Stračena.',['invite-havelka',3.1,4.7,8.5]],felt:['Jí vy taky. Pořád kouká k vám.',['invite-havelka',4.88,7.66,6.7]],idea:['Přijďte se podívat, co za ni maminka koupila.',['invite-havelka',7.7,10.48,3.3]],taken:['Jen na skok.',['invite-havelka',10.51,11.85,.4]]}
 }
 // The storm: how each line wants to be read and what the faces say before.
 const ways=['Nahlas','Potichu','Počkat']
 const storm=[
- {text:'Zvedl se vítr a vlny házely lodičkou sem a tam.',way:0,ask:'Vítr, vlny, lodička. Jak to přečteš?',hint:'Rézce a Baruše klesá hlava. Chtělo by to vítr až do světnice.'},
- {text:'A Ježíš vzadu na polštáři spal.',way:1,ask:'A teď? On spí.',hint:'Fanynka se drží mámy a skoro nedýchá.'},
- {text:'Vzbudili ho: „Mistře, vždyť zahyneme!“ On vstal…',way:2,ask:'On vstal… A co teď?',hint:'Všichni vzhlédli. Ruce s peřím zpomalují.'},
- {text:'…a řekl větru: „Mlč!“',way:0,ask:'Jak se mluví s větrem?',hint:'Čekají. Ten vítr je pořád slyšet.'},
- {text:'„A bylo ticho.“',way:2,ask:'A bylo ticho.',hint:'Nikdo se ani nepohne.'}
+ {text:'Zvedl se vítr a vlny házely lodičkou sem a tam.',aloud:['storm-loud',0,4.15,3.4],softly:['storm-quiet',.16,4.3,7],way:0,ask:'Vítr, vlny, lodička. Jak to přečteš?',hint:'Rézce a Baruše klesá hlava. Chtělo by to vítr až do světnice.'},
+ {text:'A Ježíš vzadu na polštáři spal.',aloud:['storm-loud',4.24,6.87,2.8],softly:['storm-quiet',4.58,7.15,8],way:1,ask:'A teď? On spí.',hint:'Fanynka se drží mámy a skoro nedýchá.'},
+ {text:'Vzbudili ho: „Mistře, vždyť zahyneme!“ On vstal…',aloud:['storm-loud',6.93,11.19,3.2],softly:['storm-quiet',7.46,11.85,2.2],way:2,ask:'On vstal… A co teď?',hint:'Všichni vzhlédli. Ruce s peřím zpomalují.'},
+ {text:'…a řekl větru: „Mlč!“',aloud:['storm-loud',11.22,13.05,2.6],softly:['storm-quiet',11.94,13.9,3],way:0,ask:'Jak se mluví s větrem?',hint:'Čekají. Ten vítr je pořád slyšet.'},
+ {text:'„A bylo ticho.“',aloud:['storm-loud',13.14,14.4,5],softly:['storm-quiet',14.07,15.35,11.5],way:2,ask:'A bylo ticho.',hint:'Nikdo se ani nepohne.'}
 ]
-const spoken=text=>.9+text.split(/\s+/).length/2.4
-function talk(...lines){
- let t=0
- const timed=lines.map(([who,text,rest=0])=>{const start=t;t+=spoken(text)+rest;return [start,who,text]})
- return {lines:timed,end:t+.3}
-}
+// "Počkat" is the quiet reading after a silence.
+const pause=.9,voiceOf=(part,way)=>storm[part][way?'softly':'aloud']
 
 export function winter(stage){
  const {play,summer,touch,audio,done,save,ended,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,behind,frame,hint,settle}=stage
@@ -56,13 +52,14 @@ export function winter(stage){
  // ---- Snow on the window, the certificate from Prague goes over the bed.
  const plant=[inside.window[0]+.05,1.42,2.46],paper=certificate(),wall=[-2.965,1.5,1.2];paper.position.set(...wall);paper.rotation.y=PI/2;room.root.add(paper)
  const nail=(...at)=>{paper.position.set(...at)}
+ const sealed=talk([ve,'Mami, je to i s razítkem!',.2,['certificate',5.02,7.72,2.6]],[ve,'„Rod Pilných, členové Dědictví svatého Jana.“',.9,['certificate',7.78,11.45,4.5]])
  const opening=()=>[
-  {...talk([narrator,'Napadl sníh. Z fary přišla kniha z Prahy a s ní listina.',1.2]),cut:'in',skip:'Přeskočit vyprávění',
+  {...talk([narrator,'Napadl sníh. Z fary přišla kniha z Prahy a s ní listina.',1.2,['certificate',0,5,1.3]]),cut:'in',skip:'Přeskočit vyprávění',
    begin(){stage.year='zima';stage.enter('zima');stage.sit('pec','latani');stage.book('zavrena')},
    view:()=>view([plant[0]-.12+.05*play.time,1.36,1.42-.03*play.time],plant,0,1.15)},
-  {...talk([ve,'Mami, je to i s razítkem!',.2],[ve,'„Rod Pilných, členové Dědictví svatého Jana.“',.9]),begin(){stage.book('');girl.hold('book');nail(-1.9,.95,bz);paper.lookAt(eye);paper.visible=true},
-   view:()=>play.time<spoken('Mami, je to i s razítkem!')?stage.toHer():sight(-1.9,.95,bz,cam.aspect>1?.06:-.1)},
-  {...talk([mother,'Tak vidíš. A tys říkala, že nemáme po kom dědit.',.7]),view:()=>stage.toMother(1.2),finish(){hung()}},
+  {...sealed,begin(){stage.book('');girl.hold('book');nail(-1.9,.95,bz);paper.lookAt(eye);paper.visible=true},
+   view:()=>play.time<sealed.lines[1][0]?stage.toHer():sight(-1.9,.95,bz,cam.aspect>1?.06:-.1)},
+  {...talk([mother,'Tak vidíš. A tys říkala, že nemáme po kom dědit.',.7,['certificate',11.46,15.75,1.6]]),view:()=>stage.toMother(1.2),finish(){hung()}},
   {end:3.2,cut:'in',begin(){girl.hold('rest');stage.book('zavrena')},view:()=>view([-1.45,1.42,.95],[-2.9,1.42,1.42],.02*play.time,1.2)},
   {end:.5,cut:'out',view:()=>view([-1.45,1.42,.95],[-2.9,1.42,1.42],.064,1.2),finish(){save('zima')}},
   ...steps()
@@ -123,9 +120,9 @@ export function winter(stage){
   {end:3.2,begin(){almanac.show(null);stage.book('otevrena');girl.hold('work');girl.point([-1.92,.9,bz+.02],[-2.0,.85,bz-.105]);stage.mark();audio.packSound('page')},act(dt,t){if(t>1.7&&t-dt<=1.7){stage.book('zavrena');girl.hold('rest');audio.packSound('close')}},view:()=>view([-1.3,1.2,1.1],[-1.93,.84,1.82],.01*play.time,1.3)},
   {end:.5,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){stage.astray=false;stage.outside('podvecer');x=-7.6;gone=0;breath=0;melt(0)}},
   {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.hiss(.6)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},...icy,begin(){frost.hidden=false},view:()=>seenOut(-3.4,.6,.55)},
-  {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!']],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},...icy,act(dt){passing(dt)},view:lane1},
+  {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},...icy,act(dt){passing(dt)},view:lane1},
   {end:.5,cut:'out',...icy,view:lane1,finish(){stranger.stroll(null);stranger.work(null);stranger.away();lantern.visible=false;frame.hidden=frost.hidden=true;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
-  {...talk([ve,'To nebyl on.',.5],[mother,'Nebyl.',.7],[ve,'Říkal, že by dal vědět.',.9]),cut:'in',view:who=>who===mother?stage.toMother():stage.toHer()},
+  {...talk([ve,'To nebyl on.',.5,['steps',2.12,3.4,8]],[mother,'Nebyl.',.7,['steps',3.6,4.75,8.5]],[ve,'Říkal, že by dal vědět.',.9,['steps',4.98,6.75,9.5]]),cut:'in',view:who=>who===mother?stage.toMother():stage.toHer()},
   // She strokes her hand and goes for wood.
   {end:.5,cut:'out',view:()=>stage.toHer(),finish(){stage.sit('postel','ruka')}},
   {end:3,cut:'inout',view:()=>stage.side(),finish(){audio.gateSound?.(false);save('kroky');lonely()}}
@@ -147,10 +144,10 @@ export function winter(stage){
   id=next;phase='walk';t=0;gone=0;way=['rezka','barusa','fanynka'].includes(id)?-1:1;x=-way*(id==='barusa'?5.2:7.6);z=lane(x);line=null;lead=0
   for(const o of invited)if(o!==id)all[o].away()
  }
- function says(who,text,then,rest=.3){line={who,text,end:spoken(text)+rest,then};t=0;phase='line'}
+ function says(who,[text,voice],then,rest=.3){line={who,text,voice,end:voice[2]-voice[1]+rest,then};t=0;phase='line'}
  function offer(){
   phase='ask';t=0;const q=talks[id],flip=invited.indexOf(id)%2,leave=()=>{phase='leave';t=0;save(id)}
-  ask.ask(`${names[id]}: „${q.says}“`,flip?[q.idea,q.feel]:[q.feel,q.idea],i=>{
+  ask.ask(`${names[id]}: „${q.says[0]}“`,flip?[q.idea[0],q.feel[0]]:[q.feel[0],q.idea[0]],i=>{
    ask.hide();const heart=i===(flip?1:0)
    says(ve,heart?q.feel:q.idea,()=>says(names[id],heart?q.felt:q.taken,()=>q.last?says(ve,q.last,leave,.4):leave(),.5),.2)
   },false)
@@ -159,8 +156,8 @@ export function winter(stage){
  const step={
   mouse:true,end:Infinity,
   get offer(){return phase==='walk'&&abs(x)<7.2?'Zazvonit':phase==='line'?'Přeskočit':''},get skip(){return 'Počkej, někdo jde…'},
-  press(){if(phase==='walk'&&abs(x)<7.2)ring();else if(phase==='line')t=line.end},
-  live:()=>phase==='line'?[0,line.who,line.text]:undefined,
+  press(){if(phase==='walk'&&abs(x)<7.2)ring();else if(phase==='line'){audio.voices?.stop();t=line.end}},
+  live:()=>phase==='line'?[0,line.who,line.text,line.voice]:undefined,
   begin(){queue=invited.filter(o=>!done.has(o));coming(queue.shift())},
   visible(v){ask.visible(v);behind.visible(v)},
   finish(){ask.hide();crowd.out()},
@@ -199,7 +196,7 @@ export function winter(stage){
  function side(a,s,h,f){const r=a.root.rotation.y,o=hs[s<0?0:1];return o.set(a.root.position.x+s*cos(r)+f*sin(r),a.root.position.y+h*a.root.scale.y,a.root.position.z-s*sin(r)+f*cos(r))}
  function onward(){if(queue.length)coming(queue.shift());else play.next()}
  const inviting=()=>[
-  {...talk([ve,'Tak dobře. Když nikdo nejde, zazvoním já.',.3]),begin(){girl.hold('rest')},view:()=>stage.toHer()},
+  {...talk([ve,'Tak dobře. Když nikdo nejde, zazvoním já.',.3,['steps',7.5,10.6,3.1]]),begin(){girl.hold('rest')},view:()=>stage.toHer()},
   {end:1.3,begin(){room.ring();voice.ring('cord',1,-.4)},view:()=>sight(-1.6,1.33,1.6)},
   {end:.45,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){almanac.show(null);stage.outside('zima')}},
   step,
@@ -247,18 +244,18 @@ export function winter(stage){
  // ---- "Čti, ať to vidí".
  // The subtitle is as loud as she is.
  const tone=i=>{document.body.classList.toggle('aloud',i===0);document.body.classList.toggle('softly',i===1)}
- let part=0,at2=0,phase2='',ruled=new Set(),chosen=0,spokeFor=0
+ let part=0,at2=0,phase2='',ruled=new Set(),chosen=0,spokeFor=0,wait=0
  function question(){
   tone(-1)
   phase2='ask';at2=0;hint('')
   if(part===0)crowd.feel('bored','rezka','barusa');if(part===1){crowd.feel('work');crowd.feel('hug','fanynka')}
   if(part===2)crowd.feel('listen','tonca','fanynka');if(part===3)crowd.feel('air');if(part===4)crowd.feel('listen')
-  ask.ask(storm[part].ask,ways,i=>{ask.hide();hint('');chosen=i;tone(i);phase2=i===storm[part].way?'read':'dull';at2=0;spokeFor=spoken(storm[part].text)+(i===1?.8:i===2?.2:0);if(phase2==='dull')ruled.add(i);else ruled=new Set()},true,ruled)
+  ask.ask(storm[part].ask,ways,i=>{ask.hide();hint('');chosen=i;tone(i);phase2=i===storm[part].way?'read':'dull';at2=0;const [,from,to]=voiceOf(part,i);wait=i===2?pause:0;spokeFor=wait+to-from+.3;if(phase2==='dull')ruled.add(i);else ruled=new Set()},true,ruled)
  }
  const after=[2.6,3,3.6,3.2,5.2]
  const reading={
-  mouse:true,end:Infinity,get skip(){return phase2==='ask'?'':'Přeskočit'},press(){if(phase2!=='ask')at2=99},
-  live:()=>(phase2==='read'||phase2==='dull')&&at2<spokeFor?[0,ve,storm[part].text]:undefined,
+  mouse:true,end:Infinity,get skip(){return phase2==='ask'?'':'Přeskočit'},press(){if(phase2!=='ask'){audio.voices?.stop();at2=99}},
+  live:()=>(phase2==='read'||phase2==='dull')&&at2>=wait&&at2<spokeFor?[0,ve,storm[part].text,voiceOf(part,chosen)]:undefined,
   singing:n=>n===names.havelka&&yawn>.5&&yawn<2.2,
   begin(){part=0;ruled=new Set();girl.lie(true);stage.book('nad');girl.hold('above');stage.reach(true);question()},
   visible(v){ask.visible(v);stage.reach(v)},finish(){ask.hide();hint('');stage.reach(false);tone(-1);stage.quiet=true},
@@ -295,17 +292,17 @@ export function winter(stage){
  }
  let feather=null
  const visit=()=>[
-  ...arrival(['rezka','fanynka'],[names.rezka,'Nesu to peří. A Fanynku, ta by mi doma neusnula.'],{first:true,h:1.24}),
-  ...arrival(['barusa'],[names.barusa,'Já se přišla jen ohřát.'],{h:1.3}),
-  ...arrival(['tonca'],[names.tonca,'Už jsem tu! Musím vám říct, kdo dneska tancoval.'],{h:1.22}),
-  ...arrival(['havelka'],[names.havelka,'Já jen na chvilku. Postojím u dveří.'],{h:1.46}),
+  ...arrival(['rezka','fanynka'],[names.rezka,'Nesu to peří. A Fanynku, ta by mi doma neusnula.',['guests',0,4.13,-0.1]],{first:true,h:1.24}),
+  ...arrival(['barusa'],[names.barusa,'Já se přišla jen ohřát.',['guests',4.18,6.14,-0.4]],{h:1.3}),
+  ...arrival(['tonca'],[names.tonca,'Už jsem tu! Musím vám říct, kdo dneska tancoval.',['guests',6.17,9.96,3.2]],{h:1.22}),
+  ...arrival(['havelka'],[names.havelka,'Já jen na chvilku. Postojím u dveří.',['guests',9.98,13.34,-0.8]],{h:1.46}),
   {end:2.6,cut:'in',begin(){sitDown();stage.refresh()},view:()=>view([1.15,1.5,1.35],[-1.15,.98,-1.65],.012*play.time,1.3)},
   // It is a bad day, so she reads lying down.
-  {...talk([ve,'Mami, co mám číst?',.2],[mother,'Začni tou bouřkou. Ta dostala i mě.',.7]),begin(){girl.lie(true)},view:who=>who===mother?together():stage.toHer(),finish(){save('beseda')}}
+  {...talk([ve,'Mami, co mám číst?',.2,['guests',13.44,15.4,4]],[mother,'Začni tou bouřkou. Ta dostala i mě.',.7,['guests',15.55,18.6,3.2]]),begin(){girl.lie(true)},view:who=>who===mother?together():stage.toHer(),finish(){save('beseda')}}
  ]
  const session=()=>[
   reading,
-  {...talk([names.havelka,'To je všechno? Dál tam nic není?',.2],[ve,'Je. Zítra.',.9],[names.barusa,'A já si celý život myslela, že jsem hloupá. Já to celé viděla.',.7],[names.fanynka,'Mami, já chci taky umět mít oči.',1.2]),
+  {...talk([names.havelka,'To je všechno? Dál tam nic není?',.2,['after-reading',.03,2.72,-0.2]],[ve,'Je. Zítra.',.9,['after-reading',2.78,4.98,4]],[names.barusa,'A já si celý život myslela, že jsem hloupá. Já to celé viděla.',.7,['after-reading',5,10.75,4.4]],[names.fanynka,'Mami, já chci taky umět mít oči.',1.2,['after-reading',10.84,14.1,4.5]]),
    begin(){girl.hold('rest');crowd.feel('listen')},view(who){if(who===names.havelka)byDoor();else if(who===names.barusa)close('barusa',.02*play.time*.3);else if(who===names.fanynka)close('fanynka');else stage.near()}},
   {end:3.6,begin(){girl.laugh(true)},view:()=>stage.near(),finish(){girl.laugh(false)}},
   {end:.8,cut:'out',view:()=>stage.near(),finish(){gone2();save('cetba');morning()}}
@@ -327,7 +324,7 @@ export function winter(stage){
   {end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.3*play.time),finish(){stage.outside('mraz');jug.rotation.y=0;shelf.visible=jug.visible=true;shelf.position.set(...board);crowd.hat.visible=true;along=0;walked=0;carry(0,0)}},
   {end:4.6,cut:'in',...behind,skip:'Přeskočit',act(dt,t){along=min(1,along+dt/3.7);walked+=dt*1.25*(along<1);carry(along<1?1:0,0)},view:()=>outsideHim()},
   {end:1.9,...behind,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.click('bead',1.6)},view:()=>outsideHim(.02*play.time)},
-  {...talk([names.havelka,'Stračena vás pozdravuje.',.4],[ve,'Strýčku, to přece nemusíte.',.2],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5],[names.havelka,'Co bylo dál s tou lodičkou?',1.4]),...behind,act(){carry(0,2)},view:()=>outsideHim(.04+.004*play.time)},
+  {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',1.4,['milk',8.88,10.98,4.6,3200]]),...behind,act(){carry(0,2)},view:()=>outsideHim(.04+.004*play.time)},
   {end:.6,cut:'out',...behind,view:()=>outsideHim(.1),finish(){frame.hidden=true;shelf.visible=jug.visible=false;crowd.out();save('mleko');morning()}}
  ]
  // He walks to the window, puts the jug on the board and keeps his hand there.
@@ -342,7 +339,7 @@ export function winter(stage){
  // Afterwards it stands on her side of the window.
  function milky(){jug.position.set(-1.66,level+.945,2.55);jug.rotation.y=.6;jug.visible=true}
  const words=()=>[
-  {memory:memories.slova,end:19.4,begin(){milky()},finish(){save('slova')}},
+  {memory:memories.slova,voice:['memory-words',.05,17.3,3.7],end:19,begin(){milky()},finish(){save('slova')}},
   // She does not say it aloud yet.
   {end:4.4,cut:'inout',begin(){stage.enter('mraz');stage.seated();left.visible=true;milky();girl.hold('rest',false);stage.astray=true;girl.watch(new V(-1.4,level+1.4,2.6))},view:()=>stage.near(),finish(){stage.astray=false;settle(-2.05,-.02);ended()}}
  ]
