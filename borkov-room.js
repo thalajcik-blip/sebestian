@@ -1,10 +1,10 @@
-// The parlour of the herdsman's cottage: six by five metres, clay underfoot, the
-// bed under the window and an oven that is seldom hot. It stands at y=50. The
+// The parlour of the herdsman's cottage: six by five metres, worn boards with a
+// little straw underfoot (borkov-boards.js), the bed under the window and an oven that is seldom hot. It stands at y=50. The
 // window looks south (+z), the door leads east to the hall.
 import * as T from 'three'
 import {masonry,dice} from './brno-masonry.js'
 import {washes,motes} from './brno-details.js'
-import {crucifixModel} from './spring-crucifix.js'
+import {plastered,floor,straw,plainCross} from './borkov-boards.js'
 import {pictureMap} from './pictures.js'
 import {leafBlade} from './borkov-flower.js'
 
@@ -26,16 +26,15 @@ const outlook=(sky=['#8fa9cf','#f3cf9b','#f7dcae'],field=['#a88f5a','#5f6a34'],[
 export function parlour(scene){
  const root=new T.Group();root.position.y=level;root.visible=false;root.name='parlour';scene.add(root)
  const k=masonry(),rand=dice(1865)
- const lime=0xe6dcc6,oak=0x9a7750,dark=0x66492f,old=0x82694c,clay=0x8d7252,iron=0x35302b
+ const lime=0xe6dcc6,oak=0x9a7750,dark=0x66492f,old=0x82694c,iron=0x35302b
  const shade=(c,f=.3)=>new T.Color(c).multiplyScalar(1-f/2+f*rand()).getHex()
- // ---- Trodden clay, walls with a brown foot, boards on three beams.
- k.box('plaster',clay,0,-.05,0,2*wide+.4,.1,2*deep+.4)
+ // ---- Boards underfoot, limewashed walls with a brown foot, a ceiling on three beams.
+ const walls=masonry();floor(root,k,wide,deep)
  const [wx]=inside.window,[,dz]=inside.door
  const rect=(a,b,c,d,holes)=>{const s=new T.Shape([[a,c],[b,c],[b,d],[a,d]].map(p=>new T.Vector2(...p)));for(const [e,f,g,h] of holes)s.holes.push(new T.Path([[e,g],[e,h],[f,h],[f,g]].map(p=>new T.Vector2(...p))));return s}
- k.cut('plaster',lime,rect(-wide-.1,wide+.1,0,high+.1,[[wx-pane[0]/2,wx+pane[0]/2,sill,sill+pane[1]]]),0,0,deep,.42)
- k.at(wide,0,0,PI/2,()=>k.cut('plaster',lime,rect(-deep-.1,deep+.1,0,high+.1,[[-dz-.46,-dz+.46,.02,1.84]]),0,0,0,.3))
- k.box('plaster',lime,0,high/2,-deep-.05,2*wide+.2,high+.2,.1);k.box('plaster',lime,-wide-.05,high/2,0,.1,high+.2,2*deep+.2)
- for(const [x,z,w,d] of [[0,-deep+.006,2*wide,.012],[-wide+.006,0,.012,2*deep],[wide-.006,-.8,.012,3],[wide-.006,1.98,.012,1.04],[0,deep-.006,2*wide,.012]])k.box('plaster',0xa58f6c,x,.14,z,w,.28,d)
+ walls.cut('plaster',lime,rect(-wide-.1,wide+.1,0,high+.1,[[wx-pane[0]/2,wx+pane[0]/2,sill,sill+pane[1]]]),0,0,deep,.42)
+ walls.at(wide,0,0,PI/2,()=>walls.cut('plaster',lime,rect(-deep-.1,deep+.1,0,high+.1,[[-dz-.46,-dz+.46,.02,1.84]]),0,0,0,.3))
+ walls.box('plaster',lime,0,high/2,-deep-.05,2*wide+.2,high+.2,.1);walls.box('plaster',lime,-wide-.05,high/2,0,.1,high+.2,2*deep+.2)
  for(let i=0;i<20;i++)k.box('wood',shade(0x6f563d),-wide+.15+i*.3,high+.03,0,.29,.05,2*deep)
  for(const z of [-1.7,0,1.7])k.box('wood',0x4f3a28,0,high-.07,z,2*wide,.17,.19)
  // ---- Window: a deep sill, a frame and two wings opened into the evening.
@@ -69,7 +68,7 @@ export function parlour(scene){
  const flame=new T.Mesh(new T.SphereGeometry(1,10,8).scale(.0065,.017,.0065),new T.MeshBasicMaterial({color:new T.Color(3.4,2,.8)}));flame.position.set(candle[0],candle[1]+.127,candle[2]);root.add(flame)
  // ---- Oven with a ledge to sit on, its mouth and a pot of cabbage soup.
  const [ox,oz]=inside.oven
- k.box('plaster',0xd9cdb4,ox,.24,oz,1.5,.48,1.8);k.box('plaster',0xe2d8c2,ox+.12,.88,oz-.1,1.25,.84,1.5);k.box('plaster',0xcfc2a7,ox+.12,1.33,oz-.1,1.33,.07,1.58);k.box('plaster',0xd6cab0,ox+.35,1.85,oz-.45,.55,1,.5)
+ walls.box('plaster',0xd9cdb4,ox,.24,oz,1.5,.48,1.8);walls.box('plaster',0xe2d8c2,ox+.12,.88,oz-.1,1.25,.84,1.5);walls.box('plaster',0xcfc2a7,ox+.12,1.33,oz-.1,1.33,.07,1.58);walls.box('plaster',0xd6cab0,ox+.35,1.85,oz-.45,.55,1,.5)
  k.box('wood',old,ox-.72,.5,oz,.34,.045,1.78)
  k.box('stone',0x1a1310,ox-.512,.86,oz+.2,.02,.36,.42);for(const [y,z,h,w] of [[1.06,.2,.05,.54],[.86,-.05,.4,.05],[.86,.45,.4,.05]])k.box('stone',0x574c40,ox-.52,y,oz+z,.03,h,w)
  k.turned('stone',0x4b3b30,ox-.08,1.365,oz+.3,[[0,0],[.1,0],[.14,.07],[.135,.15],[.11,.18],[.12,.2],[.105,.2],[.1,.17],[0,.12]],22)
@@ -82,8 +81,11 @@ export function parlour(scene){
  k.box('wood',dark,wide-.02,1.62,-.18,.03,.07,.6);for(const z of [-.36,-.18,0])k.stick('wood',dark,[wide-.03,1.62,z],[wide-.12,1.65,z],.011)
  k.stick('wood',0x9a8058,[2.86,.32,1.72],[2.93,1.5,1.86],.013);for(let i=0;i<34;i++){const a=i*2.4;k.stick('stone',0x9a7f4c,[2.86,.36,1.72],[2.83+.075*cos(a),.01,1.68+.075*sin(a)],.005,.004,4)}
  k.box('wood',shade(0x6f5a48),1.95,.24,2.2,1,.42,.46);k.box('wood',0x5b4736,1.95,.47,2.2,1.06,.05,.5);k.box('stone',iron,1.95,.36,1.965,.09,.13,.02)
- // ---- Cross over the bed, two small paintings on glass by the table.
- const cross=crucifixModel();cross.position.set(-wide+.02,1.72,bz);cross.rotation.y=PI/2;cross.scale.setScalar(.8);root.add(cross)
+ k.box('wood',old,wide+.05,.012,dz,.3,.03,.94)
+ // ---- Straw from the bed, from the door and what the broom has left behind.
+ straw(k,[[-1.85,1.75,1.1,.55,150],[-1.1,1.1,1.15,.4,130],[2.25,.85,.6,.6,95],[2.66,1.5,.2,.26,110,.05],[1.4,-.3,.6,.45,60],[-1.2,-1.2,1.2,.8,75],[0,.1,2.7,2.2,170]])
+ // ---- A plain cross over the bed, two small paintings on glass by the table.
+ const cross=plainCross();cross.position.set(-wide,1.86,bz);cross.rotation.y=PI/2;root.add(cross)
  const print=new T.MeshStandardMaterial({map:pictureMap('journal-art/holy-pictures.jpg',4),roughness:.6})
  for(const [x,y,h,i] of [[-1.72,1.62,.34,1],[-1.2,1.58,.27,3]]){
   const w=h*2/3,g=new T.PlaneGeometry(w,h),uv=g.attributes.uv;for(let j=0;j<uv.count;j++)uv.setX(j,(i+uv.getX(j))/5)
@@ -104,6 +106,7 @@ export function parlour(scene){
  k.turned('wood',0x8a6a42,cage[0],cage[1]-.01,cage[2],[[0,0],[r+.012,0],[r+.012,.02],[0,.02]],20)
  for(let i=0;i<18;i++){const a=i/18*2*PI;k.put('wood',new T.TubeGeometry(new T.CatmullRomCurve3([[0,1],[.17,1],[.25,.7],[.29,0]].map(([h,f])=>new V(cage[0]+r*f*cos(a),cage[1]+h,cage[2]+r*f*sin(a)))),9,.0025,4),0x9c7d50)}
  k.put('wood',new T.TorusGeometry(r,.004,5,24).rotateX(PI/2).translate(cage[0],cage[1]+.16,cage[2]),0x7d5f3a);k.stick('wood',0x5e4a33,[cage[0],cage[1]+.29,cage[2]],[cage[0],high-.06,cage[2]],.0035,.0035,5);k.stick('wood',0x7d5f3a,[cage[0]-r,cage[1]+.08,cage[2]],[cage[0]+r,cage[1]+.08,cage[2]],.005,.005,6)
+ plastered(walls.build(root,false).children[0],high,.27)
  k.build(root,false);const open=wings.build(root,false),green=vine.build(root,false).children[0],turn={value:0};green.material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93})
  // Every leaf turns in its own time, some as far as brown.
  green.material.onBeforeCompile=s=>{
@@ -154,10 +157,13 @@ export function parlour(scene){
   const tie=new T.Mesh(new T.TorusGeometry(.055,.012,6,20).rotateX(PI/2),red);ribbon.add(tie)
   for(const s of [-1,1]){const loop=new T.Mesh(new T.TorusGeometry(.03,.0075,5,14),red);loop.scale.set(1.25,.75,.9);loop.position.set(s*.035,.01,-.058);loop.rotation.z=s*.4;ribbon.add(loop);band(Array.from({length:12},(_,i)=>[s*(.012+.0035*i),-.018*i,-.056-.006*sin(i*.9+s)]),.022)}
  }
- // ---- Stains on the clay and shadows under the furniture.
+ // ---- Wear on the boards, smoke on the walls and shadows under the furniture.
  const marks=washes(root),age=dice(77)
- for(let i=0;i<44;i++)marks.spot(age()*5.6-2.8,.006,age()*4.6-2.3,.3+age(),.2+.6*age(),i%3?0x4a3520:0xc7ab7c,.07+.14*age(),age()*PI)
+ for(let i=0;i<44;i++)marks.spot(age()*5.6-2.8,.006,age()*4.6-2.3,.3+age(),.2+.6*age(),i%4?0x4a3520:0xc7ab7c,.05+.1*age()*(i%4?1:.4),age()*PI)
  for(const [x,z,w,d,a] of [[(left+right)/2,bz,2.7,1.7,.75],[tx,tz,1.9,1.2,.5],[tx,-deep+.24,3,.7,.55],[ox,oz,2.3,2.6,.7],[1.95,2.2,1.5,.9,.6],[.02,-1.2,.6,.6,.45],[0,-deep,6.4,.6,.4],[-wide,0,.6,5.2,.4],[wide,0,.6,5.2,.4]])marks.spot(x,.008,z,w,d,0x1d120a,a)
+ // The cross, the candle and the mouth of the oven leave their trace on the lime.
+ marks.spot(-wide+.004,1.78,bz+.012,.13,.78,0x2a1a0e,.5,PI/2,true);marks.spot(-wide+.005,1.88,bz+.012,.46,.13,0x2a1a0e,.5,PI/2,true)
+ marks.spot(candle[0],1.75,-deep+.004,.7,1.2,0x4a3a2a,.16,0,true);marks.spot(ox-.51,1.17,oz+.2,.62,.36,0x1d140d,.55,-PI/2,true)
  const stains=marks.finish()
  const contact=()=>{const s=washes(root);s.spot(0,0,0,1,1,0x140c06,.62);const m=s.finish();m.position.y=.01;m.renderOrder=1;m.visible=false;return m}
  const under=Array.from({length:6},contact)

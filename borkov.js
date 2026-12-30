@@ -31,8 +31,8 @@ const bark=await new T.TextureLoader().loadAsync('tree.png')
 loading(15)
 const day=daylight(scene,seen)
 loading(30)
-// Grass by the fence and on the verges, trodden earth elsewhere, clay indoors.
-const tread=(p,yaw,side,run,pace)=>audio.contact(p,yaw,side,run,pace,p.y<1&&(Math.abs(p.z-road(p.x))>1.05&&p.z>-.4||p.x<-5)?'steps-grass':'steps-dirt')
+// Grass by the fence and on the verges, trodden earth elsewhere, boards indoors.
+const tread=(p,yaw,side,run,pace)=>audio.contact(p,yaw,side,run,pace,p.y>1?'steps-wood':(Math.abs(p.z-road(p.x))>1.05&&p.z>-.4||p.x<-5)?'steps-grass':'steps-dirt')
 const player=await walker(scene,tread,e=>{if(e.total>0)loading(35+32*e.loaded/e.total)},false,linen)
 loading(68)
 const view=views(scene,cam,[],[],reach)

@@ -4,6 +4,7 @@
 import * as T from 'three'
 import {sheet} from './spring-girl.js'
 import {level,inside} from './borkov-room.js'
+import {suppleNeck} from './borkov-neck.js'
 
 const {sin,cos,PI,max,min,abs,exp,hypot}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
 export const name='Verunka'
@@ -40,10 +41,9 @@ export function verunka(play){
  const girl=play.kid(name,true,look),frame=girl.root,body=frame.children[0],[hips,standing,lap]=body.children
  standing.visible=lap.visible=false
  const bust=hips.children[0],neck=bust.children.find(o=>o.position.y===113),head=neck.children[0]
- head.scale.setScalar(.93)
  girl.stand(seat[0],bz,PI/2,true,level+seat[1]-66*look.scale)
  standing.visible=lap.visible=false
- hips.rotation.x=-.3;neck.rotation.x=.2
+ hips.rotation.x=-.3;const nape=suppleNeck(bust,neck,head,standing.material,.93)
  frame.traverse(o=>{if(o.isMesh)o.castShadow=false})
 
  knitted(bust,standing.material)
@@ -90,7 +90,7 @@ export function verunka(play){
  const blanket=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:quilt(),roughness:.97,side:T.DoubleSide}));blanket.receiveShadow=true;bed.add(blanket)
 
  // ---- What she does with her hands and eyes.
- const right=new V(),left=new V(),goalR=new V(),goalL=new V(),eyes=new V(),aim=new V(),w=new V()
+ const right=new V(),left=new V(),goalR=new V(),goalL=new V(),aim=new V(),w=new V()
  const poses={
   rest:[[-2.075,.735,bz+.035],[-2.05,.742,bz-.05]],
   // Fingers that find something to do when she would rather not answer.
@@ -104,7 +104,7 @@ export function verunka(play){
   // One hand works on the blanket and `point()` says where, as in the games.
   work:[[-1.9,.8,bz+.12],[-1.98,.74,bz-.15]]
  }
- let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,watch=null,quick=5
+ let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,turned=.1,watch=null,quick=5
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  const api={
   girl,bed,
@@ -127,11 +127,10 @@ export function verunka(play){
    right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)
-   lean=damp(lean,pose==='work'?.3:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);hips.rotation.y=damp(hips.rotation.y,pose==='give'||pose==='ribbon'?.24:.1,3,dt)
+   lean=damp(lean,pose==='work'?.3:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:.1,3,dt);hips.rotation.y=turned+nape.chest
    const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
-   aim.copy(watch??to);eyes.x=damp(eyes.x,aim.x,5,dt);eyes.y=damp(eyes.y,aim.y,5,dt);eyes.z=damp(eyes.z,aim.z,5,dt)
-   girl.gaze(eyes,1)
+   nape.update(dt,t,aim.copy(watch??to),glad)
   }
  }
  return api

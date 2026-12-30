@@ -149,7 +149,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  // Nobody can prevent it and it comes only once.
  const legs=new T.Group();legs.visible=false;scene.add(legs)
  {
-  // Two knees under the linen and bare feet that reach for the clay.
+  // Two knees under the linen and bare feet that reach for the floor.
   const k=masonry()
   for(const s of [-1,1]){
    k.stick('plaster',0xe4dac6,[s*.07,.03,.2],[s*.078,.02,-.05],.074,.062,16);k.ball('plaster',0xe4dac6,s*.078,.02,-.05,.064,.06,.066,16);k.stick('plaster',0xddd2bc,[s*.078,.02,-.06],[s*.082,-.13,-.15],.064,.07,16)

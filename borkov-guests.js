@@ -107,7 +107,7 @@ export function guests(play,havelka){
  for(let i=0;i<still.count;i++){
   const a=rand()*2*PI,q=Math.sqrt(rand())*1.12
   let x=heapAt[0]+.42*q*cos(a),z=heapAt[2]+.2*q*sin(a),y=heapAt[1]+heap(x,z,1)+.004
-  // Some have already fallen on the clay.
+  // Some have already fallen on the floor.
   if(i>385){x=tx-1+2.3*rand();z=tz+.5+.7*rand();y=.012}
   m.position.set(x,y,z);m.rotation.set(-PI/2+.55*(rand()-.4),rand()*6.3,.5*(rand()-.5),'YXZ');m.scale.setScalar(.7+.8*rand());m.updateMatrix();still.setMatrixAt(i,m.matrix)
  }

@@ -47,7 +47,7 @@ export function winter(stage){
  const ask=choice(touch,'Verunka')
  const reader=new V(eye.x,eye.y-.1,eye.z),window2=new V(at.window[0]+.1,1.35,at.window[1]+.2)
  // Steps in the snow and boots knocked clean on the threshold.
- const stamp=(x,z,k=1)=>audio.contact({x,y:0,z},0,k,0,.6,'steps-dirt')
+ const stamp=(x,z,k=1)=>audio.contact({x,y:0,z},0,k,0,.6,z>0?'steps-wood':'steps-dirt')
 
  // ---- Snow on the window, the certificate from Prague goes over the bed.
  const plant=[inside.window[0]+.05,1.42,2.46],paper=certificate(),wall=[-2.965,1.5,1.2];paper.position.set(...wall);paper.rotation.y=PI/2;room.root.add(paper)
