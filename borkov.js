@@ -212,7 +212,12 @@ loading(95)
 frame(0)
 // The yard has no lamps, the parlour two.
 await picturesReady()
-await draw.warm(0,2)
+// Whoever starts in the parlour has its lamps on already, and warm() counts its own.
+{
+ const lit=[];scene.traverse(o=>{if(o.isPointLight&&o.visible){lit.push(o);o.visible=false}})
+ await draw.warm(0,2)
+ for(const o of lit)o.visible=true
+}
 await loading(100)
 play(true)
 requestAnimationFrame(tick)

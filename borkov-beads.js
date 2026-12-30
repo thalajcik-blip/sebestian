@@ -4,12 +4,15 @@
 // The kreutzers ring in the mug, whose bottom can always be seen.
 import * as T from 'three'
 import {level,inside} from './borkov-room.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {masonry} from './brno-masonry.js'
+import {cover} from './borkov-verunka.js'
 
-const {sin,cos,PI,min,max,hypot,atan2}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
+const {sin,cos,PI,abs,min,max,hypot}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 // On the board a goes to her right and b away from her, metres from the middle.
 const middle=[-1.6,inside.bed[1]],y=level+.752,radius=.205,size=.0115
-export const mugAt=[-1.53,.735,inside.bed[1]+.33],payment=[6,6,7]
+// The mug stands on the sill, between the seeds and the passion flower.
+export const mugAt=[-1.36,.945,2.44],payment=[6,6,7]
 const count=10,length=.4,links=44
 
 export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
@@ -40,18 +43,21 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
   ctx.stroke()
  }
  disk.material.map=new T.CanvasTexture(canvas);disk.material.map.colorSpace=T.SRGBColorSpace
- const dots=new T.InstancedMesh(new T.CircleGeometry(.0026,8).rotateX(-PI/2),new T.MeshBasicMaterial({color:0x371e10}),count)
+ // Both ends of the hole through each bead, on its axis z.
+ const holes=new T.InstancedMesh(mergeGeometries([1,-1].map(s=>{const g=new T.CircleGeometry(.0034,12);if(s<0)g.rotateY(PI);return g.translate(0,0,s*size*1.004)})),new T.MeshBasicMaterial({color:0x2a160b}),count)
  const shadows=new T.InstancedMesh(new T.CircleGeometry(.013,12).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.27,depthWrite:false,color:0x392012}),count)
- dots.frustumCulled=shadows.frustumCulled=false;root.add(dots,shadows)
- const wood=new T.MeshStandardMaterial({roughness:.55,color:0xffffff}),balls=new T.InstancedMesh(new T.SphereGeometry(size,18,12),wood,count);balls.frustumCulled=false;root.add(balls)
+ holes.frustumCulled=shadows.frustumCulled=false;root.add(holes,shadows)
+ const wood=new T.MeshStandardMaterial({roughness:.55,color:0xffffff}),balls=new T.InstancedMesh(new T.SphereGeometry(size,18,12).rotateX(PI/2),wood,count);balls.frustumCulled=false;root.add(balls)
  const cross=new T.Group();root.add(cross)
  {const k=masonry();k.box('wood',0x5d3a22,0,0,0,.011,.008,.062);k.box('wood',0x5d3a22,0,0,-.012,.036,.008,.011);k.build(cross,false);for(const o of cross.children[0].children)o.position.z=.026}
  const needle=new T.Mesh(new T.CylinderGeometry(.0011,.0016,.062,7).rotateX(PI/2).translate(0,0,-.031),new T.MeshStandardMaterial({color:0xd9dde0,roughness:.22,metalness:.38}));root.add(needle)
  const cord=new T.BufferGeometry(),strip=new T.Mesh(cord,new T.MeshStandardMaterial({color:0xe9dfc6,roughness:.9,side:T.DoubleSide}))
  {const index=[];for(let i=0;i<links-1;i++)index.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);cord.setAttribute('position',new T.BufferAttribute(new Float32Array(6*links),3));cord.setAttribute('normal',new T.BufferAttribute(Float32Array.from({length:6*links},(_,i)=>+(i%3===1)),3));cord.setIndex(index)}
  strip.frustumCulled=false;root.add(strip)
+ // The knot at its end keeps the beads on.
+ const knot=new T.Mesh(new T.IcosahedronGeometry(.0036,1),strip.material);root.add(knot)
  // What is done lies beside the board.
- const done=[0,1].map(i=>{const g=new T.Group(),k=masonry();for(let j=0;j<count;j++){const a=-PI/2+.5+(2*PI-1)*j/(count-1);k.ball('wood',[0x8a5a34,0x7a4d2c][j%2],.036*cos(a),0,.046*sin(a),size*.9,size*.9,size*.9,10)}k.box('wood',0x5d3a22,0,0,-.074,.009,.007,.05);k.box('wood',0x5d3a22,0,0,-.066,.03,.007,.009);k.build(g,false);g.position.set(middle[0]+.02+.13*i,y-.07+.02*i,middle[1]-.335);g.rotation.y=.5+i;g.visible=false;root.add(g);return g})
+ const done=[0,1].map(i=>{const g=new T.Group(),k=masonry();for(let j=0;j<count;j++){const a=-PI/2+.5+(2*PI-1)*j/(count-1);k.ball('wood',[0x8a5a34,0x7a4d2c][j%2],.036*cos(a),0,.046*sin(a),size*.9,size*.9,size*.9,10)}k.box('wood',0x5d3a22,0,0,-.074,.009,.007,.05);k.box('wood',0x5d3a22,0,0,-.066,.03,.007,.009);k.put('plaster',new T.TorusGeometry(1,.02,5,40).rotateX(PI/2).scale(.036,.05,.046),0xe9dfc6);k.build(g,false);g.position.set(middle[0]+.02+.13*i,level+cover(middle[0]+.02+.13*i,-.31)+.016,middle[1]-.31);g.rotation.y=.5+i;g.visible=false;root.add(g);return g})
 
  const goal=[0,0],tip=[0,-.12],aim=[0,1],chain=[],list=[],keys=new Set(),ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new V(0,1,0),-y),hit=new V()
  let round=0,phase='idle',since=0,clock=0,holds=false,resolve=null,lost=-1,crossed=0,paid=0,step=length/(links-1),fallen=new V()
@@ -65,7 +71,7 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
  function lay(){
   let seed=[41,977,2203][round];const rand=()=>(seed=seed*16807%2147483647)/2147483647
   list.length=0
-  for(let i=0;i<count;i++){let a,b,tries=0;do{const t=rand()*2*PI,r=.17*Math.sqrt(.06+.94*rand());a=r*cos(t);b=r*sin(t)}while(tries++<200&&(list.some(o=>hypot(o.a-a,o.b-b)<.052)||hypot(a,b+.12)<.05||hypot(a-crossAt[0],b-crossAt[1])<.06));list.push({a,b,on:-1,s:0,tone:rand()})}
+  for(let i=0;i<count;i++){let a,b,tries=0;do{const t=rand()*2*PI,r=.17*Math.sqrt(.06+.94*rand());a=r*cos(t);b=r*sin(t)}while(tries++<200&&(list.some(o=>hypot(o.a-a,o.b-b)<.052)||hypot(a,b+.12)<.05||hypot(a-crossAt[0],b-crossAt[1])<.06));list.push({a,b,on:-1,s:0,yaw:rand()*2*PI})}
   list.forEach((o,i)=>balls.setColorAt(i,tint.set([0x9a6238,0x7f4f2d,0xab7443][i%3])));balls.instanceColor.needsUpdate=true
   goal[0]=tip[0]=0;goal[1]=tip[1]=-.13;chain.length=0;for(let i=0;i<links;i++)chain.push([.0+.12*sin(i*.16),-.13-.02*sin(i*.3)-.0012*i])
   crossed=0;lost=-1;since=0;phase='thread';done.forEach((g,i)=>g.visible=i<round);cross.visible=true;hint(hints[round]);girl.hold('work')
@@ -79,7 +85,7 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
  }
  // A point on the thread, s metres behind the needle.
  function along(s,out){const f=clamp(s/step,0,links-1.001),i=f|0,t=f-i;out[0]=lerp(chain[i][0],chain[i+1][0],t);out[1]=lerp(chain[i][1],chain[i+1][1],t);return out}
- const ringed=(i,out)=>{const a=-PI/2+.42+(2*PI-.84)*i/(count-1);out[0]=.062*cos(a);out[1]=.02+.078*sin(a);return out},q=[0,0],w=[0,0]
+ const ringed=(i,out)=>{const a=-PI/2+.42+(2*PI-.84)*i/(count-1);out[0]=.062*cos(a);out[1]=.02+.078*sin(a);return out},q=[0,0],w=[0,0],ends=[[0,0],[0,0]],toward=new V(),ahead=new V(0,0,1)
  return {
   root,mug,spot:(a,b)=>world(a,b,new V()),get crossed(){return crossed},crossAt,
   get phase(){return phase},get round(){return round},get since(){return since},list,goal,get paid(){return coins.count},
@@ -116,25 +122,33 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
    for(let i=1;i<links;i++){const [a,b]=chain[i-1],c=chain[i],dx=c[0]-a,dy=c[1]-b,l=hypot(dx,dy)||1e-6;if(l>step){c[0]=a+dx/l*step;c[1]=b+dy/l*step}const r=hypot(...c);if(r>radius-.006){c[0]*=(radius-.006)/r;c[1]*=(radius-.006)/r}}
    const closing=phase==='close'?smoothstep(since,0,1.1):phase==='pay'?1:0
    list.forEach((o,i)=>{
-    let up=y+size-.0105,s=1
+    let up=y+size-.0105,s=1;toward.set(sin(o.yaw),.3,cos(o.yaw))
     if(o.on>=0){
      o.s=min(o.s+dt*.75,length-.012-o.on*size*2);along(o.s,q);if(closing){ringed(o.on,w);q[0]=lerp(q[0],w[0],closing);q[1]=lerp(q[1],w[1],closing)}
      m.position.set(middle[0]+q[1],up,middle[1]+q[0])
+     // The hole follows the thread.
+     along(max(0,o.s-size),ends[0]);along(o.s+size,ends[1]);let da=ends[0][0]-ends[1][0],db=ends[0][1]-ends[1][1]
+     if(closing){ringed(o.on-.5,ends[0]);ringed(o.on+.5,ends[1]);const l=hypot(da,db)||1;da=lerp(da/l,(ends[0][0]-ends[1][0])/.03,closing);db=lerp(db/l,(ends[0][1]-ends[1][1])/.03,closing)}
+     toward.set(db,0,da)
     }else if(i===lost&&phase==='lost'){
      // Over the rim, down the blanket and away.
      const t=min(1,since/1.1);m.position.set(fallen.x+.12*t,fallen.y+.05*sin(PI*min(1,t*2.2))-max(0,t-.4)**2*2.2,fallen.z-.62*t);s=t<1?1:0
     }else m.position.set(middle[0]+o.b,up,middle[1]+o.a)
-    m.rotation.set(0,i,0);m.scale.setScalar(s||1e-4);m.updateMatrix();balls.setMatrixAt(i,m.matrix)
-    m.position.y+=size*s+.0002;m.updateMatrix();dots.setMatrixAt(i,m.matrix)
+    m.quaternion.setFromUnitVectors(ahead,toward.normalize());m.scale.setScalar(s||1e-4);m.updateMatrix();balls.setMatrixAt(i,m.matrix);holes.setMatrixAt(i,m.matrix);m.rotation.set(0,0,0)
     m.position.y=y-.0102;m.position.x+=.004
     if(hypot(m.position.x-middle[0],m.position.z-middle[1])>radius)m.scale.setScalar(0)
     m.updateMatrix();shadows.setMatrixAt(i,m.matrix)
-   });m.scale.setScalar(1);balls.instanceMatrix.needsUpdate=dots.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=true
+   });m.scale.setScalar(1);balls.instanceMatrix.needsUpdate=holes.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=true
    // The cross waits at the edge of the board and glows when its turn comes.
    {const c=crossed===.5?.004*sin(clock*6)+.004:0;w[0]=0;w[1]=-.075;cross.position.set(middle[0]+lerp(crossAt[1],w[1],closing),y+.001+c,middle[1]+lerp(crossAt[0],w[0],closing));cross.rotation.y=lerp(.6,-PI/2,closing);cross.scale.setScalar(crossed===.5?1.12+.08*sin(clock*6):1)}
    const p=cord.attributes.position;for(let i=0;i<links;i++){
     let [a,b]=chain[i];if(closing){const f=i/(links-1)*(count-1)*.98,e=f|0;ringed(e,q);ringed(min(e+1,count-1),w);a=lerp(a,lerp(q[0],w[0],f-e),closing);b=lerp(b,lerp(q[1],w[1],f-e),closing)}
-    const c=chain[min(i+1,links-1)],d=chain[max(i-1,0)],dx=c[0]-d[0],dy=c[1]-d[1],l=hypot(dx,dy)||1,h=.0011;p.setXYZ(2*i,middle[0]+b+dx/l*h,y+.0035,middle[1]+a-dy/l*h);p.setXYZ(2*i+1,middle[0]+b-dx/l*h,y+.0035,middle[1]+a+dy/l*h)
+    const c=chain[min(i+1,links-1)],d=chain[max(i-1,0)],dx=c[0]-d[0],dy=c[1]-d[1],l=hypot(dx,dy)||1,h=.0011
+    // It lies on the board and rises to run through the middle of each bead.
+    let near=smoothstep(.07-i*step,0,.07);for(const o of list)if(o.on>=0)near=max(near,1-smoothstep(abs(i*step-o.s),size,size*2.6))
+    const up=y+lerp(-.0092,size-.0105,max(near,closing))
+    p.setXYZ(2*i,middle[0]+b+dx/l*h,up,middle[1]+a-dy/l*h);p.setXYZ(2*i+1,middle[0]+b-dx/l*h,up,middle[1]+a+dy/l*h)
+    if(i===links-1)knot.position.set(middle[0]+b,up+.001,middle[1]+a)
    }p.needsUpdate=true
    needle.visible=closing<.05;world(tip[0],tip[1],needle.position,.006);needle.lookAt(hit.set(middle[0]+tip[1]+aim[1],needle.position.y,middle[1]+tip[0]+aim[0]))
    if(phase==='close'&&since>1.9){phase='pay';since=0;paid=0}

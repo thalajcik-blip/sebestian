@@ -21,7 +21,9 @@ function sheet(w,h,draw,bend=1){
  x.globalAlpha=.3;x.fillStyle='#8d7650';x.fillRect(0,c.height/2,c.width,2);x.fillRect(c.width/2,0,1.5,c.height);x.globalAlpha=.4;x.fillStyle='#fffaf0';x.fillRect(0,c.height/2+2,c.width,2);x.globalAlpha=1
  draw(x,c.width,c.height)
  const g=new T.PlaneGeometry(w,h,10,10),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,bend*(.05*w*(1-cos(p.getX(i)/w*2.4))+.004*sin(p.getY(i)/h*PI*2)))
- g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshStandardMaterial({map:textured(c),roughness:.95,side:T.DoubleSide}));o.visible=false;return o
+ g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshStandardMaterial({map:textured(c),roughness:.95}));o.visible=false
+ // Nothing shines through to the back.
+ const b=document.createElement('canvas');b.width=128;b.height=164;aged(b.getContext('2d'),128,164,rand,60);o.add(new T.Mesh(g,new T.MeshStandardMaterial({map:textured(b),roughness:.95,side:T.BackSide})));return o
 }
 // Four signatures, a drawing, a cross and a hoof.
 export const seven=()=>sheet(.19,.25,(x,w)=>{
@@ -87,11 +89,11 @@ export function calendar(scene,{title,days,red,ring:ringed,note}=december){
  }
  const paper=new T.MeshStandardMaterial({map:textured(c),roughness:.95,side:T.DoubleSide}),cloth=new T.MeshStandardMaterial({color:0x6a5136,roughness:.92,side:T.DoubleSide})
  // Two leaves with a cover under each, the right one turns over the left.
- const leaf=s=>{
+ const leaves=[],leaf=s=>{
   const g=new T.Group(),q=new T.PlaneGeometry(half[0],half[1],10,1).rotateX(-PI/2),p=q.attributes.position,uv=q.attributes.uv
   for(let i=0;i<p.count;i++){const f=p.getX(i)/half[0]+.5,u=s>0?f:1-f;p.setX(i,s*u*half[0]);p.setY(i,.005+.008*sin(PI*Math.min(1,u*1.2))*(1-.5*u));uv.setX(i,.5+s*u*.5)}
   q.computeVertexNormals();if(s<0){const n=q.attributes.normal;for(let i=0;i<n.count;i++)if(n.getY(i)<0)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i))}
-  const page=new T.Mesh(q,paper),back=new T.Mesh(new T.BoxGeometry(half[0]+.004,.003,half[1]+.006),cloth);back.position.x=s*(half[0]+.004)/2;page.receiveShadow=true;g.add(page,back);root.add(g);return g
+  const page=new T.Mesh(q,paper),back=new T.Mesh(new T.BoxGeometry(half[0]+.004,.003,half[1]+.006),cloth);back.position.x=s*(half[0]+.004)/2;page.receiveShadow=true;leaves.push(page);g.add(page,back);root.add(g);return g
  }
  leaf(-1);const turns=leaf(1)
  // The circle in red chalk, drawn a little past its beginning.
@@ -104,12 +106,13 @@ export function calendar(scene,{title,days,red,ring:ringed,note}=december){
  const shine=new T.Mesh(new T.PlaneGeometry(.12,.05).rotateX(-PI/2),new T.MeshBasicMaterial({map:textured(halo),transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));shine.position.set(cx,.0146,cz);shine.renderOrder=3;turns.add(shine)
  const pale=new T.Color(0xa8382c),lit=new T.Color(0xff5a35),w=new V()
  return {
-  root,
+  root,turning:turns,
   // On the blanket, open towards whoever lies in the bed.
   show(at,tilt=.95){root.visible=!!at;if(at){root.position.set(...at);root.rotation.set(tilt,-PI/2,0)}},
   draw(f){ring.setDrawRange(0,6*floor(n*f));shine.visible=f>=1},
   glow(f){chalk.color.copy(pale).lerp(lit,f);shine.material.opacity=.5*f},
-  shut(f){turns.rotation.z=PI*.985*f},
+  // The curved pages lie flat under the cover.
+  shut(f){turns.rotation.z=PI*.985*f;for(const o of leaves)o.scale.y=1-.8*f;turns.position.y=.006*f},
   // The middle of a day in the world.
   day(d){const [a,b,right]=spotOf(d);w.set(a,.014,b);return right?turns.localToWorld(w):root.localToWorld(w)},
   // The tip of the chalk in the world.

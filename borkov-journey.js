@@ -6,6 +6,7 @@
 // The places on the map are drawn here until there are paintings.
 import * as T from 'three'
 import {level,inside} from './borkov-room.js'
+import {touch as spotOn} from './borkov-palms.js'
 
 const {sin,cos,PI,min,max,hypot,abs}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 const bz=inside.bed[1],size=.52
@@ -162,8 +163,6 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  const cut=paper();cut.repeat.set(1/3,1)
  const tall=.088,pupil=new T.Mesh(new T.PlaneGeometry(tall*.8,tall).translate(0,tall*.47,0),new T.MeshStandardMaterial({map:cut,alphaTest:.5,side:T.DoubleSide,roughness:.9,emissive:0xffffff,emissiveMap:cut,emissiveIntensity:.32}));pupil.frustumCulled=false;root.add(pupil)
  const shade=patch(0,0,.05,new T.MeshBasicMaterial({map:canvas(64,64,c=>{const g=c.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'#1a0f06b0');g.addColorStop(1,'#1a0f0600');c.fillStyle=g;c.fillRect(0,0,64,64)}),transparent:true,depthWrite:false}),0);shade.geometry=new T.PlaneGeometry(.059,.026)
- // Her thumbs lie over the edge, the fingers are behind the paper.
- const flesh=new T.MeshStandardMaterial({color:0xe9b08b,roughness:.8}),thumbs=[-1,1].map(s=>{const g=new T.CapsuleGeometry(.0078,.03,5,12).rotateZ(PI/2-s*.35),o=new T.Mesh(g,flesh);root.add(o);return o})
  // A straw from the floor, seven and twenty centimetres of it.
  const reed=.29,straw=new T.Mesh(new T.CylinderGeometry(.0026,.0013,reed,7).translate(0,reed/2,0),new T.MeshStandardMaterial({color:0xd8b458,roughness:.75,emissive:0x5a4212,emissiveIntensity:.5}));straw.frustumCulled=false;scene.add(straw)
  const spot=patch(0,0,.05,new T.MeshBasicMaterial({map:halo,color:0x2f4f7a,transparent:true,depthWrite:false}),0);spot.geometry=new T.PlaneGeometry(.026,.026);spot.renderOrder=5
@@ -206,7 +205,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  trace.frustumCulled=false;root.add(trace)
  const localHand=new V()
  function projectReed(x,y){
-  root.worldToLocal(localHand.copy(girl.right))
+  root.worldToLocal(localHand.copy(fist))
   const dx=localHand.x-x+.012,dy=localHand.y-y-.012,length=max(.001,hypot(dx,dy))
   const p=trace.geometry.attributes.position
   for(let i=0;i<p.count;i++){
@@ -216,26 +215,35 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   }
   p.needsUpdate=true
  }
+ // Thumb on the map and the fingers behind it, or the straw between them.
+ const pinch=s=>{
+  const x=new V(),y=new V(),back=new V(),at=new V()
+  return ()=>{
+   x.setFromMatrixColumn(root.matrixWorld,0);y.setFromMatrixColumn(root.matrixWorld,1);back.setFromMatrixColumn(root.matrixWorld,2).negate()
+   return {shape:'card',at:toRoom(at,s*(.5*size-.034),-.17,bow(s>0?.93:.07,.18)-.002),along:y.multiplyScalar(.82).addScaledVector(x,-.57*s),back,touch:spotOn.leaf}
+  }
+ }
+ const sideways=[pinch(1),pinch(-1)],way=new V(0,1,0),fist=new V(),forth=new V(),reedGrip=()=>({shape:'quill',at:fist,up:way,along:forth.copy(face).multiplyScalar(.62).addScaledVector(east,-.55).addScaledVector(way,-.5),touch:spotOn.quill})
+ let gripped=false
  // The left hand has the edge all the time, the right one leads the straw and
  // takes the other corner while Verunka tells about a place.
  function hold(dt){
   const lead=phase==='walk'?1:0;grasp=damp(grasp,1-lead,5,dt);const shown=held>.6,whole=open>.97
   trace.visible=wanted&&shown&&whole&&grasp<.15
   pupil.visible=shade.visible=whole
+  if(gripped&&!(wanted&&held>.25)){gripped=false;girl.grip(0,null);girl.grip(1,null)}
   if(wanted&&held>.25){
    const [x,y]=place(...tip),free=1-grasp
    toRoom(edge,-.5*size+.016,-.12,-.03)
    // Beside the sheet at a stop, below the tip while she leads.
    toRoom(hand,.5*size-.016,-.14,-.03);toRoom(aside,min(x+.07,.31),max(y-.215,-.36),.075);aside.y=max(aside.y,level+.775);hand.lerp(aside,free);hand.addScaledVector(face,.06*sin(PI*free))
-   const out=face.toArray(),behind=[-face.x,-face.y,0];girl.carry(spare(hand),spare(edge),[free>.5?[out[0]*.7,.75,.25]:behind,behind])
+   const out=face.toArray(),behind=[-face.x,-face.y,0];girl.carry(spare(hand),spare(edge),[free>.5?[out[0]*.7,.75,.25]:behind,behind]);gripped=true;girl.grip(1,sideways[1]);girl.grip(0,free>.5?reedGrip:sideways[0],.3)
    // The straw points at the map, or hangs from her fingers beside it.
    toRoom(nib,x,y,bow(...tip)+.004);toRoom(aside,.5*size+.09,-.36,.03);nib.lerp(aside,grasp);straw.visible=shown
-   straw.position.copy(nib);straw.quaternion.setFromUnitVectors(Y,north.subVectors(girl.right,nib).normalize());stand()
+   way.subVectors(hand,nib).normalize();fist.copy(nib).addScaledVector(way,min(reed-.06,nib.distanceTo(hand)));straw.position.copy(nib);straw.quaternion.setFromUnitVectors(Y,way);stand()
    if(trace.visible)projectReed(x,y)
    spot.position.set(x,y,bow(...tip)+.0045);spot.visible=shown&&free>.6;spot.scale.setScalar(1+.12*sin(clock*5))
   }else straw.visible=spot.visible=false
-  // The thumbs go with the palms, wherever those have come.
-  thumbs.forEach((o,i)=>{const s=i?1:-1,q=root.worldToLocal(nib.copy(i?girl.right:girl.left));o.position.set(s*(.5*size-.011),clamp(q.y+.022,-.24,.2),bow(i?1:0,.4)+.007);o.visible=shown&&whole&&(!i||grasp>.85)})
  }
  const frame={at:new V(),look:new V()}
  return {

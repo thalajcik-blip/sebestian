@@ -24,7 +24,7 @@ const takes={
 }
 export function animals(audio){
  const out=audio.voices?.output
- if(!out)return Object.fromEntries('bark,growl,happy,eat,moo,chirp,call,repeat,ring,click,thread,stitch,coin,wince,breathe,bed,jug,whistle,bleat,milk'.split(',').map(name=>[name,()=>{}]))
+ if(!out)return Object.fromEntries('bark,growl,happy,eat,moo,chirp,call,repeat,ring,click,thread,stitch,coin,wince,breathe,bed,jug,whistle,bleat,milk,paws'.split(',').map(name=>[name,()=>{}]))
  const ctx=out.context,bus=volume(ctx,'effects',out)
  const turns={};let hiss,sings=0
  // One take in a row, or the one asked for. Returns its seconds, 0 without a file.
@@ -110,6 +110,15 @@ export function animals(audio){
   // Clay on wood, 0 with milk in it, 1 a lighter one.
   jug(which,level=1){if(!take('jug',level,0,.02,which))click('bead',1.6*level)},
   bark,growl,
+  // Two paws of a trotting dog on the boards: claws first, then the soft pad.
+  paws(level=1,side=0){
+   const at=ctx.currentTime+.005,to=place(.34*level,side)
+   for(const [wait,k] of [[0,1],[.018+.03*random(),.75]]){
+    const t=at+wait
+    for(let i=0;i<2+2*random();i++){const n=noise(),b=ctx.createBiquadFilter(),e=ctx.createGain(),s=t+.007*i*random();b.type='bandpass';b.Q.value=5;b.frequency.value=2300+1900*random();e.gain.setValueAtTime(0,s);e.gain.linearRampToValueAtTime(.8*k,s+.001);e.gain.exponentialRampToValueAtTime(.002,s+.016);n.connect(b).connect(e).connect(to);n.start(s,random()*.4,.03)}
+    const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(190+40*random(),t);o.frequency.exponentialRampToValueAtTime(85,t+.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.34*k,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+.075);o.connect(g).connect(to);o.start(t);o.stop(t+.09)
+   }
+  },
   happy(level=1,side=0){take('dog-happy',level,side)},
   // Her lips: a breathy tone with a little scoop at its beginning.
   whistle(f,length=.4,level=1){const at=ctx.currentTime+.01,to=place(.075*level,-.1);tone(at,f*.94,f,.09,.6,to);tone(at+.05,f,f*1.004,length,1,to);const n=noise(),band=ctx.createBiquadFilter(),e=ctx.createGain();band.type='bandpass';band.frequency.value=f;band.Q.value=6;e.gain.setValueAtTime(.25,at);e.gain.exponentialRampToValueAtTime(.002,at+length);n.loop=true;n.connect(band).connect(e).connect(to);n.start(at);n.stop(at+length)},

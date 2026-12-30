@@ -33,8 +33,8 @@ export function writing(parent,place){
   well,quill,
   // Back in the ink, leaning on the neck.
   home(){quill.position.set(place[0],place[1]+.026,place[2]);quill.quaternion.setFromUnitVectors(up,dir.set(-.5,1,-.38).normalize())},
-  // Where the ink is, in the group.
-  get ink(){return tip.set(place[0],place[1]+.045,place[2])},
+  // Where the nib stands in the ink, in the group.
+  get nib(){return tip.set(place[0],place[1]+.026,place[2])},
   // The nib at a point of the group, the feather along a direction.
   hold(point,along,roll=0){quill.position.copy(point);quill.quaternion.setFromUnitVectors(up,dir.copy(along).normalize()).multiply(turn.setFromAxisAngle(up,roll))}
  }

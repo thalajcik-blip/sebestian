@@ -16,7 +16,9 @@ const wide=3,deep=2.5,high=2.28
 // Places in the room, [x, z].
 // The height of the low stool by the bed.
 export const perchHeight=.3
-export const inside={door:[2.35,.95],bed:[-1.75,1.93],head:[-2.35,1.95],floor:[-1.38,.86],kneel:[-1.3,.74],window:[-1.42,2.5],table:[-1.35,-1.5],ribbon:[-.86,1.5],oven:[2.2,-1.55],case:[-.56,1.12]}
+// The taller stool at her elbow, where the book lies.
+export const sideHeight=.61
+export const inside={door:[2.35,.95],bed:[-1.75,1.93],head:[-2.35,1.95],floor:[-1.38,.86],kneel:[-1.3,.74],window:[-1.42,2.5],table:[-1.35,-1.5],ribbon:[-.86,1.5],side:[-2.05,1.23],oven:[2.2,-1.55],case:[-.56,1.12]}
 const sill=.94,pane=[.94,1]
 function painted(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map}
 // The world in the window: sky, far hills, the road and the fence.
@@ -73,6 +75,16 @@ export function parlour(scene){
  }
  // In front of the bed, or pushed aside when somebody needs the place.
  const pushed=aside=>{perch.position.set(...aside?[aside[0],0,aside[1]]:[inside.floor[0],0,inside.floor[1]])};pushed()
+ // Another one at her elbow carries the book. It moves towards the head of the
+ // bed when her mother sits on the edge.
+ const near2=masonry(),side=new T.Group();side.name='side';root.add(side)
+ {
+  near2.turned('wood',shade(oak),0,sideHeight-.04,0,[[0,0],[.165,0],[.176,.008],[.18,.03],[.172,.04],[.08,.037],[0,.036]],28)
+  for(let i=0;i<3;i++){const a=i*2.094+.35;near2.stick('wood',dark,[.165*cos(a),0,.165*sin(a)],[.095*cos(a),sideHeight-.03,.095*sin(a)],.018,.014)}
+  for(let i=0;i<3;i++){const a=i*2.094+.35,b=a+2.094,r=.137;near2.stick('wood',dark,[r*cos(a),.24,r*sin(a)],[r*cos(b),.24,r*sin(b)],.009,.009)}
+  near2.build(side,false)
+ }
+ const sided=away=>side.position.set(inside.side[0]-(away?.33:0),0,inside.side[1]-(away?.08:0));sided()
  const laid=masonry(),table=new T.Group();root.add(table)
  laid.turned('stone',0x8a5a38,tx-.42,.765,tz-.08,[[0,0],[.055,0],[.085,.07],[.09,.12],[.06,.19],[.052,.215],[.062,.24],[.052,.24],[.042,.21],[0,.19]],22)
  laid.turned('stone',0xb98d58,tx+.1,.765,tz+.12,[[0,0],[.05,0],[.105,.05],[.11,.062],[.1,.06],[.05,.02],[0,.018]],22)
@@ -81,15 +93,18 @@ export function parlour(scene){
  const tabletop=washes(table)
  for(const [x,z,w] of [[-.42,-.08,.27],[.1,.12,.32],[.36,-.1,.39]])tabletop.spot(tx+x,.766,tz+z,w,w*.87,0x211405,.72)
  tabletop.finish()
- for(const chair of [stool,perch]){
+ for(const chair of [stool,perch,side]){
   const shade=washes(chair)
   shade.spot(0,.009,0,.68,.68,0x1e120a,.42)
   for(let i=0;i<3;i++){
-   const angle=i*2.094+(chair===perch?.5:0)
+   const angle=i*2.094+(chair===perch?.5:chair===side?.35:0)
    shade.spot(.15*cos(angle),.01,.15*sin(angle),.14,.14,0x1e120a,.81)
   }
   shade.finish()
  }
+ // The book leaves its shade on the stool only while it lies there.
+ const beneath=new T.Group();side.add(beneath);{const shade=washes(beneath);shade.spot(0,sideHeight+.001,0,.34,.3,0x211405,.75);shade.finish()}
+ let lying=null
  // Candle in a tin holder.
  const candle=[tx-.12,.767,tz-.16]
  k.turned('stone',0x5b544a,...candle,[[0,0],[.06,0],[.065,.012],[.02,.014],[.018,.03],[0,.03]],18);k.turned('plaster',0xeadfbe,candle[0],candle[1]+.02,candle[2],[[0,0],[.013,0],[.012,.085],[0,.088]],12)
@@ -153,7 +168,7 @@ export function parlour(scene){
  }
  // ---- The passion flower that has never bloomed, on strings round the window.
  // Within her reach: ink and a quill.
- const ink=writing(root,[wx-.46,sill+.005,deep-.09])
+ const ink=writing(root,[wx-.5,sill+.005,deep-.105])
  const pot=[wx+.3,sill+.005,deep+.06]
  k.turned('stone',0xa3532f,...pot,[[0,0],[.066,0],[.092,.14],[.1,.145],[.1,.165],[.085,.165],[.08,.14],[0,.14]],22)
  const line=new T.CatmullRomCurve3([[pot[0],pot[1]+.14,pot[2]],[pot[0]+.09,1.3,deep+.03],[pot[0]+.17,1.62,deep-.02],[pot[0]+.2,1.95,deep-.025],[wx+.2,2.06,deep-.025],[wx-.15,2.03,deep-.025],[wx-.45,2.08,deep-.025],[wx-.66,1.93,deep-.025],[wx-.7,1.72,deep-.025]].map(p=>new V(...p)))
@@ -249,7 +264,7 @@ export function parlour(scene){
  marks.spot(candle[0],1.75,-deep+.004,.7,1.2,0x4a3a2a,.16,0,true);marks.spot(ox-.518,1.17,oz+.2,.62,.36,0x1d140d,.55,-PI/2,true)
  for(const x of [left,right])for(const z of [near,back])marks.spot(x,.01,z,.32,.28,0x271804,.8)
  for(const a of [-1,1])for(const b of [-1,1])marks.spot(tx+a*.56,.009,tz+b*.3,.29,.26,0x211505,.9)
- for(const [x,z,w] of [[pot[0],pot[2],.25],[wx-.46,deep-.09,.13]])marks.spot(x,sill+.006,z,w,w,0x271407,.8)
+ for(const [x,z,w] of [[pot[0],pot[2],.25],[wx-.5,deep-.105,.13]])marks.spot(x,sill+.006,z,w,w,0x271407,.8)
  marks.spot(candle[0],.766,candle[2],.25,.19,0x271407,.8)
  marks.spot(ox-.518,1.16,oz+.2,1.08,.67,0x26160d,.56,-PI/2,true)
  marks.spot(ox+.24,1.74,-deep+.012,1.8,2,0x33231b,.38,0,true)
@@ -303,7 +318,9 @@ export function parlour(scene){
  const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
  const solid=[[-3,-.78,1.36,2.5],[-2.1,-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
-  root,look,ribbon,bird,cage,ink,stool,perch,pushed,bell,table,
+  root,look,ribbon,bird,cage,ink,stool,perch,pushed,side,sided,bell,table,
+  // The closed book on that stool, flat and a little askew.
+  lay(book){lying=book;book.position.set(side.position.x+.01,level+sideHeight+.0265,side.position.z+.02);book.rotation.set(0,PI/2+.16,0)},
   // Summer with open wings, or autumn behind the panes. f turns the leaves of
   // the passion flower yellow, one after another.
   season(name,f=1){
@@ -316,7 +333,7 @@ export function parlour(scene){
   get singing(){return song>0},
   shades(list){under.forEach((m,i)=>{const s=list[i];m.visible=!!s;if(s){m.position.x=s[0];m.position.z=s[1];m.scale.set(s[2]??1,1,s[3]??s[2]??1)}})},
   passable(x,z){
-   if(abs(x)>wide-.3||abs(z)>deep-.3||hypot(x-.02,z+1.2)<.45||hypot(x-perch.position.x,z-perch.position.z)<.36||extra&&hypot(x-extra[0],z-extra[1])<.46)return false
+   if(abs(x)>wide-.3||abs(z)>deep-.3||hypot(x-.02,z+1.2)<.45||hypot(x-perch.position.x,z-perch.position.z)<.36||hypot(x-side.position.x,z-side.position.z)<.38||extra&&hypot(x-extra[0],z-extra[1])<.46)return false
    return solid.every(([a,b,c,d])=>x<a-.26||x>b+.26||z<c-.26||z>d+.26)
   },
   // Something else in the way, such as the open case.
@@ -334,6 +351,7 @@ export function parlour(scene){
    if(c.x>1.4&&c.z<-.52&&c.y<level+1.45){if(c.x-1.4<-.52-c.z)c.x=1.4;else c.z=-.52}
   },
   update(dt,t,sky){
+   beneath.visible=!!lying?.visible&&abs(lying.position.y-level-sideHeight)<.06&&hypot(lying.position.x-side.position.x,lying.position.z-side.position.z)<.12
    if(speed)settle(1-Math.exp(-dt*speed))
    const f=1+.06*sin(t*9)*sin(t*5.3)+.025*sin(t*23)
    sky.intensity=now.all;sky.color.setHex(now.tint);sky.groundColor.setHex(now.tint).multiplyScalar(.62)

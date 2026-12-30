@@ -12,7 +12,8 @@ import {autumn,order as fall,extra as bookmark} from './borkov-autumn.js'
 import {spring,order as thaw,extra as flower} from './borkov-spring.js'
 import {invited} from './borkov-winter.js'
 import {facts} from './borkov-history.js'
-import {album} from './album.js'
+import {album,paintings} from './album.js'
+import {ahead} from './pictures.js'
 import {kennel} from './dog.js'
 import {byre} from './cow.js'
 import {pen} from './goat.js'
@@ -78,6 +79,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   if(who&&dialogue.textContent!==line){dialogue.dataset.speaker=who;dialogue.textContent=line}
   dialogue.hidden=!who||!running
  }
+ ahead(pages.flatMap(page=>paintings(page.art)))
  const seen=i=>i<earlier||done.has(pages[i-earlier].id)
  function refresh(){
   if(!running||scenes.busy)cards?.update(false)

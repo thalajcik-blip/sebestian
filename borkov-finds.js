@@ -71,7 +71,7 @@ export function finds({play,summer,late,last,audio,done,changed}){
  const names=seven();room.root.add(names);names.position.set(inside.table[0]-.2,.774,inside.table[1]+.2);names.rotation.set(-PI/2,0,.12);const paperAt=new V(inside.table[0]-.2,level+.774,inside.table[1]+.2)
  // ---- A corner of her calendar under the pillow, and the calendar itself.
  const corner=new T.Mesh(new T.BoxGeometry(.13,.012,.09),new T.MeshStandardMaterial({color:0x9a7a4e,roughness:.92}));room.root.add(corner);corner.position.set(-2.19,.655,bz-.36);corner.rotation.set(.1,.5,.08)
- const almanac=calendar(scene,may),page=[-1.9,.845,bz]
+ const almanac=calendar(scene,may),page=[-1.9,.845,bz];girl.leaf(almanac.root,.116,.082,.003)
 
  // ---- Where each of them waits: when, where, the star and how near.
  const autumn=()=>late.on&&late.year==='podzim',winter=()=>late.on&&late.year==='zima'
@@ -114,7 +114,7 @@ export function finds({play,summer,late,last,audio,done,changed}){
  ]
  // Hers begin and end in her eyes.
  scenes.nalez2=[
-  {end:1.9,begin(){girl.hold('rest');stage.book('');audio.packSound('page');almanac.show([page[0],level+page[1],page[2]])},view(){const f=smoothstep(play.time,.3,1.8),d=almanac.day(12);sight(lerp(page[0],d.x,f),lerp(page[1],d.y-level,f),lerp(page[2],d.z,f),.05+.34*f)}},
+  {end:1.9,begin(){girl.hold('book');stage.book('');audio.packSound('page');almanac.show([page[0],level+page[1],page[2]])},view(){const f=smoothstep(play.time,.3,1.8),d=almanac.day(12);sight(lerp(page[0],d.x,f),lerp(page[1],d.y-level,f),lerp(page[2],d.z,f),.05+.34*f)}},
   {...line(2,1),view(){const d=almanac.day(12);sight(d.x,d.y-level,d.z,.39+.006*play.time)},finish(){almanac.show(null);stage.book('zavrena');audio.packSound('close');record(2);settle(-1.6,-.35)}}
  ]
  const into=()=>{const [x,y,z]=mugAt,far=max(1,.86/cam.aspect);girl.eyes(false);cam.position.set(x-.1*far,level+y+.27*far,z-.03);cam.up.set(0,1,0);cam.lookAt(x,level+y+.02,z)}

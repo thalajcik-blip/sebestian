@@ -15,6 +15,7 @@ import {road} from './borkov-ground.js'
 import {path} from './skirt-walk.js'
 import {level,inside,perchHeight,parlour} from './borkov-room.js'
 import {verunka,name as ve,face} from './borkov-verunka.js'
+import {touch as spotOn} from './borkov-palms.js'
 import {animals} from './borkov-sounds.js'
 import {calendar} from './borkov-keepsakes.js'
 
@@ -30,13 +31,13 @@ export const books=[
 export const memories={
  satek:{title:'Veronika a šátek',where:'Křížová cesta',hint:'Verunka ti řekne, jak se jmenuje.',
   lines:[[0,'Když nesl Pán Ježíš kříž, stálo kolem plno lidí. A dívali se.'],[5.85,'Jenom jedna žena se protlačila mezi vojáky. Sundala si šátek a utřela mu tvář.'],[11.95,'Kříž mu nevzala. To nemohla. Ale zastavila se.'],[15.85,'A na šátku jí zůstal jeho obraz.']],
-  art:[[0,'verunka-ulice','Úzká ulice, lidé u zdí a uprostřed těžký kříž',true],[1,'verunka-satek','Žena s bílým šátkem se protlačila mezi vojáky',true],[3,'verunka-obraz','Ruce se šátkem a na něm obraz tváře',true]]},
+  art:[[0,'verunka-ulice','Úzká ulice, lidé u zdí a uprostřed těžký kříž'],[1,'verunka-satek','Žena s bílým šátkem se protlačila mezi vojáky'],[3,'verunka-obraz','Ruce se šátkem a na něm obraz tváře']]},
  pout:{title:'Muzika na pouti',where:'Borkov',hint:'Zeptej se Verunky na červenou stužku.',
   lines:[[0,'Tu mám z pouti. Bylo mi dvanáct a tatínek mě tam donesl na zádech.'],[5.25,'Holky tancovaly. Já seděla u muzikantů a klepala nohou. Tou lepší.'],[10.8,'Hrál tam slepý harmonikář. Řekl mi, že slyší, jak tancuju.']],
   art:[[0,'pout-louka','Tatínek nese Verunku přes louku k barevným stánkům',true],[1,'pout-tanec','Děvčata tancují, Verunka sedí na lavičce',true],[2,'pout-harmonikar','Slepý harmonikář se usmívá směrem k ní',true]]},
  predeni:{title:'Čtení při předení',where:'Blažovice',hint:'Najdi Verunce knihu.',
   lines:[[0,'Když jsem byl kluk, půjčila mi teta Apolena bibli.'],[3.55,'V zimě ženy předly a já jim četl. Kolovraty vrčely, a já musel číst hodně nahlas.'],[10.2,'Jedna mi tenkrát řekla: My máme ruce, ty máš oči. Dohromady jsme celý člověk.']],
-  art:[[0,'predeni-bible','Teta podává chlapci velkou knihu, sotva ji udrží',true],[1,'predeni-zima','Ženy u kolovratů a uprostřed chlapec s knihou',true],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]},
+  art:[[0,'apolena','Teta podává chlapci velkou knihu, sotva ji udrží'],[1,'spinning','Ženy u kolovratů a uprostřed chlapec s knihou'],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]},
  slova:{title:'Kam došla slova',where:'Borkov',hint:'Přečti sousedům v zimě z nové knihy.',
   lines:[[0,'Rézka to ráno vyprávěla u potoka. Prádlo jí málem uplavalo.'],[4.6,'Tonča to řekla muzikantům. Přestali hrát, aby slyšeli konec.'],[9.2,'Baruša to povídala vnukům. Trochu jinak. Ale lépe.'],[13.45,'Neušla jsem ani krok. A byla jsem v každém domě.']],
   art:[[0,'slova-potok','Ženy u zimního potoka, Rézka rozhazuje rukama a košile jí odplouvá',true],[1,'slova-muzika','Muzikanti s nástroji na kolenou poslouchají Tonču',true],[2,'slova-perina','Stará Baruša a tři děti pod jednou peřinou',true],[3,'slova-okna','Noční Borkov shora, sníh a v každém okně světlo',true]]}
@@ -445,10 +446,10 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
    begin(){lay();girl.hold('rest')},act(dt,t){if(t>.4)girl.hold('give')},view:who=>who===ve?views.ona():play.time>5.9?views.oba():views.on(),finish(){girl.hold('rest');done.add('dekuji');store()}},
   ...prayer()
  ]}
- // The book rests on her blanket for as long as he is there.
+ // The book rests on the stool at her elbow for as long as he is there.
  function lay(){
   tome()
-  book.visible=true;kept.add(book);book.position.set(-1.62,level+.7,face[2]-.17);book.rotation.set(0,PI/2+.3,.06)
+  book.visible=true;kept.add(book);room.lay(book)
  }
 
  // ---- The prayer. The siskin repeats the last three tones of the player.
@@ -470,24 +471,26 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  ]}
  // ---- He promises Christmas and she writes it down.
  const page=[-1.9,.845,face[2]],overPage=(near=0)=>{const m=almanac.middle();view([m.x-lerp(.19,.15,near),m.y-level+lerp(.25,.19,near),m.z-lerp(.13,.1,near)],[m.x+.004,m.y-level-.005,m.z-.012],0,1.2)}
- // Her right hand with the quill: from the blanket to the sill, into the ink and
- // over the page. The nib leads and the fingers hold it a little above.
- const nib=new V(),lean=new V(),inkAt=new V(),dayAt=new V()
+ // Her right hand goes to the sill, closes around the quill in the ink, dips it
+ // once more and carries it over to the page. The fingers follow the feather.
+ const nib=new V(),lean=new V(),inkAt=new V(),dayAt=new V(),held=[new V(),new V(),new V()],inWell=[-.5,1,-.38]
+ const pen=()=>{
+  const [p,up,to]=held,q=room.ink.quill;up.set(0,1,0).applyQuaternion(q.quaternion);p.copy(q.position).setY(q.position.y+level).addScaledVector(up,.062)
+  to.set(p.x+2.36,(p.y-level-1.12)*.7,p.z-face[2]-.16).normalize();return {shape:'quill',at:p,up,along:to,touch:spotOn.quill,arc:.05}
+ }
  function write(t){
-  const {ink}=room,taken=t>1.05,f=smoothstep(t,3.05,4.6),over=smoothstep(t,1.45,2.7)
-  inkAt.copy(ink.ink);almanac.draw(f);dayAt.copy(almanac.tip(f)).setY(dayAt.y-level)
-  dayAt.y+=.05*(1-smoothstep(t,2.75,3.05)+smoothstep(t,4.7,5.1))
-  nib.lerpVectors(inkAt,dayAt,over);nib.y+=.07*sin(PI*over)-.018*sin(PI*smoothstep(t,.95,1.45));lean.set(lerp(-.5,-.42,over),1,lerp(-.38,.5,over))
-  if(taken)ink.hold(nib,lean,-.6)
-  const go=smoothstep(t,0,.95),n=.052;lean.normalize()
-  girl.point([lerp(-2.03,nib.x+n*lean.x-.035,go),lerp(.8,nib.y+n*lean.y+.004,go)+.05*sin(PI*go),lerp(page[2]+.1,nib.z+n*lean.z+lerp(-.035,.062,over),go)],[page[0]-.1,.835,page[2]-.125])
-  girl.watch(lean.copy(taken?nib:inkAt).setY((taken?nib:inkAt).y+level).clone())
+  const {ink}=room,f=smoothstep(t,3.05,4.6),over=smoothstep(t,1.75,2.85)
+  inkAt.copy(ink.nib);almanac.draw(f);dayAt.copy(almanac.tip(f)).setY(dayAt.y-level)
+  dayAt.y+=.05*(1-smoothstep(t,2.8,3.05)+.4*smoothstep(t,4.7,5.1))
+  nib.lerpVectors(inkAt,dayAt,over);nib.y+=.07*sin(PI*over)+.02*sin(PI*smoothstep(t,1.1,1.6));lean.set(lerp(inWell[0],-.5,over),1,lerp(inWell[2],.42,over))
+  girl.reach(t<1.7?-1:0);if(t>1)ink.hold(nib,lean,-.6*over)
+  girl.watch(lean.copy(t>1?nib:inkAt).setY((t>1?nib:inkAt).y+level).clone())
  }
  function promise(){return [
   {...talk([me,'Do Vánoc se zastavím, Verunko. A kdybych nemohl, dám ti vědět.',.3,['thanks',16.15,20.47,.3]],[ve,'Počkejte. Zapíšu si to do kalendáře.',.3,['thanks',20.55,23.2,3.7]]),view:standing},
   // She reaches to the sill for the quill and dips it.
-  {end:3,begin(){book.visible=false;almanac.show([page[0],level+page[1],page[2]]);almanac.draw(0);almanac.glow(0);almanac.shut(0);audio.packSound('page');girl.hold('work');scratched=false;write(0)},
-   act(dt,t){write(t);if(t>1.2&&t-dt<=1.2)voice.click('bead',.5)},view:()=>view([-1.16,1.24,1.42],[-1.98,.93,2.08],.02*play.time,1.3)},
+  {end:3,begin(){book.visible=false;almanac.show([page[0],level+page[1],page[2]]);almanac.draw(0);almanac.glow(0);almanac.shut(0);audio.packSound('page');girl.hold('work');girl.grip(1,'leaf');girl.grip(0,pen,.95);scratched=false;write(0)},
+   act(dt,t){write(t);if(t>1.55&&t-dt<=1.55)voice.click('bead',.5)},view:()=>view([-1.16,1.24,1.42],[-1.98,.93,2.08],.02*play.time,1.3)},
   // A red circle round the day. The camera looks from the other side of the page,
   // so that the hand never comes between.
   {end:3.6,act(dt,t){write(t+3);if(t>.55&&!scratched){scratched=true;audio.scratch?.()}},view:()=>overPage(smoothstep(play.time,0,2.4)),finish(){room.ink.home()}},

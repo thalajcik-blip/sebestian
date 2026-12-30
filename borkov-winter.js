@@ -14,6 +14,7 @@ import {at} from './pastouska.js'
 import {masonry} from './brno-masonry.js'
 import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
+import {touch as spotOn} from './borkov-palms.js'
 import {certificate} from './borkov-keepsakes.js'
 
 const {sin,cos,min,max,abs,PI,hypot,tan,sign}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
@@ -50,14 +51,16 @@ export function winter(stage){
  const stamp=(x,z,k=1)=>audio.contact({x,y:0,z},0,k,0,.6,z>0?'steps-wood':'steps-snow')
 
  // ---- Snow on the window, the certificate from Prague goes over the bed.
- const plant=[inside.window[0]+.05,1.42,2.46],paper=certificate(),wall=[-2.965,1.5,1.2];paper.position.set(...wall);paper.rotation.y=PI/2;room.root.add(paper)
+ const plant=[inside.window[0]+.05,1.42,2.46],paper=certificate(),wall=[-2.965,1.5,1.2];paper.position.set(...wall);paper.rotation.y=PI/2;room.root.add(paper);girl.leaf(paper,.125,.16,.001,false)
  const nail=(...at)=>{paper.position.set(...at)}
  const sealed=talk([ve,'Mami, je to i s razítkem!',.2,['certificate',5.02,7.72,2.6]],[ve,'„Rod Pilných, členové Dědictví svatého Jana.“',.9,['certificate',7.78,11.45,4.5]])
  const opening=()=>[
   {...talk([narrator,'Napadl sníh. Z fary přišla kniha z Prahy a s ní listina.',1.2,['certificate',0,5,1.3]]),cut:'in',skip:'Přeskočit vyprávění',
    begin(){stage.year='zima';stage.enter('zima');stage.sit('pec','latani');stage.book('zavrena')},
    view:()=>view([plant[0]-.12+.05*play.time,1.36,1.42-.03*play.time],plant,0,1.15)},
-  {...sealed,begin(){stage.book('');girl.hold('book');nail(-1.9,.95,bz);paper.lookAt(eye);paper.visible=true},
+  {...sealed,begin(){stage.book('');girl.hold('book');paper.visible=true},
+   // First she shows it to her mother, then she turns it round and reads.
+   act(dt,t){if(t<sealed.lines[1][0]){nail(-1.99,.965,bz-.07);paper.lookAt(.1,level+1.25,bz-.95)}else{nail(-1.9,.95,bz);paper.lookAt(eye)}},
    view:()=>play.time<sealed.lines[1][0]?stage.toHer():sight(-1.9,.95,bz,cam.aspect>1?.06:-.1)},
   {...talk([mother,'Tak vidíš. A tys říkala, že nemáme po kom dědit.',.7,['certificate',11.46,15.75,1.6]]),view:()=>stage.toMother(1.2),finish(){hung()}},
   {end:3.2,cut:'in',begin(){girl.hold('rest');stage.book('zavrena')},view:()=>view([-1.45,1.42,.95],[-2.9,1.42,1.42],.02*play.time,1.2)},
@@ -125,7 +128,7 @@ export function winter(stage){
   // Somebody walks in the snow outside.
   {end:3.6,silent:true,begin(){gone=0;stage.astray=true},act(dt,t){if(t>.9&&floor(t/.62)!==floor((t-dt)/.62))audio.contact({x:0,y:0,z:0},0,floor(t/.62)%2?1:-1,0,.16+.05*t,'steps-snow');if(t>1.4)girl.watch(target.set(-1.4,level+1.4,2.6))},view:()=>stage.toHer()},
   // The ribbon from the fair goes into the book.
-  {end:3.2,begin(){almanac.show(null);stage.book('otevrena');girl.hold('work');girl.point([-1.92,.9,bz+.02],[-2.0,.85,bz-.105]);stage.mark();audio.packSound('page')},act(dt,t){if(t>1.7&&t-dt<=1.7){stage.book('zavrena');girl.hold('rest');audio.packSound('close')}},view:()=>view([-1.3,1.2,1.1],[-1.93,.84,1.82],.01*play.time,1.3)},
+  {end:3.2,begin(){almanac.show(null);stage.book('otevrena');girl.hold('work');girl.point([-1.92,.9,bz+.02]);girl.grip(1,'leaf');stage.mark();audio.packSound('page')},act(dt,t){if(t>1.7&&t-dt<=1.7){stage.book('klin');girl.hold('rest');audio.packSound('close')}},view:()=>view([-1.3,1.2,1.1],[-1.93,.84,1.82],.01*play.time,1.3)},
   {end:.5,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){stage.astray=false;stage.outside('podvecer');x=-7.6;gone=0;breath=0;melt(0)}},
   {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.breathe(1)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},view:()=>seenOut(-3.4,.6,.55)},
   {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},act(dt){passing(dt)},view:lane1},
@@ -138,21 +141,42 @@ export function winter(stage){
  scenes.zima=opening();scenes.kroky=steps()
  const alone=()=>done.has('kroky')&&!done.has('pozvani')
  function lonely(){stage.enter('podvecer');stage.sit('pec');stage.alone();dated();settle(-1.25,-.42)}
- // The book stays closed. She only lays her hand on it.
- scenes.nechat=[{end:2.6,silent:true,begin(){girl.hold('work');girl.point([-1.72,.79,bz-.14],shut?[-2.05,.742,bz-.05]:[-2.0,.85,bz-.105])},view:()=>sight(-1.62,.72,bz-.17),finish(){girl.hold(shut?'rest':'book');settle(-1.5,-.5)}}]
- // Lower the folded calendar onto the quilt before releasing it.
- const shutting=()=>({end:2.6,silent:true,
-  begin(){girl.hold('work');audio.packSound('page')},
+ // Both hands fold the calendar: the left one keeps its half, the right one takes
+ // the other leaf by its edge, turns it over and presses it down. Then it goes to
+ // the blanket at her right, out of the way of the book.
+ const edge=[new V(),new V(),new V()]
+ const folding=()=>{
+  const [p,a,b]=edge,e=almanac.turning.matrixWorld;almanac.turning.updateWorldMatrix(true,false)
+  a.setFromMatrixColumn(e,0).normalize();b.setFromMatrixColumn(e,1).normalize();p.setFromMatrixColumn(e,2).normalize()
+  const u=p.clone();p.setFromMatrixPosition(e).addScaledVector(a,.104).addScaledVector(b,-.003).addScaledVector(u,.035)
+  return {shape:'card',at:p,along:a.multiplyScalar(-.8).addScaledVector(u,-.55),back:b.negate(),touch:spotOn.leaf}
+ }
+ const fold=(f,drop)=>{
+  const at=[page[0]+.05*drop,page[1]-.132*drop,bz+.2*drop]
+  almanac.shut(f);almanac.show([at[0],level+at[1],at[2]],.95*(1-drop));return at
+ }
+ const shutting=()=>({end:2.7,silent:true,
+  begin(){girl.hold('work');girl.grip(1,'leaf');girl.grip(0,folding,.4);audio.packSound('page')},
   act(dt,t){
-   const f=smoothstep(t,.5,1.65),drop=smoothstep(t,1.65,2.52)
-   const x=page[0]+.07*drop,y=page[1]-.129*drop,z=bz+.17*drop
-   almanac.shut(f);almanac.show([x,level+y,z],.95*(1-drop))
-   girl.point([x+.02,y+.05+.08*sin(PI*f),z+lerp(.1,-.08,f)],[x-.1,y+.005,z-.105])
+   const f=smoothstep(t,.4,1.5),drop=smoothstep(t,1.7,2.5),at=s=>t>=s&&t-dt<s
+   const [x,y,z]=fold(f,drop)
+   girl.point([x-.02,y+.075-.02*drop,z-.05])
+   if(at(1.08))girl.grip(0,null,.45);if(at(2.3))girl.hold('rest')
   },
   view:()=>sight(page[0],page[1],page[2]-.03,.06),
-  finish(){shut=true;girl.hold('rest')}
+  // Skipping leaves it closed as well.
+  finish(){shut=true;fold(1,1);girl.hold('rest')}
  })
- scenes.zavrit=[{...shutting(),finish(){shut=true;girl.hold('rest');settle(-1.6,-.1)}}]
+ // She does take the book, only alone it is no fun. The calendar makes room first.
+ let tried=false
+ const unshared=()=>[
+  stage.fetching(),
+  {end:2.4,silent:true,begin(){stage.book('otevrena');girl.hold('book');audio.packSound('page')},view:()=>sight(-1.9,.845,bz,.05*smoothstep(play.time,0,2))},
+  {...talk([ve,'Nechci číst sama.',.7,['invite-barusa',3.78,5.25,6.2]]),begin(){stage.astray=true;girl.watch(target.set(-1.6,level+1.33,1.6))},view:()=>stage.toHer(),finish(){stage.astray=false;girl.watch(null)}},
+  stage.fetching(true),
+  {end:.1,view:()=>sight(-1.7,1.05,1.7),finish(){tried=true;settle(-1.62,-.02)}}
+ ]
+ scenes.zavrit=[{...shutting(),finish(){shut=true;fold(1,1);girl.hold('rest');settle(-1.6,-.1)}}]
 
  // ---- Five neighbours on the road, round and round. E rings the bell, then she
  // says how she feels or what has occurred to her.
@@ -390,7 +414,7 @@ export function winter(stage){
   kalendar:{prompt:()=>alone()&&!shut?'Zavřít kalendář':'',act(){play.begin('zavrit')}},
   cizek:{prompt:()=>alone()?'':'Promluvit na čížka',act:()=>false},
   mucenka:{prompt:()=>alone()?'':'Podívat se na mučenku',act:()=>false},
-  kniha:{prompt:()=>done.has('mleko')?'':'Vzít si knihu',act(){alone()?play.begin('nechat'):tell(ve,'Dál až večer. Jinak bych jim to nedokázala neříct.',['lines-verunka',44.38,47.85,4.2])}}
+  kniha:{prompt:()=>done.has('mleko')?'':'Vzít si knihu',act(){if(alone()){scenes.nechat=[...shut?[]:[shutting()],...unshared()];play.begin('nechat')}else tell(ve,'Dál až večer. Jinak bych jim to nedokázala neříct.',['lines-verunka',44.38,47.85,4.2])}}
  }
  const lines={cizek:[['Tebe zima netrápí. Ty máš peří na sobě.',['lines-verunka',48.13,51.08,4.4]],['Zpívej nahlas. Třeba se zase někdo zastaví.',['lines-verunka',51.13,54.25,3.8]]],mucenka:[['Spí. Nebudu tě budit.',['lines-verunka',54.27,56.2,10]],['Koukej, listy ještě držíš.',['lines-verunka',56.4,58.72,4]]]}
  return {
@@ -425,7 +449,7 @@ export function winter(stage){
   update(dt,t){evening(dt,t);if(almanac.root.visible)almanac.glow(shut?0:.5+.5*sin(t*1.7));crowd.update(dt,t,reader)},
   hint(){
    if(!done.has('kroky'))return 'Zítra je Štědrý den.'
-   if(!done.has('pozvani'))return 'Kniha, kalendář, zvonek. Co teď?'
+   if(!done.has('pozvani'))return tried?'Sama číst nechce. Na šňůrce visí zvonek.':'Kniha, kalendář, zvonek. Co teď?'
    if(!done.has('cetba'))return 'Dneska přijdou.'
    if(!done.has('mleko'))return 'Za oknem vrže sníh. Podívej se, kdo jde.'
    return 'Slova chodí po vsi sama.'

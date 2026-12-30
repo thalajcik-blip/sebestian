@@ -16,7 +16,7 @@ export const solids=[
  round([-.74,0],.1,1.45),round([.74,0],.1,1.45),{h:1.1,points:[[-.68,-.02],[-.24,-1.2],[-.17,-1.17],[-.6,0]]},
  rect(at.bench[0]-.8,at.bench[0]+.8,at.bench[1]-.2,at.bench[1]+.2,.5),
  rect(at.kennel[0]-.4,at.kennel[0]+.4,at.kennel[1]-.5,at.kennel[1]+.5,.95),
- round(at.well,.72,1.6),rect(at.well[0]-1.55,at.well[0]-.55,at.well[1]+.28,at.well[1]+.72,.3),
+ round(at.well,.8,1.6),rect(at.well[0]-1.7,at.well[0]-.7,at.well[1]+.28,at.well[1]+.72,.3),
  round([9.4,-10.7],.42,.9),round(at.pear,.3,5),round([-7.2,-2.6],.14,3),
  ...roadside.map(([x,z])=>round([x,z],.34,5))
 ]

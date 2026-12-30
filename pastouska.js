@@ -11,6 +11,7 @@ import {trees,woods} from './landscapes.js'
 import {noise} from './brno-fields.js'
 import {onQuality} from './settings.js'
 import {glazing} from './borkov-glass.js'
+import {fieldWell} from './well-stone.js'
 
 const {sin,cos,tan,PI,abs,max,min,hypot}=Math,{lerp,smoothstep}=T.MathUtils
 // Room, hall and cowshed under one roof. The front looks south to the road.
@@ -252,13 +253,13 @@ export function pastouska(root,y,leaves){
  }
  {
   const [x,z]=at.well
-  for(let r=0;r<4;r++)for(let i=0;i<12;i++){const a=(i+r%2*.5)*PI/6;k.box([0xa39a8a,0x8f8778,0xb3aa99,0x9b9080][(i*5+r)%4],x+.6*cos(a),.1+r*.2,z+.6*sin(a),.2,.185,.31,0,-a)}
-  k.piece(new T.CircleGeometry(.52,20).rotateX(-PI/2),0x1b2a30,x,.55,z)
-  for(const s of [-1,1])wood.box(0x75644f,x+s*.74,.8,z,.12,1.6,.12,0,-.03*s)
-  k.stick(0x84694a,[x-.88,1.42,z],[x+.88,1.42,z],.075);k.stick(0x4b4640,[x+.88,1.42,z],[x+.88,1.16,z],.014);k.stick(0x4b4640,[x+.88,1.16,z],[x+1.06,1.16,z],.014)
+  const ring=fieldWell();ring.position.set(x,0,z);yard.add(ring)
+  k.piece(new T.CircleGeometry(.52,24).rotateX(-PI/2),0x1b2a30,x,.34,z)
+  for(const s of [-1,1])wood.box(0x75644f,x+s*.86,.8,z,.12,1.6,.12,0,-.03*s)
+  k.stick(0x84694a,[x-1,1.42,z],[x+1,1.42,z],.075);k.stick(0x4b4640,[x+1,1.42,z],[x+1,1.16,z],.014);k.stick(0x4b4640,[x+1,1.16,z],[x+1.18,1.16,z],.014)
   for(let i=0;i<7;i++)k.piece(new T.TorusGeometry(.083,.011,5,14).rotateY(PI/2),0xb7a072,x-.09+i*.027,1.42,z)
-  k.stick(0xb7a072,[x+.02,1.36,z],[x+.02,1.02,z],.009);k.piece(new T.CylinderGeometry(.14,.115,.23,14),0x8f7049,x+.02,.88,z);for(const h of [.8,.95])k.piece(new T.TorusGeometry(h>.9?.138:.126,.007,5,18).rotateX(PI/2),0x4d4841,x+.02,h,z)
-  wood.box(0x8b7a62,x-1.05,.24,z+.5,.95,.07,.36,.3);for(const s of [-1,1])k.box(0x8a8072,x-1.05+s*.32,.1,z+.5-s*.1,.16,.21,.3,0,.3)
+  k.stick(0xb7a072,[x+.02,1.36,z],[x+.02,1.12,z],.009);k.piece(new T.CylinderGeometry(.14,.115,.23,14),0x8f7049,x+.02,.98,z);for(const h of [.9,1.05])k.piece(new T.TorusGeometry(h>1?.138:.126,.007,5,18).rotateX(PI/2),0x4d4841,x+.02,h,z)
+  wood.box(0x8b7a62,x-1.2,.24,z+.5,.95,.07,.36,.3);for(const s of [-1,1])k.box(0x8a8072,x-1.2+s*.32,.1,z+.5-s*.1,.16,.21,.3,0,.3)
  }
  {
   // A little roof leans on the shed over the split logs.

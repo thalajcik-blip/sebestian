@@ -6,6 +6,7 @@ import {sheet} from './spring-girl.js'
 import {level,inside} from './borkov-room.js'
 import {suppleNeck} from './borkov-neck.js'
 import {draped} from './borkov-shawl.js'
+import {palms,touch} from './borkov-palms.js'
 
 const {sin,cos,PI,max,min,abs,exp,hypot}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
 export const name='Verunka'
@@ -64,6 +65,7 @@ export function verunka(play){
 
  // ---- Pillow and the blanket over her legs.
  const bed=new T.Group();bed.position.y=level;bed.visible=false;play.scene.add(bed)
+ const hand=palms(bed,bust,standing.material,0xe2a37c)
  const ticking=document.createElement('canvas');ticking.width=ticking.height=64
  {const c=ticking.getContext('2d');c.fillStyle='#e9e0cb';c.fillRect(0,0,64,64);c.fillStyle='#8aa0b3';for(const x of [4,20,36,52])c.fillRect(x,0,3,64);c.fillStyle='#b9c5cc';for(const x of [10,26,42,58])c.fillRect(x,0,1,64)}
  const striped=new T.CanvasTexture(ticking);striped.colorSpace=T.SRGBColorSpace;striped.wrapS=striped.wrapT=T.RepeatWrapping;striped.repeat.set(4,3)
@@ -104,21 +106,18 @@ export function verunka(play){
  const blanket=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:quilt(),roughness:.97,side:T.DoubleSide}));blanket.receiveShadow=true;bed.add(blanket)
 
  // Shade the fabric itself so the contact follows the folds.
- const contact={value:new T.Vector2()}
+ const contact={value:0}
  blanket.material.onBeforeCompile=shader=>{
   shader.uniforms.contact=contact
   shader.uniforms.palms={value:[right,left]}
   shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
    uniform vec3 palms[2];
-   uniform vec2 contact;`).replace('#include <color_vertex>',`#include <color_vertex>
+   uniform float contact;`).replace('#include <color_vertex>',`#include <color_vertex>
    for(int i=0;i<2;i++){
     vec3 d=(position-palms[i])*vec3(9.,6.,14.);
     vColor.rgb*=1.-.52*exp(-dot(d,d));
    }
-   vec2 d=position.xz-vec2(-1.62,1.76);
-   vec2 edge=max(abs(mat2(.955,-.296,.296,.955)*d)-vec2(.13,.095),0.);
-   vColor.rgb*=1.-.53*contact.x*exp(-dot(edge,edge)*440.);
-   vColor.rgb*=1.-.6*contact.y*(1.-smoothstep(.19,.28,distance(position.xz,vec2(-1.6,1.93))));`)
+   vColor.rgb*=1.-.6*contact*(1.-smoothstep(.19,.28,distance(position.xz,vec2(-1.6,1.93))));`)
  }
  // ---- What she does with her hands and eyes.
  const right=new V(),left=new V(),goalR=new V(),goalL=new V(),aim=new V(),w=new V()
@@ -137,15 +136,37 @@ export function verunka(play){
   // Both around the map she holds up, moved by `carry()`.
   map:[[-1.85,.9,bz+.2],[-1.85,.95,bz-.25]]
  }
- let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,turned=.1,watch=null,quick=5,held=[[0,1,.1],[0,1,.1]]
+ // Whatever can lie open in both hands: a book, the calendar or a sheet. `up` is
+ // the axis to the top of the page, `half` half its width and `low` the distance
+ // from its middle to the lower edge, where her fingers go behind it.
+ const leaves=[]
+ function grasp(i){
+  const o=leaves.find(o=>o.thing.visible);if(!o)return null
+  o.thing.updateWorldMatrix(true,false);const s=i?-1:1,{half,low,behind,flat}=o,e=o.thing.matrixWorld,X=o.x[i].setFromMatrixColumn(e,0).normalize(),U=o.u[i].setFromMatrixColumn(e,flat?2:1).normalize(),N=o.n[i].setFromMatrixColumn(e,flat?1:2).normalize()
+  if(flat)U.negate()
+  // Shown to somebody else, her palms are behind it and the thumbs in front.
+  const away=N.dot(aim.setFromMatrixPosition(e).sub(front))>0;if(away)X.negate()
+  o.at[i].setFromMatrixPosition(e).addScaledVector(X,s*(half-(away?.028:.05))).addScaledVector(U,-low).addScaledVector(N,-behind)
+  return {shape:'card',at:o.at[i],along:o.a[i].copy(U).multiplyScalar(.9).addScaledVector(X,-.44*s),back:N.negate(),touch:touch.leaf}
+ }
+ const front=new V(face[0],face[1],face[2])
+ const both=[()=>grasp(0),()=>grasp(1)]
+ let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,held=[[0,1,.1],[0,1,.1]]
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  const api={
   girl,bed,
-  onBlanket(book,board){contact.value.set(+book,+board)},
+  // The board with the beads lies on her knees.
+  onBlanket(board){contact.value=+board},
   show(on){if(on){frame.visible=girl.on=true}else girl.away();bed.visible=on},
+  // Something her hands take by its lower corners in the poses book and above.
+  leaf(thing,half,low,behind,flat=true){leaves.push({thing,half,low,behind,flat,...Object.fromEntries('x,u,n,at,a'.split(',').map(k=>[k,[new V(),new V()]]))})},
+  // The right hand (0) or the left one (1) around a thing, see borkov-palms.js.
+  grip(i,what,seconds){if(what==='leaf')what=both[i];own[i]=what;hand.hold(i,what,seconds)},
   // One of the poses, at once without `slowly`.
-  hold(id,slowly=true){pose=id;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
+  hold(id,slowly=true){pose=id;own.fill(null);out=0;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
   laugh(on){laugh=+on},
+  // She turns to the stool at her elbow (1) or to the sill (-1), 0 ends it.
+  reach(to){out=+to},
   // On a bad day she lies deeper in the pillows.
   lie(on){down=+on},
   watch(point){watch=point},
@@ -170,9 +191,15 @@ export function verunka(play){
    right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)
-   lean=damp(lean,pose==='work'?.3:pose==='map'?.24:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:.1,3,dt);hips.rotation.y=turned+nape.chest
+   const open=(pose==='book'||pose==='above')&&leaves.some(o=>o.thing.visible)
+   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest
    const flat=pose==='map'?held:pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
-   girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
+   for(const i of [0,1])hand.hold(i,own[i]??(open?both[i]:null))
+   const backs=Array.isArray(flat[0])?flat:[flat,flat];if(pose==='pray')backs.shape='pray'
+   const reach=hand.aim([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],dt)
+   girl.hands(reach,1,flat);hand.place(backs)
+   // Whoever asks for a hand gets where it really is.
+   if(own[0]||open)right.copy(reach[0]).y-=level;if(own[1]||open)left.copy(reach[1]).y-=level
    wrap();nape.update(dt,t,aim.copy(watch??to),glad)
   }
  }
