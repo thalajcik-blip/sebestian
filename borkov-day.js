@@ -11,7 +11,7 @@ import {summer,memories} from './borkov-summer.js'
 import {autumn,order as fall,extra as bookmark} from './borkov-autumn.js'
 import {spring,order as thaw,extra as flower} from './borkov-spring.js'
 import {invited} from './borkov-winter.js'
-import {closing} from './borkov-history.js'
+import {facts} from './borkov-history.js'
 import {album} from './album.js'
 import {kennel} from './dog.js'
 import {byre} from './cow.js'
@@ -71,7 +71,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const badge=document.createElement('button');badge.id='albumButton'
  badge.innerHTML='<kbd>V</kbd><span>Album<span class="full"> vzpomínek</span></span> <output></output>'
 
- let running=false,part=null,search=null,fun=null
+ let running=false,part=null,search=null,fun=null,cards=null
  // The season the album has led back to, or nothing.
  const seasons={leto:'Léto',podzim:'Podzim',zima:'Zima'};let visiting=''
  function say(who,line){
@@ -80,6 +80,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  }
  const seen=i=>i<earlier||done.has(pages[i-earlier].id)
  function refresh(){
+  if(!running||scenes.busy)cards?.update(false)
   panel.hidden=!running||scenes.busy;$('#view').hidden=panel.hidden||late.on
   if(!search)return
   document.body.classList.toggle('talking',running&&scenes.busy)
@@ -114,7 +115,6 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  dialog.querySelector('p').textContent='Nohama neušla ani krok. Slova donesla do celé vesnice.'
  dialog.onkeydown=e=>e.stopPropagation()
  dialog.onclose=()=>story.onclose()
- closing(dialog,()=>{})
  // Whoever has not found everything may stay by her a while longer.
  const stay=document.createElement('button');stay.id='stay';stay.textContent='Ještě zůstat u Verunky'
  dialog.querySelector('[onclick]').before(stay)
@@ -130,6 +130,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store})
  search=finds({play:scenes,summer:warm,late,last,audio,done,changed:store})
  if(!trial&&!told){fun.restore(saved?.joy);search.restore(saved?.finds)}
+ cards=facts({play:scenes,done,warm,late,dialog,onclose:()=>{if(!dialog.open)story.onclose()}})
  const notebook=search.book.launch;notebook.onclick=()=>openJournal()
  if(!dock(notebook,badge,launch)){const keepsakes=document.createElement('div');keepsakes.id='keepsakes';keepsakes.append(launch,notebook,badge);panel.append(keepsakes)}
  let family=null
@@ -165,8 +166,8 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  article.style.cssText='pointer-events:auto;cursor:pointer';article.onclick=interact
  const wide={'evening-field':1},dim={'evening-field':.22}
  const story={
-  resumed,interact,openCase,openAlbum,openJournal,openCard(){},onclose(){},
-  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open||search.book.visible},get covered(){return false},get away(){return part===warm&&warm.away},
+  resumed,interact,openCase,openAlbum,openJournal,openCard(){if(free()){expand(false);cards.open()}},onclose(){},
+  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open||search.book.visible||cards.visible},get covered(){return false},get away(){return part===warm&&warm.away},
   // In autumn the player lies in bed, looks around and never walks.
   get lying(){return late.lying},get autumn(){return late.on},// What the air is full of, each loop with its loudness.
   get air(){return part===late?late.air:part===last?last.air:warm.inside?dim:wide},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
@@ -180,6 +181,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   update(dt,moved,controls){
    if(turning){part=turning;turning=null;warm.show(false);part.begin()}
    scenes.update(dt,moved);if(part===warm)warm.update(dt,moved);else if(part===last)last.update()
+   cards.update(running&&!scenes.busy)
    const text=scenes.prompt()
    prompt(controls.display(text?'E　·　'+text:'',false,scenes.busy,false))
   }

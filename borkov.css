@@ -78,3 +78,5 @@
  #familyAlbum .ways{padding-top:4px}
  #familyAlbum .ways button,#familyAlbum .ways button:last-child{min-height:36px;padding:4px 12px}
 }
+/* The longest title of a history card takes four lines on a phone. */
+#historyBadge.fresh em{max-height:86px}

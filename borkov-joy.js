@@ -74,7 +74,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
    finish(){hush();rhythm.show(false);jet.visible=false;sides.forEach(b=>b.classList.remove('wanted'))}},
   // The song is over, and so is her patience.
   {end:2.7,cut:'in',pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),begin(){hatAt();bitten=0;voice.bleat?.(.6,-.2)},act(dt,t){liza.nibble(smoothstep(t,.3,1),1);if(t>1.2&&bitten<1||t>1.9&&bitten<2){bitten++;audio.packSound('cloth')}},view:()=>nearHat(.02*play.time)},
-  {...talk([me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1]),pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),act(){liza.nibble(1,1)},view:()=>nearHat(.03)},
+  {...talk([me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1,['joy-sebestian',0,3.8,1.3]]),pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),act(){liza.nibble(1,1)},view:()=>nearHat(.03)},
   {end:.5,cut:'out',pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),view:()=>nearHat(.03),finish(){player.root.userData.booksPacked=true;settleGoat();liza.wag();pail.visible=won;play.land(5.0,-9.3,1.9);if(won)win('A')}}
  ]
  const crownOf=new V(seat[0],1.05,seat[1]),hatSpot=new V(),muzzle=new V(),kneels=[5.15,-9.1,PI/2-.25]
@@ -118,7 +118,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
      sayBird(lesson?'Už to skoro má. Ještě jednou!':'To byla jeho písnička, ne tvoje. Zkus to znovu.');stageOf='wait';clock=0
     }else if(stageOf==='wait'&&clock>2.1){lesson++;lead()}
    },finish(){flute.hidden=true;stage.quiet=false}},
-  {...talk([ve,'Dobře. Teď jsi jediný pták na Moravě, co umí litanie.',.8]),begin(){if(!won)return play.next();girl.watch(new V(room.cage[0],level+1.6,room.cage[2]))},view:birdLook,finish(){if(won)win('C');stage.settle(-1.45,.05)}}
+  {...talk([ve,'Dobře. Teď jsi jediný pták v našich zemích, co umí litanie.',.8,['joy-verunka',0,4.2,4.1]]),begin(){if(!won)return play.next();girl.watch(new V(room.cage[0],level+1.6,room.cage[2]))},view:birdLook,finish(){if(won)win('C');stage.settle(-1.45,.05)}}
  ]
  late.teach(()=>late.year==='podzim'&&!did.has('C')&&done.has('postel')?'Naučit čížka písničku':'')
 
@@ -161,7 +161,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
     else if(phase>.75){cut='aim';paintBar()}else strike=1-smoothstep(phase,.4,.75)
    },finish(){bar.hidden=true}},
   {end:.45,cut:'out',pose:chop,act:guide,view:()=>beside(.03),finish(){axe.visible=log.visible=false;yard.axe.visible=true;stacked(true);put(-.1,house.front+1.2,PI-.5)}},
-  {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true}},
+  {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3,['joy-sebestian',3.82,7.45,2.4]]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true}},
   // In the morning her mother finds it. Nobody says a word.
   {end:7.6,cut:'inout',skip:'Přeskočit',silent:true,begin(){player.root.visible=false;light.set('jaro');yard.glow(0);lady.stand(at.door[0],at.door[1]+.45,-.3)},
    act(dt,t){player.root.visible=false;const f=smoothstep(t,.8,3.4),x=lerp(at.door[0],1.32,f),z=lerp(at.door[1]+.45,house.front+.95,f);lady.stand(x,z,lerp(-1.1,-PI/2-.55,smoothstep(t,2.6,3.8)));if(t>4)lady.work?.({hands:[far.set(lerp(1.0,.86,smoothstep(t,4,5)),.78,house.front+.46).clone(),grip.set(1.5,1.02,house.front+.85).clone()],at:new V(.1,.5,house.front+.3),heed:.9,only:'arms'})},
@@ -177,9 +177,9 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  scenes.andel=[
   {end:4.4,cut:'inout',silent:true,begin(){player.root.userData.booksPacked=false;put(...kneeling,toWindow);far2=audio.voices?.effects.start('noon-bells',1.4,[0,17],.16,1,-.55)},view:()=>shot([kneeling[0]+.9,1.6,kneeling[1]+3.1],[-9,2.6,9],0,1.1)},
   {end:2.2,cut:'in',silent:true,pose:t=>praying(t),begin(){put(...kneeling,toWindow)},view:evening},
-  {...talk([me,'Anděl Páně zvěstoval Panně Marii.',.7],[ve,'A ona počala z Ducha svatého.',.8]),silent:true,pose:kneels2,view:who=>who===ve?glowing():evening()},
+  {...talk([me,'Anděl Páně zvěstoval Panně Marii.',.7,['joy-sebestian',7.65,10.5,1.6]],[ve,'A ona počala z Ducha svatého.',.8,['joy-verunka',4.5,6.8,5.5]]),silent:true,pose:kneels2,view:who=>who===ve?glowing():evening()},
   {end:5.4,silent:true,skip:'Vstát',pose:t=>praying(5.4-t<1.6?t+9:9,5.4+9),view:evening},
-  {...talk([ve,'Ten zvon slyším třikrát za den. To je moje jediná návštěva, co chodí přesně.',1]),silent:true,view:()=>glowing(),finish(){far2?.(1.5);far2=null;player.root.userData.booksPacked=true;play.land(...kneeling,toWindow);win('E')}}
+  {...talk([ve,'Ten zvon slyším třikrát za den. To je moje jediná návštěva, co chodí přesně.',1,['joy-verunka',6.88,11.95,3.4]]),silent:true,view:()=>glowing(),finish(){far2?.(1.5);far2=null;player.root.userData.booksPacked=true;play.land(...kneeling,toWindow);win('E')}}
  ]
 
  // ---- F: Fanynka sneezes and the whole heap is in the air.
@@ -202,8 +202,8 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  function onNose(){const {position:p,rotation:{y}}=crowd.all.havelka.root;speck.position.set(p.x+.2*sin(y),p.y+1.575,p.z+.2*cos(y));speck.rotation.set(-.35+.18*sin(play.time*3),y,1.1);speck.scale.setScalar(1.25);speck.visible=true}
  scenes.peri=[
   {end:.5,cut:'out',view:()=>stage.sight(inside.table[0],.8,inside.table[1],.2*play.time),finish(){cold.visit();stage.quiet=true;won=false}},
-  {end:3.1,cut:'in',lines:[[1.5,names.fanynka,'Hep… hepčí!']],live(){return play.time>1.5&&play.time<2.9?this.lines[0]:undefined},begin(){flock=[];caught=0;girl.eyes(true)},view:()=>around(),
-   act(dt,t){if(t>2.15&&t-dt<=2.15){crowd.feel('air');for(let i=0;i<22;i++){const f=crowd.loose(inside.table[0]+.7*(random()-.5),.86,inside.table[1]+.25*(random()-.3),.75+.6*random(),2.4);f.vx=1.0*(random()-.5);f.vz=.5*(random()-.3);flock.push(f)}voice.breathe(1);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.35,1,-.1)}crowd.sink(smoothstep(t,2.1,2.7))}},
+  {end:3.4,cut:'in',lines:[[.4,names.fanynka,'Hep… hepčí!',['sneeze',0,2.65,-3.4]]],live(){return play.time>.4&&play.time<3.05?this.lines[0]:undefined},begin(){flock=[];caught=0;girl.eyes(true)},view:()=>around(),
+   act(dt,t){if(t>2.35&&t-dt<=2.35){crowd.feel('air');for(let i=0;i<22;i++){const f=crowd.loose(inside.table[0]+.7*(random()-.5),.86,inside.table[1]+.25*(random()-.3),.75+.6*random(),2.4);f.vx=1.0*(random()-.5);f.vz=.5*(random()-.3);flock.push(f)}voice.breathe(1);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.35,1,-.1)}crowd.sink(smoothstep(t,2.3,2.9))}},
   {end:Infinity,mouse:true,silent:true,get skip(){return play.time>25?'Nechat peří být':''},live:()=>undefined,begin(){blowing=true;puffed=9;waits=0;late.reach(true);caption()},visible(v){late.reach(v)},view:()=>around(),
    act(dt){
     puffed+=dt;waits+=dt
@@ -218,7 +218,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
     if(waits>9&&!(caught>goal-2)){waits=0;late.whisper('Pytel stojí vlevo u lavice. Foukej, dokud v něm pírko nezmizí.')}
    },finish(){blowing=false;late.whisper('');late.reach(false);crowd.feel('listen')}},
   {end:2.6,singing:name=>[names.rezka,names.tonca,names.fanynka].includes(name),live:()=>undefined,begin(){girl.eyes(false);girl.laugh(true);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.5)},act:onNose,view:()=>cold.mood(.04*play.time)},
-  {...talk([ve,'Strýčku Havelko, nehýbejte se. Vy byste uměl i létat.',1.2]),act:onNose,view:()=>{const h=crowd.all.havelka.root.position;stage.sight(h.x-.06,1.52,h.z,lerp(2.3,3.1,smoothstep(play.time,0,2.4)))}},
+  {...talk([ve,'Strýčku Havelko, nehýbejte se. Vy byste uměl i létat.',1.2,['joy-verunka',12.02,16.3,3]]),act:onNose,view:()=>{const h=crowd.all.havelka.root.position;stage.sight(h.x-.06,1.52,h.z,lerp(2.3,3.1,smoothstep(play.time,0,2.4)))}},
   {end:.5,cut:'out',act:onNose,view:()=>cold.mood(.1),finish(){speck.visible=false;girl.laugh(false);stage.quiet=false;if(won)win('F');late.visiting?cold.visit():cold.wake()}}
  ]
  late.offer('peri',{at:[inside.table[0],.86,inside.table[1]+.1],r:.3,get prompt(){return did.has('F')||late.year!=='zima'||!done.has('cetba')?'':late.visiting?'Počkat, až Fanynka kýchne':'Vzpomenout si, jak Fanynka kýchla'},act(){play.begin('peri')}})

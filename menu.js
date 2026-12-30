@@ -183,13 +183,11 @@ if(borkov){
   sheet.rel='stylesheet';sheet.href=file
   document.head.append(sheet)
  }
- // R opens the case, J the journal and V the album. The history cards for places
- // are still to come.
+ // R opens the case, J the journal, V the album and I the history cards.
  for(const key of document.querySelectorAll('#guide kbd')){
   const row=key.closest('div')
   if(key.textContent==='F'){row.querySelector('dt').textContent='Almárka s knihami';key.textContent='R'}
   else if(key.textContent==='J'){const more=row.cloneNode(true);more.querySelector('dt').textContent='Album vzpomínek';more.querySelector('kbd').textContent='V';row.after(more)}
-  else if(key.textContent==='I')row.remove()
  }
 }
 const stages=borkov?[

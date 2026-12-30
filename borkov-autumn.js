@@ -208,8 +208,8 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  let rung=0
  scenes.zvonek=[{...talk(),lines:undefined,end:1.1,view:()=>sight(-1.6,1.33,1.6),begin(){quiet=true}},
   {get lines(){return rang.lines},get end(){return rang.end},view:between,finish(){quiet=false;rung++;settle()}}]
- let rang=talk([mother,'Copak?',['lines-bell',.02,1,6]],[ve,'Nic. Jen jsem zkoušela, jestli zvoní.',['lines-bell',1.06,4.2,5]],[mother,'Zvoní.',.5,['lines-bell',4.22,5.38,7.9]])
- const later=[talk([mother,'Už jdu, už jdu.',['lines-bell',5.53,6.88,2.4]],[ve,'Mami, vždyť sedíte.',['lines-bell',6.89,9.08,5.6]],[mother,'To já jen ze zvyku.',.5,['lines-bell',9.09,11.1,6.7]])]
+ let rang=talk([mother,'Copak?',['lines-bell',0,.98,5.9]],[ve,'Nic. Jen jsem zkoušela, jestli zvoní.',['lines-bell',1,4.03,5.3]],[mother,'Zvoní.',.5,['lines-bell',4.05,5.2,6.4]])
+ const later=[talk([mother,'Už jdu, už jdu.',['lines-bell',5.35,6.66,3.7]],[ve,'Mami, vždyť sedíte.',['lines-bell',6.7,9.2,4.5]],[mother,'To já jen ze zvyku.',.5,['lines-bell',9.22,11.2,4.6]])]
  scenes.zvonek[0].finish=()=>{rang=rung?later[0]:rang}
 
  // ---- "Cesta po přikrývce", with a break at the lake.

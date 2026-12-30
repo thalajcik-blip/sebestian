@@ -27,9 +27,12 @@ export const entries=[
  ['Rézčin šál','Někdo si tu něco zapomněl. Schválně.','Rézka ho tu nechává každý večer. Prý aby měla proč přijít.',null,'Prohlédnout šál','hers'],
  ['Sedm jmen','Na jaře leží na stole důležitý papír.','Čtyři podpisy, jeden obrázek, jeden křížek a jedno kopyto. U křížku stojí: Baruša, umí číst z očí.',null,'Přečíst jména','his']
 ]
-// What each of them says when it is found, with the recording once there is one.
+// What each of them says when it is found, with its recording.
 // The calendar is hers, so in the journal she writes about herself.
-const spoken=entries.map(([,,story],i)=>i===2?'Dvanáctého května: „Dnes pršelo a já to slyšela první.“':story),heard=[]
+const spoken=entries.map(([,,story],i)=>i===2?'Dvanáctého května: „Dnes pršelo a já to slyšela první.“':story),heard=[
+ ['finds-sebestian',0,6.5,1.3],['finds-sebestian',7,12.1,1],['finds-verunka',.02,4.8,4.4],['finds-verunka',4.85,10.75,3.5],
+ ['finds-sebestian',12.42,16.95,-1.3],['finds-verunka',10.9,15.15,4.4],['finds-verunka',15.2,19.6,3.8],['finds-sebestian',17.15,27,1.7]
+]
 
 export function finds({play,summer,late,last,audio,done,changed}){
  const {scene,cam,pos,player,scenes,spots,close,shot,put}=play,{room,girl,voice}=summer,{view}=summer.stage,{stage}=late,{sight,settle}=stage
@@ -96,7 +99,8 @@ export function finds({play,summer,late,last,audio,done,changed}){
  spots.unshift(...looking)
 
  // ---- A closer look. Whoever finds it says what will stand in the journal.
- const line=(id,rest=.7)=>talk([entries[id][5]==='hers'?ve:me,spoken[id],rest,...heard[id]?[heard[id]]:[]])
+ // Some speak only after a while, when the bell or the breath has faded.
+ const line=(id,rest=.7,after=0)=>{const said=talk([entries[id][5]==='hers'?ve:me,spoken[id],rest,heard[id]]);said.lines[0][0]=after;said.end+=after;return said}
  // The camera is where his head would be.
  const alone=step=>({...step,act(dt,t){step.act?.(dt,t);player.root.visible=false}})
  scenes.nalez0=[alone({...line(0),begin(){audio.packSound('cloth')},act(dt,t){horn.rotation.x=.12*sin(t*1.7)*Math.exp(-t*.5)},view:()=>view([2.2,1.5,.2],[2.95,1.45,.23],.05*play.time,1.25),finish(){horn.rotation.x=0;record(0)}})]
@@ -116,13 +120,13 @@ export function finds({play,summer,late,last,audio,done,changed}){
  const into=()=>{const [x,y,z]=mugAt,far=max(1,.86/cam.aspect);girl.eyes(false);cam.position.set(x-.1*far,level+y+.27*far,z-.03);cam.up.set(0,1,0);cam.lookAt(x,level+y+.02,z)}
  scenes.nalez3=[
   {end:.5,cut:'out',view:()=>sight(inside.table[0]+.22,.8,inside.table[1]-.18,1.6*smoothstep(play.time,0,.5)),finish(){late.rosary.money(mugAt);voice.coin(.9)}},
-  {...line(3),cut:'inout',act(dt,t){if(t>2.2&&t-dt<=2.2)voice.coin(.7)},view:into,finish(){stage.seated();record(3);settle(-.7,-.15)}}
+  {...line(3),cut:'inout',act(dt,t){if(t>2.65&&t-dt<=2.65)voice.coin(.7)},view:into,finish(){stage.seated();record(3);settle(-.7,-.15)}}
  ]
- scenes.nalez4=[alone({...line(4),begin(){voice.ring('cow',.5,.2)},act(dt,t){bell.rotation.z=.2*sin(t*5.2)*Math.exp(-t*.8)},view:()=>shot([bell.position.x-.42,1.42,bell.position.z+.95],[bell.position.x,1.36,bell.position.z],.04*play.time,1.3),finish(){bell.rotation.z=0;record(4)}})]
+ scenes.nalez4=[alone({...line(4,.7,.9),begin(){voice.ring('cow',.5,.2)},act(dt,t){bell.rotation.z=.2*sin(t*5.2)*Math.exp(-t*.8)},view:()=>shot([bell.position.x-.42,1.42,bell.position.z+.95],[bell.position.x,1.36,bell.position.z],.04*play.time,1.3),finish(){bell.rotation.z=0;record(4)}})]
  let breath=0
  scenes.nalez5=[
   {end:.45,cut:'out',view:()=>sight(-1.62,1.55,2.6,.3*smoothstep(play.time,0,.45)),finish(){breath=0;const night=!done.has('cetba');stage.outside(night?'podvecer':'mraz');late.cold.melt(0)}},
-  {...line(5,1.2),cut:'inout',begin(){voice.breathe(1)},act(dt,t){breath=t;late.cold.melt(.62*smoothstep(t,.25,1.9))},visible(v){late.cold.icy.visible(v)},view:()=>stage.seenOut(-1.2,-.4,.5+.004*play.time),
+  {...line(5,1.2,1.9),cut:'inout',begin(){voice.breathe(1)},act(dt,t){breath=t;late.cold.melt(.62*smoothstep(t,.25,1.9))},visible(v){late.cold.icy.visible(v)},view:()=>stage.seenOut(-1.2,-.4,.5+.004*play.time),
    finish(){late.cold.icy.visible(false);late.visiting?late.cold.visit():late.cold.wake();settle(-1.95,.02);record(5)}}
  ]
  scenes.nalez5[1].begin=(begin=>function(){late.cold.icy.visible(true);begin()})(scenes.nalez5[1].begin)
