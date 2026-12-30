@@ -11,7 +11,7 @@ const size=.77,palm=.051
 const shapes=['loose','card','book','quill','pray']
 // Where a hand touches what it holds, along the fingers, to the index finger and
 // out of the palm, in metres of an adult hand.
-export const touch={leaf:[.05,.012,.0088],book:[.066,.0,.01],quill:[.106,.029,.056],top:[.06,0,.016]}
+export const touch={leaf:[.05,.012,.0088],book:[.066,.0,.01],quill:[.106,.029,.056],top:[.06,0,.016],palms:[.075,0,.0238]}
 // The upper shaft of a quill, seen from the hand: back over the knuckle.
 const shaft=[-.78,.42,-.46]
 // They live in the bed, a group that is only lifted, so `scene` may have a place.
@@ -24,7 +24,7 @@ export function palms(scene,bust,material,skin){
   g.setIndex(left)
   const root=new T.Group(),hands={};scene.add(root);root.scale.setScalar(size)
   for(const name of shapes){const o=hands[name]=glove(s,name,skin,material);o.visible=name==='loose';root.add(o)}
-  return {s,elbow,root,hands,grip:null,was:null,since:1,at:new V(),from:new V(),turn:new T.Quaternion(),before:new T.Quaternion(),goal:new V(),want:new T.Quaternion()}
+  return {s,elbow,root,hands,grip:null,was:null,since:1,at:new V(),from:new V(),turn:new T.Quaternion(),before:new T.Quaternion(),goal:new V(),want:new T.Quaternion(),short:-1,toward:new V()}
  })
  const x=new V(),y=new V(),z=new V(),e=new V(),dir=new V(),m=new T.Matrix4(),n=new T.Matrix4(),q=new T.Quaternion()
  // Fingers along `a`, the back of the hand to `b`.
@@ -67,11 +67,18 @@ export function palms(scene,bust,material,skin){
     y.setFromMatrixColumn(o.elbow.matrixWorld,1).normalize();dir.copy(y)
     if(!g)facing(o,dir,z.set(...backs[i]).clone())
     o.turn.copy(o.want);if(o.f<1)o.turn.slerp(o.before,1-o.f)
-    const name=g&&o.f>.6?g.shape:!g&&o.f<.4&&o.was?o.was:g?'loose':backs.shape??'loose';if(o.f>=1)o.was=g?.shape??null
+    const name=g&&o.f>.6?g.shape:!g&&o.f<.4&&o.was?o.was:'loose';if(o.f>=1)o.was=g?.shape??null
     for(const k of shapes)o.hands[k].visible=k===name
     // The wrist sits on the end of the forearm, however far that could reach.
     const len=e.distanceTo(o.at);o.root.position.copy(e).addScaledVector(dir,min(len,24.5*.0113)-palm)
-    if(g&&o.f>=1)o.root.position.copy(local(o,g.touch,e).multiplyScalar(size).applyQuaternion(o.want)).negate().add(g.at)
+    // It never leaves the sleeve: only the last bit is made up here, she leans
+    // over for the rest, as far as `short` says.
+    if(g&&o.f>=1){
+     dir.copy(local(o,g.touch,e).multiplyScalar(size).applyQuaternion(o.want)).negate().add(g.at).sub(o.root.position)
+     o.root.position.add(dir.clampLength(0,.014))
+    }
+    o.elbow.parent.getWorldPosition(e);o.toward.subVectors(o.at,e)
+    o.short=g?o.toward.length()-(o.elbow.position.length()+24.1)*.0113:-1;o.toward.setY(0).normalize()
     o.root.position.sub(scene.position);o.root.quaternion.copy(o.turn)
    })
   }

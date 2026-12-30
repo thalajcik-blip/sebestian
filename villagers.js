@@ -605,13 +605,15 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   lining.visible=voice.open>.025
  }
  // Weight on both feet, one hand free for talking, the other on the belt.
+ // An old back stays bent, look.stoop says how far.
+ const bent=look.stoop??0
  function poseStanding(dt,t,talking,bow,turn,hello,nod,distance){
   const attention=t>=0?1:1-smoothstep(distance,3,6)
   root.rotation.y=damp(root.rotation.y,yaw,5,dt)
-  body.rotation.x=damp(body.rotation.x,.02+.011*sin(clock*2.7)+.05*nod,7,dt)
+  body.rotation.x=damp(body.rotation.x,.02+bent+.011*sin(clock*2.7)+.05*nod,7,dt)
   body.rotation.y=damp(body.rotation.y,.24*turn*attention+.03*sin(clock*.5),5,dt)
   body.rotation.z=damp(body.rotation.z,.016*sin(clock*.7),5,dt)
-  head.rotation.x=damp(head.rotation.x,.04+.02*sin(clock*1.9)+(talking?.04*sin(t*4):0)+.2*nod+.42*bow,8,dt)
+  head.rotation.x=damp(head.rotation.x,.04-.7*bent+.02*sin(clock*1.9)+(talking?.04*sin(t*4):0)+.2*nod+.42*bow,8,dt)
   head.rotation.y=damp(head.rotation.y,(1-bow)*(.72*turn*attention+.12*sin(clock*.6)*(1-attention)),6,dt)
   head.rotation.z=damp(head.rotation.z,.02*sin(clock),6,dt)
   for(const {s,shoulder,elbow} of arms){

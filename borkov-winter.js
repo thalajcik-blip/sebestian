@@ -104,22 +104,28 @@ export function winter(stage){
   vapor.position.set(x+sin(yaw)*(.17+.24*f),height+.16*f,z+cos(yaw)*(.17+.24*f))
   vapor.scale.setScalar(.23+.56*f);vapor.material.opacity=.28*sin(PI*f)
  }
- const paceOf=x=>.55+.75*smoothstep(abs(x+.3),.3,1.9)
+ const twoSteps=1.12,paceOf=x=>.55+.75*smoothstep(abs(x+.3),.3,1.9)
  function passing(dt){
   melt(1-.24*smoothstep(gone,1,14))
   const before=gone;gone+=paceOf(x)*dt;x+=paceOf(x)*dt;z=lane(x);const on=x<9,yaw=PI/2+.55*(1-smoothstep(abs(x+.6),.5,2.2))
   if(!on){stranger.away();vapor.visible=lantern.visible=false;return}
   exhale(dt,yaw,1.56)
-  stranger.stand(x,z,yaw);stranger.stroll(gone);const grip=side(stranger,.3,.9+.012*sin(gone*5),.16)
-  stranger.work({hands:[side(stranger,-.24,.86,.05),grip],at:null,only:'arms'})
-  lantern.visible=true;lantern.position.copy(grip);lantern.rotation.z=.1*sin(gone*4.6);const pool=lantern.getObjectByName('pool')
+  // The lantern swings once with every two steps, the other arm hangs loose.
+  const turn=gone*2*PI/twoSteps
+  stranger.stand(x,z,yaw);stranger.stroll(gone);const grip=side(stranger,.3,.9+.014*cos(2*turn),.16+.035*cos(turn))
+  stranger.work({hands:[null,grip],at:null,only:'arms',walks:true})
+  lantern.visible=true;lantern.position.copy(grip);lantern.rotation.set(0,yaw,0);lantern.rotateX(-.13*cos(turn-.5));const pool=lantern.getObjectByName('pool')
   const flicker=.88+.07*sin(gone*17)+.05*sin(gone*31)
   pool.material.opacity=.74*flicker
   pool.material.color.setRGB(1,.78,.54)
-  pool.position.x=.08*sin(gone*5)
-  pool.position.y=.035-grip.y;pool.rotation.z=-lantern.rotation.z
-  if(floor(gone/.66)!==floor(before/.66))yard.footprint(x,z,yaw,gone%1.32<.66?1:-1)
-  if(floor(gone/.66)!==floor(before/.66))audio.contact({x:0,y:0,z:0},0,gone%1.32<.66?1:-1,0,.6/(1+(x/4)**2),'steps-snow')
+  // On the snow it stays flat below the lantern.
+  pool.quaternion.copy(lantern.quaternion).invert();pool.position.set(0,.035-grip.y,0).applyQuaternion(pool.quaternion)
+  // The boot lands ahead of him, the right one first in every turn.
+  const step=floor(2*gone/twoSteps)
+  if(step!==floor(2*before/twoSteps)){
+   const foot=step%2?1:-1
+   yard.footprint(x+.3*sin(yaw),z+.3*cos(yaw),yaw,foot);audio.contact({x:0,y:0,z:0},0,foot,0,.6/(1+(x/4)**2),'steps-snow')
+  }
  }
  const lane1=()=>seenOut(clamp(x,-5.5,6)*.86,.6,.55)
  let breath=0
@@ -181,7 +187,7 @@ export function winter(stage){
  // ---- Five neighbours on the road, round and round. E rings the bell, then she
  // says how she feels or what has occurred to her.
  let id=null,phase='',t=0,x=0,z=0,way=1,gone=0,queue=[],line=null,lead=0
- const gate=[.02,.5],pace={rezka:1.45,tonca:1.35,barusa:.8,fanynka:1.5,havelka:1.05},tall={rezka:1.52,tonca:1.32,barusa:1.42,fanynka:.95,havelka:1.6}
+ const gate=[.02,.5],pace={rezka:1.45,tonca:1.35,barusa:.8,fanynka:1.5,havelka:1.05},tall={rezka:1.52,tonca:1.32,barusa:1.36,fanynka:.95,havelka:1.6}
  const lane=q=>road(q)-.55
  function coming(next){
   id=next;phase='walk';t=0;gone=0;way=['rezka','barusa','fanynka'].includes(id)?-1:1;x=-way*(id==='barusa'?5.2:7.6);z=lane(x);line=null;lead=0
@@ -360,7 +366,8 @@ export function winter(stage){
  const session=()=>[
   reading,
   {...talk([names.havelka,'To je všechno? Dál tam nic není?',.2,['after-reading',.03,2.72,-0.2]],[ve,'Je. Zítra.',.9,['after-reading',2.78,4.98,4]],[names.barusa,'A já si celý život myslela, že jsem hloupá. Já to celé viděla.',.7,['after-reading',5,10.75,4.4]],[names.fanynka,'Mami, já chci taky umět mít oči.',1.2,['after-reading',10.84,14.1,4.5]]),
-   begin(){girl.hold('rest');crowd.feel('listen')},view(who){if(who===names.havelka)byDoor();else if(who===names.barusa)close('barusa',.02*play.time*.3);else if(who===names.fanynka)close('fanynka');else stage.near()}},
+   // The book sinks to her lap while we look at him. It stays in her hands.
+   begin(){stage.book('otevrena');girl.hold('book',false);crowd.feel('listen')},view(who){if(who===names.havelka)byDoor();else if(who===names.barusa)close('barusa',.02*play.time*.3);else if(who===names.fanynka)close('fanynka');else stage.near()}},
   {end:3.6,begin(){girl.laugh(true)},view:()=>stage.near(),finish(){girl.laugh(false)}},
   {end:.8,cut:'out',view:()=>stage.near(),finish(){gone2();save('cetba');morning()}}
  ]
@@ -389,7 +396,7 @@ export function winter(stage){
   const held=side(a,-.12,1.12,.32).clone(),down=put>=1
   jug.position.lerpVectors(held.setY(held.y-.1),other.set(...board),min(1,put));if(put>0&&put<1)jug.position.y+=.08*sin(PI*put)
   hand.copy(jug.position);hand.y+=.13;hand.z+=.07;hand.x+=.03;if(put===2)hand.lerp(side(a,-.12,1.0,.2),smoothstep(play.time,.2,1.2))
-  a.work({hands:[hand,side(a,.12,1.0,.16)],at:window2,heed:speed?.3:.9,only:'arms'})
+  a.work({hands:[hand,side(a,.12,1.0,.16)],at:window2,heed:speed?.3:.9,only:'arms',walks:true})
  }
  // Afterwards it stands on her side of the window.
  function milky(){jug.position.set(-1.66,level+.945,2.55);jug.rotation.y=.6;jug.visible=true}

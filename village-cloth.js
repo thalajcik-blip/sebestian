@@ -50,7 +50,7 @@ vec2 cloth(vec3 p){
  return vec2(h,line);
 }
 `
-const bend=`#include <normal_fragment_maps>
+export const bend=`#include <normal_fragment_maps>
  {
   vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
   vec3 r1=cross(sy,normal),r2=cross(normal,sx);

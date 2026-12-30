@@ -9,12 +9,14 @@ import {knitted} from './borkov-verunka.js'
 import {sheet} from './spring-girl.js'
 import {masonry,dice} from './brno-masonry.js'
 import {level,inside} from './borkov-room.js'
+import {own,looks} from './borkov-women.js'
 
 const {sin,cos,PI,abs,min,max,hypot,random}=Math,{smoothstep,lerp,damp}=T.MathUtils,V=T.Vector3
 export const names={rezka:'Rézka',tonca:'Tonča',barusa:'Baruša',fanynka:'Fanynka',havelka:'Havelka'}
 const [tx,tz]=inside.table,wall=-2.22
 // Where they sit on the bench along the wall, x in the room.
 export const places={tonca:-2.24,barusa:-1.76,fanynka:-1.18,rezka:-.8}
+// How deep the women stand behind the table. Baruša is shorter and bent.
 const sunk=.4
 
 // A kerchief tied under the chin of a girl, in centimetres around her head.
@@ -59,10 +61,11 @@ export function plume(length=.055){
 }
 
 export function guests(play,havelka){
- const {scene}=play,rezka=play.woman(names.rezka,{scarf:'#7e3b32',knot:0x6a2d26,hair:0x6d4b34,vest:0x3f4d5e,apron:'#376467',skirt:0x3c312c,belt:0x5a4634,habit:{start:3,greets:false}}),
-  barusa=play.woman(names.barusa,{scarf:'#45434e',knot:0x35333d,hair:0xbdb6aa,vest:0x2d2a30,apron:'#724957',skirt:0x292730,belt:0x3a3842,size:[.96,.93,.97],habit:{start:11,greets:false}}),
+ const {scene}=play,rezka=play.woman(names.rezka,{...looks.rezka,habit:{start:3,greets:false}}),
+  barusa=play.woman(names.barusa,{...looks.barusa,habit:{start:11,greets:false}}),
   tonca=play.kid(names.tonca,true,{hair:0x3a2618,light:0x6a4628,eyes:0x4a3a26,vest:0x7e2f3a,skirt:0x35504c,apron:0xc6cab0,ribbon:0xd2a03a,scale:.0111}),
   fanynka=play.kid(names.fanynka,true,{hair:0xb27a42,light:0xdca866,eyes:0x5c7a8e,vest:0x55704a,skirt:0x7c4a34,apron:0xe6dcc8,scale:.0083})
+ own(rezka.root,'rezka');own(barusa.root,'barusa')
  shawl(rezka.root,0x8a6a4a,0xc9a468);shawl(barusa.root,0x4d4a58,0x8d889a);const warm=[wrap(rezka.root,0x8a6a4a,0xc9a468),wrap(barusa.root,0x55525f,0x918ca0)]
  curls(havelka.root)
  const body=havelka.root.getObjectByName('shirt').parent,fur=body.getObjectByName('fleece')
@@ -99,7 +102,7 @@ export function guests(play,havelka){
  function seat(id){
   const a=all[id],x=places[id];if(id==='havelka')return
   if(kids.includes(a)){const g=girls[kids.indexOf(a)],s=g.standing.parent.scale.x;a.stand(x,wall,0,true,level+(id==='fanynka'?.6:.4775)-53*s);g.standing.visible=false;g.lap.visible=true;g.hood.visible=false}
-  else{warm[women.indexOf(a)].visible=false;a.stand(x,wall-.03,0,false,level-sunk);a.root.rotation.z=0}
+  else{warm[women.indexOf(a)].visible=false;a.stand(x,wall-.03,0,false,level-(id==='barusa'?.22:sunk));a.root.rotation.z=0}
  }
 
  // ---- Feathers: a heap on the table, tufts between their fingers, a sack by
@@ -160,7 +163,7 @@ export function guests(play,havelka){
   const pull=what==='work'||what==='bored'?14:6;for(const [p,g,k] of [[q.r,gr,pull],[q.l,gl,pull],[q.eye,ge,4]]){p.x=damp(p.x,g.x,k,dt);p.y=damp(p.y,g.y,k,dt);p.z=damp(p.z,g.z,k,dt)}
   q.lean=damp(q.lean,what==='lean'?.17:what==='hug'?.05:what==='bored'?.06:0,3,dt)
   if(kid){const {hips}=girls[kids.indexOf(a)];hips.rotation.x=q.lean+.009*sin(t*1.6+x*7);hips.rotation.z=damp(hips.rotation.z,what==='hug'?-.2:0,4,dt);a.hands([q.r,q.l],1,[0,1,.2]);a.gaze(q.eye,1)}
-  else{a.root.rotation.x=q.lean+.006*sin(t*1.4+x*6);a.work({hands:[q.r,q.l],roll:[.6,.8],at:q.eye,heed:.95,poles:what==='cross'?close:undefined})}
+  else{a.root.rotation.x=q.lean-(id==='barusa'?.17:0)+.006*sin(t*1.4+x*6);a.work({hands:[q.r,q.l],roll:[.6,.8],at:q.eye,heed:.95,poles:what==='cross'?close:undefined})}
   const i=order.indexOf(id),busy=what==='work'||what==='bored'||what==='air'
   for(const [j,p] of [[0,q.r],[1,q.l]]){const o=tufts[2*i+j];o.visible=busy;o.position.set(p.x+(j?-.01:.01),p.y-level+.012,p.z+.03);o.rotation.set(-.5,0,j?.5:-.5)}
   if(busy&&speed&&n<1.1&&n+dt*speed>=1.1&&random()<.3)loose(x,.95,z+.05,.1)

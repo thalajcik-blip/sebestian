@@ -13,6 +13,7 @@ import {at,house} from './pastouska.js'
 import {goat} from './goat.js'
 import {talk} from './borkov-summer.js'
 import {path} from './skirt-walk.js'
+import {lead as wristTo,touch as spotOn} from './soft-hands.js'
 
 const {sin,cos,PI,min,max,abs,hypot,random}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 export const marks=['A','B','C','D','E','F']
@@ -25,11 +26,11 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const held={},busyHands=(right,left,{kneel=0,bow=0,phase=0,join=0,rest=1}={})=>Object.assign(held,{prayer:true,heading:player.root.rotation.y,phase,glance:0,kneel,floor:0,place:1,release:1,lean:0,sign:99,join,bow,hands:[right,left],rest,case:null,instrument:null})
 
  // ---- A: Líza stands still only while somebody sings to her.
- const liza=goat(scene),home=[6.35,-10.3,-PI/2],seat=[6.62,-9.72,PI],pail=new T.Group(),milk=new T.Mesh(new T.CircleGeometry(.125,28).rotateX(-PI/2),new T.MeshStandardMaterial({color:0xfaf6ea,roughness:.4})),jet=new T.Mesh(new T.CylinderGeometry(.0035,.002,1,6),new T.MeshStandardMaterial({color:0xffffff,roughness:.4}))
+ const liza=goat(scene),home=[6.35,-10.3,-PI/2],seat=[6.57,-9.78,PI],pail=new T.Group(),milk=new T.Mesh(new T.CircleGeometry(.125,28).rotateX(-PI/2),new T.MeshStandardMaterial({color:0xfaf6ea,roughness:.4})),jet=new T.Mesh(new T.CylinderGeometry(.0035,.002,1,6),new T.MeshStandardMaterial({color:0xffffff,roughness:.4}))
  {
   const k=masonry()
   k.turned('wood',0xb08a58,0,0,0,[[.105,.01],[.11,0],[.14,.24],[.128,.24],[.1,.02],[0,.02]],20);for(const [y,r] of [[.05,.1175],[.19,.1355]])k.put('stone',new T.TorusGeometry(r,.0045,6,28).rotateX(PI/2).translate(0,y,0),0x55504a)
-  k.put('stone',new T.TorusGeometry(.135,.004,6,20,PI).rotateY(.5).rotateX(1.2).translate(0,.23,0),0x55504a);k.build(pail);pail.add(milk);scene.add(pail,jet);pail.visible=jet.visible=false
+  k.put('stone',new T.TorusGeometry(.135,.004,6,20,PI).rotateY(.5).rotateX(1.2).translate(0,.23,0),0x55504a);k.build(pail);pail.add(milk);pail.scale.y=.8;scene.add(pail,jet);pail.visible=jet.visible=false
  }
  const rhythm=steering(touch,'milking','Dojení kozy',['Levá ruka','Pravá ruka'],'<p role="status"></p><div class="meter"><i></i></div>'),told=rhythm.ui.querySelector('p'),meter=rhythm.ui.querySelector('.meter i'),sides=[...rhythm.ui.querySelectorAll('button')]
  const enough=18,beat=.66
@@ -42,13 +43,25 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  function wantSide(){sides.forEach((b,i)=>b.classList.toggle('wanted',i===turn&&since>beat*.45))}
  const speakTo=text=>{if(told.textContent!==text)told.textContent=text}
  const milking=t=>{
-  const [l,r]=squeeze.map(q=>.05*sin(PI*min(1,q)))
-  return busyHands([-.075,.47-r,.5],[.075,.47-l,.5],{kneel:1,phase:3.12,bow:.12})
+  // Each hand around its teat under the belly, the left one takes the far one.
+  // It closes and draws down a little with every stream.
+  const action=busyHands(...teats.hands,{kneel:1,phase:3.12,bow:.42})
+  for(const i of [0,1]){
+   const q=sin(PI*min(1,squeeze[i?0:1]))
+   teat.at.set(home[0]+.214,.272-.022*q,home[1]+(i?-.036:.036));teat.along.set(i?.45:-.45,-.12,-1)
+   wristTo(player.root,i,teat,teats.hands[i],teats.turns[i]);teats.fingers[i][1]=.72+.28*q
+  }
+  return Object.assign(action,{wrists:teats.turns,fingers:teats.fingers})
  }
+ const teats={hands:[[0,0,0],[0,0,0]],turns:[new T.Quaternion(),new T.Quaternion()],fingers:[[0,1],[0,1]]},teat={at:new V(),along:new V(),index:new V(0,1,0),spot:spotOn.fist}
  // The dog knows her horns and keeps his distance.
  const dogAside=()=>{const d=summer.d;d.x=3.0;d.z=-11.1;d.yaw=PI/2}
  const atGoat=()=>{const far=max(1,1.05/cam.aspect);shot([home[0]-1.75*far,1.1+.25*(far-1),home[1]+1.05*far],[home[0]+.08,.58,home[1]+.18],0,1.15)}
  function settleGoat(){liza.stand(...home);liza.watch(null);liza.nibble(0)}
+ // By the shed from the first spring day, not only once she has been milked.
+ settleGoat()
+ // Nobody walks through her: x and z of her middle, then how long and wide she is.
+ const body=[home[0]-.09,0,home[1],1.16,1,.4],solid=on=>{const i=obstacles.indexOf(body);if(on&&i<0)obstacles.push(body);if(!on&&i>=0)obstacles.splice(i,1)}
  scenes.liza=[
   {end:.5,cut:'out',view:()=>shot([4.6,1.5,-7.9],[home[0],.7,home[1]],.1*play.time,1.2),finish(){
    caseUp();player.root.userData.booksPacked=false;put(...seat);dogAside();settleGoat();pail.visible=true;pail.position.set(seat[0]+.02,0,seat[1]-.52);streams=turn=pulled=since=idle=0;won=false;milk.visible=false}},
@@ -69,7 +82,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
     if(singing&&idle>beat*3.2){hush();speakTo('Přestal jsi zpívat a Líza se ohlíží po klobouku. Zkus to znovu.');voice.bleat?.(.8,.3)}
     // Without a song she looks round for something to eat.
     if(singing)liza.watch(null);else liza.watch(crownOf)
-    const q=squeeze.findIndex(q=>q>0);jet.visible=q>=0;if(q>=0){const x=seat[0]+(q?.05:-.05);jet.position.set(x,.3,seat[1]-.5);jet.scale.set(1,.2,1)}
+    const q=squeeze.findIndex(q=>q>0);jet.visible=q>=0;if(q>=0){jet.position.set(home[0]+.214,.165,home[1]+(q?.036:-.036));jet.scale.set(1,.13,1)}
     wantSide()
    },
    finish(){hush();rhythm.show(false);jet.visible=false;sides.forEach(b=>b.classList.remove('wanted'))}},
@@ -233,7 +246,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  let quietFor=8
  play.extras.push((dt,t)=>{
   const out=last.on&&!summer.inside
-  liza.root.visible=out;if(!out){if(pail.visible)pail.visible=false}
+  liza.root.visible=out;solid(out);if(!out){if(pail.visible)pail.visible=false}
   else{
    if(play.step&&!scenes.liza.includes(play.step)||!play.busy){if(!play.busy&&close(6.35,-10,4.5))liza.watch(crownOf.set(pos.x,1.4,pos.z));else liza.watch(null);liza.nibble(.5+.5*sin(t*.31)>.62&&!close(6.35,-10,3)?1:0,.9)}
    liza.update(dt);crownOf.set(seat[0],1.05,seat[1])

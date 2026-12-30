@@ -5,6 +5,7 @@
 // Lines without a recording last as long as they take to say.
 import * as T from 'three'
 import {villager} from './villagers.js?standing'
+import {own as dress,looks} from './borkov-women.js'
 import {labour} from './summer-labour.js'
 import {masonry} from './brno-masonry.js'
 import {at} from './pastouska.js'
@@ -34,7 +35,8 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  let on=false,out=false,yaw=-PI/2,pitch=-.12,aimed=null,clock=0,hour='dest',outlook='',rained=0
 
  // ---- Her mother sits: by the oven, on the stool, over the mug or on the bed.
- const height=.48,sitting=villager(scene,template,0,true,false,{z:0,height,yaw:0,wrists:true,look:{name:mother,scarf:'#5a4a55',knot:0x483a44,hair:0x6d5a4a,vest:0x3a3431,apron:'#8d8068',skirt:0x37312f,belt:0x4a3a34}})
+ const height=.48,sitting=villager(scene,template,0,true,false,{z:0,height,yaw:0,wrists:true,look:{name:mother,...looks.pilna}})
+ dress(sitting.root,'pilna')
  const base=sitting.root.position.y,arms=labour(sitting.root)
  const pilna=play.seated(mother,{root:sitting.root,raise:sitting.raise,pose(...a){arms.release();sitting.pose(...a);arms.apply();chores.wrists()}});pilna.show(false)
  sitting.root.traverse(o=>{if(o.isMesh)o.castShadow=false})
@@ -145,7 +147,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const mugOn=[inside.table[0]+.22,.768,inside.table[1]-.18]
 
  // ---- Cameras: through her eyes, or at her from where her mother sits.
- const target=new V(),sight=(x,y,z,push=0)=>{girl.eyes(true);const wide=max(0,1.12/cam.aspect-1);cam.position.copy(eye);cam.position.y+=.006*sin(clock*1.3);target.set(x,level+y,z);cam.position.addScaledVector(forward.copy(target).sub(eye).normalize(),push);cam.up.set(0,1,0);cam.lookAt(target);return wide}
+ const target=new V(),sight=(x,y,z,push=0)=>{girl.eyes(true);const wide=max(0,1.12/cam.aspect-1);cam.position.copy(eye).add(girl.shift);cam.position.y+=.006*sin(clock*1.3);target.set(x,level+y,z);cam.position.addScaledVector(forward.copy(target).sub(eye).normalize(),push);cam.up.set(0,1,0);cam.lookAt(target);return wide}
  const view=(a,b,push=0,far=1.35)=>{girl.eyes(false);shot([a[0],level+a[1],a[2]],[b[0],level+b[1],b[2]],push,far);room.keep(cam)}
  const her=[-2.29,.98,1.86]
  const toMother=(push=0)=>{const [x,z,,h]=seats[seat];sight(x-.02,h+.5,z,push)}
@@ -425,7 +427,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   },
   // Looking around between the oven on her left and the window on her right.
   camera(a,b){
-   yaw=a;pitch=b;cam.position.copy(eye);cam.position.y+=.006*sin(clock*1.3);cam.up.set(0,1,0);cam.rotation.set(b,a,0,'YXZ');girl.eyes(true)
+   yaw=a;pitch=b;cam.position.copy(eye).add(girl.shift);cam.position.y+=.006*sin(clock*1.3);cam.up.set(0,1,0);cam.rotation.set(b,a,0,'YXZ');girl.eyes(true)
    way.set(0,0,-1).applyQuaternion(cam.quaternion);aimed=null;let best=9
    for(const [id,t] of Object.entries(things)){if(!t.prompt)continue;const [x,y,z]=t.at,off=spot.set(x,level+y,z).sub(cam.position).normalize().angleTo(way)/t.r;if(off<1.15&&off<best){best=off;aimed=id}}
   },

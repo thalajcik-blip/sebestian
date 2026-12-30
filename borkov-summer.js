@@ -18,6 +18,8 @@ import {verunka,name as ve,face} from './borkov-verunka.js'
 import {touch as spotOn} from './borkov-palms.js'
 import {animals} from './borkov-sounds.js'
 import {calendar} from './borkov-keepsakes.js'
+import {softHands} from './soft-hands.js'
+import {own,looks} from './borkov-women.js'
 
 const {sin,cos,atan2,hypot,abs,min,max,PI,floor,random}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
 const narrator='Vypravěč',mother='Paní Pilná',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1])
@@ -94,14 +96,16 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
 
  // ---- Šebestián on the low stool by her bed, bent towards her.
  const sat={},facing=look(inside.floor,[face[0]+.35,face[2]])
- // The local hand points down. Turn the fingers forward and roll the
- // palms onto the thighs, leaving one wrist a little farther forward.
- const wrists=[-1,1].map(s=>new T.Quaternion().setFromEuler(new T.Euler(-1.35,-s*.17,0,'YXZ')).multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),-s*1.29)))
- const lapHands=[[-.152,.598,.285],[.149,.58,.248]]
+ // The local hand points down. Turn the fingers forward and inwards and roll
+ // the palms onto the thighs, one hand a little farther ahead. The loose
+ // fingers hang over the knees.
+ softHands(player)
+ const wrists=[[1.34,.42],[1.42,.3]].map(([tilt,inward],i)=>{const s=i?1:-1;return new T.Quaternion().setFromEuler(new T.Euler(-tilt,-s*inward,0,'YXZ')).multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),-s*1.4))})
+ const lapHands=[[-.165,.478,.3],[.16,.476,.262]],open=[[1,0],[1,0]]
  function sitting(f=1,bow=0){
   const s=smoothstep(f,0,1);player.root.userData.floor=s>.5
   return Object.assign(sat,{prayer:true,heading:facing,phase:lerp(0,3.12,min(1,f*1.05)),glance:0,kneel:0,floor:s,perch:perchHeight,place:smoothstep(f,.12,.7),release:smoothstep(f,.62,1),lean:0,sign:99,join:0,bow:bow-.2*s,
-   hands:lapHands,wrists,rest:smoothstep(f,.55,1),case:null,instrument:null})
+   hands:lapHands,wrists,brace:0,rest:smoothstep(f,.55,1),fingers:open.map(o=>{o[0]=1-smoothstep(f,.7,1);o[1]=0;return o}),case:null,instrument:null})
  }
  const sits=()=>sitting(1)
 
@@ -367,10 +371,15 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  const meet=new V(-1.795,level+.857,1.675),received=new V(-1.965,level+.875,face[2])
  const upAxis=new V(0,1,0),localTurn=new T.Quaternion().setFromAxisAngle(upAxis,-facing)
  const gesture={hands:[[],[]],wrists:wrists.map(q=>q.clone())},target=new V(),angle=new T.Quaternion()
+ const kneeHand=[-.172,.43,.315],kneeWrist=new T.Quaternion().setFromEuler(new T.Euler(-1.12,.3,0,'YXZ')).multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),1.45))
  function reach(turn,lean){
   const {hands,wrists:rotations}=gesture
   Object.assign(gesture,sitting(),{hands,wrists:rotations,reachTurn:turn,lean,doorClearance:0})
   for(let i=0;i<2;i++){for(let j=0;j<3;j++)hands[i][j]=lapHands[i][j];rotations[i].copy(wrists[i])}
+  // Leaning over he braces the right hand on his knee, which the thigh lowers.
+  const brace=gesture.brace=smoothstep(lean,0,.45)
+  for(let j=0;j<3;j++)hands[0][j]=lerp(hands[0][j],kneeHand[j],brace)
+  rotations[0].slerp(kneeWrist,brace)
   return gesture
  }
  // Place the palm pad on the prop, then solve the sleeve to the wrist.
@@ -378,9 +387,11 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   angle.setFromEuler(euler.set(pitch,yaw,0,'YXZ')).multiply(turn.setFromAxisAngle(upAxis,roll))
   target.copy(point).sub(pos).applyQuaternion(localTurn)
   target.add(hand.set(0,.075,0).applyQuaternion(angle))
-  for(let j=0;j<3;j++)gesture.hands[i][j]=lerp(lapHands[i][j],target.getComponent(j),weight)
-  gesture.hands[i][1]+=.095*sin(PI*weight)
-  gesture.wrists[i].slerp(angle,weight)
+  for(let j=0;j<3;j++)gesture.hands[i][j]=lerp(gesture.hands[i][j],target.getComponent(j),weight)
+  gesture.hands[i][1]+=(i?.095:.03)*sin(PI*weight)
+  gesture.wrists[i].slerp(angle,weight);gesture.fingers[i][0]=max(gesture.fingers[i][0],weight)
+  // The elbow sinks before the hand leaves the knee.
+  if(!i)gesture.brace*=(1-weight)**4
  }
  function opening(t){
   const pull=smoothstep(t,.7,1.9),w=smoothstep(t,0,.7)*(1-smoothstep(t,1.9,2.52))
@@ -508,8 +519,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {inside:true,near:()=>close(-1.6,1.1,1.1),prompt:()=>'Rozloučit se',act(){tell(ve,'Tak si dávejte pozor. Na Pozora i na cestu.',['lines-verunka',7.16,10.45,3.6])}})
 
  // ---- Dusk. Her mother stands in the gate with grass on her back.
- const lady=play.woman(mother,{scarf:'#5a4a55',knot:0x483a44,hair:0x6d5a4a,vest:0x3a3431,apron:'#8d8068',skirt:0x37312f,belt:0x4a3a34})
- const gateAt=[.05,.12],load=new T.Group();lady.stroll(null);lady.away()
+ const lady=play.woman(mother,looks.pilna)
+ const gateAt=[.05,.12],load=new T.Group();own(lady.root,'pilna');lady.stroll(null);lady.away()
  const aways=path(gateAt,[-.62,-.92],PI,.4,.4,1.75,.75)
  {
   // A load of grass tied in a linen sheet.

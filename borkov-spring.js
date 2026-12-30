@@ -21,6 +21,7 @@ import {names,places} from './borkov-guests.js'
 import {path} from './skirt-walk.js'
 import {passion,bloomAt} from './borkov-flower.js'
 import {talk} from './borkov-summer.js'
+import {lead,touch as spotOn} from './soft-hands.js'
 
 const {sin,cos,atan2,hypot,min,max,abs,PI,floor}=Math,{smoothstep,lerp,damp}=T.MathUtils,V=T.Vector3
 const narrator='Vypravěč',mother='Paní Pilná',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1]),bz=inside.bed[1]
@@ -88,15 +89,26 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   const h=all.havelka;h.work({hands:[hand(h,-.05,1,.2).clone(),hand(h,.06,1.02,.21).clone()],at:h.talking?dim.set(pos.x,level+1.2,pos.z):reader,heed:.9,ease:.6,side:1,only:'arms'})
  })
  // What he holds up to be read.
- const held={};function holding(f=1,low=0){
-  const s=sitting(1),k=smoothstep(f,0,1)
-  Object.assign(held,s);held.gripWeight=k
-  held.hands=s.hands.map(([x,y,z],i)=>[lerp(x,i?.125:-.125,k),lerp(y,1.01-low,k),lerp(z,.5,k)])
+ // Both hands have the sheet by its lower corners: the fingers lie behind it,
+ // the thumbs in front.
+ const held={hands:[[0,0,0],[0,0,0]],wrists:[new T.Quaternion(),new T.Quaternion()]},mind={at:new V(),along:new V(),index:new V(),spot:spotOn.sheet},right=new V(),up=new V()
+ function holding(f=1){
+  const s=sitting(1),k=smoothstep(f,0,1),{hands,wrists}=held
+  Object.assign(held,s,{hands,wrists});sheetOf.updateMatrixWorld()
+  right.setFromMatrixColumn(sheetOf.matrixWorld,0).normalize();up.setFromMatrixColumn(sheetOf.matrixWorld,1).normalize()
+  for(const i of [0,1]){
+   const out=i?-1:1
+   mind.at.copy(sheetOf.position).addScaledVector(right,.074*out).addScaledVector(up,-.082)
+   mind.along.copy(up).multiplyScalar(.72).addScaledVector(right,-.69*out);mind.index.copy(up).multiplyScalar(.69).addScaledVector(right,.72*out)
+   lead(player.root,i,mind,hands[i],wrists[i])
+   for(let j=0;j<3;j++)hands[i][j]=lerp(s.hands[i][j],hands[i][j],k)
+   wrists[i].slerp(s.wrists[i],1-k);s.fingers[i][0]=k
+  }
   return held
  }
  const mine=new V(),eyes=new V(),out=new V()
  const lap=(o,f=1,from=null,low=0)=>{
-  mine.set(pos.x+.52*sin(facing),level+1.08-low,pos.z+.52*cos(facing));eyes.set(pos.x+.06*sin(facing),level+1.46,pos.z+.06*cos(facing))
+  mine.set(pos.x+.6*sin(facing),level+1.02-low,pos.z+.6*cos(facing));eyes.set(pos.x+.06*sin(facing),level+1.46,pos.z+.06*cos(facing))
   o.visible=true;o.position.copy(mine);if(from)o.position.lerpVectors(from,mine,f);o.lookAt(eyes)
  }
  const reading=(o,near=.3)=>{out.copy(eyes).sub(o.position).normalize();const far=min(.37,near*max(1,.86/cam.aspect));cam.position.copy(o.position).addScaledVector(out,far);cam.up.set(0,1,0);cam.lookAt(out.copy(o.position).setY(o.position.y-.025))}
@@ -180,10 +192,10 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   {...talk([ve,'Něco pro vás mám. Tihle by chtěli do Dědictví. Sama jsem je sepsala.',.3,['names',.02,4.92,4.7]]),pose:sits,begin(){late.book('zavrena');girl.hold('give')},
    act(){sheetOf.visible=play.time>.5;sheetOf.position.copy(girl.left);sheetOf.position.y-=.05;sheetOf.lookAt(pos.x,level+1.28,pos.z)},view:()=>play.time<3?views.ona():two(),finish(){given.copy(sheetOf.position);audio.packSound('page')}},
   {end:1.5,pose:t=>holding((t-.1)/.9),act(dt,t){lap(sheetOf,smoothstep(t,.1,1.1),given);if(t>.8)girl.hold('rest')},view:two},
-  {...talk([me,'Sedm jmen.',2.4,['names',4.94,6.65,1.6]],[me,'A kdo je Stračena?',.5,['names',6.83,8.27,2.9]]),pose:()=>holding(1),act(){lap(sheetOf)},view:()=>reading(sheetOf,.27-.003*play.time)},
-  {...talk([names.havelka,'Moje kráva. Kus z ní v tom je, tak ať tam má jméno.',.5,['names',8.29,12.32,0]]),pose:()=>holding(1),act(){lap(sheetOf)},view:()=>cow(.012*play.time)},
-  {...talk([me,'Na šest lidí a jednu krávu já potřebuju dvě vesnice. A dobré boty.',.4,['names',12.34,17.6,0]]),pose:()=>holding(1,.3),act(){lap(sheetOf,1,null,.3)},view:()=>views.on()},
-  {end:2.6,pose:()=>holding(1,.3),begin(){girl.laugh(true)},act(){lap(sheetOf,1,null,.3)},view:()=>plenty(),finish(){girl.laugh(false);sheetOf.visible=false;save('jmena')}}
+  {...talk([me,'Sedm jmen.',2.4,['names',4.94,6.65,1.6]],[me,'A kdo je Stračena?',.5,['names',6.83,8.27,2.9]]),pose:()=>holding(),act(){lap(sheetOf)},view:()=>reading(sheetOf,.27-.003*play.time)},
+  {...talk([names.havelka,'Moje kráva. Kus z ní v tom je, tak ať tam má jméno.',.5,['names',8.29,12.32,0]]),pose:()=>holding(),act(){lap(sheetOf)},view:()=>cow(.012*play.time)},
+  {...talk([me,'Na šest lidí a jednu krávu já potřebuju dvě vesnice. A dobré boty.',.4,['names',12.34,17.6,0]]),pose:()=>holding(),act(){lap(sheetOf,1,null,.3)},view:()=>views.on()},
+  {end:2.6,pose:()=>holding(),begin(){girl.laugh(true)},act(){lap(sheetOf,1,null,.3)},view:()=>plenty(),finish(){girl.laugh(false);sheetOf.visible=false;save('jmena')}}
  ]
  // ---- Alone again, as in summer. The others can still be heard on the road.
  const why=()=>[

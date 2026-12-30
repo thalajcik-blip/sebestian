@@ -130,7 +130,7 @@ export function verunka(play){
   book:[[-2.0,.85,bz+.105],[-2.0,.85,bz-.105]],
   // Lying down she holds it above her.
   above:[[-2.06,.9,bz+.118],[-2.06,.9,bz-.118]],
-  pray:[[-2.08,.93,bz+.012],[-2.08,.93,bz-.012]],
+  pray:[[-2.06,.86,bz+.03],[-2.06,.86,bz-.03]],
   // One hand works on the blanket and `point()` says where, as in the games.
   work:[[-1.9,.8,bz+.12],[-1.98,.74,bz-.15]],
   // Both around the map she holds up, moved by `carry()`.
@@ -151,8 +151,24 @@ export function verunka(play){
  }
  const front=new V(face[0],face[1],face[2])
  const both=[()=>grasp(0),()=>grasp(1)]
+ // Folded for a prayer: both palms meet on one plane in front of her chest, the
+ // fingers point up and a little away from her.
+ const palmsAt=new V(-2.07,level+.9,bz),folded=[1,-1].map(s=>{
+  const grip={shape:'pray',at:palmsAt,along:new V(),back:new V(),touch:touch.palms}
+  return ()=>{const a=hips.rotation.y;grip.along.set(.3*cos(a),1,-.3*sin(a));grip.back.set(s*sin(a),0,s*cos(a));return grip}
+ })
  let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,held=[[0,1,.1],[0,1,.1]]
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
+ // Whatever her arms cannot reach she leans over to, `over` says how far her
+ // shoulders go in the room. Her face looks along x.
+ const over=new V(),moved=new V(),tilt=new T.Quaternion(),hinge=new V()
+ function stretch(dt){
+  let far=-1
+  for(const o of hand.list){far=max(far,o.short);if(o.short>-.004)over.addScaledVector(o.toward,min(.1,o.short+.004)*min(1,9*dt))}
+  if(far<-.03)over.multiplyScalar(exp(-(far===-1?4:1.6)*dt))
+  const d=over.clampLength(0,.34).length();if(d<.001)return
+  hips.quaternion.premultiply(tilt.setFromAxisAngle(hinge.set(over.x,0,over.z).normalize(),d/.4))
+ }
  const api={
   girl,bed,
   // The board with the beads lies on her knees.
@@ -170,6 +186,8 @@ export function verunka(play){
   // On a bad day she lies deeper in the pillows.
   lie(on){down=+on},
   watch(point){watch=point},
+  // How far her eyes moved with her, for a camera in their place.
+  get shift(){const d=over.length();return moved.copy(over).multiplyScalar(1.45).setY(-.9*d*d)},
   // Looking through her own eyes, her head would be in the way.
   eyes(on){neck.visible=throat.visible=!on},
   // Where the hands work, [x, height, z] in the room, the right one first.
@@ -192,14 +210,14 @@ export function verunka(play){
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)
    const open=(pose==='book'||pose==='above')&&leaves.some(o=>o.thing.visible)
-   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest
-   const flat=pose==='map'?held:pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
-   for(const i of [0,1])hand.hold(i,own[i]??(open?both[i]:null))
-   const backs=Array.isArray(flat[0])?flat:[flat,flat];if(pose==='pray')backs.shape='pray'
+   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
+   const flat=pose==='map'?held:pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
+   for(const i of [0,1])hand.hold(i,own[i]??(open?both[i]:pose==='pray'?folded[i]:null),pose==='pray'?.8:.35)
+   const backs=Array.isArray(flat[0])?flat:[flat,flat]
    const reach=hand.aim([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],dt)
    girl.hands(reach,1,flat);hand.place(backs)
    // Whoever asks for a hand gets where it really is.
-   if(own[0]||open)right.copy(reach[0]).y-=level;if(own[1]||open)left.copy(reach[1]).y-=level
+   if(own[0]||open||pose==='pray')right.copy(reach[0]).y-=level;if(own[1]||open||pose==='pray')left.copy(reach[1]).y-=level
    wrap();nape.update(dt,t,aim.copy(watch??to),glad)
   }
  }

@@ -112,9 +112,17 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   left.palm.position.z+=.13*sin(PI*releaseCane)
   left.solve(torso,0,0,1,sit)
  }
+ // Jointed hands from soft-hands.js in place of the open ones, for an action
+ // with `fingers`: how far each of its hands takes on each of the poses.
+ const lent=[]
+ root.userData.lendPalms=hands=>hands.forEach((m,i)=>{lent[i]=m;m.visible=false;root.add(m)})
  return action=>{
   const on=!!action
   left.show(on);right.show(on)
+  for(const [i,arm] of [right,left].entries()){
+   const soft=on&&!!lent[i]&&!!action.fingers
+   arm.palm.children[0].visible=!soft;if(lent[i])lent[i].visible=soft
+  }
   if(!action?.prayer&&brim.parent!==head)wear()
   // In Brno the hat stays lying by the column.
   brim.visible=!root.userData.hatless
@@ -195,9 +203,13 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
     arm.palm.position.lerp(local.set(...point),action.rest)
     arm.palm.quaternion.slerp(turn||rotation.identity(),action.rest)
     const hold=turn?1-action.rest*(1-(action.gripWeight||0)):1
-    const clearance=turn?(arm===left?action.doorClearance||0:0):null
+    const clearance=turn?(arm===left?action.doorClearance||0:action.brace||0):null
     arm.solve(torso,0,0,hold,1,0,false,clearance)
    }
+  }
+  if(action.fingers)for(const [i,arm] of [right,left].entries())if(lent[i]){
+   lent[i].position.copy(arm.palm.position);lent[i].quaternion.copy(arm.palm.quaternion)
+   action.fingers[i].forEach((f,j)=>{lent[i].morphTargetInfluences[j]=f})
   }
   if(!action.instrument)return
   fingers.morphTargetInfluences[0]=0
