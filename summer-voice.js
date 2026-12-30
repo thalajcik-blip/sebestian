@@ -1,4 +1,4 @@
-// Recordings of chapters II and IV. Each file holds several lines and a step plays its
+// Recordings of chapters II, IV and V. Each file holds several lines and a step plays its
 // part of one. The playhead stops with the game, muting only silences it.
 // The chapter opens as soon as the first recording is here. The others arrive
 // during play in the order of this list, or at once when a line asks for one.
@@ -12,8 +12,8 @@ const two={opening:2.5,'lines-sebestian':1,'marianka-1':1.5,'marianka-2':1.5,'ma
 // reading speed.
 export const four={'opening-1':2.5,'lines-map':2.6,'memory-prague':2.9,'opening-2':2.1,arrival:0,church:0,'lines-sebestian':0,apolena:0,lojzik:0,'lojzik-2':0,anezka:0,flower:0,finds:0,'lines-joy':0,extras:0,'hat-wind':0,lady:0,'lines-apolena':0,'lines-anezka':0,'memory-villages':1.5,crowd:0,'dispute-1':0,'dispute-2':0,'dispute-3':0,'dispute-4':0,escort:0,'jail-1':0,'memory-haystack':3.7,'jail-2':0,ferda:0,vincek:0,'blazej-1':0,'memory-horses':0,'blazej-2':0,'rosary-lines':0,'rosary-prayer':0,'rosary-choir':0,'rosary-matous':0,lamp:0,'gospel-1':0,'gospel-story':0,'gospel-2':0,'roch-1':0,'roch-story':0,'roch-2':0,stations:0,letter:0,'night-song':0,morning:0,bread:0,gifts:0,thanks:0,goodbye:0,hat:0,'ending-1':.7,trial:0,'ending-2':0}
 
-// Chapter V will list its recordings here as they come.
-export const five={}
+// Chapter V gets its recordings season by season, so far the summer and the autumn are here.
+export const five={opening:0,dog:0,window:0,meeting:0,'memory-veronika':0,mistake:0,offers:0,sorry:0,why:0,'memory-fair':0,society:0,books:0,book:0,'memory-spinning':0,thanks:0,'gate-1':0,'gate-2':0,autumn:0,map:0,listener:0,contract:0,'cow-1':0,'cow-2':0,farewell:0,evening:0}
 
 export function voices(ctx,{chapter='two',files=two}={}){
  if(!ctx)return null
@@ -31,7 +31,6 @@ export function voices(ctx,{chapter='two',files=two}={}){
   }catch(error){failed.add(name);console.warn('Missing recording',name,error)}
  })()
  let line=null,on=false
- // Chapter V has no recordings yet.
  const first=Object.keys(files)[0],ready=first?load(first):Promise.resolve()
  // Four at a time leave room for whatever a line needs right now.
  function rest(){
@@ -60,20 +59,23 @@ export function voices(ctx,{chapter='two',files=two}={}){
   }
   line.offset=line.time()
   if(line.offset>=line.length)return
-  const source=ctx.createBufferSource(),fade=ctx.createGain(),start=ctx.currentTime,{offset,length,from,db}=line
+  const source=ctx.createBufferSource(),fade=ctx.createGain(),start=ctx.currentTime,{offset,length,from,db,muffled}=line
   source.buffer=track.buffer;fade.gain.value=track.gain*10**(db/20)
-  source.connect(fade).connect(meter)
+  // Somebody outside a closed window loses the high tones.
+  if(muffled){const pane=ctx.createBiquadFilter();pane.type='lowpass';pane.frequency.value=muffled;pane.Q.value=.5;source.connect(pane).connect(fade)}else source.connect(fade)
+  fade.connect(meter)
   source.start(start,from+offset,length-offset)
   Object.assign(line,{source,fade,time:()=>Math.min(length,offset+ctx.currentTime-start)})
  }
  return {
   ready,rest,output,meter,effects,
-  // A line much louder or quieter than its neighbours brings its own decibels.
-  say(name,from,to,db=0){
+  // A line much louder or quieter than its neighbours brings its own decibels,
+  // one heard through a window also the tone in Hz above which it is muffled.
+  say(name,from,to,db=0,muffled=0){
    halt();line=null
    if(!files.hasOwnProperty(name)||failed.has(name))return
    load(name)
-   line={name,db,from,length:to-from,offset:0,time:()=>0}
+   line={name,db,muffled,from,length:to-from,offset:0,time:()=>0}
    if(on)resume()
   },
   stop(){halt();line=null},

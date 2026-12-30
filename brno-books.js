@@ -101,6 +101,7 @@ export function bookDialog(touch,audio,sold,list=books,more={}){
   }
   // The book goes back to its shelf with a smile.
   button.disabled=true;audio.packSound('close');button.classList.add('back');setTimeout(()=>button.classList.remove('back'),600)
+  if(asked.reply?.[b.id])audio.voices?.say(...asked.reply[b.id])
   note.textContent=asked.no?.[b.id]??(asked.her?'Ta by se jí nehodila. Copak to říkala?':'Ta by se mu nehodila. Copak to říkal?')
   clue.classList.remove('again');void clue.offsetWidth;clue.classList.add('again')
  }
@@ -120,10 +121,12 @@ export function bookDialog(touch,audio,sold,list=books,more={}){
  const api={
   get open(){return ui.open},onclose(){},
   // wish: who, what they said, the right book and whether it is a woman.
+  // `voice` is the recording of the words, `reply` those of the wrong books.
   ask(wish,done){
    asked=wish;finished=done;close.hidden=true;ui.classList.add('asking')
    clue.innerHTML='<strong></strong><q></q>';clue.firstChild.textContent=wish.who;clue.lastChild.textContent=wish.text
    open()
+   if(wish.voice)audio.voices?.say(...wish.voice)
   },
   look(){
    asked=null;close.hidden=false;ui.classList.remove('asking')

@@ -15,12 +15,15 @@ const place=(u,v)=>[low+v*size,bz+(u-.5)*size]
 const drape=(x,d)=>{const c=cover(x,d);return abs(d)<.09?max(c,cover(x,.09)-.045*(1-(d/.09)**2)**2):c}
 const height=(u,v)=>{const [x,z]=place(u,v);return level+.038+drape(x,z-bz)+.055*(1-smoothstep(x,-1.98,-1.86))*(1-smoothstep(abs(z-bz),.12,.3))+.003*sin(u*23)*sin(v*19)}
 export const stops=[
- {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.35,.89],text:'Tady mu maminka prala košile. Taky asi reptala.'},
- {id:'betlem',name:'Betlém',at:[.5,.13],art:[.3,.17],text:'Narodil se ve chlévě. Takže vlastně jako u nás.'},
- {id:'jordan',name:'Jordán',at:[.79,.42],art:[.895,.33],text:'Voda teče, i když se na ni nikdo nedívá.'},
- {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.82,.84],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“'},
- {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],text:'Tady to bolelo nejvíc.',more:'Ale tady to neskončilo.'}
+ {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.35,.89],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4]},
+ {id:'betlem',name:'Betlém',at:[.5,.13],art:[.3,.17],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2]},
+ {id:'jordan',name:'Jordán',at:[.79,.42],art:[.895,.33],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6]},
+ {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.82,.84],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
+ {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
 ]
+const sore=['map',11.36,13.85,7.5]
+// The chime of a stop rings first, then she speaks.
+const chime=.5,said=s=>chime+s.voice[2]-s.voice[1]+.2
 const start=[.1,.45],ink='#4a3322'
 const canvas=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;return m}
 let seed=1864;const rand=()=>(seed=seed*16807%2147483647)/2147483647
@@ -149,7 +152,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
 
  // ---- The walk. goal is the finger on the map.
  const at=[...start],goal=[...start],tip=[...start],keys=new Set(),ray=new T.Raycaster(),mouse=new T.Vector2(),hit=new V()
- let next=0,last=5,phase='idle',since=0,stepped=0,walked=0,rest=0,facing=1,holds=false,spoken=null,resolve=null,clock=0,helped=false,cam0=null
+ let next=0,last=5,phase='idle',since=0,stepped=0,walked=0,rest=0,facing=1,holds=false,spoken=null,heard=null,lead=0,resolve=null,clock=0,helped=false,cam0=null
  const bad=()=>next===2||next===4
  function find(e){
   const r=area.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(mouse,cam)
@@ -161,15 +164,15 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  const codes={ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}
  const press=e=>{if(phase!=='idle'&&codes[e.code]){keys.add(e.code);e.preventDefault()}},release=e=>keys.delete(e.code)
  area.addEventListener('pointerdown',down);area.addEventListener('pointermove',move);area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);addEventListener('keydown',press);addEventListener('keyup',release)
- const say=text=>{spoken=text;since=0}
+ const say=(text,voice,wait=0)=>{audio.voices?.stop();spoken=text;heard=voice;lead=wait;since=0}
  function arrive(){
-  phase='stop';const s=stops[next];say(s.text);audio.discovery(true);rings[next].visible=false;hint('');helped=true
+  phase='stop';const s=stops[next];say(s.text,s.voice,chime);audio.discovery(true);rings[next].visible=false;hint('');helped=true
  }
  function onward(){
   next++
   if(next>=last){phase='idle';hint('');keys.clear();resolve?.();return}
   phase='walk';rest=0;stepped=0;goal[0]=at[0];goal[1]=at[1];rings[next].visible=true
-  if(next===2)say('Dneska mě prsty moc neposlouchají.');else spoken=null
+  if(next===2)say('Dneska mě prsty moc neposlouchají.',sore);else spoken=null
   hint(next===2?'Zlý den. Když se posadí, stačí počkat.':'')
  }
  const frame={at:new V(),look:new V()}
@@ -187,8 +190,8 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   },
   stop(){phase='idle';keys.clear();hint('')},
   // A long silence after the first words about Jerusalem.
-  cue(){const s=stops[min(next,4)],pause=phase==='stop'&&s.more&&spoken===s.text&&since>1.2+s.text.split(' ').length/2.2;return spoken&&!pause?[0,'Verunka',spoken]:undefined},
-  skip(){if(phase==='stop'){since=99;return}if(phase==='walk'){at[0]=stops[next].at[0];at[1]=stops[next].at[1];arrive()}},
+  cue(){const s=stops[min(next,4)],pause=phase==='stop'&&s.more&&spoken===s.text&&since>said(s);return spoken&&!pause&&since>=lead?[0,'Verunka',spoken,heard]:undefined},
+  skip(){if(phase==='stop'){audio.voices?.stop();since=99;return}if(phase==='walk'){at[0]=stops[next].at[0];at[1]=stops[next].at[1];arrive()}},
   view(){
    // Over her knees. At a stop the camera bends down to its picture.
    const near=smoothstep(phase==='stop'?since:0,.1,1)*(1-smoothstep(since,(spoken?.length??0)*.05+2,(spoken?.length??0)*.05+3)),tallScreen=max(1,1.05/cam.aspect),s=stops[min(next,4)],[ax,az]=place(...s.art)
@@ -219,8 +222,8 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
      if(spoken&&since>3.2)spoken=null
     }
    }else if(phase==='stop'){
-    const s=stops[next],first=1.2+s.text.split(' ').length/2.2;seen[next].material.opacity=smoothstep(since,.3,1.6)
-    if(s.more&&spoken===s.text&&since>first+1.9)say(s.more)
+    const s=stops[next],first=said(s)+.4;seen[next].material.opacity=smoothstep(since,.3,1.6)
+    if(s.more&&spoken===s.text&&since>first+1.5)say(s.more,s.moreVoice)
     else if(since>(s.more&&spoken===s.more?3.4:s.more?99:first))onward()
    }
    rings.forEach((o,i)=>{if(o.visible)o.material.opacity=.55+.4*sin(clock*4)})

@@ -2,7 +2,7 @@
 // looks around from her bed and reaches what is near: the window, the siskin, the
 // passion flower, the bell on its cord and the book. Her mother darns by the oven
 // until the storm on the lake stops her needle, they earn kreutzer after kreutzer, and in the end the cow goes.
-// The chapter has no recordings yet, so lines last as long as they take to say.
+// Lines without a recording last as long as they take to say.
 import * as T from 'three'
 import {villager} from './villagers.js?standing'
 import {labour} from './summer-labour.js'
@@ -10,6 +10,7 @@ import {masonry} from './brno-masonry.js'
 import {at} from './pastouska.js'
 import {level,inside} from './borkov-room.js'
 import {name as ve,face} from './borkov-verunka.js'
+import {talk} from './borkov-summer.js'
 import {journey} from './borkov-journey.js'
 import {beads,mugAt} from './borkov-beads.js'
 import {names} from './borkov-light.js'
@@ -18,12 +19,6 @@ import {winter,order as snowy} from './borkov-winter.js'
 
 const {sin,cos,atan2,hypot,min,max,PI,random}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 const narrator='Vypravěč',mother='Paní Pilná',farmer='Havelka',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1])
-const spoken=text=>.9+text.split(/\s+/).length/2.4
-function talk(...lines){
- let t=0
- const timed=lines.map(([who,text,rest=0])=>{const start=t;t+=spoken(text)+rest;return [start,who,text]})
- return {lines:timed,end:t+.3}
-}
 export const order=['postel','posluchac','mapa','zapis','ruzence','noc','rano','cteni',...snowy],extra=['zalozka']
 
 export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,template,ended}){
@@ -138,7 +133,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  // ---- The leaves turn yellow, it starts to rain and we look through her eyes.
  const plant=[inside.window[0]+.12,1.5,2.42],a0=new V(),q0=new T.Quaternion(),q1=new T.Quaternion()
  scenes.podzim=[
-  {...talk([narrator,'Šebestián odešel. Verunka zůstala. A od té chvíle zůstaneme s ní.',1.6]),cut:'in',skip:'Přeskočit vyprávění',
+  {...talk([narrator,'Šebestián odešel. Verunka zůstala. A od té chvíle zůstaneme s ní.',1.6,['autumn',0,6.12,3]]),cut:'in',skip:'Přeskočit vyprávění',
    begin(){enter('vecer');sit('pec','latani');room.yellow(0)},
    act(dt,t){const f=smoothstep(t,.8,5.6);room.yellow(f);if(t>1.6&&hour!=='dest')room.look(hour='dest',4.5)},
    view:()=>view([plant[0]+.42-.05*play.time,1.42,1.58-.035*play.time],plant,0,1.15),finish(){room.yellow(1);room.look(hour='dest')}},
@@ -170,7 +165,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
     legs.visible=over>.12;legs.position.set(-1.88,level+lerp(.72,.6,over)+.004*bears*sin(t*46),bz-.42-.06*over)
     cam.position.x+=.26*up+.1*over;cam.position.z-=.36*over+.08*up;cam.position.y+=.09*up-.04*jolt+.0035*bears*sin(t*46);cam.rotation.z+=.09*over+.05*jolt+.004*bears*sin(t*39)
    },act(dt,t){if(t>4.25&&rained!==1){rained=1;voice.hiss(1)}},finish(){legs.visible=false;girl.hold('rest')}},
-  {...talk([ve,'Dneska ne. Dneska půjdeme jinudy.',.5]),view:()=>toHer(),finish(){save('postel');settle(-1.95,-.32)}}
+  {...talk([ve,'Dneska ne. Dneska půjdeme jinudy.',.5,['autumn',6.22,9.3,3.7]]),view:()=>toHer(),finish(){save('postel');settle(-1.95,-.32)}}
  ]}
 
  // ---- What she can reach. The window shows another day each time.
@@ -222,13 +217,13 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   // The needle by the oven stays in the air. She turns the page, very slowly.
   {end:3.2,begin(){quiet=true;girl.hold('rest')},view:()=>toMother(2.3*smoothstep(play.time,.2,3))},
   {end:2.6,begin(){girl.hold('smooth');audio.packSound('page')},view:()=>view([-1.2,1.2,1.0],[-2.1,.8,1.86],.01*play.time,1.3),finish(){girl.hold('rest')}},
-  {...talk([mother,'A co bylo dál?',.2],[ve,'Vy posloucháte?',.2],[mother,'Já látám. Tak co bylo dál?',.3]),view:who=>who===mother?toMother(2.3):toHer()},
+  {...talk([mother,'A co bylo dál?',.2,['listener',0.04,1.28,2]],[ve,'Vy posloucháte?',.2,['listener',1.34,2.78,2.6]],[mother,'Já látám. Tak co bylo dál?',.3,['listener',2.82,5.5,2.5]]),view:who=>who===mother?toMother(2.3):toHer()},
   {end:.5,cut:'out',view:()=>toMother(2.3),finish(){sit('stolicka','latani');quiet=true;voice.click('bead',1.4);save('posluchac')}},
   {end:2.4,cut:'in',view:both}
  ]
  const rest=()=>[walking(4,5),
   {end:.5,cut:'out',view:()=>{above();road.view()},finish(){road.show(false);book('zavrena');girl.hold('rest',false);room.look(hour='podzim');save('mapa');quiet=false}},
-  {...talk([mother,'Tak daleko jsem ještě nebyla.'],[ve,'Já taky ne. A bolely mě u toho prsty, ne nohy.',.6]),cut:'in',view:between,finish(){settle(-.95,-.22)}}]
+  {...talk([mother,'Tak daleko jsem ještě nebyla.',['listener',5.66,7.64,9]],[ve,'Já taky ne. A bolely mě u toho prsty, ne nohy.',.6,['listener',7.7,11.77,4.2]]),cut:'in',view:between,finish(){settle(-.95,-.22)}}]
  scenes.mapa=[unfolding,walking(0,4),...listener(),...rest()]
  scenes.mapa2=[unfolding,...rest()]
 
@@ -236,7 +231,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const threading=()=>[
   {end:.45,cut:'out',view:()=>toMother(),finish(){pilna.show(false);room.look(hour='podzim');rosary.show(true);book('zavrena');volume.visible=false}},
   {mouse:true,end:Infinity,cut:'in',get skip(){return rosary.phase==='lost'?'':'Přeskočit'},press(){if(rosary.phase!=='lost')rosary.skip()},
-   live:()=>fetched>=0?fetched<1.2?undefined:fetched<3?[1.2,ve,'Pozore! Dej.']:[3,ve,'No vidíš. Děkuju.']:undefined,
+   live:()=>fetched>=0?fetched<1.2?undefined:fetched<3?[1.2,ve,'Pozore! Dej.',give]:[3,ve,'No vidíš. Děkuju.']:undefined,
    begin(){fetched=-1;reach(true);astray=true;girl.watch(lap);rosary.start(()=>play.next())},visible(v){reach(v)},
    act(dt){
     if(rosary.phase==='lost'&&fetched<0&&rosary.since>1.3){fetched=0;girl.hold('rest');dog.root.visible=true;dog.root.position.y=level;dog.pose('stand',false);dog.wag(.9)}
@@ -244,24 +239,27 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
     rosary.update(dt)
    },view(){if(fetched>=0)view([-2.5,1.12,.25],[-1.68,.8,1.35],.02*fetched,1.25);else{above();rosary.view()}},finish(){reach(false);astray=false;dog.root.visible=false}},
   {end:.5,cut:'out',view:()=>rosary.view(),finish(){rosary.show(false);girl.hold('rest',false);save('ruzence')}},
-  {...talk([narrator,'Uskrovňovaly se. Skládaly krejcar ke krejcaru. A pořád to bylo málo.',.6]),black:true,skip:'Přeskočit vyprávění',view:()=>toMother()}
+  {...talk([narrator,'Uskrovňovaly se. Skládaly krejcar ke krejcaru. A pořád to bylo málo.',.6,['cow-1',0,5.88,3.2]]),black:true,skip:'Přeskočit vyprávění',view:()=>toMother()}
  ]
  // He trots to the bed with the bead in his teeth and puts his chin on it.
  let fetched=-1
+ const give=['farewell',6.04,7.5,5.2]
  const mouth=new V(),pearl=new T.Mesh(new T.SphereGeometry(.0125,12,9),new T.MeshStandardMaterial({color:0x9a6238,roughness:.3}));pearl.visible=false;scene.add(pearl)
  function bring(dt){
   const f=smoothstep(fetched,0,1.1),x=lerp(-.1,-1.36,f),z=lerp(.1,1.02,f),h=look([-.1,.1],[-1.5,1.2]);if(fetched<1.1)dog.gait(hypot(1.26,.92)*(f-smoothstep(fetched-dt,0,1.1)),dt);else if(fetched-dt<1.1)dog.pose('sit')
   dog.stand(x,z,h);dog.watch(eye);dog.update(dt);dog.mouth(mouth);pearl.position.copy(mouth);pearl.visible=fetched<3.2
  }
  const evening=(who,first)=>who===mother?toMother():toHer()
+ const cattleTalk=talk([mother,'Prodám Stračenu.',.4,['cow-1',5.98,7.26,2.7]],[ve,'Ne! Mami, to ne. Kvůli knížkám?',.1,['cow-1',7.27,10.84,2.7]],[mother,'Kvůli senu. Na zimu ho nemáme ani pro půl krávy. Prodat ji musím tak jako tak.',.3,['cow-1',10.86,17.4,3.5]],[mother,'Koupím kozu a mouku. A co zbyde, dáme na to pražské Dědictví.',.1,['cow-1',17.7,22.46,3.8]],[ve,'To ne! Slyšíte? Já za krávu nestojím!',1.2,['cow-1',22.5,26,2.6]])
+ const worth=talk([mother,'Verunko, o tom, co stojíš ty, se tu vůbec nemluví. To se penězi nepočítá.',.9,['cow-2',.05,6.45,3.5]],[mother,'Roky sedím u téhle postele. A nemůžu ti vzít ani kousek té bolesti.',1,['cow-2',6.73,11.9,5]],[mother,'Tohle ti ale dát můžu. Tak mi to neber.',1.8,['cow-2',12.24,15.3,8.5]])
  const quarrel=()=>[
   {end:4.2,cut:'in',begin(){enter('noc');book('zavrena');sit('stul','hrnek');rosary.money(mugOn);voice.coin(.5)},act(dt,t){if(t>2.3&&rained!==2){rained=2;voice.coin(.4)}},view:()=>sight(lerp(.9,-1.3,smoothstep(play.time,.4,3)),lerp(.8,.93,smoothstep(play.time,.4,3)),lerp(-.6,-2,smoothstep(play.time,.4,3)),.9*smoothstep(play.time,.6,4))},
-  {...talk([mother,'Prodám Stračenu.',.3],[ve,'Ne! Mami, to ne. Kvůli knížkám?'],[mother,'Kvůli senu. Na zimu ho nemáme ani pro půl krávy. Prodat ji musím tak jako tak.',.2],[mother,'Koupím kozu a mouku. A co zbyde, dáme na to pražské Dědictví.',.2],[ve,'To ne! Slyšíte? Já za krávu nestojím!',1]),
-   act(){girl.hold(play.time>18.8?'smooth':'rest')},view:who=>who===mother?toMother(.95):near()},
+  {...cattleTalk,
+   act(){girl.hold(play.time>cattleTalk.lines.at(-1)[0]?'smooth':'rest')},view:who=>who===mother?toMother(.95):near()},
   // The mug goes down on the table and she comes over to the bed.
   {end:1.5,cut:'out',view:()=>toMother(.95),begin(){sit('stul','klid');voice.click('bead',1.5)},finish(){sit('postel','ruka');girl.hold('rest',false)}},
   {end:1.8,cut:'in',view:()=>toMother()},
-  {...talk([mother,'Verunko, o tom, co stojíš ty, se tu vůbec nemluví. To se penězi nepočítá.',.8],[mother,'Roky sedím u téhle postele. A nemůžu ti vzít ani kousek té bolesti.',.9],[mother,'Tohle ti ale dát můžu. Tak mi to neber.',1.6]),view:(who,t)=>t<7.1?toMother():beside()},
+  {...worth,view:(who,t)=>t<worth.lines[1][0]-.4?toMother():beside()},
   {end:1,cut:'out',view:beside,finish(){save('noc')}}
  ]
 
@@ -294,13 +292,13 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const cattle=v=>{stracena.root.visible=rope.visible=v;if(!v)havelka.away()}
  const farewell=()=>[
   {end:3,cut:'in',...behind,begin(){outside('rano');cattle(true);gone=0;clang=.3;lady.stand(1.2,-5.9,look([1.2,-5.9],[3.6,-6.4]));summer.load.visible=false;dog.root.visible=true;dog.root.position.y=0;dog.pose('sit',false);dog.wag(.1)},act(dt){lead(dt,0);watchful(dt)},view:()=>seenOut(2.9,-6.6,.2+.012*play.time)},
-  {...talk([farmer,'A kus z toho prý dáte za knížky? To jsem ještě neslyšel.'],[mother,'Tak to slyšíte poprvé.',.8]),...behind,act(dt){lead(dt,0);watchful(dt)},view:who=>cam.aspect>1?seenOut(2.9,-6.6,.236+.01*play.time):who===mother?seenOut(1.7,-6,.15):seenOut(3.2,-6.5,.2)},
+  {...talk([farmer,'A kus z toho prý dáte za knížky? To jsem ještě neslyšel.',['farewell',0,4.15,3.4,2000]],[mother,'Tak to slyšíte poprvé.',.8,['farewell',4.2,6,2.8,2000]]),...behind,act(dt){lead(dt,0);watchful(dt)},view:who=>cam.aspect>1?seenOut(2.9,-6.6,.236+.01*play.time):who===mother?seenOut(1.7,-6,.15):seenOut(3.2,-6.5,.2)},
   {end:16,cut:'out',...behind,skip:'Přeskočit',act(dt){lead(dt,.95*smoothstep(play.time,0,1.6));watchful(dt)},
    view(who,t){path.getPointAt(min(1,(gone+.6)/whole),pb);seenOut(lerp(2.9,pb.x,smoothstep(t,.5,4)),lerp(-6.6,pb.z,smoothstep(t,.5,4)),.26)},
    finish(){cattle(false);lady.away();dog.root.visible=false;frame.hidden=true;save('rano');inner('svicka');settle(-1.75,-.34)}}
  ]
  function watchful(dt){dog.stand(1.1,-8.6,look([1.1,-8.6],[pa.x,pa.z]));dog.watch(ha);dog.update(dt)}
- const contract=talk([ve,'Mami, knihu znám nazpaměť. A další přijde až za rok.',.2],[mother,'Vždyť tě strýček zapsal.',.2],[ve,'Do moravského. V Praze je ještě jedno, svatého Jana. Má jiné knihy.',.2],[ve,'Kdybychom byly v obou, měly bychom čtení do smrti.',.2],[mother,'Do smrti ano. A co do jara? Knihou se nenajíme.',.5],[ve,'Vydělám si na to. Ruce mám. Bolí, ale jsou moje.',.7])
+ const contract=talk([ve,'Mami, knihu znám nazpaměť. A další přijde až za rok.',.2,['contract',0.2,5.65,3.2]],[mother,'Vždyť tě strýček zapsal.',.2,['contract',5.72,7.54,4.4]],[ve,'Do moravského. V Praze je ještě jedno, svatého Jana. Má jiné knihy.',.2,['contract',7.55,12.8,3.4]],[ve,'Kdybychom byly v obou, měly bychom čtení do smrti.',.2,['contract',13.06,16.84,4.3]],[mother,'Do smrti ano. A co do jara? Knihou se nenajíme.',.5,['contract',16.87,20.99,3.2]],[ve,'Vydělám si na to. Ruce mám. Bolí, ale jsou moje.',.7,['contract',21,25.12,3.4]])
  scenes.zapis=[{...contract,begin(){quiet=true},view:between,finish(){quiet=false;save('zapis')}},...threading(),...quarrel(),...farewell()]
  scenes.ruzence=[...threading(),...quarrel(),...farewell()]
  scenes.noc=[...quarrel(),...farewell()]
@@ -320,11 +318,11 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  scenes.cteni=[
   // She touches it and turns her head to the window.
   {end:2.4,begin(){quiet=true;girl.hold('work');girl.point([-1.74,.78,bz-.12])},view(who,t){const f=smoothstep(t,.7,2);sight(lerp(-1.62,-1.5,f),lerp(.7,1.3,f),lerp(bz-.17,2.6,f))},finish(){girl.hold('rest')}},
-  {...talk([mother,'Čti.',.7],[ve,'Nechce se mi.',.8],[mother,'Mně je po ní taky smutno. Tak čti nahlas, ať to přejde oběma.',.6]),begin(){astray=true;girl.watch(new V(-1.4,level+1.35,2.6))},view:who=>who===mother?toMother():toHer(),finish(){astray=false}},
+  {...talk([mother,'Čti.',.7,['evening',0.06,0.95,7]],[ve,'Nechce se mi.',.8,['evening',1.2,2.35,7.5]],[mother,'Mně je po ní taky smutno. Tak čti nahlas, ať to přejde oběma.',.6,['evening',2.63,7.36,4.4]]),begin(){astray=true;girl.watch(new V(-1.4,level+1.35,2.6))},view:who=>who===mother?toMother():toHer(),finish(){astray=false}},
   // Her mother comes to sit on the bed, not by the oven.
   {end:.5,cut:'out',view:()=>toMother(),finish(){sit('postel','klid')}},
   {end:2.6,cut:'in',begin(){book('otevrena');girl.hold('book',false);audio.packSound('page')},view:beside},
-  {...talk([ve,'Kapitola první. O tom, jak jsme ráno zavřeli branku a šli za sluncem.',.7],[ve,'Cesta byla dlouhá. Ale nikdo z nás nešel sám.',1.6]),skip:'Přeskočit',view:beside,begin(){room.look('noc',9)},cut:'out'},
+  {...talk([ve,'Kapitola první. O tom, jak jsme ráno zavřeli branku a šli za sluncem.',.7,['evening',7.44,13,5.2]],[ve,'Cesta byla dlouhá. Ale nikdo z nás nešel sám.',1.6,['evening',13.36,17.14,3.4]]),skip:'Přeskočit',view:beside,begin(){room.look('noc',9)},cut:'out'},
   {end:.3,black:true,view:()=>both(),finish(){save('cteni');book('zavrena');quiet=false}},
   ...cold.opening()
  ]
