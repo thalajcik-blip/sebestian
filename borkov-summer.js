@@ -85,7 +85,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  const kase=openCase(scene,books);kase.root.visible=false
  const instrument=accordion((g,m)=>{const o=new T.Mesh(g,m);o.receiveShadow=true;scene.add(o);return o},{x:0,z:0});instrument.root.visible=false
  for(const o of [kase.root,instrument.root])kept.add(o)
- function caseDown(open=false){player.root.userData.booksPacked=false;kase.show(inside.case[0],level,inside.case[1],PI-.35,new Set(done.has('kniha')?['cesta']:[]),open);room.block(inside.case)}
+ function caseDown(){player.root.userData.booksPacked=false;kase.show(inside.case[0],level,inside.case[1],PI-.35,new Set(done.has('kniha')?['cesta']:[]),false);room.block(inside.case)}
  function caseUp(){player.root.userData.booksPacked=true;kase.hide();room.block(null)}
  const shelf=bookDialog(touch,audio,new Set(done.has('kniha')?['cesta']:[]),books,{board:'Odsunout desku',look:()=>'Na prodej nosím jedinou. Ty vzadu jsou moje.'})
  // Her calendar, open at December.
@@ -93,10 +93,14 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
 
  // ---- Šebestián on the low stool by her bed, bent towards her.
  const sat={},facing=look(inside.floor,[face[0]+.35,face[2]])
+ // The local hand points down. Turn the fingers forward and roll the
+ // palms onto the thighs, leaving one wrist a little farther forward.
+ const wrists=[-1,1].map(s=>new T.Quaternion().setFromEuler(new T.Euler(-1.35,-s*.17,0,'YXZ')).multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),-s*1.29)))
+ const lapHands=[[-.152,.598,.285],[.149,.58,.248]]
  function sitting(f=1,bow=0){
   const s=smoothstep(f,0,1);player.root.userData.floor=s>.5
   return Object.assign(sat,{prayer:true,heading:facing,phase:lerp(0,3.12,min(1,f*1.05)),glance:0,kneel:0,floor:s,perch:perchHeight,place:smoothstep(f,.12,.7),release:smoothstep(f,.62,1),lean:0,sign:99,join:0,bow:bow-.2*s,
-   hands:[[-.15,.6,.33],[.15,.6,.29]],rest:smoothstep(f,.55,1),case:null,instrument:null})
+   hands:lapHands,wrists,rest:smoothstep(f,.55,1),case:null,instrument:null})
  }
  const sits=()=>sitting(1)
 
@@ -354,23 +358,85 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  ]}
 
  // ---- The book.
- let chosen=false
+ let doorSounded=false
  // Opening the case puts the book back on its shelf, so it is taken out anew.
- const tome=()=>book=kase.take('cesta'),held=new V(),mine=new V()
+ const tome=()=>book=kase.take('cesta')
+ function shelfShot(){view([-1.47,1.26,-.26],[-.96,.54,1.05])}
+ const grip=new V(),origin=new V(),clear=new V(),present=new V(-1.51,level+.786,1.385)
+ const meet=new V(-1.795,level+.857,1.675),received=new V(-1.965,level+.875,face[2])
+ const upAxis=new V(0,1,0),localTurn=new T.Quaternion().setFromAxisAngle(upAxis,-facing)
+ const gesture={hands:[[],[]],wrists:wrists.map(q=>q.clone())},target=new V(),angle=new T.Quaternion()
+ function reach(turn,lean){
+  const {hands,wrists:rotations}=gesture
+  Object.assign(gesture,sitting(),{hands,wrists:rotations,reachTurn:turn,lean,doorClearance:0})
+  for(let i=0;i<2;i++){for(let j=0;j<3;j++)hands[i][j]=lapHands[i][j];rotations[i].copy(wrists[i])}
+  return gesture
+ }
+ // Place the palm pad on the prop, then solve the sleeve to the wrist.
+ function touchAt(i,point,weight,pitch,yaw,roll=0){
+  angle.setFromEuler(euler.set(pitch,yaw,0,'YXZ')).multiply(turn.setFromAxisAngle(upAxis,roll))
+  target.copy(point).sub(pos).applyQuaternion(localTurn)
+  target.add(hand.set(0,.075,0).applyQuaternion(angle))
+  for(let j=0;j<3;j++)gesture.hands[i][j]=lerp(lapHands[i][j],target.getComponent(j),weight)
+  gesture.hands[i][1]+=.095*sin(PI*weight)
+  gesture.wrists[i].slerp(angle,weight)
+ }
+ function opening(t){
+  const pull=smoothstep(t,.7,1.9),w=smoothstep(t,0,.7)*(1-smoothstep(t,1.9,2.52))
+  kase.swing(.85*pull)
+  reach((1.22-.72*pull)*w,(.47+.16*sin(PI*pull))*w)
+  gesture.doorClearance=w
+  touchAt(1,kase.knob(grip),w,-.6,1.92-pull*1.35)
+  return gesture
+ }
+ function takeOut(t){
+  const grasp=smoothstep(t,0,.8),slide=smoothstep(t,.8,1.55),lift=smoothstep(t,1.55,2.85)
+  book.position.lerpVectors(origin,clear,slide).lerp(present,lift)
+  book.position.y+=.13*sin(PI*lift)
+  book.position.z-=.16*sin(PI*lift)
+  book.rotation.set(-.22*lift,lerp(PI-.35,PI/2,lift),0,'YXZ')
+  const bend=grasp*(1-lift)
+  reach(1.02*bend,.13*lift+(.69-.09*slide)*bend)
+  supportBook(grasp,smoothstep(t,1.62,2.56),1-lift)
+  return gesture
+ }
+ function supportBook(left,right,extract=0){
+  // Take the spine first, then slide the other hand beneath the cover.
+  grip.set(lerp(.025,.124,extract),lerp(-.05,0,extract),.098*(1-extract)).applyQuaternion(book.quaternion).add(book.position)
+  touchAt(1,grip,left,-1.47+.95*extract,.04+1.94*extract,1.42*(1-extract))
+  grip.set(.045,-.05,-.092).applyQuaternion(book.quaternion).add(book.position)
+  touchAt(0,grip,right,-1.42,.22,-1.41)
+ }
+ function giveBook(t){
+  const offer=smoothstep(t,3.55,4.78),accept=smoothstep(t,4.95,5.94),release=smoothstep(t,4.82,5.85)
+  book.position.lerpVectors(present,meet,offer).lerp(received,accept)
+  book.position.y+=.038*sin(PI*offer)
+  book.rotation.set(-.22-.13*accept,PI/2,0,'YXZ')
+  reach(0,(.13+.18*offer)*(1-release))
+  supportBook(1-release,1-release)
+  if(offer){
+   const f=smoothstep(t,3.68,4.78)
+   girl.carry([lerp(-2.075,book.position.x-.055,f),lerp(.735,book.position.y-level-.034,f),lerp(face[2]+.035,book.position.z+.105,f)],
+    [lerp(-2.05,book.position.x-.055,f),lerp(.742,book.position.y-level-.034,f),lerp(face[2]-.05,book.position.z-.105,f)],[[0,-1,-.2],[0,-1,-.2]])
+  }
+  return gesture
+ }
  let book=null
  function reading(){return [
   {...talk([me,'A čteš ráda?',['society',0,1.16,1.7]],[ve,'Všechno, co mám. Ale baví mě jenom kalendář. Umím ho nazpaměť. I tu stranu o dobytčích trzích.',['society',1.18,8.06,4.1]],[me,'A jsi v některém Dědictví?',['society',8.1,9.94,3.5]],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.',.2,['society',9.96,14.6,4]],[me,'Tak já tě zapíšu. Do svatého Cyrila a Metoděje, to je to moravské.',['society',14.64,19.44,1.4]],[me,'Zaplatím to za tebe a každý rok ti přijde jedna kniha.',.2,['society',19.46,23.36,2.2]],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.',['society',23.38,26.7,3.2]],[me,'Mně ne. Ale někomu určitě.',.6,['society',26.75,29.36,4.5]],[ve,'A dneska?',['society',29.38,30.75,5.5]],[me,'Dneska si vyber z mojich.',.3,['society',30.76,32.8,1.8]]),pose:sits,view:talking},
-  {end:Infinity,offer:'Otevřít almárku',mouse:true,pose:sits,view:()=>view([-2.0,1.3,-.35],[-.75,.5,1.15]),begin(){chosen=false},
-   press(){if(shelf.open||chosen)return;caseDown(true)
-    shelf.ask({who:ve,her:true,book:'cesta',text:'Všechno, co mám, už umím nazpaměť.',voice:['books',0,2.63,2.8],reply:{trpelivost:['books',2.68,5.62,6.5],rady:['books',5.66,10.6,3.2]},no:{trpelivost:'Verunka: „Tu už mám dvakrát. Nosí mi ji každý.“',rady:'Verunka: „Krávu máme jednu a ta si poradí sama.“ Šebestián: „Tu nosím už tři roky.“'}},()=>{chosen=true;audio.voices?.stop();kase.aside();play.next()})}},
-  // From the shelf over his knees into her hands.
-  {...talk([ve,'To je daleko?',['book',.02,1.4,8.5]],[me,'Dál už to snad ani nejde.',['book',1.43,3.7,2.4]],[ve,'Tak tu.',1.6,['book',3.72,4.55,2.2]]),pose:sits,
-   begin(){tome();held.copy(book.position);audio.packSound('page')},
-   act(dt,t){
-    const f=smoothstep(t,.1,1.5),g=smoothstep(t,4,5.6);mine.set(inside.floor[0]-.12,level+.92,inside.floor[1]+.42)
-    book.position.lerpVectors(held,mine,f);if(g){mine.set(-1.965,level+.875,face[2]);book.position.lerp(mine,g)}
-    book.position.y+=.14*sin(PI*f)+.1*sin(PI*g);book.rotation.set(-.35*g,lerp(PI-.35,PI/2,g)+0*f,0,'YXZ');girl.hold(g>.35?'book':'rest')
-   },view:who=>play.time<2.2?view([-2.0,1.3,-.1],[-.85,.6,1.2]):who===ve?views.ona():views.oba()},
+  {end:Infinity,offer:'Otevřít almárku',pose:sits,view:shelfShot},
+  {end:2.55,pose:opening,view:shelfShot,begin(){doorSounded=false},
+   act(dt,t){if(t>=.7&&!doorSounded){doorSounded=true;audio.packSound('case-open')}},
+   finish(){kase.swing(.85)}},
+  {end:Infinity,mouse:true,pose:sits,view:shelfShot,press(){},begin(){
+    shelf.ask({opened:true,who:ve,her:true,book:'cesta',text:'Všechno, co mám, už umím nazpaměť.',voice:['books',0,2.63,2.8],reply:{trpelivost:['books',2.68,5.62,6.5],rady:['books',5.66,10.6,3.2]},no:{trpelivost:'Verunka: „Tu už mám dvakrát. Nosí mi ji každý.“',rady:'Verunka: „Krávu máme jednu a ta si poradí sama.“ Šebestián: „Tu nosím už tři roky.“'}},()=>{audio.voices?.stop();kase.aside();play.next()})}},
+  {end:2.86,pose:takeOut,view:shelfShot,begin(){
+    tome();origin.copy(book.position);clear.copy(origin).add(grip.set(.31,0,0).applyQuaternion(kase.root.quaternion))
+    girl.watch(book.position)
+   }},
+  {...talk([ve,'To je daleko?',['book',.02,1.4,8.5]],[me,'Dál už to snad ani nejde.',['book',1.43,3.7,2.4]],[ve,'Tak tu.',1.6,['book',3.72,4.55,2.2]]),pose:giveBook,
+   view:who=>play.time<3.45?(who===ve?views.ona():views.oba()):view([-2.8,1.38,.46],[-1.81,.85,1.46],.025*(play.time-3.45)),
+   finish(){book.position.copy(received);book.rotation.set(-.35,PI/2,0,'YXZ');girl.hold('book')}},
   // It is worn from his own hands.
   {...talk([ve,'Ale ta je vaše. Je celá ohmataná.',.3,['book',4.75,8.3,5.4]],[me,'Čtu si v ní, když mě bolí nohy. Teď ji potřebuješ víc ty.',.7,['book',8.32,12.4,2]]),pose:sits,
    begin(){girl.hold('book');girl.watch(new V(-1.93,level+.86,face[2]))},act(dt,t){if(t>2.2)girl.watch(null)},view:who=>who===me&&play.time>3.6?views.on():views.onaDetail(),finish(){girl.watch(null);done.add('kniha');store()}},

@@ -138,7 +138,7 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   if(action.music)return musician(action)
   const {place,release,sign,join}=action
   const touch=smoothstep(sign,.39,.73)*(1-smoothstep(sign,1.08,1.42))
-  fingers.morphTargetInfluences[0]=smoothstep(sign,-.22,.42)*(1-join)
+  fingers.morphTargetInfluences[0]=smoothstep(sign,-.22,.42)*(1-join)*(action.perch?1-action.rest:1)
   lowerHat(action.phase)
   // Leave room for the longer shaft between the kneeling mat and the altar.
   staff.position.lerp(local.set(.41,tipRadius,.105),place)
@@ -189,8 +189,14 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   // Hands at rest on two points of his own frame, such as his knees.
   if(action.hands){
    for(const [arm,point] of [[right,action.hands[0]],[left,action.hands[1]]]){
-    arm.palm.position.lerp(local.set(...point),action.rest);arm.palm.quaternion.slerp(rotation.identity(),action.rest)
-    arm.solve(torso,0,0,1,1)
+    // A seated hand can specify its wrist and palm rotation independently
+    // of the elbow. Ease back to the forearm grip when lifting a sheet.
+    const turn=action.wrists?.[arm===right?0:1]
+    arm.palm.position.lerp(local.set(...point),action.rest)
+    arm.palm.quaternion.slerp(turn||rotation.identity(),action.rest)
+    const hold=turn?1-action.rest*(1-(action.gripWeight||0)):1
+    const clearance=turn?(arm===left?action.doorClearance||0:0):null
+    arm.solve(torso,0,0,hold,1,0,false,clearance)
    }
   }
   if(!action.instrument)return

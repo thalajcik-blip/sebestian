@@ -89,7 +89,10 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  })
  // What he holds up to be read.
  const held={};function holding(f=1,low=0){
-  const s=sitting(1);Object.assign(held,s);const k=smoothstep(f,0,1);held.hands=[[lerp(-.15,-.125,k),lerp(.6,1.01-low,k),lerp(.33,.5,k)],[lerp(.15,.125,k),lerp(.6,1.01-low,k),lerp(.29,.5,k)]];return held
+  const s=sitting(1),k=smoothstep(f,0,1)
+  Object.assign(held,s);held.gripWeight=k
+  held.hands=s.hands.map(([x,y,z],i)=>[lerp(x,i?.125:-.125,k),lerp(y,1.01-low,k),lerp(z,.5,k)])
+  return held
  }
  const mine=new V(),eyes=new V(),out=new V()
  const lap=(o,f=1,from=null,low=0)=>{

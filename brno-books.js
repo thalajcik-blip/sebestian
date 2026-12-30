@@ -36,11 +36,10 @@ export function openCase(scene,list=books){
  for(const [parent,g,x,z] of [[door,doorDetails(),.012,.238],[root,caseDetails(),0,0]]){const o=new T.Mesh(g,finish);o.rotation.y=Math.PI/2;o.position.set(x,.34,z);o.castShadow=true;parent.add(o)}
  const volumes=Object.fromEntries(list.map((b,i)=>{const v=volume(b.color,b.worn);v.position.set(.012,.029+lying+.026+.163*(3-i),offeredAt(i));const rest=shelfful(i);rest.position.y=.0285+.163*(3-i);root.add(rest);v.userData.shelf=v.position.clone();root.add(v);return [b.id,v]}))
  for(let i=list.length;i<4;i++){const rest=shelfful(i);rest.position.y=.0285+.163*(3-i);root.add(rest)}
- // His own books of chapter V stand behind a loose board, `aside()` leans it
- // against the case.
+ // His own books of chapter V stand behind a removable board.
  const board=list.some(b=>b.own)?new T.Group():null
  if(board){root.add(board);box(board,oak,0,0,0,.014,.318,.436);box(board,trim,.009,.02,0,.006,.02,.09)}
- const cover=()=>{board?.position.set(.146,.34,0);board?.rotation.set(0,0,0)}
+ const cover=()=>{if(board){board.visible=true;board.position.set(.146,.34,0)}}
  cover()
  // The hymnal has already gone to Apolena. Keep the Gospel in its place.
  const gospel=volume(0x632923)
@@ -48,7 +47,8 @@ export function openCase(scene,list=books){
  const at=new T.Vector3(),first=volumes[list[0].id]
  return {
   root,gospel,
-  aside(){board?.position.set(.1,.158,.34);board?.rotation.set(0,Math.PI/2-.25,0)},
+  aside(){if(board)board.visible=false},
+  knob:point=>door.localToWorld(point.set(.04,.34,.448)),
   swing(f){door.rotation.y=2.05*f},
   shelveGospel(){
    root.add(gospel);gospel.visible=true
@@ -108,7 +108,7 @@ export function bookDialog(touch,audio,sold,list=books,more={}){
  function open(){
   document.exitPointerLock?.()
   buttons.forEach((x,i)=>{const gone=sold.has(list[i].id);x.disabled=gone;x.classList.toggle('gone',gone)})
-  note.textContent='';ui.showModal();audio.packSound('case-open')
+  note.textContent='';ui.showModal();if(!asked?.opened)audio.packSound('case-open')
  }
  ui.oncancel=e=>{if(asked)e.preventDefault()}
  ui.onkeydown=e=>{

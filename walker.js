@@ -521,6 +521,13 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    torso.position.y-=(.83-perch)*floor;torso.position.z+=T.MathUtils.lerp(ahead,-.03,smoothstep(floor,.05,.95))
    torso.rotation.x+=.62*sin(PI*floor)**1.3+.07*floor
    head.rotation.x-=.3*sin(PI*floor)+.1*floor
+   if(pull.reachTurn){
+    // Pivot above the planted hips to reach sideways from the stool.
+    torso.rotation.y+=pull.reachTurn
+    torso.rotation.z-=.42*pull.reachTurn
+    head.rotation.y+=.21*pull.reachTurn
+    head.rotation.x+=.26*pull.reachTurn
+   }
   }else if(floor){
    torso.position.y-=.785*floor;torso.position.z-=.04*floor
    torso.rotation.x+=.2*sin(PI*floor)-.06*floor
@@ -685,7 +692,9 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    const shinAngle=fold?Math.atan2(kneeZ-foot.position.z,kneeY-foot.position.y):Math.atan(shinSlope)
    const thighAngle=fold?Math.atan2(hipZ-kneeZ,hipY-kneeY):-Math.atan(thighSlope)
    const tilt=shinAngle-foot.rotation.x
-   const mix=smoothstep(fold,0,.12)
+   // Stool poses plant the feet ahead of the root even before the hips drop.
+   // Follow those ankles from the first frame instead of blending from walking.
+   const mix=perch?1:smoothstep(fold,0,.12)
    const follow=T.MathUtils.lerp((1-sit)*Math.max(pace,bent),1,mix)
    ankle.morphTargetInfluences[0]=follow*(cos(tilt)-1)
    ankle.morphTargetInfluences[1]=follow*sin(tilt)

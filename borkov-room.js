@@ -16,7 +16,7 @@ const wide=3,deep=2.5,high=2.28
 // Places in the room, [x, z].
 // The height of the low stool by the bed.
 export const perchHeight=.3
-export const inside={door:[2.35,.95],bed:[-1.75,1.93],head:[-2.35,1.95],floor:[-1.38,.86],kneel:[-1.3,.74],window:[-1.42,2.5],table:[-1.35,-1.5],ribbon:[-.86,1.5],oven:[2.2,-1.55],case:[-.42,1.22]}
+export const inside={door:[2.35,.95],bed:[-1.75,1.93],head:[-2.35,1.95],floor:[-1.38,.86],kneel:[-1.3,.74],window:[-1.42,2.5],table:[-1.35,-1.5],ribbon:[-.86,1.5],oven:[2.2,-1.55],case:[-.56,1.12]}
 const sill=.94,pane=[.94,1]
 function painted(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map}
 // The world in the window: sky, far hills, the road and the fence.
