@@ -132,7 +132,7 @@ export function borkov(scene,leaves){
  const hillside=new Set();range.traverse(o=>{if(o.material)hillside.add(o.material)})
  function season(name,rain=0,dusk=false){
   const autumn=name==='podzim',winter=name==='zima',spring=name==='jaro'
-  harvest.visible=name==='leto';fall.visible=autumn;home.bare(name!=='leto');home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain
+  harvest.visible=name==='leto';home.shut(autumn||winter);fall.visible=autumn;home.bare(name!=='leto');home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain
   cover.value=+winter;gloom.value.setRGB(...dusk?[.3,.34,.56]:[1,1,1]);flurry.fall(winter?rain:0);share=winter?.3:1;mown();if(leaves)leaves.visible=!winter
   leaves?.color.copy(green);ground.color.copy(plainly);grass.material.color.copy(meadowy)
   if(autumn){leaves?.color.multiply(tint.setRGB(2.5,1.25,.55));ground.color.multiply(tint.setRGB(.82,.76,.72));grass.material.color.multiply(tint.setRGB(.98,.8,.62))}
@@ -141,5 +141,5 @@ export function borkov(scene,leaves){
   if(spring){leaves?.color.multiply(tint.setRGB(.82,1.3,.7));ground.color.multiply(tint.setRGB(.6,.92,.55));grass.material.color.multiply(tint.setRGB(.74,1.02,.6))}
  }
  const smoke=chimneys(root,[home.chimney,...smokes.slice(0,2)],0xf0dcc8)
- return {root,home,season,update(dt,t){smoke(dt,t);time.value=t;flurry.update(t)}}
+ return {root,home,season,update(dt,t){smoke(dt,t);time.value=home.glass.uniforms.time.value=t;flurry.update(t)}}
 }

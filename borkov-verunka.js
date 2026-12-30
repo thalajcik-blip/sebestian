@@ -45,7 +45,7 @@ export function verunka(play){
  const bust=hips.children[0],neck=bust.children.find(o=>o.position.y===113),head=neck.children[0]
  girl.stand(seat[0],bz,PI/2,true,level+seat[1]-66*look.scale)
  standing.visible=lap.visible=false
- hips.rotation.x=-.3;const nape=suppleNeck(bust,neck,head,standing.material,.93)
+ hips.rotation.x=-.3;const nape=suppleNeck(bust,neck,head,standing.material,.93),throat=bust.getObjectByName('throat')
  frame.traverse(o=>{if(o.isMesh)o.castShadow=false})
 
  const wrap=draped(bust,knitted(bust,standing.material))
@@ -104,9 +104,11 @@ export function verunka(play){
   above:[[-2.06,.9,bz+.118],[-2.06,.9,bz-.118]],
   pray:[[-2.08,.93,bz+.012],[-2.08,.93,bz-.012]],
   // One hand works on the blanket and `point()` says where, as in the games.
-  work:[[-1.9,.8,bz+.12],[-1.98,.74,bz-.15]]
+  work:[[-1.9,.8,bz+.12],[-1.98,.74,bz-.15]],
+  // Both around the map she holds up, moved by `carry()`.
+  map:[[-1.85,.9,bz+.2],[-1.85,.95,bz-.25]]
  }
- let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,turned=.1,watch=null,quick=5
+ let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,turned=.1,watch=null,quick=5,held=[[0,1,.1],[0,1,.1]]
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  const api={
   girl,bed,
@@ -118,19 +120,22 @@ export function verunka(play){
   lie(on){down=+on},
   watch(point){watch=point},
   // Looking through her own eyes, her head would be in the way.
-  eyes(on){neck.visible=!on},
+  eyes(on){neck.visible=throat.visible=!on},
   // Where the hands work, [x, height, z] in the room, the right one first.
   point(a,b){poses.work=[a,b??poses.work[1]];quick=16},
+  // The same for a map or a sheet in the air, with the back of each hand.
+  carry(a,b,backs){pose='map';poses.map=[a,b];held=backs;quick=14},
+  get right(){return w.copy(right).setY(right.y+level)},
   get left(){return w.copy(left).setY(left.y+level)},
   update(dt,t,to){
    if(!bed.visible)return
    const [a,b]=poses[pose],move=pose==='smooth'?.1*sin(t*2.4):0
-   const pull=pose==='work'?quick:5;goalR.set(...a);goalL.set(...b);goalR.x+=move;goalL.x+=move*.9
+   const pull=pose==='work'||pose==='map'?quick:5;goalR.set(...a);goalL.set(...b);goalR.x+=move;goalL.x+=move*.9
    right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)
-   lean=damp(lean,pose==='work'?.3:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:.1,3,dt);hips.rotation.y=turned+nape.chest
-   const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
+   lean=damp(lean,pose==='work'?.3:pose==='map'?.24:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:.1,3,dt);hips.rotation.y=turned+nape.chest
+   const flat=pose==='map'?held:pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
    wrap();nape.update(dt,t,aim.copy(watch??to),glad)
   }

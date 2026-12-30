@@ -514,8 +514,14 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    hatArm.rotation.x=-torso.rotation.x
   }
   // On the ground, his knees drawn up in front of him.
-  const floor=pull?.floor||0
-  if(floor){
+  // With perch he sits on a low stool of that height instead: his feet stay
+  // where he stands, ahead of its middle, and only the hips go back and down.
+  const floor=pull?.floor||0,perch=pull?.perch||0,ahead=.42
+  if(perch){
+   torso.position.y-=(.83-perch)*floor;torso.position.z+=T.MathUtils.lerp(ahead,-.03,smoothstep(floor,.05,.95))
+   torso.rotation.x+=.62*sin(PI*floor)**1.3+.07*floor
+   head.rotation.x-=.3*sin(PI*floor)+.1*floor
+  }else if(floor){
    torso.position.y-=.785*floor;torso.position.z-=.04*floor
    torso.rotation.x+=.2*sin(PI*floor)-.06*floor
    head.rotation.x-=.1*floor
@@ -645,12 +651,15 @@ export async function walker(scene,contact,onProgress,young=false,dress){
     foot.position.set(s*.12,height,T.MathUtils.lerp(z,-.34,fold))
     foot.rotation.x=angle
    }
-   if(floor){
+   if(perch){
+    foot.position.set(s*(.12+.035*floor),.085,ahead+(s<0?.02:-.02)*floor)
+    foot.rotation.x=0
+   }else if(floor){
     foot.position.set(s*(.12+.05*floor),.085+.1*sin(PI*floor)*(s<0?1:.4),T.MathUtils.lerp(z,s<0?.53:.6,floor))
     foot.rotation.x=0
    }
    // Solve the knee on the perpendicular bisector of the hip–ankle line.
-   const dy=torso.position.y-foot.position.y,dz=(fold||floor?foot.position.z:z)-torso.position.z
+   const dy=torso.position.y-foot.position.y,dz=(fold||floor||perch?foot.position.z:z)-torso.position.z
    const span=Math.hypot(dy,dz)
    const offset=Math.sqrt(Math.max(.001,.432**2-.25*span*span))/Math.max(.001,span)
    limb.kneeY=foot.position.y+.5*dy+dz*offset
@@ -663,7 +672,7 @@ export async function walker(scene,contact,onProgress,young=false,dress){
    limb.bent=climb?1:crouch
    limb.slope=(1-.42*crouch)*(1-sit)*(1-kneel)*(limb.kneeZ-torso.position.z)/Math.max(.22,torso.position.y-limb.kneeY)
    // The sitting leg bends its cloth like the kneeling one.
-   limb.fold=floor?Math.max(.001,floor):fold
+   limb.fold=floor||perch?Math.max(.001,floor):fold
    limb.rise=rise
    limb.z=z
   }
@@ -724,8 +733,9 @@ export async function walker(scene,contact,onProgress,young=false,dress){
      const angle=T.MathUtils.lerp(shinAngle,thighAngle,blend)
      const height=foot.position.y+(kneeY-foot.position.y)*shin+(hipY-kneeY)*thigh
      const forward=foot.position.z+(kneeZ-foot.position.z)*shin+(hipZ-kneeZ)*thigh
-     // Compress the fabric where it rests on the floor.
-     p.setY(i,T.MathUtils.lerp(p.getY(i),Math.max(.0005,height-radial*sin(angle)),mix))
+     // Compress the fabric where it rests on the floor or on the stool.
+     const under=perch?(perch+.004)*floor*(1-smoothstep(forward,.13,.2)):.0005
+     p.setY(i,T.MathUtils.lerp(p.getY(i),Math.max(under,height-radial*sin(angle)),mix))
      p.setZ(i,T.MathUtils.lerp(p.getZ(i),forward+radial*cos(angle),mix))
     }
     // Seated knees reach waist height but remain outside the shirt.

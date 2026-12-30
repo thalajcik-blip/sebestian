@@ -65,7 +65,7 @@ export function guests(play,havelka){
  shawl(rezka.root,0x8a6a4a,0xc9a468);shawl(barusa.root,0x4d4a58,0x8d889a);const warm=[wrap(rezka.root,0x8a6a4a,0xc9a468),wrap(barusa.root,0x55525f,0x918ca0)]
  curls(havelka.root)
  const body=havelka.root.getObjectByName('shirt').parent,fur=body.getObjectByName('fleece')
- const hat=cap(),skull=havelka.root.getObjectByName('head').parent;skull.add(hat);const felt=havelka.root.getObjectByName('cap')
+ const hat=cap(),skull=havelka.root.getObjectByName('head').parent;skull.add(hat);const felt=havelka.root.getObjectByName('hat')
  const girls=[tonca,fanynka].map((a,i)=>{
   const [hips,standing,lap]=a.root.children[0].children,bust=hips.children[0],neck=bust.children.find(o=>o.position.y===113)
   knitted(bust,standing.material,i?[0xa8743c,0xe2c48c,0x7c5228]:[0x55607e,0xa9b2c8,0x3c4560])
@@ -73,15 +73,16 @@ export function guests(play,havelka){
  })
  const women=[rezka,barusa],kids=[tonca,fanynka],all={rezka,barusa,tonca,fanynka,havelka}
  for(const a of Object.values(all))a.away()
+ for(const a of women)a.stroll(null)
  const at=v=>new V(v[0],level+v[1],v[2]),close=[new V(-.12,-1,.12),new V(.3,-1,-.1)]
 
- // ---- On the road. The women glide, so they get the sway of a step.
+ // ---- On the road. Everybody has a step of their own.
  function walk(id,x,z,yaw,gone,speed){
   const a=all[id];if(id==='havelka'){a.stand(x,z,yaw);a.stroll(speed?gone:null);return}
   if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/(id==='tonca'?1.05:.72),1);return}
-  warm[women.indexOf(a)].visible=true;const p=gone*2*PI/1.1;a.stand(x,z,yaw,false,speed?.018*abs(sin(p/1)):0);a.root.rotation.x=0;a.root.rotation.z=speed?.022*sin(p):0
+  warm[women.indexOf(a)].visible=true;a.stand(x,z,yaw);a.root.rotation.x=a.root.rotation.z=0;a.stroll(speed?gone:null)
  }
- function out(){for(const a of Object.values(all)){a.work?.(null);a.hands?.(null);a.gaze?.(null);a.root.rotation.x=a.root.rotation.z=0;a.away()}fur.visible=hat.visible=true;felt.visible=false}
+ function out(){for(const a of Object.values(all)){a.work?.(null);if(women.includes(a))a.stroll(null);a.hands?.(null);a.gaze?.(null);a.root.rotation.x=a.root.rotation.z=0;a.away()}fur.visible=hat.visible=true;felt.visible=false}
 
  // ---- In the room: by the door or at their places on the bench.
  function door(id,z=0,x=2.28){
@@ -150,7 +151,7 @@ export function guests(play,havelka){
   for(const [j,p] of [[0,q.r],[1,q.l]]){const o=tufts[2*i+j];o.visible=busy;o.position.set(p.x+(j?-.01:.01),p.y-level+.012,p.z+.03);o.rotation.set(-.5,0,j?.5:-.5)}
   if(busy&&speed&&n<1.1&&n+dt*speed>=1.1&&random()<.3)loose(x,.95,z+.05,.1)
  }
- // In the autumn he still wears his felt cap and no sheepskin.
+ // In the autumn he still wears his wide hat and no sheepskin.
  fur.visible=hat.visible=false
  let working=false
  return {

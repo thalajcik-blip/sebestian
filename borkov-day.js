@@ -34,7 +34,7 @@ const extra=[...bookmark,...flower]
 const order=['pes','okno','satek','sednout','hlas','pout','kniha','dekuji','modlitba','slib','branka',...fall,...thaw]
 const pages=[{...memories.satek,id:'satek'},{...memories.pout,id:'pout'},{...memories.predeni,id:'kniha'},{...memories.slova,id:'slova'}],earlier=9
 
-export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touch,audio,light}){
+export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touch,audio,light,melt}){
  const {savedProgress,saveProgress}=slot(5)
  // ?ukol=2 starts with the first two tasks done and leaves the save alone,
  // ?ukol=3 at dusk with only the talk at the gate to come.
@@ -108,7 +108,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   })
  }
  function store(){if(!trial)saveProgress({done:[...done],finds:search.list(),joy:fun.list()});refresh()}
- const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say})
+ const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say,melt})
  const dialog=$('#ending')
  dialog.querySelector('small').textContent='Konec kapitoly V　◆　Borkov'
  dialog.querySelector('h2').textContent='S almárkou na cestách'
@@ -122,7 +122,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const arrive=place=>{if(place){const [x,z,facing,y=0]=place;scenes.land(x,z,facing);pos.y=y}}
  // The end of one part turns into the next with the next frame.
  let turning=null
- const warm=summer({play:scenes,yard,light,touch,audio,done,store,refresh,obstacles,ended(){turning=late}})
+ const warm=summer({play:scenes,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){turning=late}})
  for(const s of scenes.spots){const near=s.near;s.near=(...a)=>part===warm&&near(...a)}
  const late=autumn({play:scenes,summer:warm,yard:season,light,touch,audio,done,store,refresh,template:template.root,ended(){late.end();turning=last}})
  const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){refresh();stay.hidden=search.list().length===8&&fun.rows.every(r=>r[1]);dialog.showModal();document.exitPointerLock?.()}})
@@ -144,7 +144,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   if(part!==last&&!visiting)return
   return [...Object.entries(seasons),['','Jaro']].map(([id,name])=>[name,()=>travel(id),id===visiting])
  }
- scenes.scenes.navrat=[{end:.35,black:true,finish(){arrive(change())}}]
+ scenes.scenes.navrat=[{end:.1,cut:'out',view(){},finish(){arrive(change())}}]
  let bound=''
  function travel(id){if(id===visiting||scenes.busy)return;bound=id;scenes.begin('navrat')}
  function change(){

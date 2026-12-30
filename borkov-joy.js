@@ -12,6 +12,7 @@ import {names,plume} from './borkov-guests.js'
 import {at,house} from './pastouska.js'
 import {goat} from './goat.js'
 import {talk} from './borkov-summer.js'
+import {path} from './skirt-walk.js'
 
 const {sin,cos,PI,min,max,abs,hypot,random}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 export const marks=['A','B','C','D','E','F']
@@ -149,6 +150,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const grip=new V(),far=new V()
  function guide(){const r=player.root;r.updateWorldMatrix(true,false);r.localToWorld(grip.set(...hands[1]));r.localToWorld(far.set(...hands[0]));axe.position.copy(grip);axe.up.set(0,1,0);axe.lookAt(far)}
  const beside=(push=0)=>shot([7.45,1.5,-8.75],[9.35,.92,-10.3],push,1.2)
+ const outside=path([at.door[0],at.door[1]+.45],[1.32,house.front+.95],-.3,-PI/2-.55,.8,2.6)
  scenes.drivi=[
   {end:.5,cut:'out',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.05*play.time,1.2),finish(){put(...chopper);player.root.userData.booksPacked=false;yard.axe.visible=false;axe.visible=true;split=missed=phase=strike=0;cut='aim';freshLog();won=false}},
   {end:Infinity,cut:'in',silent:true,offer:'Seknout',pose:chop,begin(){bar.hidden=false;paintBar()},visible(v){bar.hidden=!v},view:()=>beside(),
@@ -164,9 +166,9 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3,['joy-sebestian',3.82,7.45,2.4]]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true}},
   // In the morning her mother finds it. Nobody says a word.
   {end:7.6,cut:'inout',skip:'Přeskočit',silent:true,begin(){player.root.visible=false;light.set('jaro');yard.glow(0);lady.stand(at.door[0],at.door[1]+.45,-.3)},
-   act(dt,t){player.root.visible=false;const f=smoothstep(t,.8,3.4),x=lerp(at.door[0],1.32,f),z=lerp(at.door[1]+.45,house.front+.95,f);lady.stand(x,z,lerp(-1.1,-PI/2-.55,smoothstep(t,2.6,3.8)));if(t>4)lady.work?.({hands:[far.set(lerp(1.0,.86,smoothstep(t,4,5)),.78,house.front+.46).clone(),grip.set(1.5,1.02,house.front+.85).clone()],at:new V(.1,.5,house.front+.3),heed:.9,only:'arms'})},
+   act(dt,t){player.root.visible=false;if(t<4)outside(lady,t);if(t>4)lady.work?.({hands:[far.set(lerp(1.0,.86,smoothstep(t,4,5)),.78,house.front+.46).clone(),grip.set(1.5,1.02,house.front+.85).clone()],at:new V(.1,.5,house.front+.3),heed:.9,only:'arms'})},
    view:()=>shot([-1.5,1.55,house.front+3.0],[.55,.95,house.front+.5],.02*play.time,1.15),
-   finish(){lady.work?.(null);summer.waiting();light.set('soumrak');yard.glow(1);player.root.visible=true;play.land(.2,house.front+1.5,PI/2);win('D')}}
+   finish(){lady.work?.(null);lady.stroll(null);summer.waiting();light.set('soumrak');yard.glow(1);player.root.visible=true;play.land(.2,house.front+1.5,PI/2);win('D')}}
  ]
 
  // ---- E: the bell of Nepřejov is so far that one hears it only when it is quiet.

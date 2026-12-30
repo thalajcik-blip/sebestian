@@ -10,6 +10,7 @@ import {kit} from './spring-props.js'
 import {trees,woods} from './landscapes.js'
 import {noise} from './brno-fields.js'
 import {onQuality} from './settings.js'
+import {glazing} from './borkov-glass.js'
 
 const {sin,cos,tan,PI,abs,max,min,hypot}=Math,{lerp,smoothstep}=T.MathUtils
 // Room, hall and cowshed under one roof. The front looks south to the road.
@@ -86,7 +87,7 @@ const old=[0x8f8270,0x7d7060,0x9c8e79,0x85786a,0xa3947d]
 export function pastouska(root,y,leaves){
  const yard=new T.Group(),axe=new T.Group();root.add(yard);yard.add(axe)
  const woodMap=grain(),wallMap=plaster(),k=kit()
- const wood=joinery(new T.MeshStandardMaterial({map:woodMap,bumpMap:woodMap,bumpScale:.035,roughness:.95,vertexColors:true}),1.5)
+ const boarded=new T.MeshStandardMaterial({map:woodMap,bumpMap:woodMap,bumpScale:.035,roughness:.95,vertexColors:true}),wood=joinery(boarded,1.5)
  const lime=new T.MeshStandardMaterial({map:wallMap,bumpMap:wallMap,bumpScale:.03,roughness:.97})
  // Leaves and petals are small and many, so they get by with few faces.
  const bead=(color,px,py,pz,w,h=w,d=w,rx=0,ry=0)=>k.piece(new T.SphereGeometry(1,7,5).scale(w,h,d),color,px,py,pz,rx,ry)
@@ -110,8 +111,8 @@ export function pastouska(root,y,leaves){
  solid(outline(long,wall,[hole(wx,opening.w,sill,opening.h),hole(dx,door.w,.08,door.h),hole(sx,gate.w,.02,gate.h),hole(7.15,.34,1.28,.28)]),.42,west,0,front-.42)
  solid(outline(long,wall),.4,east,0,back+.4,PI,4)
  solid(outline(deep-.8,wall),.4,west+.4,0,back+.4,-PI/2,1.5);solid(outline(deep-.8,wall),.4,east-.4,0,front-.4,PI/2,6.5)
- // Dark behind the doors.
- k.box(0x17110c,mid,wall/2,axis,long-.9,wall-.02,deep-.9)
+ // Dark behind the doors. Whoever looks out of the window stands in it.
+ const dark=new T.Mesh(new T.BoxGeometry(long-.9,wall-.02,deep-.9),new T.MeshStandardMaterial({color:0x17110c,roughness:1}));dark.position.set(mid,wall/2,axis);dark.castShadow=true;yard.add(dark)
  // Field stones under the corners and the threshold.
  for(let i=0;i<15;i++){const px=west+.2+i*.92+.2*rand();if(abs(px-dx)>.7&&abs(px-sx)>.8)k.ball([0x9b9182,0x857c6f,0xaaa08f][i%3],px,.02,front+.03,.2+.1*rand(),.1+.05*rand(),.1)}
  for(const px of [west,east])for(let i=0;i<5;i++)k.ball([0x9b9182,0x857c6f][i%2],px,.02,back+.4+i*1.05,.1,.12,.26)
@@ -152,40 +153,45 @@ export function pastouska(root,y,leaves){
  const glow=picture(128,128,c=>{const g=c.createRadialGradient(70,92,4,64,80,104);g.addColorStop(0,'#fff0ba');g.addColorStop(.36,'#f9ac48');g.addColorStop(1,'#6b2c10');c.fillStyle=g;c.fillRect(0,0,128,128)},false)
  const pane=new T.Mesh(new T.PlaneGeometry(opening.w,opening.h),new T.MeshBasicMaterial({map:glow,color:new T.Color(1.05,.74,.46)}))
  const low=sill,high=sill+opening.h,frame=0xb9a88c
+ // Open wings in the warm half of the year, shut ones with glass in the cold.
+ // Then the flower and the cage are inside.
+ const leaf=[new T.Group(),new T.Group()],wings=leaf.map(()=>joinery(boarded,1.5)),green=new T.Group(),sprig=kit();yard.add(...leaf,green);leaf[1].visible=false
  pane.position.set(wx,(low+high)/2,front-.36);yard.add(pane)
  for(const s of [-1,1]){
   wood.box(frame,wx+s*(opening.w/2-.03),(low+high)/2,front-.12,.07,opening.h,.09);wood.box(frame,wx,s>0?high-.03:low+.03,front-.12,opening.w,.07,.09)
   // A patched curtain, drawn aside.
   k.box(0xd8c8a8,wx+s*(opening.w/2-.1),(low+high)/2+.02,front-.3,.13,opening.h-.1,.015)
   const w=opening.w/2-.03,turn=1.9+.12*s,hinge=wx+s*(opening.w/2-.02),spot=(a,b)=>[hinge-s*a*cos(turn),low+.03+b,front-.04+a*sin(turn)],yaw=Math.atan2(-sin(turn),-s*cos(turn))
-  const h=opening.h-.06,piece=(a,b,ww,hh)=>wood.box(frame,...spot(a,b),ww,hh,.04,yaw)
+  for(const [x,y,ww,hh] of [[.03,.5,.045,1],[.98,.5,.045,1],[.5,.024,1,.045],[.5,.52,1,.034],[.5,.976,1,.045]])wings[1].box(frame,wx+s*(.004+x*(w-.02)),low+.03+y*(opening.h-.06),front-.13,ww===1?w-.02:ww,hh===1?opening.h-.06:hh,.036)
+  const h=opening.h-.06,piece=(a,b,ww,hh)=>wings[0].box(frame,...spot(a,b),ww,hh,.04,yaw)
   piece(.02,h/2,.05,h);piece(w-.02,h/2,.05,h);for(const b of [.025,h*.52,h-.025])piece(w/2,b,w,.045)
  }
  wood.box(old[2],wx,low-.03,front+.04,opening.w+.16,.05,.3)
+ const leafy=(color,px,py,pz,w,h=w,d=w,rx=0,ry=0)=>sprig.piece(new T.SphereGeometry(1,7,5).scale(w,h,d),color,px,py,pz,rx,ry)
  {
   const px=wx+.27,pz=front+.07,py=low
-  k.piece(new T.CylinderGeometry(.095,.068,.16,14),0xa3532f,px,py+.08,pz);k.piece(new T.TorusGeometry(.095,.013,6,16).rotateX(PI/2),0xb0613a,px,py+.155,pz);k.piece(new T.CircleGeometry(.085,12).rotateX(-PI/2),0x3b2a1c,px,py+.152,pz)
+  sprig.piece(new T.CylinderGeometry(.095,.068,.16,14),0xa3532f,px,py+.08,pz);sprig.piece(new T.TorusGeometry(.095,.013,6,16).rotateX(PI/2),0xb0613a,px,py+.155,pz);sprig.piece(new T.CircleGeometry(.085,12).rotateX(-PI/2),0x3b2a1c,px,py+.152,pz)
   // The vine climbs a string up the frame and along the lintel.
   const line=new T.CatmullRomCurve3([[px,py+.15,pz],[px+.06,py+.36,pz-.01],[px+.12,py+.62,pz-.02],[px+.17,py+.9,front+.02],[px+.05,high+.07,front+.03],[wx-.05,high+.12,front+.03],[wx-.33,high+.08,front+.03],[wx-.5,high-.06,front+.03]].map(p=>new T.Vector3(...p)))
-  k.piece(new T.TubeGeometry(line,40,.0065,5),0x5d6b33)
+  sprig.piece(new T.TubeGeometry(line,40,.0065,5),0x5d6b33)
   const p=new T.Vector3()
   // Leaves with three lobes.
   for(let i=0;i<44;i++){
    line.getPoint((i+.6)/44,p);const a=i*2.4,r=.045+.02*rand(),out=.035+.03*rand(),size=.036+.016*rand()
    const lx=p.x+r*cos(a),ly=p.y+r*sin(a)*.8,lz=p.z+out
-   for(const [u,v,f] of [[0,-.6,1],[-.75,.1,.8],[.75,.1,.8]])bead([0x4f7030,0x64873c,0x3f6129][i%3],lx+u*size,ly+v*size,lz,size*.52*f,size*.95*f,.007,.25*sin(a),.3*cos(a))
+   for(const [u,v,f] of [[0,-.6,1],[-.75,.1,.8],[.75,.1,.8]])leafy([0x4f7030,0x64873c,0x3f6129][i%3],lx+u*size,ly+v*size,lz,size*.52*f,size*.95*f,.007,.25*sin(a),.3*cos(a))
   }
   // Two tendrils feel for something to hold.
-  for(const f of [.3,.86]){line.getPoint(f,p);const q=new T.CatmullRomCurve3(Array.from({length:14},(_,i)=>new T.Vector3(p.x-.03-.012*i+.018*cos(i*1.1),p.y-.012*i,p.z+.05+.018*sin(i*1.1))));k.piece(new T.TubeGeometry(q,30,.0026,4),0x7c8f47)}
+  for(const f of [.3,.86]){line.getPoint(f,p);const q=new T.CatmullRomCurve3(Array.from({length:14},(_,i)=>new T.Vector3(p.x-.03-.012*i+.018*cos(i*1.1),p.y-.012*i,p.z+.05+.018*sin(i*1.1))));sprig.piece(new T.TubeGeometry(q,30,.0026,4),0x7c8f47)}
  }
  {
   // A cage bent from willow.
   const px=wx-.2,py=high-.44,pz=front-.02,r=.125
-  k.piece(new T.CylinderGeometry(r+.012,r+.012,.02,18),0x8a6a42,px,py,pz)
-  for(let i=0;i<14;i++){const a=i/14*2*PI,b=[[0,1],[.16,1],[.23,.72],[.27,0]].map(([h,f])=>new T.Vector3(px+r*f*cos(a),py+h,pz+r*f*sin(a)));k.piece(new T.TubeGeometry(new T.CatmullRomCurve3(b),9,.0028,4),0x9c7d50)}
-  k.piece(new T.TorusGeometry(r,.0045,5,20).rotateX(PI/2),0x7d5f3a,px,py+.15,pz)
-  k.stick(0x5e4a33,[px,py+.27,pz],[px,high-.02,pz-.05],.004);k.stick(0x7d5f3a,[px-r,py+.075,pz],[px+r,py+.075,pz],.005)
-  bead(0xb5b53f,px+.01,py+.115,pz,.026,.034,.03,.3);bead(0xc7c348,px+.018,py+.155,pz+.012,.019);bead(0x23231c,px+.018,py+.17,pz+.012,.013,.008,.014);bead(0x55562c,px,py+.07,pz-.035,.009,.035,.006,.5);bead(0x3a3a24,px+.034,py+.11,pz-.008,.006,.026,.018,.4);k.piece(new T.ConeGeometry(.005,.016,5).rotateX(PI/2),0xd8c8a0,px+.018,py+.155,pz+.037)
+  sprig.piece(new T.CylinderGeometry(r+.012,r+.012,.02,18),0x8a6a42,px,py,pz)
+  for(let i=0;i<14;i++){const a=i/14*2*PI,b=[[0,1],[.16,1],[.23,.72],[.27,0]].map(([h,f])=>new T.Vector3(px+r*f*cos(a),py+h,pz+r*f*sin(a)));sprig.piece(new T.TubeGeometry(new T.CatmullRomCurve3(b),9,.0028,4),0x9c7d50)}
+  sprig.piece(new T.TorusGeometry(r,.0045,5,20).rotateX(PI/2),0x7d5f3a,px,py+.15,pz)
+  sprig.stick(0x5e4a33,[px,py+.27,pz],[px,high-.02,pz-.05],.004);sprig.stick(0x7d5f3a,[px-r,py+.075,pz],[px+r,py+.075,pz],.005)
+  leafy(0xb5b53f,px+.01,py+.115,pz,.026,.034,.03,.3);leafy(0xc7c348,px+.018,py+.155,pz+.012,.019);leafy(0x23231c,px+.018,py+.17,pz+.012,.013,.008,.014);leafy(0x55562c,px,py+.07,pz-.035,.009,.035,.006,.5);leafy(0x3a3a24,px+.034,py+.11,pz-.008,.006,.026,.018,.4);sprig.piece(new T.ConeGeometry(.005,.016,5).rotateX(PI/2),0xd8c8a0,px+.018,py+.155,pz+.037)
  }
 
  // ---- The door of the hall and the lower half of the stable door.
@@ -278,7 +284,8 @@ export function pastouska(root,y,leaves){
    else for(let i=0;i<10;i++){const a=x-4.1+i*.9;for(const s of [-1,1])k.stick(0x8a7758,[a+s*.16,0,z+.85],[a-s*.04,1.75,z+.85],.012);for(let j=0;j<12;j++)bead(j%5?0x5c7f36:0xd94f3a,a+.11*cos(j*2.4),.2+j*.125,z+.85+.09*sin(j*2.4),.07,.075,.03,0,j)}
   }
  }
- wood.build(yard);k.build(yard)
+ wood.build(yard);k.build(yard);wings.forEach((w,i)=>w.build(leaf[i]));sprig.build(green)
+ const glass=glazing(opening.w-.08,opening.h-.08,rand);glass.position.set(wx,(low+high)/2,front-.117);leaf[1].add(glass)
 
  // ---- The pear tree by the room, a young plum by the gate, fruit trees around.
  const spot=new T.Vector3(),matrix=new T.Matrix4(),pears=70
@@ -330,7 +337,11 @@ export function pastouska(root,y,leaves){
   }
   spring.visible=true
  }
- return {root:yard,pane,bloom,axe,bare(on){pear.visible=fruit.visible=hollyhocks.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
+ // Shut for the cold: the wings close and the flower comes in from the sill.
+ const shut=on=>{leaf[0].visible=!on;leaf[1].visible=on;green.position.z=on?-.37:0}
+ // From inside nothing of the painted light and darkness may stand in the way.
+ const within=on=>{pane.visible=dark.visible=!on}
+ return {root:yard,pane,within,glass,shut,bloom,axe,bare(on){pear.visible=fruit.visible=hollyhocks.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
   // Where no grass grows: under the walls, at the well, the kennel and the wood.
   built:(a,b)=>a>west-.3&&a<east+1.3&&b<front+.35&&b>back-.3||hypot(a-at.well[0],b-at.well[1])<.95||abs(a-at.kennel[0])<.5&&abs(b-at.kennel[1])<.7||hypot(a-9.4,b+10.7)<.5||abs(a-at.garden[0])<4.9&&abs(b-at.garden[1])<1.3}
 }

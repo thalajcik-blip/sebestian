@@ -6,12 +6,16 @@ import {masonry,dice} from './brno-masonry.js'
 import {washes,motes} from './brno-details.js'
 import {plastered,floor,straw,plainCross} from './borkov-boards.js'
 import {pictureMap} from './pictures.js'
+import {writing} from './borkov-quill.js'
+import {glazing} from './borkov-glass.js'
 import {leafBlade} from './borkov-flower.js'
 
 const {sin,cos,PI,min,max,abs,hypot}=Math,V=T.Vector3,{clamp,lerp,smoothstep}=T.MathUtils
 export const level=50
 const wide=3,deep=2.5,high=2.28
 // Places in the room, [x, z].
+// The height of the low stool by the bed.
+export const perchHeight=.3
 export const inside={door:[2.35,.95],bed:[-1.75,1.93],head:[-2.35,1.95],floor:[-1.38,.86],kneel:[-1.3,.74],window:[-1.42,2.5],table:[-1.35,-1.5],ribbon:[-.86,1.5],oven:[2.2,-1.55],case:[-.42,1.22]}
 const sill=.94,pane=[.94,1]
 function painted(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map}
@@ -57,6 +61,15 @@ export function parlour(scene){
  const seat=masonry(),stool=new T.Group();stool.position.set(.02,0,-1.2);root.add(stool)
  seat.turned('wood',shade(old),0,.4,0,[[0,0],[.17,0],[.175,.04],[0,.045]],20);for(let i=0;i<3;i++){const a=i*2.1;seat.stick('wood',dark,[.15*cos(a),0,.15*sin(a)],[.09*cos(a),.41,.09*sin(a)],.017)}
  seat.build(stool,false)
+ // A low one without a back always stands by her bed for whoever comes.
+ const near1=masonry(),perch=new T.Group();root.add(perch)
+ {
+  near1.turned('wood',shade(old),0,perchHeight-.045,0,[[0,0],[.15,0],[.158,.01],[.16,.034],[.15,.045],[.06,.041],[0,.04]],24)
+  for(let i=0;i<3;i++){const a=i*2.094+.5;near1.stick('wood',dark,[.15*cos(a),0,.15*sin(a)],[.085*cos(a),perchHeight-.03,.085*sin(a)],.019,.015)}
+  near1.build(perch,false)
+ }
+ // In front of the bed, or pushed aside when somebody needs the place.
+ const pushed=aside=>{perch.position.set(...aside?[aside[0],0,aside[1]]:[inside.floor[0],0,inside.floor[1]])};pushed()
  const laid=masonry(),table=new T.Group();root.add(table)
  laid.turned('stone',0x8a5a38,tx-.42,.765,tz-.08,[[0,0],[.055,0],[.085,.07],[.09,.12],[.06,.19],[.052,.215],[.062,.24],[.052,.24],[.042,.21],[0,.19]],22)
  laid.turned('stone',0xb98d58,tx+.1,.765,tz+.12,[[0,0],[.05,0],[.105,.05],[.11,.062],[.1,.06],[.05,.02],[0,.018]],22)
@@ -92,6 +105,8 @@ export function parlour(scene){
   k.box('wood',dark,x,y,-deep+.018,w+.05,h+.05,.036);const o=new T.Mesh(g,print);o.position.set(x,y,-deep+.038);root.add(o)
  }
  // ---- The passion flower that has never bloomed, on strings round the window.
+ // Within her reach: ink and a quill.
+ const ink=writing(root,[wx-.46,sill+.005,deep-.09])
  const pot=[wx+.3,sill+.005,deep+.06]
  k.turned('stone',0xa3532f,...pot,[[0,0],[.066,0],[.092,.14],[.1,.145],[.1,.165],[.085,.165],[.08,.14],[0,.14]],22)
  const line=new T.CatmullRomCurve3([[pot[0],pot[1]+.14,pot[2]],[pot[0]+.09,1.3,deep+.03],[pot[0]+.17,1.62,deep-.02],[pot[0]+.2,1.95,deep-.025],[wx+.2,2.06,deep-.025],[wx-.15,2.03,deep-.025],[wx-.45,2.08,deep-.025],[wx-.66,1.93,deep-.025],[wx-.7,1.72,deep-.025]].map(p=>new V(...p)))
@@ -123,19 +138,9 @@ export function parlour(scene){
   const w=masonry(),mid=sill+pane[1]/2
   for(const s of [-1,1])for(const [x,y,a,b] of [[.03,.5,.045,.96],[.44,.5,.045,.96],[.235,.04,.42,.045],[.235,.5,.42,.032],[.235,.96,.42,.045]])w.box('wood',old,wx+s*x,sill+y,deep+.27,a,b,.036)
   w.build(shut,false)
-  const wet=painted(256,256,(c,W,H)=>{
-   for(let i=0;i<190;i++){const x=rand()*W,y=rand()*H,q=.8+2.6*rand()**3;c.fillStyle='#ffffff';c.globalAlpha=.16+.3*rand();c.beginPath();c.ellipse(x,y,q,q*1.25,0,0,7);c.fill();c.fillStyle='#1b2430';c.globalAlpha=.22;c.beginPath();c.ellipse(x,y-q*.5,q*.8,q*.6,0,0,7);c.fill()}
-   for(let i=0;i<16;i++){let x=rand()*W;const y=rand()*H,l=40+90*rand();c.strokeStyle='#ffffff';c.lineWidth=1.3+rand();c.globalAlpha=.2;for(const v of [y,y-H]){let u=x;c.beginPath();c.moveTo(u,v);for(let j=1;j<8;j++){u+=3*sin(j*2.1+i);c.lineTo(u,v+l*j/7)}c.stroke();c.globalAlpha=.42;c.beginPath();c.ellipse(u,v+l,2.3,3.6,0,0,7);c.fillStyle='#ffffff';c.fill();c.globalAlpha=.2}}
-  });wet.wrapS=wet.wrapT=T.RepeatWrapping
-  var drops=[0,1].map(i=>{const m=wet.clone();m.needsUpdate=true;m.repeat.set(i?1.6:1,i?1.6:1);const o=new T.Mesh(new T.PlaneGeometry(pane[0]-.06,pane[1]-.06).rotateY(PI),new T.MeshBasicMaterial({map:m,transparent:true,depthWrite:false,opacity:0}));o.position.set(wx,mid,deep+.25+.004*i);o.renderOrder=2+i;shut.add(o);return o})
+  // Glass behind the wood, wet on its outer side.
+  var glass=glazing(pane[0]-.06,pane[1]-.06,rand);glass.position.set(wx,mid,deep+.29);shut.add(glass)
  }
- // Winter: ferns of ice on the panes, thickest in the corners.
- const ice=new T.Mesh(new T.PlaneGeometry(pane[0]-.06,pane[1]-.06).rotateY(PI),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:painted(512,512,(c,W)=>{
-  const g=c.createRadialGradient(W/2,W*.46,W*.16,W/2,W/2,W*.72);g.addColorStop(0,'#eaf2ff00');g.addColorStop(.55,'#e4eefc70');g.addColorStop(1,'#f2f7ffe6');c.fillStyle=g;c.fillRect(0,0,W,W)
-  c.strokeStyle='#ffffff';c.lineCap='round'
-  const fern=(x,y,a,l,n)=>{let u=x,v=y;const m=n>1?15:7;for(let i=0;i<m;i++){a+=.1*(rand()-.42);const s=l/m,f=1-i/m;c.lineWidth=.5+n*.8*f;c.globalAlpha=.22+.3*f;c.beginPath();c.moveTo(u,v);u+=s*cos(a);v+=s*sin(a);c.lineTo(u,v);c.stroke();if(n>0&&i>0)for(const q of [-1,1])fern(u,v,a+q*(.75+.2*rand()),l*.34*f+4,n-1)}}
-  for(let i=0;i<22;i++){const a=i/22*2*PI+.2*rand(),x=W/2+W*.52*max(-1,min(1,1.35*cos(a))),y=W/2+W*.52*max(-1,min(1,1.35*sin(a)));fern(x,y,Math.atan2(W/2-y,W/2-x)+1.1*(rand()-.5),W*(.16+.2*rand()),2)}
- })}));ice.position.set(wx,sill+pane[1]/2,deep+.256);ice.renderOrder=4;ice.visible=false;shut.add(ice)
  const bell=new T.Group();bell.position.set(-1.6,1.78,1.6);bell.visible=false;root.add(bell)
  {
   const b=masonry();b.stick('wood',0xa58e66,[0,.42,0],[0,-.38,0],.0035,.0035,5);b.ball('wood',0xa58e66,0,-.38,0,.009,.012,.009)
@@ -211,11 +216,11 @@ export function parlour(scene){
  const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
  const solid=[[-3,-.78,1.36,2.5],[-2.1,-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
-  root,look,ribbon,bird,cage,stool,bell,table,
+  root,look,ribbon,bird,cage,ink,stool,perch,pushed,bell,table,
   // Summer with open wings, or autumn behind the panes. f turns the leaves of
   // the passion flower yellow, one after another.
   season(name,f=1){
-   const winter=name==='zima',autumn=name==='podzim'||winter;open.visible=!autumn;shut.visible=bell.visible=autumn;ice.visible=winter;table.visible=true;view.material.map=winter?snows:autumn?fields:name==='jaro'?greens:meadows
+   const winter=name==='zima',autumn=name==='podzim'||winter;open.visible=!autumn;shut.visible=bell.visible=autumn;table.visible=true;view.material.map=winter?snows:autumn?fields:name==='jaro'?greens:meadows
    this.yellow(autumn?f:0);if(!autumn)stool.position.set(.02,0,-1.2)
   },
   yellow(f){yellow=turn.value=f},
@@ -224,7 +229,7 @@ export function parlour(scene){
   get singing(){return song>0},
   shades(list){under.forEach((m,i)=>{const s=list[i];m.visible=!!s;if(s){m.position.x=s[0];m.position.z=s[1];m.scale.set(s[2]??1,1,s[3]??s[2]??1)}})},
   passable(x,z){
-   if(abs(x)>wide-.3||abs(z)>deep-.3||hypot(x-.02,z+1.2)<.45||extra&&hypot(x-extra[0],z-extra[1])<.46)return false
+   if(abs(x)>wide-.3||abs(z)>deep-.3||hypot(x-.02,z+1.2)<.45||hypot(x-perch.position.x,z-perch.position.z)<.36||extra&&hypot(x-extra[0],z-extra[1])<.46)return false
    return solid.every(([a,b,c,d])=>x<a-.26||x>b+.26||z<c-.26||z>d+.26)
   },
   // Something else in the way, such as the open case.
@@ -247,8 +252,8 @@ export function parlour(scene){
    sky.intensity=now.all;sky.color.setHex(now.tint);sky.groundColor.setHex(now.tint).multiplyScalar(.62)
    bulbs[0].color.setHex(now.warm);bulbs[0].intensity=now.win;bulbs[1].color.setHex(0xffa850).lerp(ember,now.oven);bulbs[1].intensity=now.lamp*f
    // At night the only warmth comes from the mouth of the oven.
-   bulbs[1].position.lerpVectors(taper,hearth,now.oven);bulbs[0].position.lerpVectors(pale,blaze,now.fire);ice.material.opacity=now.frost;ice.material.color.setRGB(...now.pane.map(v=>min(1,v*1.05+.03)));flame.visible=now.oven<.5
-   for(const [i,o] of drops.entries()){o.material.opacity=now.rain*(i?.55:.8);o.material.map.offset.y=(t*(i?.045:.02))%1}
+   bulbs[1].position.lerpVectors(taper,hearth,now.oven);bulbs[0].position.lerpVectors(pale,blaze,now.fire);flame.visible=now.oven<.5
+   if(shut.visible){const u=glass.uniforms,[r,g,b]=now.pane;u.time.value=t;u.rain.value=now.rain;u.frost.value=now.frost;u.bright.value.setRGB(r*1.05+.03,g*1.05+.03,b*1.05+.03);u.dark.value.setRGB(r*.2,g*.2,b*.19)}
    rung=max(0,rung-dt);bell.rotation.z=.32*rung*sin(t*11);bell.rotation.x=.12*rung*sin(t*9)
    view.material.color.setRGB(...now.pane);beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun);flame.scale.set(1,f,1);embers.material.opacity=.35+.12*now.oven+.3*now.fire+.2*f*sin(t*2.1)**2
    stains.material.color.setScalar(min(1,now.all/.72)**1.4*(1-.5*now.rain))

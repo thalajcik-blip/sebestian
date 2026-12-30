@@ -5,6 +5,7 @@ import * as T from 'three'
 import {articulation} from './articulation.js?lip2'
 import {villager} from './villagers.js?standing'
 import {child,babble} from './spring-children.js'
+import {skirt,cycle} from './skirt-walk.js'
 import {labour} from './summer-labour.js'
 import {memoryPage,paintings} from './album.js'
 import {soon} from './pictures.js'
@@ -15,7 +16,7 @@ export const me='Šebestián',everyone='Všichni'
 // How long a short line stays up until its recording arrives.
 export const reading=text=>1.1+text.split(' ').length/2.4
 
-export function director({scene,template,cam,pos,player,obstacles,audio,sheet,complete,refresh,say}){
+export function director({scene,template,cam,pos,player,obstacles,audio,sheet,complete,refresh,say,melt=null}){
  const jaw=articulation(player.root,true)
  const page=memoryPage('',[])
  const curtain=document.createElement('div')
@@ -87,6 +88,13 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   a.raise=v.raise;a.grasp=v.grasp
   // Leads her hands and eyes, null ends it.
   a.work=pose=>{led=!!pose;if(!pose)work?.release();else work??=labour(v.root);work?.set(pose&&{...pose,only:'arms'})}
+  // A real step by the distance covered, null ends it. Call it once while the
+  // chapter loads, because it gives her skirt a shader of its own.
+  let hem=null
+  a.stroll=(gone,amount=1)=>{
+   work??=labour(v.root);hem??=skirt(v.root);const phase=gone===null?0:gone*2*Math.PI/cycle
+   work.release();work.walk(phase/(2*Math.PI),gone===null?0:amount,cycle);work.apply();hem(phase,gone===null?0:amount)
+  }
   return a
  }
  // Seated villagers keep the place they were built for.
@@ -114,6 +122,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  }
 
  const views={},scenes={},places={},spots=[],remarks={},extras=[]
+ // A chapter may let its shots dissolve instead of going through black. `melt.keep()`
+ // then holds the last picture and `melt.fade(dt)` lets it go.
  let steps=null,index=0,step=null,time=0,tune=null,clock=0,on=false
  // The pen writes the fresh names and their crosses in the rhythm of the styles.
  const strokes=[.4,.85,1.4,1.7,2]
@@ -138,7 +148,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  }
  function silence(fade){tune?.stop(fade);tune=null}
  function next(){
-  const old=step
+  const old=step,coming=steps[index+1]
+  if(melt&&(old?.cut?.includes('out')||coming?.cut?.includes('in')||!old&&coming?.cut))melt.keep()
   if(old?.voice||step&&uttered)audio.voices?.stop()
   uttered=null
   old?.finish?.()
@@ -235,15 +246,16 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    if(!tune&&time>=start&&time<stop)tune=audio.music(0,.3)
    if(tune&&time>=stop)silence(fade)
   }
+  melt?.fade(dt)
   if(!step)return
   const {cut=''}=step,ease=.45
-  curtain.style.opacity=step.black?1:Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
+  curtain.style.opacity=step.black?1:melt?0:Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
   if(step.pray)return
   const view=step.view??steps.slice(0,index).findLast(s=>s.view)?.view
   ;(typeof view==='function'?view:views[view])?.(who,time,index===0&&cue===step.lines?.[0])
  }
  const bowed=()=>Math.max(0,Math.min(1,time/1.6,(step.end-time)/1.6))
- return {scene,pos,player,cam,audio,shot,people,man,woman,kid,seated,views,scenes,places,spots,remarks,extras,mark,complete,put,land,turned(){const a=ahead;ahead=null;return a},begin,next,tell,remark,close,get speaking(){return !!comment||queue.length>0},
+ return {scene,pos,player,cam,audio,shot,melt,people,man,woman,kid,seated,views,scenes,places,spots,remarks,extras,mark,complete,put,land,turned(){const a=ahead;ahead=null;return a},begin,next,tell,remark,close,get speaking(){return !!comment||queue.length>0},
   prompt,interact,update,
   prayer(){
    if(step?.pose)return step.pose(time)

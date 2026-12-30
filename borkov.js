@@ -58,7 +58,27 @@ const delta=new T.Vector3(),input=new T.Vector3(),up=new T.Vector3(0,1,0)
 day.set('vecer');glow(0)
 const light={sun:day.sun,sky:day.sky,shut:day.shut,set:day.set,get name(){return day.part.name}}
 const obstacles=[]
-const story=await borkovDay({scene,cam,pos,player,obstacles,yard:{...yard.home,glow},season:yard,touch:touchDevice,audio,light})
+// The last picture of a shot stays over the next one and lets it through, so no
+// cut goes through black. The frame is drawn once more, because the browser has
+// already thrown it away.
+const still=document.createElement('canvas'),ink=still.getContext('2d'),taken={position:cam.position.clone(),quaternion:cam.quaternion.clone(),fov:cam.fov}
+still.id='filmStill';still.hidden=true;$('#film').before(still)
+let held=1,shown=false
+const lens=(position,quaternion,fov)=>{cam.position.copy(position);cam.quaternion.copy(quaternion);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}}
+const melt={
+ keep(){
+  if(!shown)return
+  const p=cam.position.clone(),q=cam.quaternion.clone(),f=cam.fov,k=Math.min(1,1280/canvas.width),w=Math.round(canvas.width*k),h=Math.round(canvas.height*k)
+  lens(taken.position,taken.quaternion,taken.fov);draw(true);lens(p,q,f)
+  // What is left of an earlier picture stays in the new one.
+  const rest=still.hidden||still.width!==w||still.height!==h?0:1-smooth(held)
+  if(still.width!==w||still.height!==h){still.width=w;still.height=h}
+  ink.globalAlpha=1-rest;ink.drawImage(canvas,0,0,w,h);still.style.opacity=1;still.hidden=false;held=0
+ },
+ fade(dt){if(still.hidden)return;held+=Math.min(dt,.05)/.85;still.style.opacity=1-smooth(held);if(held>=1)still.hidden=true}
+}
+const smooth=x=>T.MathUtils.smoothstep(x,.04,1)
+const story=await borkovDay({scene,cam,pos,player,obstacles,yard:{...yard.home,glow},season:yard,touch:touchDevice,audio,light,melt})
 fetchPictures()
 recordings?.rest()
 if(story.start){const [x,z,facing,y=0]=story.start;pos.set(x,y,z);yaw=facing-Math.PI;player.root.rotation.y=yaw+Math.PI}
@@ -151,6 +171,7 @@ function frame(dt){
  delta.subVectors(pos,delta)
  story.walk(dt,delta)
  step+=delta.length()*4.4
+ if(cam.fov!==69){cam.fov=69;cam.updateProjectionMatrix()}
  view.update(pos,yaw,pitch,step,Math.min(1,vel.length()*.5),dt,story.indoors)
  if(story.lying)[yaw,pitch]=story.clamp(yaw,pitch)
  if(story.indoors&&!story.staged)story.camera(yaw,pitch,view)
@@ -168,7 +189,7 @@ function frame(dt){
  audio.update(pos,yaw,story.tune??'room')
  advanceWind(dt)
  // The dog and the leaves would smear in the frames kept for a still camera.
- if(!story.covered)draw(true)
+ if(!story.covered){draw(true);taken.position.copy(cam.position);taken.quaternion.copy(cam.quaternion);taken.fov=cam.fov;shown=true}
 }
 const around={}
 // The candle behind her window after sunset.

@@ -127,8 +127,18 @@ export function passion({scene,cam,area,hint,audio,level,ve}){
   if(way){e.preventDefault();const list=left();chosen=list[(list.indexOf(chosen)+way+list.length+(chosen||way>0?0:1))%list.length];idle=0}
   if(e.code==='Enter'||e.code==='Space'){e.preventDefault();take(chosen)}
  })
+ // ---- Before it opens: a pale green bud held by its three small leaves.
+ const bud=new T.Group();bud.visible=false;flower.add(bud)
+ {
+  const k=masonry(),pale=new T.Color(0x66783a),rib=new T.Color(0x3a5220),tip=new T.Color(0x8e8c70)
+  k.put('stone',painted(new T.SphereGeometry(.25,24,18).scale(1,1,1.75),(c,x,y,z)=>c.copy(rib).lerp(pale,.5+.5*Math.abs(sin(2.5*Math.atan2(y,x)))).lerp(tip,smoothstep(z,.2,.44))).translate(0,0,.3))
+  for(let i=0;i<3;i++){const g=new T.SphereGeometry(.21,14,10).scale(.72,.14,1.2).translate(0,.2,.14).rotateZ(i*2*PI/3+.3);k.put('stone',g,0x35501f)}
+  k.stick('stone',0x5d7a34,[0,0,0],[.1,-.35,-.9],.05,.05,8);k.build(bud,false)
+ }
+ const blossom=flower.children.filter(o=>o!==bud&&o.name!=='kopi')
  return {
   root,found,
+  closed(on){bud.visible=on;for(const o of blossom)o.visible=!on},
   // One point of a part in the room.
   spot:id=>new V(...points[id].at(-1)).applyMatrix4(flower.matrixWorld),
   show(on){root.visible=on},

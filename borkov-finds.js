@@ -126,10 +126,9 @@ export function finds({play,summer,late,last,audio,done,changed}){
  let breath=0
  scenes.nalez5=[
   {end:.45,cut:'out',view:()=>sight(-1.62,1.55,2.6,.3*smoothstep(play.time,0,.45)),finish(){breath=0;const night=!done.has('cetba');stage.outside(night?'podvecer':'mraz');late.cold.melt(0)}},
-  {...line(5,1.2,1.9),cut:'inout',begin(){voice.breathe(1)},act(dt,t){breath=t;late.cold.melt(.62*smoothstep(t,.25,1.9))},visible(v){late.cold.icy.visible(v)},view:()=>stage.seenOut(-1.2,-.4,.5+.004*play.time),
-   finish(){late.cold.icy.visible(false);late.visiting?late.cold.visit():late.cold.wake();settle(-1.95,.02);record(5)}}
+  {...line(5,1.2,1.9),cut:'inout',begin(){voice.breathe(1)},act(dt,t){breath=t;late.cold.melt(.62*smoothstep(t,.25,1.9))},view:()=>stage.seenOut(-1.2,-.4,.5+.004*play.time),
+   finish(){late.visiting?late.cold.visit():late.cold.wake();settle(-1.95,.02);record(5)}}
  ]
- scenes.nalez5[1].begin=(begin=>function(){late.cold.icy.visible(true);begin()})(scenes.nalez5[1].begin)
  scenes.nalez6=[{...line(6),begin(){girl.eyes(true)},view:()=>sight(2.86,1.24,-.18,lerp(1.2,3.7,smoothstep(play.time,0,1.6))),finish(){record(6);settle(-1.2,-.05)}}]
  scenes.nalez7=[alone({...line(7),begin(){audio.packSound('page')},view(){const far=max(1,.86/cam.aspect),f=smoothstep(play.time,0,1.6);cam.position.set(paperAt.x+.02,paperAt.y+lerp(.62,.33,f)*far,paperAt.z+lerp(.4,.12,f)*far);cam.up.set(0,1,0);cam.lookAt(paperAt.x,paperAt.y,paperAt.z)},finish(){record(7)}})]
 

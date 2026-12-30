@@ -183,6 +183,8 @@ export function child(scene,girl,look={}){
   led=true;bust.updateWorldMatrix(true,false)
   arms.forEach((a,i)=>{
    if(!points[i])return
+   // Each hand may have a back of its own.
+   const back=Array.isArray(front[0])?front[i]:front
    const {s,shoulder,elbow,folded}=a,U=elbow.position.length(),L=24.5
    to.copy(bust.worldToLocal(line.copy(points[i]))).sub(shoulder.position)
    const d=Math.min(to.length(),U+L-.4);line.copy(to).normalize()
@@ -190,7 +192,7 @@ export function child(scene,girl,look={}){
    pole.set(s*.6,-.8,-.5);pole.addScaledVector(line,-pole.dot(line)).normalize()
    upperTo.copy(line).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,U*U-along*along)))
    shoulder.quaternion.setFromUnitVectors(pole.copy(elbow.position).normalize(),to.copy(upperTo).normalize())
-   const hand=aimed(line.multiplyScalar(d).sub(upperTo).toArray(),front)
+   const hand=aimed(line.multiplyScalar(d).sub(upperTo).toArray(),back)
    hand.premultiply(turned.copy(shoulder.quaternion).invert())
    elbow.quaternion.copy(folded).slerp(hand,f)
    shoulder.quaternion.slerp(turned.identity(),1-f)

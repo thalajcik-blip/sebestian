@@ -11,7 +11,7 @@ import {guests,traces,names,places,cap} from './borkov-guests.js'
 import {memories,talk} from './borkov-summer.js'
 import {road} from './borkov-ground.js'
 import {at} from './pastouska.js'
-import {masonry,dice} from './brno-masonry.js'
+import {masonry} from './brno-masonry.js'
 import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
 import {certificate} from './borkov-keepsakes.js'
@@ -42,7 +42,7 @@ const storm=[
 const pause=.9,voiceOf=(part,way)=>storm[part][way?'softly':'aloud']
 
 export function winter(stage){
- const {play,summer,touch,audio,done,save,ended,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,behind,frame,hint,settle}=stage
+ const {play,summer,yard,touch,audio,done,save,ended,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,hint,settle}=stage
  const {scene,cam,scenes,tell}=play,bz=inside.bed[1],crowd=guests(play,havelka),left=traces(room.root),{all}=crowd
  const ask=choice(touch,'Verunka')
  const reader=new V(eye.x,eye.y-.1,eye.z),window2=new V(at.window[0]+.1,1.35,at.window[1]+.2)
@@ -70,23 +70,8 @@ export function winter(stage){
  // are steps in the snow and a lantern that belongs to somebody else.
  const almanac=summer.almanac,page=[-1.9,.845,bz];let shut=false
  const dated=()=>{almanac.show([page[0],level+page[1],page[2]]);almanac.draw(1);almanac.shut(0);shut=false}
- const frost=document.createElement('canvas');frost.id='frost';frost.hidden=true;frame.before(frost)
- {
-  // Ferns of ice that grow from the edges of the pane.
-  frost.width=1280;frost.height=800;const c=frost.getContext('2d'),rand=dice(2412);c.fillStyle='#8d9dbd';c.fillRect(0,0,1280,800);c.lineCap='round'
-  for(let i=0;i<900;i++){c.fillStyle=i%3?'#eef4ff':'#6f7fa6';c.globalAlpha=.03+.05*rand();c.beginPath();c.arc(1280*rand(),800*rand(),8+60*rand()**2,0,7);c.fill()}
-  c.strokeStyle='#f4f8ff'
-  const fern=(x,y,a,l,w,deep)=>{
-   const n=Math.ceil(l/7),bend=(rand()-.5)*.05;let px=x,py=y
-   for(let i=0;i<n;i++){
-    const f=1-i/n;a+=bend;const qx=px+7*cos(a),qy=py+7*sin(a);c.globalAlpha=.2+.38*f;c.lineWidth=max(.5,w*f);c.beginPath();c.moveTo(px,py);c.lineTo(qx,qy);c.stroke();px=qx;py=qy
-    if(deep&&i>1)for(const s of [-1,1])fern(px,py,a+s*(.85+.12*rand()),l*(deep>1?.3:.22)*f*(.7+.5*rand()),w*.55,deep-1)
-   }
-  }
-  for(let i=0;i<26;i++){const e=i%4,u=rand();fern(e<2?1280*u:e===2?0:1280,e===0?800:e===1?0:800*u,(e===0?-PI/2:e===1?PI/2:e===2?0:PI)+(rand()-.5)*1.1,260+330*rand(),3,2)}
-  c.globalAlpha=1
- }
- const melt=f=>frost.style.setProperty('--hole',f.toFixed(3)),icy={visible(v){behind.visible(v);frost.hidden=!v}}
+ // The hole her breath melts into the ice, 0 to 1.
+ const melt=f=>{const g=yard.home.glass.uniforms;g.hole.value=.17*f;g.spot.value.set(.755,.74)}
  const stranger=play.man('Cizí člověk',{vest:0x2c2a2c,hair:0x3a3028,trousers:0x2b2828,beard:0x4a3c30});stranger.away()
  const lantern=new T.Group();lantern.visible=false;scene.add(lantern)
  {
@@ -119,9 +104,9 @@ export function winter(stage){
   // The ribbon from the fair goes into the book.
   {end:3.2,begin(){almanac.show(null);stage.book('otevrena');girl.hold('work');girl.point([-1.92,.9,bz+.02],[-2.0,.85,bz-.105]);stage.mark();audio.packSound('page')},act(dt,t){if(t>1.7&&t-dt<=1.7){stage.book('zavrena');girl.hold('rest');audio.packSound('close')}},view:()=>view([-1.3,1.2,1.1],[-1.93,.84,1.82],.01*play.time,1.3)},
   {end:.5,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){stage.astray=false;stage.outside('podvecer');x=-7.6;gone=0;breath=0;melt(0)}},
-  {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.breathe(1)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},...icy,begin(){frost.hidden=false},view:()=>seenOut(-3.4,.6,.55)},
-  {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},...icy,act(dt){passing(dt)},view:lane1},
-  {end:.5,cut:'out',...icy,view:lane1,finish(){stranger.stroll(null);stranger.work(null);stranger.away();lantern.visible=false;frame.hidden=frost.hidden=true;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
+  {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.breathe(1)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},view:()=>seenOut(-3.4,.6,.55)},
+  {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},act(dt){passing(dt)},view:lane1},
+  {end:.5,cut:'out',view:lane1,finish(){stranger.stroll(null);stranger.work(null);stranger.away();lantern.visible=false;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
   {...talk([ve,'To nebyl on.',.5,['steps',2.12,3.4,8]],[mother,'Nebyl.',.7,['steps',3.6,4.75,8.5]],[ve,'Říkal, že by dal vědět.',.9,['steps',4.98,6.75,9.5]]),cut:'in',view:who=>who===mother?stage.toMother():stage.toHer()},
   // She strokes her hand and goes for wood.
   {end:.5,cut:'out',view:()=>stage.toHer(),finish(){stage.sit('postel','ruka')}},
@@ -159,7 +144,7 @@ export function winter(stage){
   press(){if(phase==='walk'&&abs(x)<7.2)ring();else if(phase==='line'){audio.voices?.stop();t=line.end}},
   live:()=>phase==='line'?[0,line.who,line.text,line.voice]:undefined,
   begin(){queue=invited.filter(o=>!done.has(o));coming(queue.shift())},
-  visible(v){ask.visible(v);behind.visible(v)},
+  visible(v){ask.visible(v)},
   finish(){ask.hide();crowd.out()},
   act(dt){
    t+=dt;let speed=0,yaw=way*PI/2
@@ -182,14 +167,14 @@ export function winter(stage){
    const a=all[id],eyes=window2
    if(id==='tonca'||id==='fanynka')a.gaze(phase==='walk'||phase==='leave'?null:eyes,1)
    else if(id==='havelka')a.work(speed?null:{hands:[side(a,-.16,.98,.2),side(a,.16,.98,.2)],at:eyes,heed:.9,only:'arms'})
-   else a.work(speed?{hands:[side(a,-.13,.96,.2),side(a,.13,.96,.2)],at:null}:{hands:[side(a,-.1,1.0,.24),side(a,.1,1.0,.24)],at:eyes,heed:.8})
+   else a.work(speed?{hands:[side(a,-.13,.96,.2),side(a,.13,.96,.2)],at:null,walks:true}:{hands:[side(a,-.1,1.0,.24),side(a,.1,1.0,.24)],at:eyes,heed:.8})
   },
   // Wide through the panes, then close to whoever stopped at the gate.
   view(){
    const small=id==='fanynka',h=small?1.42:tall[id]
-   if(phase==='walk'||phase==='leave'){frame.hidden=false;seenOut(clamp(x,-6,6)*.86,.6,.55);return}
-   if(phase==='turn'&&t<1.1){frame.hidden=false;seenOut(clamp(x,-6,6)*.86,.6,.55+.05*t);return}
-   frame.hidden=true;play.shot(small?[-.3,1.72,-1.5]:[-.62,h+.1,-1.62],[gate[0]-.04,small?.84:h-.3,gate[1]],.012*min(t,8),1.45)
+   if(phase==='walk'||phase==='leave'){seenOut(clamp(x,-6,6)*.86,.6,.55);return}
+   if(phase==='turn'&&t<1.1){seenOut(clamp(x,-6,6)*.86,.6,.55+.05*t);return}
+   play.shot(small?[-.3,1.72,-1.5]:[-.62,h+.1,-1.62],[gate[0]-.04,small?.84:h-.3,gate[1]],.012*min(t,8),1.45)
   }
  }
  const {floor}=Math,angle=a=>Math.atan2(sin(a),cos(a)),hs=[new V(),new V()]
@@ -200,7 +185,7 @@ export function winter(stage){
   {end:1.3,begin(){room.ring();voice.ring('cord',1,-.4)},view:()=>sight(-1.6,1.33,1.6)},
   {end:.45,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){almanac.show(null);stage.outside('zima')}},
   step,
-  {end:1.6,...behind,cut:'out',view:()=>seenOut(.4-.1*play.time,-.4),finish(){frame.hidden=true;save('pozvani')}}
+  {end:1.6,cut:'out',view:()=>seenOut(.4-.1*play.time,-.4),finish(){save('pozvani')}}
  ]
 
  // ---- In the evening they come one after another and knock off the snow.
@@ -324,20 +309,18 @@ export function winter(stage){
 
  // ---- The next day a jug of milk stands on the sill.
  const jug=new T.Group();jug.visible=false;scene.add(jug)
- const shelf=new T.Group();shelf.visible=false;scene.add(shelf)
  {
   const k=masonry();k.turned('stone',0x8d5c3a,0,0,0,[[0,0],[.05,0],[.078,.06],[.084,.11],[.06,.18],[.05,.21],[.06,.235],[.053,.235],[.044,.21],[.052,.175],[0,.17]],26);k.turned('plaster',0xf4eee0,0,.196,0,[[.048,0],[0,.002]],20);k.put('stone',new T.TorusGeometry(.05,.011,8,18,PI*1.15).rotateZ(-PI/2-.2).translate(.075,.13,0),0x8d5c3a);k.build(jug,false)
-  const b=masonry();b.box('wood',0x8a7253,0,-.03,0,1.5,.055,.34);for(let i=0;i<9;i++)b.ball('plaster',0xe9eff8,-.62+.155*i,-.004,.06+.02*sin(i*3),.11,.022,.1,12);b.build(shelf,false)
  }
- const board=[at.window[0]+.35,1.0,at.window[1]+.62],from=[1.3,-6.2],stop=[board[0]+.18,board[2]+.62],hand=new V(),other=new V()
+ const board=[at.window[0]+.2,.925,at.window[1]+.1],from=[1.3,-6.2],stop=[board[0]+.16,board[2]+.72],hand=new V(),other=new V()
  let along=0
- const outsideHim=(push=0)=>play.shot([at.window[0]+.05,1.5,at.window[1]+.05],[stop[0]-.1,1.36,stop[1]],push,1)
+ const outsideHim=(push=0)=>{yard.home.within(true);play.shot([at.window[0]+.06,1.52,at.window[1]-.6],[stop[0]-.1,1.38,stop[1]],.14+push,1)}
  const milk=()=>[
-  {end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.3*play.time),finish(){stage.outside('mraz');jug.rotation.y=0;shelf.visible=jug.visible=true;shelf.position.set(...board);crowd.hat.visible=true;along=0;walked=0;carry(0,0)}},
-  {end:4.6,cut:'in',...behind,skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);walked+=dt*1.25*(along<1);carry(along<1?1:0,0)},view:()=>outsideHim()},
-  {end:1.9,...behind,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.jug(0,1)},view:()=>outsideHim(.02*play.time)},
-  {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',1.4,['milk',8.88,10.98,4.6,3200]]),...behind,act(){carry(0,2)},view:()=>outsideHim(.04+.004*play.time)},
-  {end:.6,cut:'out',...behind,view:()=>outsideHim(.1),finish(){frame.hidden=true;shelf.visible=jug.visible=false;crowd.out();save('mleko');morning()}}
+  {end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.3*play.time),finish(){stage.outside('mraz');jug.rotation.y=0;jug.visible=true;crowd.hat.visible=true;along=0;walked=0;carry(0,0)}},
+  {end:4.6,cut:'in',skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);walked+=dt*1.25*(along<1);carry(along<1?1:0,0)},view:()=>outsideHim()},
+  {end:1.9,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.jug(0,1)},view:()=>outsideHim(.02*play.time)},
+  {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',1.4,['milk',8.88,10.98,4.6,3200]]),act(){carry(0,2)},view:()=>outsideHim(.04+.004*play.time)},
+  {end:.6,cut:'out',view:()=>outsideHim(.1),finish(){jug.visible=false;crowd.out();save('mleko');morning()}}
  ]
  // He walks to the window, puts the jug on the board and keeps his hand there.
  function carry(speed,put){
@@ -358,7 +341,7 @@ export function winter(stage){
  scenes.pozvani=[...inviting(),...visit(),...session()]
  scenes.zazvonit=[shutting(),...scenes.pozvani]
  scenes.beseda=[...visit(),...session()]
- scenes.cetba=[{end:.1,black:true,begin(){stage.enter('beseda');stage.sit('drani','peri');room.table.visible=false;crowd.heap(true);sitDown()},view:()=>together()},...session()]
+ scenes.cetba=[{end:.1,cut:'in',begin(){stage.enter('beseda');stage.sit('drani','peri');room.table.visible=false;crowd.heap(true);sitDown()},view:()=>together()},...session()]
  scenes.mleko=[...milk(),...words()]
  scenes.slova=words()
 
@@ -375,7 +358,7 @@ export function winter(stage){
  }
  const lines={cizek:[['Tebe zima netrápí. Ty máš peří na sobě.',['lines-verunka',48.13,51.08,4.4]],['Zpívej nahlas. Třeba se zase někdo zastaví.',['lines-verunka',51.13,54.25,3.8]]],mucenka:[['Spí. Nebudu tě budit.',['lines-verunka',54.27,56.2,10]],['Koukej, listy ještě držíš.',['lines-verunka',56.4,58.72,4]]]}
  return {
-  opening,things,lines,crowd,storm,held,frost,melt,icy,mood:together,sat:sitDown,
+  opening,things,lines,crowd,storm,held,melt,mood:together,sat:sitDown,
   // Everybody is at the table and stays there. Rézka has hung up her shawl.
   visit(){
    hung();stage.enter('beseda');stage.sit('drani','peri');stage.quiet=false;room.table.visible=false;crowd.heap(true);crowd.sink(0);sitDown();nearer=3;all.havelka.stand(...stood[3],-1.25,false,level);left.visible=true;settle(-.62,-.1)
@@ -387,7 +370,7 @@ export function winter(stage){
   bare(){paper.visible=false},
   // What stays in the room for the spring.
   stay(){hung();stage.mark()},
-  end(){almanac.show(null);held.visible=shelf.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();crowd.sink(0);room.table.visible=true;girl.lie(false)},
+  end(){almanac.show(null);held.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();crowd.sink(0);room.table.visible=true;girl.lie(false)},
   air,
   get part(){return part},get phase(){return phase2||phase},get way(){return storm[part]?.way},get alone(){return alone()},
   // From the end of the autumn or after a reload.

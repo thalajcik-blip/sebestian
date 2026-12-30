@@ -24,9 +24,10 @@ export function snowy(m,even=false,most=1){
     snowAt=instanceMatrix*snowAt;
    #endif
    vSnowAt=(modelMatrix*snowAt).xyz;`)
-  // The room lies high above the yard and shares some of its materials.
+  // The room lies high above the yard and shares some of its materials. Under
+  // the roof of the cottage nothing falls either.
   s.fragmentShader='varying vec3 vSnowAt;uniform float snowfall;uniform vec3 gloom;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   if(snowfall>0.&&vSnowAt.y<40.){
+   if(snowfall>0.&&vSnowAt.y<40.&&!(vSnowAt.y<1.95&&vSnowAt.z<-12.1&&vSnowAt.z>-16.9&&abs(vSnowAt.x-1.5)<6.4)){
     float lying=${even?'1.':'smoothstep(.34,.62,normalize(cross(dFdx(vSnowAt),dFdy(vSnowAt))).y+.09*sin(vSnowAt.x*7.+vSnowAt.z*5.)*sin(vSnowAt.z*9.-vSnowAt.x*3.))'};
     float under=dot(diffuseColor.rgb,vec3(.3,.6,.1)),drift=.5+.5*sin(vSnowAt.x*.9+1.7*sin(vSnowAt.z*.6))*sin(vSnowAt.z*1.1);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.84,.94)*(.86+.5*min(under,.4)-.07*drift)${m.isMeshBasicMaterial?'*gloom':''},lying*snowfall*${most.toFixed(2)});

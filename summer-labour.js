@@ -162,14 +162,19 @@ export function labour(root){
  function apply(){
   if(!pose){if(gait)pace(gait);return}
   worn=true
+  // walks:true with only:'arms' leads the hands of somebody on the way.
+  const both=!!gait&&pose.walks&&pose.only==='arms'
+  if(both)pace(gait)
   const palms=root.userData.palms
   const {kneel=0,drop=.42*kneel,stoop=0,twist=0,tilt=0,spread=0,walked=0,stride=0,step=half,hands,grip=1,at,ease=0,side=-1,only,roll=0,heed=1}=pose
-  spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
-  for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
-  upper=only==='arms'
+  if(!both){
+   spine.copy(body.rotation);look.set(head.rotation.x,head.rotation.y)
+   for(const a of arms){a.rest.copy(a.shoulder.quaternion);a.bend=a.elbow.rotation.x}
+  }
+  upper=only==='arms'&&!both
   // A seated reach can move the shoulders while the hips stay planted.
   if(upper&&pose.softLook){body.rotation.x+=stoop;body.rotation.y+=twist}
-  if(!upper){
+  if(!upper&&!both){
   const phase=walked*PI/(2*step)
   shift.set(tilt+.034*side*ease,-.006*ease-drop-.022*stride*(1-cos(2*phase))/2,pose.shift??0)
   body.position.copy(trunk).add(shift)
