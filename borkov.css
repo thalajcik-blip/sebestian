@@ -64,3 +64,11 @@
 }
 /* The longest title of a history card takes four lines on a phone. */
 #historyBadge.fresh em{max-height:86px}
+
+/* Keep the hands and the heap of feathers visible while choosing a line. */
+body .choice.row[aria-label="Verunka"]:is(.choice,#answers){
+ bottom: max(4vh, calc(env(safe-area-inset-bottom) + 10px));
+}
+@media (max-width: 460px) {
+ body .choice.row[aria-label="Verunka"]:is(.choice,#answers) button {padding: 9px 5px; gap: 4px}
+}

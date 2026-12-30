@@ -1,6 +1,7 @@
 // The five neighbours of chapter V who come to Verunka in winter, and the
 // feathers they strip while she reads. Each of them has one model, on the road
 // as well as behind the table, where the bench hides that the women stand.
+import {washes} from './brno-details.js'
 import * as T from 'three'
 import {pieces} from './summer-lads.js'
 import {shawl,curls} from './autumn-people.js'
@@ -58,9 +59,9 @@ export function plume(length=.055){
 }
 
 export function guests(play,havelka){
- const {scene}=play,rezka=play.woman(names.rezka,{scarf:'#7e3b32',knot:0x6a2d26,hair:0x6d4b34,vest:0x3f4d5e,apron:'#4b5f74',skirt:0x3c312c,belt:0x5a4634,habit:{start:3,greets:false}}),
-  barusa=play.woman(names.barusa,{scarf:'#45434e',knot:0x35333d,hair:0xbdb6aa,vest:0x2d2a30,apron:'#5b5666',skirt:0x292730,belt:0x3a3842,size:[.96,.93,.97],habit:{start:11,greets:false}}),
-  tonca=play.kid(names.tonca,true,{hair:0x3a2618,light:0x6a4628,eyes:0x4a3a26,vest:0x7e2f3a,skirt:0x35504c,apron:0xe2d8c4,ribbon:0xd2a03a,scale:.0111}),
+ const {scene}=play,rezka=play.woman(names.rezka,{scarf:'#7e3b32',knot:0x6a2d26,hair:0x6d4b34,vest:0x3f4d5e,apron:'#376467',skirt:0x3c312c,belt:0x5a4634,habit:{start:3,greets:false}}),
+  barusa=play.woman(names.barusa,{scarf:'#45434e',knot:0x35333d,hair:0xbdb6aa,vest:0x2d2a30,apron:'#724957',skirt:0x292730,belt:0x3a3842,size:[.96,.93,.97],habit:{start:11,greets:false}}),
+  tonca=play.kid(names.tonca,true,{hair:0x3a2618,light:0x6a4628,eyes:0x4a3a26,vest:0x7e2f3a,skirt:0x35504c,apron:0xc6cab0,ribbon:0xd2a03a,scale:.0111}),
   fanynka=play.kid(names.fanynka,true,{hair:0xb27a42,light:0xdca866,eyes:0x5c7a8e,vest:0x55704a,skirt:0x7c4a34,apron:0xe6dcc8,scale:.0083})
  shawl(rezka.root,0x8a6a4a,0xc9a468);shawl(barusa.root,0x4d4a58,0x8d889a);const warm=[wrap(rezka.root,0x8a6a4a,0xc9a468),wrap(barusa.root,0x55525f,0x918ca0)]
  curls(havelka.root)
@@ -71,6 +72,13 @@ export function guests(play,havelka){
   knitted(bust,standing.material,i?[0xa8743c,0xe2c48c,0x7c5228]:[0x55607e,0xa9b2c8,0x3c4560])
   return {hips,standing,lap,hood:hood(neck.children[0],i?0xb04a38:0x3f5f86,0xe9d8b4)}
  })
+ const patches=washes(scene)
+ for(const x of Object.values(places)){
+  patches.spot(x,level+1,-2.49,.98,1.52,0x231207,.32,0,true)
+  patches.spot(x,level+.48,-2.25,.78,.46,0x231207,.56)
+  patches.spot(x,level+.009,-2.08,.94,.86,0x231207,.63)
+ }
+ const backs=patches.finish();backs.visible=false
  const women=[rezka,barusa],kids=[tonca,fanynka],all={rezka,barusa,tonca,fanynka,havelka}
  for(const a of Object.values(all))a.away()
  for(const a of women)a.stroll(null)
@@ -130,7 +138,7 @@ export function guests(play,havelka){
  const gr=new V(),gl=new V(),ge=new V()
  function act(id,dt,t,reader){
   const a=all[id],q=state[id],x=places[id],kid=kids.includes(a),small=id==='fanynka',z=wall+(small?.27:.34),what=mood[id];q.since+=dt
-  const speed=what==='bored'?.45:what==='work'?1:0;q.clock+=dt*speed
+  const speed=what==='bored'?.45:what==='work'?1:0;q.clock+=dt*speed*(1+.11*sin(5*x))
   const n=q.clock%1.7,go=smoothstep(n,.15,.65)-smoothstep(n,1.05,1.55),y=.855
   gl.set(x+.075,y+.012,z);gr.set(x-.055-.05*go,y+.02+.1*go,z+.01-.03*go);ge.set(x,y-.02,z+.1)
   if(what==='listen'||what==='lean'||what==='air')ge.copy(reader).setY(reader.y-level)
@@ -141,12 +149,18 @@ export function guests(play,havelka){
   if(what==='cross'){const head=1.36,c=[[0,head,.13],[0,1.02,.17],[.14,1.13,.13],[-.13,1.13,.13],[-.01,1.0,.17]],s=min(3.999,max(0,(q.since-.3)/.62)),i=Math.floor(s),f=smoothstep(s-i,.1,.8);gr.set(x+lerp(c[i][0],c[i+1][0],f),lerp(c[i][1],c[i+1][1],f),wall+lerp(c[i][2],c[i+1][2],f));gl.set(x+.07,.84,wall+.24);ge.set(x,.9,z+.3)}
   // Fanynka takes hold of her mother's sleeve.
   if(what==='hug'){gr.set(x+.2,.98,wall+.12);gl.set(x+.23,.92,wall+.17);ge.copy(reader).setY(reader.y-level)}
+  if(what==='work'||what==='listen'){
+   const cycle=t*(1.3+.09*x)+x*9
+   ge.x+=.23*max(0,sin(.32*cycle))**10
+   ge.y+=.028*sin(cycle)
+   gr.y+=.006*sin(cycle);gl.y+=.005*sin(cycle+.4)
+  }
   gr.y+=level;gl.y+=level;ge.y+=level
   if(!q.ready){q.r.copy(gr);q.l.copy(gl);q.eye.copy(ge);q.ready=true}
   const pull=what==='work'||what==='bored'?14:6;for(const [p,g,k] of [[q.r,gr,pull],[q.l,gl,pull],[q.eye,ge,4]]){p.x=damp(p.x,g.x,k,dt);p.y=damp(p.y,g.y,k,dt);p.z=damp(p.z,g.z,k,dt)}
   q.lean=damp(q.lean,what==='lean'?.17:what==='hug'?.05:what==='bored'?.06:0,3,dt)
-  if(kid){const {hips}=girls[kids.indexOf(a)];hips.rotation.x=q.lean;hips.rotation.z=damp(hips.rotation.z,what==='hug'?-.2:0,4,dt);a.hands([q.r,q.l],1,[0,1,.2]);a.gaze(q.eye,1)}
-  else{a.root.rotation.x=q.lean;a.work({hands:[q.r,q.l],roll:[.6,.8],at:q.eye,heed:.95,poles:what==='cross'?close:undefined})}
+  if(kid){const {hips}=girls[kids.indexOf(a)];hips.rotation.x=q.lean+.009*sin(t*1.6+x*7);hips.rotation.z=damp(hips.rotation.z,what==='hug'?-.2:0,4,dt);a.hands([q.r,q.l],1,[0,1,.2]);a.gaze(q.eye,1)}
+  else{a.root.rotation.x=q.lean+.006*sin(t*1.4+x*6);a.work({hands:[q.r,q.l],roll:[.6,.8],at:q.eye,heed:.95,poles:what==='cross'?close:undefined})}
   const i=order.indexOf(id),busy=what==='work'||what==='bored'||what==='air'
   for(const [j,p] of [[0,q.r],[1,q.l]]){const o=tufts[2*i+j];o.visible=busy;o.position.set(p.x+(j?-.01:.01),p.y-level+.012,p.z+.03);o.rotation.set(-.5,0,j?.5:-.5)}
   if(busy&&speed&&n<1.1&&n+dt*speed>=1.1&&random()<.3)loose(x,.95,z+.05,.1)
@@ -160,7 +174,7 @@ export function guests(play,havelka){
   // In spring nobody wears a kerchief or fur.
   light(){for(const g of girls)g.hood.visible=false;for(const w of warm)w.visible=false;fur.visible=hat.visible=false},
   // Everybody at the table, or back out of the room.
-  gather(on){working=on;down.visible=on;for(const id of order)if(on){state[id].ready=false;mood[id]='work';seat(id)}},
+  gather(on){backs.visible=working=on;down.visible=on;for(const id of order)if(on){state[id].ready=false;mood[id]='work';seat(id)}},
   // How much of the heap has flown up, from 0 to 1.
   sink(f){mound.scale.set(1-.45*f,1-.8*f,1-.4*f);still.count=Math.round(430-(430-150)*f)},
   // Only what they brought, while they are still coming in.

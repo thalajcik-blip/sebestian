@@ -47,6 +47,18 @@ export function verunka(play){
  standing.visible=lap.visible=false
  hips.rotation.x=-.3;const nape=suppleNeck(bust,neck,head,standing.material,.93),throat=bust.getObjectByName('throat')
  frame.traverse(o=>{if(o.isMesh)o.castShadow=false})
+ // Warm up the fingertips only on this child's two forearm meshes.
+ for(const shoulder of bust.children.filter(o=>o.position.y===94&&abs(o.position.x)===13.5)){
+  const elbow=shoulder.children.find(o=>o.isGroup)
+  const geometry=elbow?.children[0]?.geometry
+  if(!geometry?.attributes.color)continue
+  const {color,position}=geometry.attributes
+  for(let i=0;i<position.count;i++){
+   const f=smoothstep(position.getY(i),23,31)
+   color.setY(i,color.getY(i)*(1-.26*f))
+   color.setZ(i,color.getZ(i)*(1-.16*f))
+  }
+ }
 
  const wrap=draped(bust,knitted(bust,standing.material))
 
@@ -57,7 +69,7 @@ export function verunka(play){
  const striped=new T.CanvasTexture(ticking);striped.colorSpace=T.SRGBColorSpace;striped.wrapS=striped.wrapT=T.RepeatWrapping;striped.repeat.set(4,3)
  for(const [x,y,tilt,s] of [[-2.7,.66,.95,1],[-2.63,.86,1.18,.86]]){
   const g=new T.SphereGeometry(1,32,20),p=g.attributes.position
-  for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),q=n=>Math.sign(n)*abs(n)**.55;p.setXYZ(i,.21*q(a),.085*b*(1-.35*max(abs(a),abs(c))**4),.37*q(c))}
+  for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),q=n=>Math.sign(n)*abs(n)**.55;p.setXYZ(i,.21*q(a),.085*b*(1-.35*max(abs(a),abs(c))**4-.28*exp(-5*(a*a+c*c))),.37*q(c))}
   g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshStandardMaterial({map:striped,roughness:.95}));o.position.set(x,y,bz);o.rotation.z=-tilt;o.scale.setScalar(s);o.receiveShadow=true;bed.add(o)
  }
  // Under the edge of the blanket.
@@ -86,11 +98,28 @@ export function verunka(play){
   const from=lerp(seat[0]+.15,seat[0]-.03,along),x=lerp(from,-.945,u),wide=.47,across=q*.62,z=clamp(across,-wide,wide),over=max(0,abs(across)-wide)
   const waist=1-smoothstep(u,0,.12),y=cover(x,z)+.055*waist*(1-along)+.007*sin(x*31+z*9)*(1-over)+.006*sin(z*44+x*13)-over*1.55
   rest.set([x,y,bz+z+(over?Math.sign(q)*(.022+.016*sin(x*24)):0)],3*i)
-  spread[2*i]=u;spread[2*i+1]=v;tone.setScalar(.93+.07*sin(x*31+z*9)).toArray(rgb,3*i)
+  spread[2*i]=u;spread[2*i+1]=v;tone.setScalar((.89+.11*sin(x*31+z*9))*(1-.18*exp(-abs(z)*22)-.22*waist)).toArray(rgb,3*i)
  }
  p.array.set(rest);g.setAttribute('color',new T.BufferAttribute(rgb,3));g.setAttribute('uv',new T.BufferAttribute(spread,2));g.computeVertexNormals()
  const blanket=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:quilt(),roughness:.97,side:T.DoubleSide}));blanket.receiveShadow=true;bed.add(blanket)
 
+ // Shade the fabric itself so the contact follows the folds.
+ const contact={value:new T.Vector2()}
+ blanket.material.onBeforeCompile=shader=>{
+  shader.uniforms.contact=contact
+  shader.uniforms.palms={value:[right,left]}
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+   uniform vec3 palms[2];
+   uniform vec2 contact;`).replace('#include <color_vertex>',`#include <color_vertex>
+   for(int i=0;i<2;i++){
+    vec3 d=(position-palms[i])*vec3(9.,6.,14.);
+    vColor.rgb*=1.-.52*exp(-dot(d,d));
+   }
+   vec2 d=position.xz-vec2(-1.62,1.76);
+   vec2 edge=max(abs(mat2(.955,-.296,.296,.955)*d)-vec2(.13,.095),0.);
+   vColor.rgb*=1.-.53*contact.x*exp(-dot(edge,edge)*440.);
+   vColor.rgb*=1.-.6*contact.y*(1.-smoothstep(.19,.28,distance(position.xz,vec2(-1.6,1.93))));`)
+ }
  // ---- What she does with her hands and eyes.
  const right=new V(),left=new V(),goalR=new V(),goalL=new V(),aim=new V(),w=new V()
  const poses={
@@ -112,6 +141,7 @@ export function verunka(play){
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  const api={
   girl,bed,
+  onBlanket(book,board){contact.value.set(+book,+board)},
   show(on){if(on){frame.visible=girl.on=true}else girl.away();bed.visible=on},
   // One of the poses, at once without `slowly`.
   hold(id,slowly=true){pose=id;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
@@ -131,6 +161,12 @@ export function verunka(play){
    if(!bed.visible)return
    const [a,b]=poses[pose],move=pose==='smooth'?.1*sin(t*2.4):0
    const pull=pose==='work'||pose==='map'?quick:5;goalR.set(...a);goalL.set(...b);goalR.x+=move;goalL.x+=move*.9
+   if(pose==='rest'){
+    const breath=.004*sin(t*1.58)
+    goalR.y+=breath;goalL.y+=breath*.8
+    goalR.z+=.007*sin(t*.85)+low*.0017*sin(t*19)
+    goalL.x+=.004*sin(t*1.1)
+   }
    right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    glad=damp(glad,laugh,6,dt)

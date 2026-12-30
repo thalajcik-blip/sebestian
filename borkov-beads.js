@@ -16,7 +16,7 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
  const root=new T.Group();root.visible=false;scene.add(root)
  {
   // A round board with a rim, worn smooth, on the blanket.
-  const k=masonry();k.turned('wood',0x8f6f4a,middle[0],y-.03,middle[1],[[0,0],[radius+.012,0],[radius+.022,.012],[radius+.02,.034],[radius+.008,.034],[radius+.004,.02],[0,.019]],48)
+  const k=masonry();k.turned('wood',0x8f6f4a,middle[0],y-.03,middle[1],[[0,0],[radius+.012,0],[radius+.022,.012],[radius+.02,.034],[radius+.008,.034],[radius+.004,.019],[0,.019]],48)
   k.build(root,false)
  }
  const mug=new T.Group();scene.add(mug);mug.visible=false
@@ -30,10 +30,23 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
  coins.count=0;coins.frustumCulled=false;mug.add(coins)
  const button=new T.Mesh(new T.CylinderGeometry(.0078,.0078,.003,16),new T.MeshStandardMaterial({color:0xe6dcc6,roughness:.6}));button.position.set(.016,.0105,.02);mug.add(button)
 
+ const disk=new T.Mesh(new T.CircleGeometry(radius+.004,48).rotateX(-PI/2),new T.MeshStandardMaterial({color:0x99774d,roughness:.85}))
+ disk.position.set(middle[0],y-.0106,middle[1]);root.add(disk)
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#ffefd7';ctx.fillRect(0,0,256,256)
+ for(let i=0;i<180;i++){
+  ctx.strokeStyle=i%4?'#56311418':'#70432238';ctx.beginPath()
+  for(let j=0;j<=256;j+=4)ctx.lineTo(j,i*1.45+2*sin(j*.033+i*.06)+4*sin(j*.012+i*.1))
+  ctx.stroke()
+ }
+ disk.material.map=new T.CanvasTexture(canvas);disk.material.map.colorSpace=T.SRGBColorSpace
+ const dots=new T.InstancedMesh(new T.CircleGeometry(.0026,8).rotateX(-PI/2),new T.MeshBasicMaterial({color:0x371e10}),count)
+ const shadows=new T.InstancedMesh(new T.CircleGeometry(.013,12).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.27,depthWrite:false,color:0x392012}),count)
+ dots.frustumCulled=shadows.frustumCulled=false;root.add(dots,shadows)
  const wood=new T.MeshStandardMaterial({roughness:.55,color:0xffffff}),balls=new T.InstancedMesh(new T.SphereGeometry(size,18,12),wood,count);balls.frustumCulled=false;root.add(balls)
  const cross=new T.Group();root.add(cross)
  {const k=masonry();k.box('wood',0x5d3a22,0,0,0,.011,.008,.062);k.box('wood',0x5d3a22,0,0,-.012,.036,.008,.011);k.build(cross,false);for(const o of cross.children[0].children)o.position.z=.026}
- const needle=new T.Mesh(new T.CylinderGeometry(.0011,.0016,.062,7).rotateX(PI/2).translate(0,0,-.031),new T.MeshStandardMaterial({color:0xd9dde0,roughness:.3,metalness:.7}));root.add(needle)
+ const needle=new T.Mesh(new T.CylinderGeometry(.0011,.0016,.062,7).rotateX(PI/2).translate(0,0,-.031),new T.MeshStandardMaterial({color:0xd9dde0,roughness:.22,metalness:.38}));root.add(needle)
  const cord=new T.BufferGeometry(),strip=new T.Mesh(cord,new T.MeshStandardMaterial({color:0xe9dfc6,roughness:.9,side:T.DoubleSide}))
  {const index=[];for(let i=0;i<links-1;i++)index.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);cord.setAttribute('position',new T.BufferAttribute(new Float32Array(6*links),3));cord.setAttribute('normal',new T.BufferAttribute(Float32Array.from({length:6*links},(_,i)=>+(i%3===1)),3));cord.setIndex(index)}
  strip.frustumCulled=false;root.add(strip)
@@ -112,7 +125,11 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
      const t=min(1,since/1.1);m.position.set(fallen.x+.12*t,fallen.y+.05*sin(PI*min(1,t*2.2))-max(0,t-.4)**2*2.2,fallen.z-.62*t);s=t<1?1:0
     }else m.position.set(middle[0]+o.b,up,middle[1]+o.a)
     m.rotation.set(0,i,0);m.scale.setScalar(s||1e-4);m.updateMatrix();balls.setMatrixAt(i,m.matrix)
-   });m.scale.setScalar(1);balls.instanceMatrix.needsUpdate=true
+    m.position.y+=size*s+.0002;m.updateMatrix();dots.setMatrixAt(i,m.matrix)
+    m.position.y=y-.0102;m.position.x+=.004
+    if(hypot(m.position.x-middle[0],m.position.z-middle[1])>radius)m.scale.setScalar(0)
+    m.updateMatrix();shadows.setMatrixAt(i,m.matrix)
+   });m.scale.setScalar(1);balls.instanceMatrix.needsUpdate=dots.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=true
    // The cross waits at the edge of the board and glows when its turn comes.
    {const c=crossed===.5?.004*sin(clock*6)+.004:0;w[0]=0;w[1]=-.075;cross.position.set(middle[0]+lerp(crossAt[1],w[1],closing),y+.001+c,middle[1]+lerp(crossAt[0],w[0],closing));cross.rotation.y=lerp(.6,-PI/2,closing);cross.scale.setScalar(crossed===.5?1.12+.08*sin(clock*6):1)}
    const p=cord.attributes.position;for(let i=0;i<links;i++){

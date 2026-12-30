@@ -70,9 +70,13 @@ export function glazing(w,h,rand){
    c=vec4(mix(bright,c.rgb,c.a),max(c.a,shine*lit));
    if(frost>0.){
     vec4 f=texture2D(ferns,vUv);vec2 q=vUv-.5;float rim=smoothstep(.12,.62,length(q*vec2(1.,.95)));
-    float open=1.-smoothstep(.62,1.,length((vUv-spot)*size)/max(.0001,hole)),k=frost*mix(1.,rim*(.08+.92*smoothstep(.36,.85,f.b)),edge)*(1.-open*step(.0001,hole));
+    float open=1.-smoothstep(.62,1.,length((vUv-spot)*size)/max(.0001,hole)),k=frost*mix(1.,rim*(.16+.84*smoothstep(.29,.81,f.b)),edge)*(1.-open*step(.0001,hole));
     c=mix(c,vec4(f.rgb*bright,1.),clamp(k,0.,1.));
    }
+   float mist=smoothstep(.39,.5,max(abs(vUv.x-.5),abs(vUv.y-.5)));
+   c.a+=mist*.12*(1.-c.a)*max(rain,frost);
+   float glimmer=max(0.,1.-length((vUv-vec2(.31+.025*vEye.x,.42))*vec2(16.,8.)));
+   c.rgb+=vec3(.48,.23,.05)*glimmer*glimmer*(1.-min(bright.r,1.));
    gl_FragColor=c;
   }`})
  const pane=new T.Mesh(new T.PlaneGeometry(w,h).rotateY(PI),material);pane.renderOrder=3

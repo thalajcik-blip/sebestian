@@ -69,7 +69,7 @@ export function winter(stage){
  // ---- The evening before Christmas. The circle shines in the calendar, there
  // are steps in the snow and a lantern that belongs to somebody else.
  const almanac=summer.almanac,page=[-1.9,.845,bz];let shut=false
- const dated=()=>{almanac.show([page[0],level+page[1],page[2]]);almanac.draw(1);almanac.shut(0);shut=false}
+ const dated=()=>{girl.hold('book',false);almanac.show([page[0],level+page[1],page[2]]);almanac.draw(1);almanac.shut(0);shut=false}
  // The hole her breath melts into the ice, 0 to 1.
  const melt=f=>{const g=yard.home.glass.uniforms;g.hole.value=.17*f;g.spot.value.set(.755,.74)}
  const stranger=play.man('Cizí člověk',{vest:0x2c2a2c,hair:0x3a3028,trousers:0x2b2828,beard:0x4a3c30});stranger.away()
@@ -86,13 +86,36 @@ export function winter(stage){
   const halo=new T.Sprite(new T.SpriteMaterial({map,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));halo.scale.setScalar(1.5);halo.position.y=-.12;lantern.add(halo)
   const pool=new T.Mesh(new T.PlaneGeometry(4.4,4.4).rotateX(-PI/2),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));pool.name='pool';lantern.add(pool)
  }
+ // Cool breath diffuses faster than the lamp glow.
+ const puff=document.createElement('canvas');puff.width=puff.height=32
+ const ctx=puff.getContext('2d'),fade=ctx.createRadialGradient(16,16,0,16,16,16)
+ fade.addColorStop(0,'white');fade.addColorStop(1,'#ffffff00')
+ ctx.fillStyle=fade;ctx.fillRect(0,0,32,32)
+ const vapor=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(puff),transparent:true,depthWrite:false,color:0xe9f7ff}))
+ vapor.visible=false;yard.root.add(vapor)
+ let breathTime=0
+ function exhale(dt,yaw,height){
+  breathTime+=dt
+  const f=min(1,(breathTime%3.1)/1.34)
+  vapor.visible=f<1
+  vapor.position.set(x+sin(yaw)*(.17+.24*f),height+.16*f,z+cos(yaw)*(.17+.24*f))
+  vapor.scale.setScalar(.23+.56*f);vapor.material.opacity=.28*sin(PI*f)
+ }
  const paceOf=x=>.55+.75*smoothstep(abs(x+.3),.3,1.9)
  function passing(dt){
+  melt(1-.24*smoothstep(gone,1,14))
   const before=gone;gone+=paceOf(x)*dt;x+=paceOf(x)*dt;z=lane(x);const on=x<9,yaw=PI/2+.55*(1-smoothstep(abs(x+.6),.5,2.2))
-  if(!on){stranger.away();lantern.visible=false;return}
+  if(!on){stranger.away();vapor.visible=lantern.visible=false;return}
+  exhale(dt,yaw,1.56)
   stranger.stand(x,z,yaw);stranger.stroll(gone);const grip=side(stranger,.3,.9+.012*sin(gone*5),.16)
   stranger.work({hands:[side(stranger,-.24,.86,.05),grip],at:null,only:'arms'})
-  lantern.visible=true;lantern.position.copy(grip);lantern.rotation.z=.1*sin(gone*4.6);const pool=lantern.getObjectByName('pool');pool.position.y=.035-grip.y;pool.rotation.z=-lantern.rotation.z
+  lantern.visible=true;lantern.position.copy(grip);lantern.rotation.z=.1*sin(gone*4.6);const pool=lantern.getObjectByName('pool')
+  const flicker=.88+.07*sin(gone*17)+.05*sin(gone*31)
+  pool.material.opacity=.74*flicker
+  pool.material.color.setRGB(1,.78,.54)
+  pool.position.x=.08*sin(gone*5)
+  pool.position.y=.035-grip.y;pool.rotation.z=-lantern.rotation.z
+  if(floor(gone/.66)!==floor(before/.66))yard.footprint(x,z,yaw,gone%1.32<.66?1:-1)
   if(floor(gone/.66)!==floor(before/.66))audio.contact({x:0,y:0,z:0},0,gone%1.32<.66?1:-1,0,.6/(1+(x/4)**2),'steps-snow')
  }
  const lane1=()=>seenOut(clamp(x,-5.5,6)*.86,.6,.55)
@@ -106,7 +129,7 @@ export function winter(stage){
   {end:.5,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){stage.astray=false;stage.outside('podvecer');x=-7.6;gone=0;breath=0;melt(0)}},
   {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.breathe(1)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},view:()=>seenOut(-3.4,.6,.55)},
   {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},act(dt){passing(dt)},view:lane1},
-  {end:.5,cut:'out',view:lane1,finish(){stranger.stroll(null);stranger.work(null);stranger.away();lantern.visible=false;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
+  {end:.5,cut:'out',view:lane1,finish(){stranger.stroll(null);stranger.work(null);stranger.away();vapor.visible=lantern.visible=false;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
   {...talk([ve,'To nebyl on.',.5,['steps',2.12,3.4,8]],[mother,'Nebyl.',.7,['steps',3.6,4.75,8.5]],[ve,'Říkal, že by dal vědět.',.9,['steps',4.98,6.75,9.5]]),cut:'in',view:who=>who===mother?stage.toMother():stage.toHer()},
   // She strokes her hand and goes for wood.
   {end:.5,cut:'out',view:()=>stage.toHer(),finish(){stage.sit('postel','ruka')}},
@@ -116,8 +139,19 @@ export function winter(stage){
  const alone=()=>done.has('kroky')&&!done.has('pozvani')
  function lonely(){stage.enter('podvecer');stage.sit('pec');stage.alone();dated();settle(-1.25,-.42)}
  // The book stays closed. She only lays her hand on it.
- scenes.nechat=[{end:2.6,silent:true,begin(){girl.hold('work');girl.point([-1.72,.79,bz-.14],[-2.05,.742,bz-.05])},view:()=>sight(-1.62,.72,bz-.17),finish(){girl.hold('rest');settle(-1.5,-.5)}}]
- const shutting=()=>({end:2.6,silent:true,begin(){girl.hold('work');audio.packSound('page')},act(dt,t){const f=smoothstep(t,.5,1.8);almanac.shut(f);girl.point([page[0]+.02,page[1]+.05+.08*sin(PI*f),page[2]+lerp(.1,-.08,f)],[-2.05,.742,bz-.05])},view:()=>sight(page[0],page[1],page[2]-.03,.06),finish(){shut=true;girl.hold('rest')}})
+ scenes.nechat=[{end:2.6,silent:true,begin(){girl.hold('work');girl.point([-1.72,.79,bz-.14],shut?[-2.05,.742,bz-.05]:[-2.0,.85,bz-.105])},view:()=>sight(-1.62,.72,bz-.17),finish(){girl.hold(shut?'rest':'book');settle(-1.5,-.5)}}]
+ // Lower the folded calendar onto the quilt before releasing it.
+ const shutting=()=>({end:2.6,silent:true,
+  begin(){girl.hold('work');audio.packSound('page')},
+  act(dt,t){
+   const f=smoothstep(t,.5,1.65),drop=smoothstep(t,1.65,2.52)
+   const x=page[0]+.07*drop,y=page[1]-.129*drop,z=bz+.17*drop
+   almanac.shut(f);almanac.show([x,level+y,z],.95*(1-drop))
+   girl.point([x+.02,y+.05+.08*sin(PI*f),z+lerp(.1,-.08,f)],[x-.1,y+.005,z-.105])
+  },
+  view:()=>sight(page[0],page[1],page[2]-.03,.06),
+  finish(){shut=true;girl.hold('rest')}
+ })
  scenes.zavrit=[{...shutting(),finish(){shut=true;girl.hold('rest');settle(-1.6,-.1)}}]
 
  // ---- Five neighbours on the road, round and round. E rings the bell, then she
@@ -145,7 +179,7 @@ export function winter(stage){
   live:()=>phase==='line'?[0,line.who,line.text,line.voice]:undefined,
   begin(){queue=invited.filter(o=>!done.has(o));coming(queue.shift())},
   visible(v){ask.visible(v)},
-  finish(){ask.hide();crowd.out()},
+  finish(){vapor.visible=false;ask.hide();crowd.out()},
   act(dt){
    t+=dt;let speed=0,yaw=way*PI/2
    if(phase==='walk'||phase==='leave'){
@@ -162,7 +196,9 @@ export function winter(stage){
     if(d<=.08)says(names[id],talks[id].says,offer)
    }else{yaw=Math.atan2(window2.x-x,window2.z-z);if(phase==='line'&&t>line.end){const f=line.then;f();return}}
    gone+=speed*dt;lead+=angle(yaw-lead)*(1-Math.exp(-dt*6))
+   exhale(dt,lead,id==='fanynka'?1.04:id==='tonca'?1.39:1.55)
    crowd.walk(id,x,z,phase==='walk'?yaw:lead,gone,speed);if(phase==='walk')lead=yaw
+   if(speed&&floor(gone/.62)!==floor((gone-speed*dt)/.62))yard.footprint(x,z,lead,gone%1.24<.62?1:-1)
    if(speed&&floor(gone/.62)!==floor((gone-speed*dt)/.62))stamp(-2.4,-6,gone%1.24<.62?1:-1)
    const a=all[id],eyes=window2
    if(id==='tonca'||id==='fanynka')a.gaze(phase==='walk'||phase==='leave'?null:eyes,1)
@@ -370,7 +406,7 @@ export function winter(stage){
   bare(){paper.visible=false},
   // What stays in the room for the spring.
   stay(){hung();stage.mark()},
-  end(){almanac.show(null);held.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();crowd.sink(0);room.table.visible=true;girl.lie(false)},
+  end(){vapor.visible=false;almanac.show(null);held.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();crowd.sink(0);room.table.visible=true;girl.lie(false)},
   air,
   get part(){return part},get phase(){return phase2||phase},get way(){return storm[part]?.way},get alone(){return alone()},
   // From the end of the autumn or after a reload.

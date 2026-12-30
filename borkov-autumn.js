@@ -54,12 +54,39 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const volume=summer.volume(),open=new T.Group();scene.add(open);open.visible=volume.visible=false
  {
   const k=masonry(),page=(s,lift)=>{const g=new T.PlaneGeometry(.118,.17,12,1).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const f=p.getX(i)/.118+.5;p.setXYZ(i,s*(.002+f*.116),.006+lift*max(0,sin(PI*min(1,f*1.15)))**.8*(1-.55*f)+.002,p.getZ(i))}g.computeVertexNormals();return g}
-  for(const s of [-1,1]){k.box('wood',0x2b6f9c,s*.064,.002,0,.126,.004,.18);k.put('plaster',page(s,.026),0xe9dcb8);k.put('plaster',page(s,.021),0xcdbc92);for(let i=0;i<13;i++)k.box('stone',0x6f5e48,s*.062,.027,-.066+.0105*i,.078,.0008,.0022,0,0,-s*.13)}
+  for(const s of [-1,1]){k.box('wood',0x2b6f9c,s*.064,.002,0,.126,.004,.18);k.put('plaster',page(s,.026),0xe9dcb8);k.put('plaster',page(s,.021),0xcdbc92);const sheet=page(s,.026)
+   const ink=document.createElement('canvas');ink.width=256;ink.height=384
+   const c=ink.getContext('2d');c.fillStyle='#ecd9af';c.fillRect(0,0,256,384)
+   c.fillStyle='#833e28';c.font='bold 53px Georgia';c.fillText(s<0?'A':'V',28,73)
+   c.fillStyle='#574330'
+   for(let i=0;i<19;i++)for(let j=i<3?4:0;j<(i%7===6?8:13);j++)c.fillRect(28+15*j,32+17*i,9+4*sin(7*i+j),3.7)
+   const uv=sheet.attributes.uv
+   if(s<0)for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i))
+   const map=new T.CanvasTexture(ink);map.colorSpace=T.SRGBColorSpace
+   const leaf=new T.Mesh(sheet,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.96}))
+   leaf.position.y=.0008;open.add(leaf)}
   k.build(open,false)
  }
  // The ribbon from the fair marks the page once she has untied it, at the latest
  // from the evening before Christmas on.
  const slips=[[volume,.03,.012,-.165,PI],[open,.004,.03,.1,0]].map(([o,x,y,z,turn])=>{const g=new T.PlaneGeometry(.013,.09,1,6).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,-.5*max(0,p.getZ(i)+.02)**1.3);g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xb3242a,roughness:.7,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=turn;m.visible=false;o.add(m);return m})
+ // Worn gilt tooling, scuffed corners and uneven page edges.
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=352
+ const c=canvas.getContext('2d')
+ c.fillStyle='#fffcf6';c.fillRect(0,0,256,352)
+ for(let i=0;i<4500;i++){
+  const u=(i*173.37)%256,v=(i*78.7189)%352
+  c.fillStyle=i%3?'#3a241321':'#56331640';c.fillRect(u,v,1.4,2)
+ }
+ c.strokeStyle='#bc8c43';c.lineWidth=2
+ for(const d of [12,17])c.strokeRect(d,d,256-2*d,352-2*d)
+ c.beginPath();c.ellipse(128,176,49,77,0,0,2*PI);c.stroke()
+ for(const x of [30,226])for(const y of [30,322]){c.beginPath();c.arc(x,y,9,0,2*PI);c.stroke()}
+ const binding=new T.CanvasTexture(canvas);binding.colorSpace=T.SRGBColorSpace
+ volume.children[1].material.map=binding
+ const edges=masonry()
+ for(let i=0;i<9;i++)edges.box('stone',0xc2aa7f,-.1042,-.016+i*.004,0,.0007,.0007,.265)
+ edges.build(volume,false)
  const mark=(on=true)=>{for(const m of slips)m.visible=on;room.ribbon.visible=!on}
  function book(state){volume.visible=state==='zavrena';open.visible=state==='otevrena'||state==='nad';if(volume.visible){volume.position.set(-1.62,level+.7,bz-.17);volume.rotation.set(0,PI/2+.3,.06)}else if(open.visible){open.position.set(-1.9,level+.845,bz);open.rotation.set(0,-PI/2,0);open.rotation.order='YXZ';open.rotation.x=.95;if(state==='nad'){open.position.set(-2.03,level+.905,bz);open.rotation.x=1.12}}}
 
@@ -331,6 +358,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   if(!on)return
   clock+=dt
   if(!out){hands(dt)}else drove(dt)
+  girl.onBlanket(volume.visible,rosary.phase!=='idle')
   if(year==='zima')cold.update(dt,t)
   if(!play.busy){girl.eyes(true);girl.watch(null)}
   // In a talk she looks at her mother.
@@ -341,7 +369,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const api={
   tilt:null,stage,offer,mark,teach(f){taught=f},road,rosary,cold,area,whisper:hint,reach,book,
   // The spring is told by Šebestián again. Nothing of her stage stays behind.
-  end(){on=out=visiting=false;reach(false);pilna.show(false);chores.hide();rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
+  end(){girl.onBlanket(false,false);on=out=visiting=false;reach(false);pilna.show(false);chores.hide();rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
   get on(){return on},get outside(){return out},get lying(){return on&&!out&&!play.busy},get air(){return year==='zima'?cold.air(out):airs[out?'venku':hour]??none},
   // The finger walks to music, before Jerusalem it falls silent. In winter only
   // the yard has some, on the morning when the cow leaves there is none.

@@ -34,7 +34,7 @@ export function borkov(scene,leaves){
   // Narrow fields in different colours further off.
   c.lerp([far,shade,meadow,turned][strip],.75*smoothstep(hypot(x+1,z+7),21,27))
   c.lerp(meadow,max(1-smoothstep(abs(d),1.6,2.8),smoothstep(x,-12,-9.5)*(1-smoothstep(x,13.5,17))*(1-smoothstep(d,.5,2))*smoothstep(z,-24,-21)))
-  if(inside(x,z))c.lerp(soil,bare(x,z))
+  if(inside(x,z))c.lerp(soil,bare(x,z)).multiplyScalar(.82+.31*noise(.58*x,.58*z))
  }
  plain(root,paint,height);const floor=root.children.at(-1),ground=floor.material=floor.material.clone()
  // The ground between its corners a metre apart, so the edges of the ways match.
@@ -79,6 +79,31 @@ export function borkov(scene,leaves){
   stone(k,x,height(x,z),z,.05+.14*rand()**2)
  }
  for(let i=0;i<70;i++){const x=-22+36*rand(),z=road(x)+(rand()-.5)*1.7;stone(k,x,height(x,z)+.02,z,.012+.02*rand())}
+ // Gravel, paw prints and chaff along the well-worn edges of the path.
+ const detail=dice(912),[kenX,kenZ]=at.kennel
+ for(let i=0;i<195;i++){
+  const p=paths[i%3].getPoint(detail()),a=detail()*2*PI,w=.24+detail()*.56
+  stone(k,p.x+w*Math.cos(a),.013,p.z+w*sin(a),.012+.03*detail())
+ }
+ for(let i=0;i<80;i++){
+  const x=kenX-.72+detail()*1.28,z=kenZ+.48+detail()*.61
+  k.piece(new T.PlaneGeometry(.006,.055+.09*detail()),i%2?0xa58044:0xc2a66b,x,.015,z,-PI/2,detail()*PI)
+ }
+ for(let i=0;i<10;i++){
+  const x=kenX-.33*i,z=kenZ+.76+.12*(i%2)+.32*sin(i*.36)
+  for(const a of [-1,0,1,2])k.piece(new T.CircleGeometry(a===2?.028:.012,7).rotateX(-PI/2),0x695335,x+(a===2?0:-.037),.031,z+(a===2?0:a*.025))
+ }
+ // The bowl's existing water disc is below its rim.
+ k.piece(new T.CircleGeometry(.111,24).rotateX(-PI/2),0x78949a,kenX+.62,.071,kenZ+.55)
+ k.piece(new T.TorusGeometry(.117,.012,6,22).rotateX(PI/2),0xa65f42,kenX+.62,.07,kenZ+.55)
+ k.stick(0xe4cf9e,[kenX-.53,.035,kenZ+.69],[kenX-.32,.035,kenZ+.79],.017)
+ for(const i of [0,1])for(const a of [-1,1])k.ball(0xe4cf9e,kenX-.53+.21*i,.035,kenZ+.69+.1*i+.018*a,.028,.022,.021)
+ // Pin heads and slip decoration on the gateposts.
+ for(const s of [-1,1]){
+  for(const h of [1.476,1.493])k.piece(new T.TorusGeometry(.1,.004,4,18).rotateX(PI/2),0xe2bf83,s*.72,h,0)
+  for(const y of [.34,.86])k.piece(new T.IcosahedronGeometry(.014),0x472e1c,s*.72,y,.076)
+  k.box(0x483a2b,s*.72,.098,0,.154,.195,.154,0,.08*s)
+ }
  // The village lies behind the bend, only a picture from here.
  const smokes=[[24,-10,8,-.5],[31,-20,7.5,.2],[23,-25,8.5,.4],[37,-6,9,-.9],[34,-33,8,.1],[42,-17,8,-.4]].map(([x,z,w,yaw])=>{const o=cottage(k,null,x,z,w,yaw,false);return o})
  {
@@ -91,7 +116,7 @@ export function borkov(scene,leaves){
  const harvest=new T.Group();root.add(harvest)
  sheaves(harvest,[[-17,9.4,'hat',8],[-11.2,10.6,'hat',7],[-5.6,9.6,'bare',6],[.8,11.2,'hat',8],[6.4,9.7,'lying',9],[12.4,11.6,'hat',7],[-21,12.6,'bare',7],[-8.4,14.4,'hat',7],[4,15.4,'hat',8],[-2.4,8.9,'fallen'],[-15,-4,'hat',8],[-18.4,-9,'bare',6],[-14.6,-12.4,'hat',7]],height)
  const home=pastouska(root,0,leaves)
- for(const [o,shape] of woods(root,[[-20,-14,1.1,1,3],[-17,-20,1.2,2,2],[17.6,-11,1.15,1,1],[19,2,1.05,2,5],[20,-17,1.2,0,.6],[-24,6.8,1.15,1,4],[3.5,-26,1.2,2,.4],[-7,-26,1.1,1,2.2],[27,-15,1.2,1,2],[30,-9,1.1,2,1]],0x8a7462,false)){
+ for(const [o,shape] of woods(root,[[-38,6,.84,0,2],[-39,8,.95,2,3],[-37,9,.7,1,1],[9,27,.89,2,2],[13,28,.76,0,3],[-20,-14,1.1,1,3],[-17,-20,1.2,2,2],[17.6,-11,1.15,1,1],[19,2,1.05,2,5],[20,-17,1.2,0,.6],[-24,6.8,1.15,1,4],[3.5,-26,1.2,2,.4],[-7,-26,1.1,1,2.2],[27,-15,1.2,1,2],[30,-9,1.1,2,1]],0x8a7462,false)){
   o.position.y=height(o.position.x,o.position.z)-.05;o.add(new T.Mesh(trees()[shape].leaves,leaves))
  }
  // Grass on the verges and in the yard, thinner where people walk.
@@ -99,10 +124,21 @@ export function borkov(scene,leaves){
  for(let i=0;i<count;){
   const yard=rand()<.55,x=yard?fenced.west+.1+rand()*(fenced.east-fenced.west-.2):-23+rand()*38,z=yard?-rand()*20.4:7.6-rand()*9,d=z-road(x),side=d>0?1:-1
   if(abs(d)<edge(x,side)+.02&&(abs(d)>.15||ridgeAt(x)<.5||rand()<.4)||path(x,z)<.4||home.built(x,z)||inside(x,z)&&rand()<1.25*bare(x,z)||d>2.7&&rand()<.7)continue
-  const green=d<2.7,v=.35+.25*rand();m.position.set(x,height(x,z),z);m.rotation.set(0,rand()*6,0);m.scale.set(v,abs(d)<.3?.09:green?.17+.2*rand():.13,v);m.updateMatrix()
-  grass.setMatrixAt(i,m.matrix);grass.setColorAt(i++,tint.set(green?[0xa9b452,0x97a544,0xc3b95e][i%3]:0xe6c069).multiplyScalar(1.15))
+  const cluster=noise(x*.73,z*.73),edgeHeight=.49+.51*smoothstep(path(x,z),.38,.86),green=d<2.7,v=.35+.25*rand();m.position.set(x,height(x,z),z);m.rotation.set(0,rand()*6,0);m.scale.set(v,abs(d)<.3?.09:green?(.17+.2*rand())*edgeHeight*(.56+.74*cluster):.13,v);m.updateMatrix()
+  grass.setMatrixAt(i,m.matrix);grass.setColorAt(i++,tint.set(green?[0xa9b452,0x97a544,0xc3b95e][i%3]:0xe6c069).multiplyScalar(.84+.52*cluster))
  }
  grass.frustumCulled=false;grass.receiveShadow=true;root.add(grass);let share=1,dense=1;const mown=()=>{grass.count=Math.round(count*dense*share)};onQuality(q=>{dense=q.grass;mown()})
+ // Low flowers in small groups along the verges, all in one mesh.
+ const bloom=kit()
+ for(const [x,z] of [[-1.6,-2],[1.2,-4],[-1.9,-6.5],[1.9,-7.2],[-5,-9],[6,-4],[-3,-.6],[3,-.5]]){
+  for(let i=0;i<18;i++){
+   const a=x+detail()-.5,b=z+detail()-.5,h=.18+.17*detail()
+   bloom.stick(0x647432,[a,0,b],[a,h,b],.003)
+   bloom.piece(new T.CircleGeometry(.032,9),i%4?0xf9edce:0xf9b636,a,h,b,-1.2+.22*sin(i),i)
+   bloom.piece(new T.CircleGeometry(.013,7),0xe9a12a,a,h+.003,b,-1.2+.22*sin(i),i)
+  }
+ }
+ const flowers=bloom.build(root);flowers.visible=flowers.castShadow=false
  const range=new T.Group();range.scale.set(1.75,1.5,1.75);range.position.y=-.4;root.add(range);hills(range,[-.93,-.37])
 
  // ---- Autumn: the sheaves are in the barns, the pear by the room is bare and
@@ -129,9 +165,32 @@ export function borkov(scene,leaves){
  // Winter: snow over everything, only the ruts and the ways stay greyer.
  snowy(ground,true);snowy(way,true,.8);snowy(skin,true,.8);snowy(grass.material,true,.72);snowed(range,{even:true,most:.8});snowed(root);const flurry=flakes(root)
  const green=leaves?.color.clone(),plainly=ground.color.clone(),meadowy=grass.material.color.clone()
+ // One bounded set of snow impressions. Old steps fill up as new ones arrive.
+ const imprints=new T.InstancedMesh(new T.CircleGeometry(1,10).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.37,depthWrite:false,color:0xffffff}),64)
+ imprints.count=0;imprints.visible=false;imprints.frustumCulled=false;root.add(imprints)
+ const printAge=new Float32Array(64),ink=new T.Color()
+ let cursor=0
+ function settleSnow(dt){
+  if(!imprints.visible)return
+  for(let i=0;i<imprints.count;i++){
+   printAge[i]+=dt
+   const age=smoothstep(printAge[i],3,34)
+   imprints.setColorAt(i,ink.setRGB(.1+.54*age,.15+.55*age,.27+.53*age).multiply(gloom.value))
+  }
+  imprints.instanceColor.needsUpdate=true
+ }
+ function footprint(x,z,yaw,side){
+  m.position.set(x+.097*side*Math.cos(yaw),.043,z-.097*side*sin(yaw))
+  m.rotation.set(0,yaw+.12*side,0);m.scale.set(.062,1,.147);m.updateMatrix()
+  printAge[cursor]=0;imprints.setColorAt(cursor,ink.setRGB(.1,.15,.27))
+  imprints.setMatrixAt(cursor,m.matrix);cursor=(cursor+1)%64
+  imprints.count=Math.min(64,imprints.count+1);imprints.instanceMatrix.needsUpdate=true
+ }
+ for(let i=0;i<25;i++)footprint(i*.61-7,road(i*.61-7)+.42,PI/2,i%2?1:-1)
  const hillside=new Set();range.traverse(o=>{if(o.material)hillside.add(o.material)})
  function season(name,rain=0,dusk=false){
   const autumn=name==='podzim',winter=name==='zima',spring=name==='jaro'
+  imprints.visible=winter;flowers.visible=spring
   harvest.visible=name==='leto';home.shut(autumn||winter);fall.visible=autumn;home.bare(name!=='leto');home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain
   cover.value=+winter;gloom.value.setRGB(...dusk?[.3,.34,.56]:[1,1,1]);flurry.fall(winter?rain:0);share=winter?.3:1;mown();if(leaves)leaves.visible=!winter
   leaves?.color.copy(green);ground.color.copy(plainly);grass.material.color.copy(meadowy)
@@ -141,5 +200,5 @@ export function borkov(scene,leaves){
   if(spring){leaves?.color.multiply(tint.setRGB(.82,1.3,.7));ground.color.multiply(tint.setRGB(.6,.92,.55));grass.material.color.multiply(tint.setRGB(.74,1.02,.6))}
  }
  const smoke=chimneys(root,[home.chimney,...smokes.slice(0,2)],0xf0dcc8)
- return {root,home,season,update(dt,t){smoke(dt,t);time.value=home.glass.uniforms.time.value=t;flurry.update(t)}}
+ return {root,home,season,footprint,update(dt,t){settleSnow(dt);smoke(dt,t);time.value=home.glass.uniforms.time.value=t;flurry.update(t)}}
 }

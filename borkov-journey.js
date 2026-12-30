@@ -12,7 +12,7 @@ const bz=inside.bed[1],size=.52
 // On the sheet x runs to the east (her right), y to the north and z to her eyes,
 // in metres from its middle. The paper bows a little between her hands.
 const place=(u,v)=>[(u-.5)*size,(v-.5)*size]
-const bow=(u,v)=>-.016*cos(PI*(u-.5))-.02*smoothstep(abs(u-.5),.28,.5)*smoothstep(v,.62,1)+.0012*sin(u*23)*sin(v*19)
+const bow=(u,v)=>.004*sin(u*24+v*12)*(2*u-1)**8-.016*cos(PI*(u-.5))-.02*smoothstep(abs(u-.5),.28,.5)*smoothstep(v,.62,1)+.0012*sin(u*23)*sin(v*19)
 // Held up, or laid on her knees while nobody plays: middle and slope of the sheet.
 const aloft={at:new V(-1.9,level+.995,bz),lean:1.13},laid={at:new V(-1.68,level+.755,bz),lean:.1}
 // The painted mountains slow the walk down: their height, for a map 86 cm wide.
@@ -104,6 +104,15 @@ const chart=()=>canvas(1024,1024,(c,W)=>{
   words.forEach((t,i)=>{const [tx,ty]=[s.id==='jezero'?x-6:x,y+q*.5+28+i*33];c.strokeText(t,tx,ty);c.fillStyle='#3b2517';c.fillText(t,tx,ty)})
  }
  c.strokeStyle='#8a3a28';c.lineWidth=7;c.strokeRect(14,14,W-28,W-28);c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(25,25,W-50,W-50)
+ // Dirt along the folds and deckled edges.
+ for(let i=0;i<4;i++){
+  c.save();c.translate(W/2,W/2);c.rotate(i*PI/2);c.translate(-W/2,-W/2)
+  const g=c.createLinearGradient(0,0,0,W*.07)
+  g.addColorStop(0,'#80512380');g.addColorStop(1,'#b7832c00')
+  c.fillStyle=g;c.fillRect(0,0,W,W*.07)
+  for(let j=0;j<90;j++){c.fillStyle='#77492522';c.fillRect((j*91.81%100)*W/100,4+12*sin(j*14),8,12)}
+  c.restore()
+ }
  // Creases of a sheet that was folded into a book.
  for(const f of [.25,.5,.75])for(const [a,b] of [[1,0],[0,1]]){const g=a?c.createLinearGradient(f*W-9,0,f*W+9,0):c.createLinearGradient(0,f*W-9,0,f*W+9);g.addColorStop(0,'#6b4c2a00');g.addColorStop(.5,'#6b4c2a42');g.addColorStop(.52,'#fff6dc52');g.addColorStop(1,'#fff6dc00');c.fillStyle=g;a?c.fillRect(f*W-9,0,18,W):c.fillRect(0,f*W-9,W,18)}
 })
@@ -152,7 +161,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  const trail=new T.InstancedMesh(new T.CircleGeometry(.0028,8),new T.MeshBasicMaterial({color:0x7a3524,transparent:true,opacity:.8,depthWrite:false}),260),m=new T.Object3D();trail.frustumCulled=false;trail.count=0;trail.renderOrder=3;root.add(trail)
  const cut=paper();cut.repeat.set(1/3,1)
  const tall=.088,pupil=new T.Mesh(new T.PlaneGeometry(tall*.8,tall).translate(0,tall*.47,0),new T.MeshStandardMaterial({map:cut,alphaTest:.5,side:T.DoubleSide,roughness:.9,emissive:0xffffff,emissiveMap:cut,emissiveIntensity:.32}));pupil.frustumCulled=false;root.add(pupil)
- const shade=patch(0,0,.05,new T.MeshBasicMaterial({map:canvas(64,64,c=>{const g=c.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'#1a0f06b0');g.addColorStop(1,'#1a0f0600');c.fillStyle=g;c.fillRect(0,0,64,64)}),transparent:true,depthWrite:false}),0);shade.geometry=new T.PlaneGeometry(.046,.02)
+ const shade=patch(0,0,.05,new T.MeshBasicMaterial({map:canvas(64,64,c=>{const g=c.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'#1a0f06b0');g.addColorStop(1,'#1a0f0600');c.fillStyle=g;c.fillRect(0,0,64,64)}),transparent:true,depthWrite:false}),0);shade.geometry=new T.PlaneGeometry(.059,.026)
  // Her thumbs lie over the edge, the fingers are behind the paper.
  const flesh=new T.MeshStandardMaterial({color:0xe9b08b,roughness:.8}),thumbs=[-1,1].map(s=>{const g=new T.CapsuleGeometry(.0078,.03,5,12).rotateZ(PI/2-s*.35),o=new T.Mesh(g,flesh);root.add(o);return o})
  // A straw from the floor, seven and twenty centimetres of it.
@@ -192,10 +201,26 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   if(next===2)say('Dneska mě prsty moc neposlouchají.',sore);else spoken=null
   hint(next===2?'Zlý den. Když se posadí, stačí počkat.':'')
  }
+ // Project the reed onto the bent page, fading before the edge.
+ const trace=new T.Mesh(new T.PlaneGeometry(.004,1,1,10),new T.MeshBasicMaterial({transparent:true,opacity:.22,color:0x492c16,depthWrite:false,side:T.DoubleSide}))
+ trace.frustumCulled=false;root.add(trace)
+ const localHand=new V()
+ function projectReed(x,y){
+  root.worldToLocal(localHand.copy(girl.right))
+  const dx=localHand.x-x+.012,dy=localHand.y-y-.012,length=max(.001,hypot(dx,dy))
+  const p=trace.geometry.attributes.position
+  for(let i=0;i<p.count;i++){
+   const f=(i>>1)/10*min(1,reed/length),w=(i%2-.5)*.004
+   const a=clamp(x+dx*f+w*dy/length,-size/2,size/2),b=clamp(y+dy*f-w*dx/length,-size/2,size/2)
+   p.setXYZ(i,a,b,bow(a/size+.5,b/size+.5)+.0015)
+  }
+  p.needsUpdate=true
+ }
  // The left hand has the edge all the time, the right one leads the straw and
  // takes the other corner while Verunka tells about a place.
  function hold(dt){
   const lead=phase==='walk'?1:0;grasp=damp(grasp,1-lead,5,dt);const shown=held>.6,whole=open>.97
+  trace.visible=wanted&&shown&&whole&&grasp<.15
   pupil.visible=shade.visible=whole
   if(wanted&&held>.25){
    const [x,y]=place(...tip),free=1-grasp
@@ -206,6 +231,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    // The straw points at the map, or hangs from her fingers beside it.
    toRoom(nib,x,y,bow(...tip)+.004);toRoom(aside,.5*size+.09,-.36,.03);nib.lerp(aside,grasp);straw.visible=shown
    straw.position.copy(nib);straw.quaternion.setFromUnitVectors(Y,north.subVectors(girl.right,nib).normalize());stand()
+   if(trace.visible)projectReed(x,y)
    spot.position.set(x,y,bow(...tip)+.0045);spot.visible=shown&&free>.6;spot.scale.setScalar(1+.12*sin(clock*5))
   }else straw.visible=spot.visible=false
   // The thumbs go with the palms, wherever those have come.

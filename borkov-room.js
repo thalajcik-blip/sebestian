@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {masonry,dice} from './brno-masonry.js'
 import {washes,motes} from './brno-details.js'
-import {plastered,floor,straw,plainCross} from './borkov-boards.js'
+import {plastered,boards,floor,straw,plainCross} from './borkov-boards.js'
 import {pictureMap} from './pictures.js'
 import {writing} from './borkov-quill.js'
 import {glazing} from './borkov-glass.js'
@@ -41,23 +41,26 @@ export function parlour(scene){
  walls.box('plaster',lime,0,high/2,-deep-.05,2*wide+.2,high+.2,.1);walls.box('plaster',lime,-wide-.05,high/2,0,.1,high+.2,2*deep+.2)
  for(let i=0;i<20;i++)k.box('wood',shade(0x6f563d),-wide+.15+i*.3,high+.03,0,.29,.05,2*deep)
  for(const z of [-1.7,0,1.7])k.box('wood',0x4f3a28,0,high-.07,z,2*wide,.17,.19)
+ // Reuse the floor's grain atlas, with the grain along the longest edge.
+ const timber=boards(53)
+ const plank=(c,x,y,z,w,h,d)=>timber.board(c,x,y,z,w,h,d,h>w&&h>d?'y':d>w?'z':'x')
  // ---- Window: a deep sill, a frame and two wings opened into the evening.
- k.box('wood',old,wx,sill-.02,deep+.12,pane[0]+.14,.05,.5)
- for(const s of [-1,1])k.box('wood',old,wx+s*(pane[0]/2-.025),sill+pane[1]/2,deep+.24,.055,pane[1],.07)
- for(const y of [sill+.03,sill+pane[1]-.03])k.box('wood',old,wx,y,deep+.24,pane[0],.055,.07)
+ plank(old,wx,sill-.02,deep+.12,pane[0]+.14,.05,.5)
+ for(const s of [-1,1])plank(old,wx+s*(pane[0]/2-.025),sill+pane[1]/2,deep+.24,.055,pane[1],.07)
+ for(const y of [sill+.03,sill+pane[1]-.03])plank(old,wx,y,deep+.24,pane[0],.055,.07)
  const wings=masonry()
  for(const s of [-1,1])wings.at(wx+s*(pane[0]/2-.03),0,deep+.3,s*1.05,()=>{for(const [x,y,w,h] of [[0,.5,.04,.94],[-s*.42,.5,.04,.94],[-s*.21,.05,.42,.04],[-s*.21,.5,.42,.032],[-s*.21,.95,.42,.04]])wings.box('wood',old,x,sill+y,0,w,h,.032)})
  // ---- Bed: posts, boards, straw and a pillow filled last winter.
  const [bx,bz]=inside.bed,left=-2.9,right=-.86,near=bz-.46,back=bz+.46
- for(const [x,h] of [[left,1.08],[right,.86]]){for(const z of [near,back])k.box('wood',dark,x,h/2,z,.075,h,.075);k.box('wood',shade(oak),x,h-.2,bz,.04,.3,.86);k.box('wood',dark,x,h-.03,bz,.06,.055,.92)}
- for(const z of [near,back])k.box('wood',shade(oak),(left+right)/2,.31,z,right-left,.2,.04)
+ for(const [x,h] of [[left,1.08],[right,.86]]){for(const z of [near,back])plank(dark,x,h/2,z,.075,h,.075);plank(shade(oak),x,h-.2,bz,.04,.3,.86);plank(dark,x,h-.03,bz,.06,.055,.92)}
+ for(const z of [near,back])plank(shade(oak),(left+right)/2,.31,z,right-left,.2,.04)
  k.box('plaster',0xcdbb93,(left+right)/2,.4,bz,right-left-.07,.2,.86);for(let i=0;i<40;i++){const x=left+.1+rand()*1.8;k.stick('stone',0xc9aa62,[x,.42,near-.012],[x+.06*(rand()-.5),.36+.05*rand(),near-.035],.004,.003,4)}
  // ---- Table with a bench along the wall, a stool, what is left of the bread.
  const [tx,tz]=inside.table
- for(let i=0;i<4;i++)k.box('wood',shade(oak),tx,.74,tz-.3+i*.2,1.35,.05,.192)
- for(const a of [-1,1])for(const b of [-1,1])k.box('wood',dark,tx+a*.56,.36,tz+b*.3,.075,.72,.075)
- for(const b of [-1,1])k.box('wood',dark,tx,.66,tz+b*.31,1.15,.1,.035)
- k.box('wood',shade(old),tx+.05,.45,-deep+.24,2.5,.055,.34);for(const a of [-1,0,1])k.box('wood',dark,tx+.05+a*1.05,.22,-deep+.24,.07,.44,.28)
+ for(let i=0;i<4;i++)plank(shade(oak),tx,.74,tz-.3+i*.2,1.35,.05,.192)
+ for(const a of [-1,1])for(const b of [-1,1])plank(dark,tx+a*.56,.36,tz+b*.3,.075,.72,.075)
+ for(const b of [-1,1])plank(dark,tx,.66,tz+b*.31,1.15,.1,.035)
+ plank(shade(old),tx+.05,.45,-deep+.24,2.5,.055,.34);for(const a of [-1,0,1])plank(dark,tx+.05+a*1.05,.22,-deep+.24,.07,.44,.28)
  const seat=masonry(),stool=new T.Group();stool.position.set(.02,0,-1.2);root.add(stool)
  seat.turned('wood',shade(old),0,.4,0,[[0,0],[.17,0],[.175,.04],[0,.045]],20);for(let i=0;i<3;i++){const a=i*2.1;seat.stick('wood',dark,[.15*cos(a),0,.15*sin(a)],[.09*cos(a),.41,.09*sin(a)],.017)}
  seat.build(stool,false)
@@ -75,26 +78,70 @@ export function parlour(scene){
  laid.turned('stone',0xb98d58,tx+.1,.765,tz+.12,[[0,0],[.05,0],[.105,.05],[.11,.062],[.1,.06],[.05,.02],[0,.018]],22)
  laid.ball('plaster',0x9c6a3c,tx+.36,.8,tz-.1,.12,.06,.09,16);laid.box('plaster',0xe0c79c,tx+.27,.8,tz-.1,.006,.085,.13)
  laid.build(table,false)
+ const tabletop=washes(table)
+ for(const [x,z,w] of [[-.42,-.08,.27],[.1,.12,.32],[.36,-.1,.39]])tabletop.spot(tx+x,.766,tz+z,w,w*.87,0x211405,.72)
+ tabletop.finish()
+ for(const chair of [stool,perch]){
+  const shade=washes(chair)
+  shade.spot(0,.009,0,.68,.68,0x1e120a,.42)
+  for(let i=0;i<3;i++){
+   const angle=i*2.094+(chair===perch?.5:0)
+   shade.spot(.15*cos(angle),.01,.15*sin(angle),.14,.14,0x1e120a,.81)
+  }
+  shade.finish()
+ }
  // Candle in a tin holder.
  const candle=[tx-.12,.767,tz-.16]
  k.turned('stone',0x5b544a,...candle,[[0,0],[.06,0],[.065,.012],[.02,.014],[.018,.03],[0,.03]],18);k.turned('plaster',0xeadfbe,candle[0],candle[1]+.02,candle[2],[[0,0],[.013,0],[.012,.085],[0,.088]],12)
+ k.stick('stone',0x37291b,[candle[0],.868,candle[2]],[candle[0]+.002,.886,candle[2]],.0015,.001,5)
+ for(let i=0;i<5;i++)k.ball('plaster',0xe8d8ae,candle[0]+.011*cos(i*2),.855-.005*i,candle[2]+.011*sin(i*2),.004,.012+.005*i,.004,7)
+ const halo=washes(root,true)
+ halo.spot(candle[0],.9,candle[2],.34,.38,0xff9637,.53,0,true)
+ const glow=halo.finish()
  const flame=new T.Mesh(new T.SphereGeometry(1,10,8).scale(.0065,.017,.0065),new T.MeshBasicMaterial({color:new T.Color(3.4,2,.8)}));flame.position.set(candle[0],candle[1]+.127,candle[2]);root.add(flame)
- // ---- Oven with a ledge to sit on, its mouth and a pot of cabbage soup.
+ const tips=flame.geometry.attributes.position
+ for(let i=0;i<tips.count;i++){
+  const f=1-tips.getY(i)*30
+  tips.setXYZ(i,tips.getX(i)*f,tips.getY(i),tips.getZ(i)*f)
+ }
  const [ox,oz]=inside.oven
+ const smoke=motes(root,Array.from({length:14},(_,i)=>[ox-.08+.05*sin(i),1.58+.022*i,oz+.3+.04*cos(i)]).flat(),0xe2ddd1,.057)
+ const snowCap=new T.Mesh(new T.SphereGeometry(1,16,8).scale(.48,.036,.12),new T.MeshStandardMaterial({color:0xe6ecf9}))
+ snowCap.position.set(wx,sill+.04,deep+.325);root.add(snowCap);snowCap.visible=false
+ const springTable=masonry()
+ for(const x of [tx-.2,tx+.49]){
+  springTable.turned('stone',x<tx?0x536953:0x9c533c,x,.766,tz+.17,[[0,0],[.045,0],[.052,.09],[.043,.09],[.038,.018],[0,.018]],16)
+  springTable.put('stone',new T.TorusGeometry(.026,.006,5,12).translate(x+.052,.815,tz+.17),0x845d43)
+ }
+ const cups=springTable.build(table,false)
+ cups.visible=false
+ // ---- Oven with a ledge to sit on, its mouth and a pot of cabbage soup.
  walls.box('plaster',0xd9cdb4,ox,.24,oz,1.5,.48,1.8);walls.box('plaster',0xe2d8c2,ox+.12,.88,oz-.1,1.25,.84,1.5);walls.box('plaster',0xcfc2a7,ox+.12,1.33,oz-.1,1.33,.07,1.58);walls.box('plaster',0xd6cab0,ox+.35,1.85,oz-.45,.55,1,.5)
- k.box('wood',old,ox-.72,.5,oz,.34,.045,1.78)
+ plank(old,ox-.72,.5,oz,.34,.045,1.78)
  k.box('stone',0x1a1310,ox-.512,.86,oz+.2,.02,.36,.42);for(const [y,z,h,w] of [[1.06,.2,.05,.54],[.86,-.05,.4,.05],[.86,.45,.4,.05]])k.box('stone',0x574c40,ox-.52,y,oz+z,.03,h,w)
  k.turned('stone',0x4b3b30,ox-.08,1.365,oz+.3,[[0,0],[.1,0],[.14,.07],[.135,.15],[.11,.18],[.12,.2],[.105,.2],[.1,.17],[0,.12]],22)
  k.turned('stone',0x9a6a42,ox+.32,1.365,oz+.42,[[0,0],[.06,0],[.09,.06],[.07,.13],[.06,.13],[0,.05]],20)
- const embers=new T.Mesh(new T.PlaneGeometry(.38,.13).rotateY(-PI/2),new T.MeshBasicMaterial({color:new T.Color(.95,.3,.07),transparent:true,opacity:.5}));embers.position.set(ox-.53,.75,oz+.2);root.add(embers)
+ // A single painted bed of cinders. The ash stays visible between pulses.
+ const coal=painted(256,96,c=>{
+  const roll=dice(835)
+  for(let i=0;i<190;i++){
+   const x=roll()*256,y=96-roll()*(64+18*sin(.1*x)),r=4+roll()*15
+   const g=c.createRadialGradient(x,y,0,x,y,r)
+   g.addColorStop(0,['#ffe591','#ff8034','#db3a09','#52231a','#493934'][i%5])
+   g.addColorStop(.75,'#792411');g.addColorStop(1,'#180d09')
+   c.fillStyle=g;c.beginPath();c.ellipse(x,y,r,.54*r,roll()-.5,0,2*PI);c.fill()
+  }
+ })
+ const embers=new T.Mesh(new T.PlaneGeometry(.38,.13).rotateY(-PI/2),new T.MeshBasicMaterial({map:coal,color:new T.Color(1.7,1.05,.9),transparent:true,opacity:.5}));embers.position.set(ox-.53,.75,oz+.2);root.add(embers)
  for(let i=0;i<9;i++)k.stick('wood',shade(0x7d6245),[ox-.55-.06*(i%3),.04+.075*(i/3|0),1.12-1.8-.1],[ox-.5-.06*(i%3),.045+.075*(i/3|0),-.28],.034,.032,6)
+ for(let i=0;i<17;i++)k.ball('stone',i%3?0x473832:0x82766c,ox-.54,.693,oz+.015+.022*i,.019,.009+.01*sin(i)**2,.018,6)
  // ---- Door to the hall, a peg with a shawl, a broom, a chest.
- for(let i=0;i<5;i++)k.box('wood',shade(old),wide+.06,.93,dz-.36+i*.18,.045,1.82,.174);for(const y of [.4,1.5])k.box('wood',dark,wide+.03,y,dz,.03,.1,.84)
- for(const s of [-1,1])k.box('wood',dark,wide-.005,.94,dz+s*.5,.08,1.9,.09);k.box('wood',dark,wide-.005,1.88,dz,.08,.09,1.1);k.box('stone',iron,wide+.02,.98,dz-.34,.03,.14,.03)
- k.box('wood',dark,wide-.02,1.62,-.18,.03,.07,.6);for(const z of [-.36,-.18,0])k.stick('wood',dark,[wide-.03,1.62,z],[wide-.12,1.65,z],.011)
+ for(let i=0;i<5;i++)plank(shade(old),wide+.06,.93,dz-.36+i*.18,.045,1.82,.174);for(const y of [.4,1.5])plank(dark,wide+.03,y,dz,.03,.1,.84)
+ for(const s of [-1,1])plank(dark,wide-.005,.94,dz+s*.5,.08,1.9,.09);plank(dark,wide-.005,1.88,dz,.08,.09,1.1);k.box('stone',iron,wide+.02,.98,dz-.34,.03,.14,.03)
+ plank(dark,wide-.02,1.62,-.18,.03,.07,.6);for(const z of [-.36,-.18,0])k.stick('wood',dark,[wide-.03,1.62,z],[wide-.12,1.65,z],.011)
  k.stick('wood',0x9a8058,[2.86,.32,1.72],[2.93,1.5,1.86],.013);for(let i=0;i<34;i++){const a=i*2.4;k.stick('stone',0x9a7f4c,[2.86,.36,1.72],[2.83+.075*cos(a),.01,1.68+.075*sin(a)],.005,.004,4)}
- k.box('wood',shade(0x6f5a48),1.95,.24,2.2,1,.42,.46);k.box('wood',0x5b4736,1.95,.47,2.2,1.06,.05,.5);k.box('stone',iron,1.95,.36,1.965,.09,.13,.02)
- k.box('wood',old,wide+.05,.012,dz,.3,.03,.94)
+ plank(shade(0x6f5a48),1.95,.24,2.2,1,.42,.46);plank(0x5b4736,1.95,.47,2.2,1.06,.05,.5);k.box('stone',iron,1.95,.36,1.965,.09,.13,.02)
+ plank(old,wide+.05,.012,dz,.3,.03,.94)
  // ---- Straw from the bed, from the door and what the broom has left behind.
  straw(k,[[-1.85,1.75,1.1,.55,150],[-1.1,1.1,1.15,.4,130],[2.25,.85,.6,.6,95],[2.66,1.5,.2,.26,110,.05],[1.4,-.3,.6,.45,60],[-1.2,-1.2,1.2,.8,75],[0,.1,2.7,2.2,170]])
  // ---- A plain cross over the bed, two small paintings on glass by the table.
@@ -113,19 +160,50 @@ export function parlour(scene){
  k.put('stone',new T.TubeGeometry(line,60,.0055,5),0x5d6b33)
  const p=new V()
  const blade=leafBlade()
- const vine=masonry(),leaf=(x,y,z,s,a,c)=>vine.put('stone',blade.clone().scale(s,s,-s).rotateX(-.35+.35*sin(a*1.7)).rotateZ(.55*sin(a*2.3)).rotateY(.55*cos(a)).translate(x,y,z),c)
- for(let i=0;i<58;i++){line.getPoint((i+.7)/58,p);const a=i*2.4,r=.04+.025*rand();leaf(p.x+r*cos(a),p.y+r*sin(a)*.8,p.z-.03-.03*rand(),.05+.026*rand(),a,[0x456529,0x587a34,0x375722,0x6a8a3f][i%4])}
+ // A raised, pale midrib on each leaf, batched with the stems.
+ const vein=(x,y,z,s,a)=>{
+  const points=[0,.25,.5,.75,1].map(f=>new V(0,-s*f,-.22*s*f*f-.0006)
+   .applyEuler(new T.Euler(-.35+.35*sin(a*1.7),.55*cos(a),.55*sin(a*2.3),'XZY')).add(new V(x,y,z)))
+  vine.put('stone',new T.TubeGeometry(new T.CatmullRomCurve3(points),4,.0007,3),0x92ad60)
+ }
+ const vine=masonry(),leaf=(x,y,z,s,a,c)=>{vein(x,y,z,s,a);vine.put('stone',blade.clone().scale(s*(.87+.19*sin(a)),s,-s).rotateX(-.35+.35*sin(a*1.7)).rotateZ(.55*sin(a*2.3)).rotateY(.55*cos(a)).translate(x,y,z),c)}
+ for(let i=0;i<58;i++){line.getPoint((i+.7)/58,p);const a=i*2.4,r=.04+.025*rand();leaf(p.x+r*cos(a),p.y+r*sin(a)*.8,p.z-.03-.03*rand(),.05+.026*rand(),a,[0x69923c,0x769549,0x547536,0x89a74a][i%4])}
  for(const f of [.2,.52,.8]){line.getPoint(f,p);k.put('stone',new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:14},(_,i)=>new V(p.x-.02-.009*i+.016*cos(i*1.1),p.y-.011*i,p.z-.05+.014*sin(i*1.1)))),30,.0023,4),0x7c8f47)}
  // ---- The siskin in a cage bent from willow.
  const cage=[wx-.2,1.5,deep-.16],r=.13
  k.turned('wood',0x8a6a42,cage[0],cage[1]-.01,cage[2],[[0,0],[r+.012,0],[r+.012,.02],[0,.02]],20)
- for(let i=0;i<18;i++){const a=i/18*2*PI;k.put('wood',new T.TubeGeometry(new T.CatmullRomCurve3([[0,1],[.17,1],[.25,.7],[.29,0]].map(([h,f])=>new V(cage[0]+r*f*cos(a),cage[1]+h,cage[2]+r*f*sin(a)))),9,.0025,4),0x9c7d50)}
+ for(let i=0;i<18;i++){const a=i/18*2*PI;k.put('wood',new T.TubeGeometry(new T.CatmullRomCurve3([[0,1],[.17,1],[.25,.7],[.29,0]].map(([h,f])=>new V(cage[0]+r*f*cos(a),cage[1]+h,cage[2]+r*f*sin(a)))),9,.0024+.0006*sin(a*7),4),0x886339)}
  k.put('wood',new T.TorusGeometry(r,.004,5,24).rotateX(PI/2).translate(cage[0],cage[1]+.16,cage[2]),0x7d5f3a);k.stick('wood',0x5e4a33,[cage[0],cage[1]+.29,cage[2]],[cage[0],high-.06,cage[2]],.0035,.0035,5);k.stick('wood',0x7d5f3a,[cage[0]-r,cage[1]+.08,cage[2]],[cage[0]+r,cage[1]+.08,cage[2]],.005,.005,6)
  plastered(walls.build(root,false).children[0],high,.27)
+ timber.build(root)
+ const worn=dice(180)
+ for(const x of [left,right])for(const z of [near,back]){
+  k.box('wood',0xb59164,x,x===left?1.08:.86,z,.078,.008,.078)
+  k.stick('stone',0x473224,[x,.32,z-.039],[x,.32,z-.041],.009,.008,7)
+ }
+ for(const x of [tx-.56,tx+.56])for(let i=0;i<4;i++)k.stick('stone',iron,[x,.764,tz-.3+i*.2],[x,.767,tz-.3+i*.2],.006,.005,7)
+ for(const y of [.4,1.5])for(let i=-2;i<=2;i++)k.box('stone',iron,wide+.011,y,dz+i*.18,.006,.014,.014)
+ // Soil, kiln marks, a few seeds and the ties on the willow.
+ k.turned('stone',0x422f21,...pot,[[0,.152],[.078,.15],[.079,.145]],22)
+ for(const h of [.035,.118,.15])k.put('stone',new T.TorusGeometry(.066+.026*Math.min(1,h/.14)+(h>.14?.008:0),.002,4,22).rotateX(PI/2).translate(pot[0],pot[1]+h,pot[2]),0xc77749)
+ for(let i=0;i<23;i++){
+  const a=i*2.4,r=.072*worn()
+  k.box('stone',i%3?0x6a4830:0xa27b56,pot[0]+r*cos(a),pot[1]+.152,pot[2]+r*sin(a),.008,.005,.006)
+ }
+ for(let i=0;i<18;i++){
+  const a=i*PI/9
+  k.box('wood',0x604327,cage[0]+r*cos(a),cage[1]+.16,cage[2]+r*sin(a),.009,.012,.009)
+  k.box('stone',0xc69b56,wx-.28+.21*worn(),sill+.007,deep-.11+.16*worn(),.006,.003,.004)
+ }
+ k.ball('stone',0xd1bb77,wx-.085,sill+.008,deep-.058,.022,.001,.006,8)
+ k.stick('stone',0x806344,[wx-.11,sill+.009,deep-.058],[wx-.056,sill+.009,deep-.058],.0009,.0005,4)
+ k.turned('wood',0x836043,cage[0]+.065,cage[1]+.013,cage[2],[[0,0],[.03,0],[.045,.032],[.038,.033],[0,.023]],12)
  k.build(root,false);const open=wings.build(root,false),green=vine.build(root,false).children[0],turn={value:0};green.material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93})
  // Every leaf turns in its own time, some as far as brown.
+ const breeze={value:0}
+ green.material.emissive.setHex(0x222b0a)
  green.material.onBeforeCompile=s=>{
-  s.uniforms.turn=turn;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;')
+  s.uniforms.turn=turn;s.uniforms.breeze=breeze;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRest;uniform float breeze;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;transformed.z+=.006*sin(breeze+position.x*8.)*sin(position.y*11.);')
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRest;uniform float turn;').replace('#include <color_fragment>',`#include <color_fragment>
    vec3 leaf=floor(vRest*9.);float own=fract(sin(dot(leaf,vec3(12.9,78.2,37.7)))*4375.5),gone=smoothstep(own*.55,own*.55+.45,turn);
    float light=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,(own>.8?vec3(.5,.22,.06):own<.2?vec3(.42,.42,.07):vec3(.92,.58,.06))*(.75+light*5.),gone*.96);`)
@@ -168,7 +246,16 @@ export function parlour(scene){
  for(const [x,z,w,d,a] of [[(left+right)/2,bz,2.7,1.7,.75],[tx,tz,1.9,1.2,.5],[tx,-deep+.24,3,.7,.55],[ox,oz,2.3,2.6,.7],[1.95,2.2,1.5,.9,.6],[.02,-1.2,.6,.6,.45],[0,-deep,6.4,.6,.4],[-wide,0,.6,5.2,.4],[wide,0,.6,5.2,.4]])marks.spot(x,.008,z,w,d,0x1d120a,a)
  // The cross, the candle and the mouth of the oven leave their trace on the lime.
  marks.spot(-wide+.004,1.78,bz+.012,.13,.78,0x2a1a0e,.5,PI/2,true);marks.spot(-wide+.005,1.88,bz+.012,.46,.13,0x2a1a0e,.5,PI/2,true)
- marks.spot(candle[0],1.75,-deep+.004,.7,1.2,0x4a3a2a,.16,0,true);marks.spot(ox-.51,1.17,oz+.2,.62,.36,0x1d140d,.55,-PI/2,true)
+ marks.spot(candle[0],1.75,-deep+.004,.7,1.2,0x4a3a2a,.16,0,true);marks.spot(ox-.518,1.17,oz+.2,.62,.36,0x1d140d,.55,-PI/2,true)
+ for(const x of [left,right])for(const z of [near,back])marks.spot(x,.01,z,.32,.28,0x271804,.8)
+ for(const a of [-1,1])for(const b of [-1,1])marks.spot(tx+a*.56,.009,tz+b*.3,.29,.26,0x211505,.9)
+ for(const [x,z,w] of [[pot[0],pot[2],.25],[wx-.46,deep-.09,.13]])marks.spot(x,sill+.006,z,w,w,0x271407,.8)
+ marks.spot(candle[0],.766,candle[2],.25,.19,0x271407,.8)
+ marks.spot(ox-.518,1.16,oz+.2,1.08,.67,0x26160d,.56,-PI/2,true)
+ marks.spot(ox+.24,1.74,-deep+.012,1.8,2,0x33231b,.38,0,true)
+ for(const x of [-wide+.003,wide-.003])marks.spot(x,1.06,-deep+.04,.85,4,0x391f0c,.35,PI/2,true)
+ marks.spot(wide-.01,1,dz+.48,.53,2.2,0x382107,.34,-PI/2,true)
+ for(const x of [-wide+.1,wide-.1])marks.spot(x,1.14,-deep+.003,1.14,4,0x391f0c,.23,0,true)
  const stains=marks.finish()
  const contact=()=>{const s=washes(root);s.spot(0,0,0,1,1,0x140c06,.62);const m=s.finish();m.position.y=.01;m.renderOrder=1;m.visible=false;return m}
  const under=Array.from({length:6},contact)
@@ -177,7 +264,7 @@ export function parlour(scene){
  // ---- What the window shows and the patch of evening sun on the wall.
  const meadows=outlook(),fields=outlook(['#9aa4b2','#c3c4c0','#d9d3c2'],['#8a7449','#5e5535'],['#8b8a90','#a08a58','#8d7c64','#b8862f']),greens=outlook(['#7fa8d6','#c4dcea','#e2ecdf'],['#8fae58','#5c7d38'],['#8ea1a0','#9dbb62','#b3a483','#f1ece2']),snows=outlook(['#a9b4c6','#c9d0da','#d9dde3'],['#cfd6e2','#aab4c8'],['#9aa3b4','#dde3ec','#bcc5d3','#77727a'])
  const view=new T.Mesh(new T.PlaneGeometry(3.4,2.5).rotateY(PI),new T.MeshBasicMaterial({map:meadows}));view.position.set(wx,sill+.45,deep+1.15);root.add(view)
- const patch=painted(128,128,c=>{c.fillStyle='#000';c.fillRect(0,0,128,128);c.shadowBlur=9;c.shadowColor=c.fillStyle='#fff';c.fillRect(18,16,40,42);c.fillRect(70,16,40,42);c.fillRect(18,68,40,42);c.fillRect(70,68,40,42)})
+ const patch=painted(128,128,c=>{c.fillStyle='#000';c.fillRect(0,0,128,128);c.translate(12,0);c.transform(.89,.065,-.09,.92,0,0);c.filter="blur(4px)";c.shadowBlur=13;c.shadowColor=c.fillStyle='#fff';c.fillRect(18,16,40,42);c.fillRect(70,16,40,42);c.fillRect(18,68,40,42);c.fillRect(70,68,40,42);c.fillStyle="#333";for(let i=0;i<12;i++){c.beginPath();c.ellipse(17+i*8,22+10*sin(i*.5),6,11,i,0,2*PI);c.fill()}})
  const beam=new T.Mesh(new T.PlaneGeometry(.95,.8),new T.MeshBasicMaterial({map:patch,color:0,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));beam.position.set(.55,1.42,-deep+.012);root.add(beam)
 
  // ---- Two lamps in every hour: the window and the candle.
@@ -220,7 +307,7 @@ export function parlour(scene){
   // Summer with open wings, or autumn behind the panes. f turns the leaves of
   // the passion flower yellow, one after another.
   season(name,f=1){
-   const winter=name==='zima',autumn=name==='podzim'||winter;open.visible=!autumn;shut.visible=bell.visible=autumn;table.visible=true;view.material.map=winter?snows:autumn?fields:name==='jaro'?greens:meadows
+   const winter=name==='zima',autumn=name==='podzim'||winter;snowCap.visible=winter;cups.visible=name==='jaro';open.visible=!autumn;shut.visible=bell.visible=autumn;table.visible=true;view.material.map=winter?snows:autumn?fields:name==='jaro'?greens:meadows
    this.yellow(autumn?f:0);if(!autumn)stool.position.set(.02,0,-1.2)
   },
   yellow(f){yellow=turn.value=f},
@@ -255,9 +342,13 @@ export function parlour(scene){
    bulbs[1].position.lerpVectors(taper,hearth,now.oven);bulbs[0].position.lerpVectors(pale,blaze,now.fire);flame.visible=now.oven<.5
    if(shut.visible){const u=glass.uniforms,[r,g,b]=now.pane;u.time.value=t;u.rain.value=now.rain;u.frost.value=now.frost;u.bright.value.setRGB(r*1.05+.03,g*1.05+.03,b*1.05+.03);u.dark.value.setRGB(r*.2,g*.2,b*.19)}
    rung=max(0,rung-dt);bell.rotation.z=.32*rung*sin(t*11);bell.rotation.x=.12*rung*sin(t*9)
-   view.material.color.setRGB(...now.pane);beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun);flame.scale.set(1,f,1);embers.material.opacity=.35+.12*now.oven+.3*now.fire+.2*f*sin(t*2.1)**2
+   smoke(t,.085*(now.fire+now.oven),.09)
+   glow.visible=flame.visible;glow.material.opacity=.83*f;flame.rotation.z=.12*sin(t*8)+.065*sin(t*19)
+   view.material.color.setRGB(...now.pane);beam.position.x=.55+(now.sun-.85)*.8;beam.rotation.z=.06+.09*now.sun;beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun);flame.scale.set(1,f,1);embers.material.opacity=.18+.41*now.oven+.28*now.fire+.13*f*sin(t*2.1)**2
    stains.material.color.setScalar(min(1,now.all/.72)**1.4*(1-.5*now.rain))
-   dust(t,.1+.4*now.sun,.12)
+   dust(t,.055+.54*now.sun,.12)
+   if(open.visible)breeze.value+=dt*1.35
+   bird.scale.y=1+.025*sin(t*4)+.065*max(0,sin(t*1.6))**18
    song=max(0,song-dt)
    const n=Math.floor(t*1.3),q=((sin(n*91.7)*4375.5)%1+1)%1
    crown.rotation.y=T.MathUtils.damp(crown.rotation.y,1.7*(q-.5),14,dt);crown.rotation.x=song?-.35+.12*sin(t*31):.05

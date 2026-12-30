@@ -23,13 +23,13 @@ function limewash(foot){
  // Hands smoothed the clay, so it swells and sinks.
  for(let i=0;i<260;i++){
   const x=rand()*w,y=rand()*h,a=26+rand()*90,b=a*(.4+.4*rand()),up=rand()<.5
-  for(const [g,tone,deep] of [[c,up?'255,253,247':'150,132,104',up?.16:.085],[r,up?'255,255,255':'0,0,0',.16]]){
+  for(const [g,tone,deep] of [[c,up?'255,253,247':'150,132,104',up?.19:.14],[r,up?'255,255,255':'0,0,0',.16]]){
    const f=g.createRadialGradient(0,0,0,0,0,a);f.addColorStop(0,`rgba(${tone},${deep})`);f.addColorStop(1,`rgba(${tone},0)`)
    g.save();g.translate(x,y);g.rotate((i%7-3)*.2);g.scale(1,b/a);g.fillStyle=f;g.fillRect(-a,-a,2*a,2*a);g.restore()
   }
  }
  // Strokes of the brush, crossing each other.
- for(let i=0;i<2300;i++){
+ for(let i=0;i<1620;i++){
   const x=rand()*w,y=rand()*h,a=(rand()<.5?.5:-.6)+.7*(rand()-.5),l=16+rand()*54,light=rand()<.55
   for(const g of [c,r]){g.strokeStyle=light?'#fffdf6':g===c?'#a8977a':'#303030';g.globalAlpha=g===c?light?.2:.085:.13;g.lineWidth=1.5+(i%9);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l*.5*cos(a),y+l*.5*sin(a)+5,x+l*cos(a),y+l*sin(a));g.stroke()}
  }
@@ -40,7 +40,7 @@ function limewash(foot){
  for(let i=0;i<900;i++){const x=rand()*w,y=line(x)+4+rand()*(h-line(x)),l=8+rand()*44;c.globalAlpha=.1+.14*rand();c.strokeStyle=['#7d6443','#d2b88e','#94784f'][i%3];c.lineWidth=1+rand()*4;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y+3*(rand()-.5));c.stroke()}
  const damp=c.createLinearGradient(0,h-34,0,h);damp.addColorStop(0,'#5a432800');damp.addColorStop(1,'#5a432888');c.globalAlpha=1;c.fillStyle=damp;c.fillRect(0,h-34,w,34)
  // Here and there the lime has come off and the clay with chaff shows.
- for(const [x,y,a,b] of [[190,552,30,13],[1190,560,38,12],[1790,548,25,14]]){
+ for(const [x,y,a,b] of [[190,552,30,13],[1190,560,38,12],[1790,548,25,14],[741,513,10,7],[750,502,4,3],[1550,541,14,9],[1165,544,6,3]]){
   const shape=(g,f)=>{g.beginPath();for(let i=0;i<=30;i++){const q=i/30*2*PI,k=f*(.9+.09*sin(q*3+x)+.05*sin(q*5+y));g.lineTo(x+a*k*cos(q),y+b*k*sin(q))}g.closePath()}
   c.globalAlpha=.7;c.fillStyle='#fffdf8';shape(c,1.14);c.fill();c.globalAlpha=1;c.fillStyle='#b8976a';shape(c,1);c.fill()
   c.save();c.clip();for(let i=0;i<a*b*.09;i++){const q=rand()*PI,l=3+rand()*9,u=x+(rand()-.5)*2.3*a,v=y+(rand()-.5)*2.3*b;c.globalAlpha=.3+.4*rand();c.strokeStyle=['#866a45','#dcc48f','#9d7d52'][i%3];c.lineWidth=.8+rand();c.beginPath();c.moveTo(u,v);c.lineTo(u+l*cos(q),v+l*sin(q));c.stroke()}
@@ -48,9 +48,9 @@ function limewash(foot){
   r.globalAlpha=1;r.fillStyle='#4a4a4a';shape(r,1);r.fill()
  }
  // Hairline cracks.
- for(let i=0;i<6;i++){
+ for(let i=0;i<11;i++){
   let x=rand()*w,y=rand()*h*.6;const way=rand()<.5?1:-1,p=[[x,y]];for(let j=0;j<7+i%5;j++){x+=way*(rand()*18-4);y+=5+rand()*15;p.push([x,y])}
-  for(const [g,tone,alpha,wide] of [[c,'#6f5c42',.2,.9],[r,'#000000',.22,2]]){g.globalAlpha=alpha;g.strokeStyle=tone;g.lineWidth=wide;g.beginPath();p.forEach(q=>g.lineTo(...q));g.stroke()}
+  for(const [g,tone,alpha,wide] of [[c,'#6f5c42',.28,1.15],[r,'#000000',.22,2]]){g.globalAlpha=alpha;g.strokeStyle=tone;g.lineWidth=wide;g.beginPath();p.forEach(q=>g.lineTo(...q));g.stroke()}
  }
  return {map:texture(c),bumpMap:texture(r,false)}
 }
