@@ -5,6 +5,7 @@ import * as T from 'three'
 import {sheet} from './spring-girl.js'
 import {level,inside} from './borkov-room.js'
 import {suppleNeck} from './borkov-neck.js'
+import {draped} from './borkov-shawl.js'
 
 const {sin,cos,PI,max,min,abs,exp,hypot}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
 export const name='Verunka'
@@ -21,7 +22,7 @@ export function cover(x,z){
 export function knitted(bust,material,[main,edge,deep]=[0x8c5a4c,0xc79a7a,0x6a4238]){
   const parts=[],wool=new T.Color(main),stripe=new T.Color(edge),dark=new T.Color(deep)
   sheet((g)=>parts.push(g),72,18,(u,v,tone)=>{
-   const a=PI*(2*u-1)*.985,front=smoothstep(cos(a),.2,.95),back=smoothstep(-cos(a),.1,1),side=abs(sin(a))
+   const a=PI*(2*u-1),front=smoothstep(cos(a),.2,.95),back=smoothstep(-cos(a),.1,1),side=abs(sin(a))
    const y=lerp(101.5,81-7*back+3*front,v),k=smoothstep(v,0,.36),rx=lerp(6.4,24.4,k)*(1-.06*v),rz=lerp(6.2,14.6,smoothstep(v,0,.6))+1.5*front*v
    const drop=5.2*k*side**2.4*(1-v*.6),fold=.35*sin(a*17+v*3)*v+.22*sin(a*41)*v
    const row=(v*26)%1<.5?0:.1
@@ -36,6 +37,7 @@ export function knitted(bust,material,[main,edge,deep]=[0x8c5a4c,0xc79a7a,0x6a42
    tone.copy(wool).lerp(dark,.25*(sin(u*19)*.5+.5));if(v>.9)tone.copy(stripe);return [x,y,z]
   })
   for(const g of ends)bust.add(new T.Mesh(g,material))
+  return {shawl:parts[0],ends}
 }
 export function verunka(play){
  const girl=play.kid(name,true,look),frame=girl.root,body=frame.children[0],[hips,standing,lap]=body.children
@@ -46,7 +48,7 @@ export function verunka(play){
  hips.rotation.x=-.3;const nape=suppleNeck(bust,neck,head,standing.material,.93)
  frame.traverse(o=>{if(o.isMesh)o.castShadow=false})
 
- knitted(bust,standing.material)
+ const wrap=draped(bust,knitted(bust,standing.material))
 
  // ---- Pillow and the blanket over her legs.
  const bed=new T.Group();bed.position.y=level;bed.visible=false;play.scene.add(bed)
@@ -130,7 +132,7 @@ export function verunka(play){
    lean=damp(lean,pose==='work'?.3:0,5,dt);low=damp(low,down,3,dt);hips.rotation.x=-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:.1,3,dt);hips.rotation.y=turned+nape.chest
    const flat=pose==='pray'||pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    girl.hands([goalR.copy(right).setY(right.y+level),goalL.copy(left).setY(left.y+level)],1,flat)
-   nape.update(dt,t,aim.copy(watch??to),glad)
+   wrap();nape.update(dt,t,aim.copy(watch??to),glad)
   }
  }
  return api
