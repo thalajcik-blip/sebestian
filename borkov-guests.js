@@ -51,7 +51,7 @@ function wrap(root,wool,edge){
  const o=new T.Mesh(parts[0],new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96}));o.castShadow=true;body.add(o);return o
 }
 // One small feather, bent, with its quill at the origin.
-function plume(length=.055){
+export function plume(length=.055){
  const g=new T.PlaneGeometry(1,1,4,8),p=g.attributes.position
  for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5,w=.19*length*Math.sqrt(max(0,sin(PI*min(1,.06+t*.95))))*(1.15-.5*t);p.setXYZ(i,u*w*1.25,length*t,length*(.13*t*t-.08*abs(u)*sin(PI*t)))}
  g.computeVertexNormals();return g
@@ -97,11 +97,12 @@ export function guests(play,havelka){
  // the bench and a few that float whenever somebody breathes out.
  const down=new T.Group();down.visible=false;scene.add(down);down.position.y=level
  const white=new T.MeshStandardMaterial({color:0xf3eee2,roughness:.95,side:T.DoubleSide}),heapAt=[tx-.02,.768,tz+.17]
+ let mound=null
  const heap=(x,z,r)=>{const f=1-hypot((x-heapAt[0])/(.42*r),(z-heapAt[2])/(.2*r));return f>0?.1*r*smoothstep(f,-.1,.9):0}
  {
   const g=new T.SphereGeometry(1,40,20,0,2*PI,0,PI/2),p=g.attributes.position
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,x*.4+.02*sin(z*9),.095*y+.008*sin(x*17)*sin(z*13),z*.18+.014*sin(x*11))}
-  g.computeVertexNormals();const o=new T.Mesh(g,white);o.position.set(...heapAt);down.add(o)
+  g.computeVertexNormals();mound=new T.Mesh(g,white);mound.position.set(...heapAt);down.add(mound)
  }
  const rand=dice(91),still=new T.InstancedMesh(plume(),white,430),m=new T.Object3D()
  for(let i=0;i<still.count;i++){
@@ -159,6 +160,8 @@ export function guests(play,havelka){
   light(){for(const g of girls)g.hood.visible=false;for(const w of warm)w.visible=false;fur.visible=hat.visible=false},
   // Everybody at the table, or back out of the room.
   gather(on){working=on;down.visible=on;for(const id of order)if(on){state[id].ready=false;mood[id]='work';seat(id)}},
+  // How much of the heap has flown up, from 0 to 1.
+  sink(f){mound.scale.set(1-.45*f,1-.8*f,1-.4*f);still.count=Math.round(430-(430-150)*f)},
   // Only what they brought, while they are still coming in.
   heap(on){down.visible=on},
   feel(what,...ids){for(const id of ids.length?ids:order){if(mood[id]!==what)state[id].since=0;mood[id]=what}},

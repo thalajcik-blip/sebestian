@@ -10,6 +10,8 @@ const takes={
  'dog-growl':[[.15,1.18],[1.3,2.25],[2.37,3.38],[3.5,4.39],[4.51,5.27]],
  'dog-happy':[[.15,2.45],[2.57,4.62]],'dog-eat':[[.15,3.58]],
  'siskin-song':[[.15,3.63],[3.75,6.61],[6.73,11.61],[11.73,15.68]],'siskin-call':[[.15,1.08],[1.2,1.82]],
+ // Waiting for their recordings: goat and milk.
+ goat:[],milk:[],
  bell:[[.15,4.78],[4.9,9.37]],
  cowbell:[[.15,.8],[.92,1.57],[1.69,2.34],[2.46,3.11],[3.23,3.88],[4,4.65],[4.77,5.42],[5.54,6.19],[6.31,6.96],[7.08,7.73],[7.85,8.5]],
  cow:[[.15,2.08],[2.2,3.5]],beads:[[.15,.66],[.78,1.31],[1.43,1.94],[2.06,2.57]],
@@ -21,13 +23,14 @@ const takes={
 }
 export function animals(audio){
  const out=audio.voices?.output
- if(!out)return Object.fromEntries('bark,growl,happy,eat,moo,chirp,call,repeat,ring,click,thread,stitch,coin,wince,breathe,bed,jug'.split(',').map(name=>[name,()=>{}]))
+ if(!out)return Object.fromEntries('bark,growl,happy,eat,moo,chirp,call,repeat,ring,click,thread,stitch,coin,wince,breathe,bed,jug,whistle,bleat,milk'.split(',').map(name=>[name,()=>{}]))
  const ctx=out.context,bus=volume(ctx,'effects',out)
  const turns={};let hiss,sings=0
  // One take in a row, or the one asked for. Returns its seconds, 0 without a file.
  let last=null
  function take(name,level=1,side=0,vary=.03,which){
-  const list=takes[name],i=which??(turns[name]=(turns[name]??-1)+1)%list.length,rate=1+vary*(2*random()-1)
+  const list=takes[name];if(!list.length)return 0
+  const i=which??(turns[name]=(turns[name]??-1)+1)%list.length,rate=1+vary*(2*random()-1)
   last=audio.voices.effects.start(name,.004,list[i],level,rate,side)
   return last?(list[i][1]-list[i][0])/rate:0
  }
@@ -107,6 +110,21 @@ export function animals(audio){
   jug(which,level=1){if(!take('jug',level,0,.02,which))click('bead',1.6*level)},
   bark,growl,
   happy(level=1,side=0){take('dog-happy',level,side)},
+  // Her lips: a breathy tone with a little scoop at its beginning.
+  whistle(f,length=.4,level=1){const at=ctx.currentTime+.01,to=place(.075*level,-.1);tone(at,f*.94,f,.09,.6,to);tone(at+.05,f,f*1.004,length,1,to);const n=noise(),band=ctx.createBiquadFilter(),e=ctx.createGain();band.type='bandpass';band.frequency.value=f;band.Q.value=6;e.gain.setValueAtTime(.25,at);e.gain.exponentialRampToValueAtTime(.002,at+length);n.loop=true;n.connect(band).connect(e).connect(to);n.start(at);n.stop(at+length)},
+  // Líza: a throat that trembles nine times a second.
+  bleat(level=1,side=0){
+   if(take('goat',level,side))return
+   const at=ctx.currentTime+.01,to=place(.16*level,side),long=.62+.2*random(),o=ctx.createOscillator(),shake=ctx.createOscillator(),deep=ctx.createGain(),env=ctx.createGain()
+   o.type='sawtooth';o.frequency.setValueAtTime(360,at);o.frequency.linearRampToValueAtTime(430,at+.12);o.frequency.linearRampToValueAtTime(330,at+long);shake.frequency.value=9.5;deep.gain.value=.4;env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(.6,at+.06);env.gain.setValueAtTime(.6,at+long-.15);env.gain.linearRampToValueAtTime(0,at+long);shake.connect(deep).connect(env.gain)
+   for(const [f,q,g] of [[720,5,1],[1500,6,.6],[2700,7,.3]]){const b=ctx.createBiquadFilter(),m=ctx.createGain();b.type='bandpass';b.frequency.value=f;b.Q.value=q;m.gain.value=g;o.connect(b).connect(m).connect(env)}
+   env.connect(to);for(const x of [o,shake]){x.start(at);x.stop(at+long)}
+  },
+  // A stream into the pail, duller as it fills.
+  milk(full=.5,side=0){
+   if(take('milk',1,side,.05))return
+   const at=ctx.currentTime+.005,to=place(.16,side),n=noise(),b=ctx.createBiquadFilter(),e=ctx.createGain();b.type='bandpass';b.Q.value=2.2;b.frequency.setValueAtTime(3400-1700*full,at);b.frequency.exponentialRampToValueAtTime(2100-900*full,at+.24);e.gain.setValueAtTime(0,at);e.gain.linearRampToValueAtTime(1,at+.02);e.gain.exponentialRampToValueAtTime(.003,at+.27);n.connect(b).connect(e).connect(to);n.start(at,random()*.2,.28)
+  },
   // Returns the function that ends his meal.
   eat(level=1){return take('dog-eat',level)?last:()=>{}},
   // 0 is the moo with which she leaves, 1 a shorter one.

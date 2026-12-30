@@ -60,10 +60,13 @@ export const certificate=()=>sheet(.25,.32,(x,w,h)=>{
  x.fillRect(-3.5,-29,7,56);x.fillRect(-18,-15,36,7);for(let i=0;i<22;i++){const a=i/22*2*PI;x.beginPath();x.arc(49*cos(a),49*sin(a),2.2,0,7);x.fill()}x.restore();x.globalAlpha=1
 },.35)
 
-// ---- The calendar, open at December. It lies with the top of its page to -z.
+// ---- The calendar, open at December or at another month. It lies with the top of
+// its page to -z. A month may bring one note that can be read, as [day, text].
 const half=[.112,.158],rows=16,days={4:'Barbory',6:'Mikuláše',8:'Početí P. Marie',13:'Lucie',21:'Tomáše ap.',24:'Adama a Evy',25:'Narození Páně',26:'Štěpána',27:'Jana ev.',28:'Mláďátek',31:'Silvestra'}
+const december={title:'Prosinec',days,red:25,ring:true}
+export const may={title:'Květen',days:{1:'Filipa a Jakuba',3:'Nalezení sv. Kříže',4:'Floriána',13:'Serváce',14:'Bonifáce',16:'Jana Nepomuckého',25:'Urbana',30:'Ferdinanda'},note:[12,'Dnes pršelo a já to slyšela první.']}
 const spotOf=day=>{const right=day>rows,i=(day-1)%rows;return [right?.037:-.075,-.0525+i*.0079,right]}
-export function calendar(scene){
+export function calendar(scene,{title,days,red,ring:ringed,note}=december){
  const root=new T.Group();root.visible=false;root.rotation.order='YXZ';scene.add(root)
  const W=1024,H=Math.round(W*half[1]/(2*half[0])),c=document.createElement('canvas');c.width=W;c.height=H
  {
@@ -71,13 +74,14 @@ export function calendar(scene){
   // Thumbed corners, for she knows it by heart.
   for(const a of [0,W]){const g=x.createRadialGradient(a,H,10,a,H,250);g.addColorStop(0,'#8b6b3e90');g.addColorStop(1,'#8b6b3e00');x.fillStyle=g;x.fillRect(0,0,W,H)}
   const g=x.createLinearGradient(W/2-70,0,W/2+70,0);g.addColorStop(0,'#6b512e00');g.addColorStop(.5,'#5a4326a0');g.addColorStop(1,'#6b512e00');x.fillStyle=g;x.fillRect(W/2-70,0,140,H)
-  x.fillStyle='#33271d';x.textAlign='center';x.font='600 50px Georgia,serif';x.fillText('Prosinec',W/4+6,66);x.font='italic 25px Georgia,serif';x.fillText('má 31 dní',W*3/4,60);x.fillRect(54,86,W/2-108,2);x.fillRect(W/2+54,86,W/2-108,2)
+  x.fillStyle='#33271d';x.textAlign='center';x.font='600 50px Georgia,serif';x.fillText(title,W/4+6,66);x.font='italic 25px Georgia,serif';x.fillText('má 31 dní',W*3/4,60);x.fillRect(54,86,W/2-108,2);x.fillRect(W/2+54,86,W/2-108,2)
   x.textAlign='left'
   for(let d=1;d<=31;d++){
-   const [mx,mz,right]=spotOf(d),X=(right?W/2:0)+50,Y=py(mz)+9,feast=days[d];x.globalAlpha=1;x.font=(feast?'600 ':'')+'26px Georgia,serif';x.fillStyle=d===25?'#9a3428':'#33271d';x.fillText(d+'.',X,Y)
+   const [mx,mz,right]=spotOf(d),X=(right?W/2:0)+50,Y=py(mz)+9,feast=days[d];x.globalAlpha=1;x.font=(feast?'600 ':'')+'26px Georgia,serif';x.fillStyle=d===red?'#9a3428':'#33271d';x.fillText(d+'.',X,Y)
+   if(note?.[0]===d){x.save();x.fillStyle='#1d2a3c';x.font=`700 29px ${script}`;x.fillText(note[1],X+42,Y+1,W/2-X-60);x.restore();continue}
    if(feast)x.fillText(feast,X+56,Y);else{x.globalAlpha=.5;x.fillRect(X+56,Y-9,60+90*rand(),7)}
    // Something she has added to the day, in pencil.
-   if(rand()<.62&&!(d>22&&d<28)){x.globalAlpha=.55;x.strokeStyle='#4d5560';x.lineWidth=1.8;x.beginPath();let u=X+262,l=40+110*rand();x.moveTo(u,Y-6);while(l>0){const s=5+7*rand();x.quadraticCurveTo(u+s*.5,Y-6-11*rand(),u+s,Y-6+3*rand());u+=s+(rand()<.16?8:0);l-=s}x.stroke()}
+   if(rand()<.62&&!(ringed?d>22&&d<28:d===11||(feast?.length??0)>14)){x.globalAlpha=.55;x.strokeStyle='#4d5560';x.lineWidth=1.8;x.beginPath();let u=X+262,l=40+110*rand();x.moveTo(u,Y-6);while(l>0){const s=5+7*rand();x.quadraticCurveTo(u+s*.5,Y-6-11*rand(),u+s,Y-6+3*rand());u+=s+(rand()<.16?8:0);l-=s}x.stroke()}
   }
   x.globalAlpha=1
  }
@@ -95,7 +99,7 @@ export function calendar(scene){
  const ring=new T.BufferGeometry(),q=[],index=[]
  for(let i=0;i<=n;i++){const [a,b]=at(i/n),[u,v]=at((i+1)/n),l=Math.hypot(u-a,v-b)||1,w=.00075+.0003*sin(i*1.7),y=.0142;q.push(a-(v-b)/l*w,y,b+(u-a)/l*w,a+(v-b)/l*w,y,b-(u-a)/l*w);if(i)index.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i)}
  ring.setAttribute('position',new T.Float32BufferAttribute(q,3));ring.setIndex(index)
- const chalk=new T.MeshBasicMaterial({color:0xa8382c,side:T.DoubleSide}),circle=new T.Mesh(ring,chalk);circle.renderOrder=2;turns.add(circle)
+ const chalk=new T.MeshBasicMaterial({color:0xa8382c,side:T.DoubleSide}),circle=new T.Mesh(ring,chalk);circle.renderOrder=2;circle.visible=!!ringed;turns.add(circle)
  const halo=document.createElement('canvas');halo.width=halo.height=64;{const x=halo.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'#ffb067');g.addColorStop(.5,'#ff9a4a50');g.addColorStop(1,'#ff9a4a00');x.fillStyle=g;x.fillRect(0,0,64,64)}
  const shine=new T.Mesh(new T.PlaneGeometry(.12,.05).rotateX(-PI/2),new T.MeshBasicMaterial({map:textured(halo),transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending}));shine.position.set(cx,.0146,cz);shine.renderOrder=3;turns.add(shine)
  const pale=new T.Color(0xa8382c),lit=new T.Color(0xff5a35),w=new V()
@@ -106,6 +110,8 @@ export function calendar(scene){
   draw(f){ring.setDrawRange(0,6*floor(n*f));shine.visible=f>=1},
   glow(f){chalk.color.copy(pale).lerp(lit,f);shine.material.opacity=.5*f},
   shut(f){turns.rotation.z=PI*.985*f},
+  // The middle of a day in the world.
+  day(d){const [a,b,right]=spotOf(d);w.set(a,.014,b);return right?turns.localToWorld(w):root.localToWorld(w)},
   // The tip of the chalk in the world.
   tip(f){const [a,b]=at(f);return turns.localToWorld(w.set(a,.014,b))},
   middle(){return turns.localToWorld(w.set(cx,.014,cz))}

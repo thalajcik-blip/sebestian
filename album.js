@@ -28,8 +28,9 @@ function illustrated(lines,art){
 
 // pages() returns {year,title,hint,lines,art}, where replaces the line above the
 // title for a memory from elsewhere. found(i) tells whether the
-// memory has been seen. Until then the page shows only its hint.
-export function album(touch,pages,found){
+// memory has been seen. Until then the page shows only its hint. paths() lists
+// where one can go back to from here, as [label, action, current], or nothing.
+export function album(touch,pages,found,paths){
  const dialog=document.createElement('dialog')
  dialog.id='familyAlbum'
  dialog.setAttribute('aria-label','Album vzpomínek')
@@ -39,6 +40,19 @@ export function album(touch,pages,found){
  const section=dialog.querySelector('section')
  const refit=scrollbar(section)
  const [close,prev,next,back]=dialog.querySelectorAll('button')
+ // Its buttons come after the others have been looked up.
+ const ways=paths&&document.createElement('div')
+ if(ways){ways.className='ways';dialog.append(ways)}
+ function signposts(){
+  const list=paths()
+  ways.hidden=!list?.length
+  ways.replaceChildren(...(list??[]).map(([label,go,current])=>{
+   const b=document.createElement('button');b.textContent=label;b.disabled=!!current
+   if(current)b.setAttribute('aria-current','true')
+   b.onclick=()=>{dialog.close();go()}
+   return b
+  }))
+ }
  let page=0
  function render(){
   const {year,where=year&&'Blažovice · '+year,title,hint,lines,art}=pages()[page]
@@ -68,6 +82,7 @@ export function album(touch,pages,found){
  return {get open(){return dialog.open},show(index){
   if(dialog.open)return
   if(index!==undefined)page=index
+  if(ways)signposts()
   render()
   dialog.showModal()
   section.scrollTop=0

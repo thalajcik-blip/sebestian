@@ -86,7 +86,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  // The ribbon from the fair marks the page once she has untied it, at the latest
  // from the evening before Christmas on.
  const slips=[[volume,.03,.012,-.165,PI],[open,.004,.03,.1,0]].map(([o,x,y,z,turn])=>{const g=new T.PlaneGeometry(.013,.09,1,6).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,-.5*max(0,p.getZ(i)+.02)**1.3);g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xb3242a,roughness:.7,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=turn;m.visible=false;o.add(m);return m})
- const mark=()=>{for(const m of slips)m.visible=true;room.ribbon.visible=false}
+ const mark=(on=true)=>{for(const m of slips)m.visible=on;room.ribbon.visible=!on}
  function book(state){volume.visible=state==='zavrena';open.visible=state==='otevrena'||state==='nad';if(volume.visible){volume.position.set(-1.62,level+.7,bz-.17);volume.rotation.set(0,PI/2+.3,.06)}else if(open.visible){open.position.set(-1.9,level+.845,bz);open.rotation.set(0,-PI/2,0);open.rotation.order='YXZ';open.rotation.x=.95;if(state==='nad'){open.position.set(-2.03,level+.905,bz);open.rotation.x=1.12}}}
 
  // ---- Both games are played with a finger over the whole picture.
@@ -185,10 +185,11 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   play.begin('okno2')
  }
  const lately={}
+ let visiting=false,taught=null
  const say=(id,...lines)=>{if(year==='zima')lines=cold.lines[id];const i=lately[id]??=0;lately[id]=(i+1)%lines.length;tell(ve,...lines[i]);const [,from,to]=lines[i][1];return to-from}
  const things={
   okno:{at:[-1.42,1.42,2.62],r:.3,prompt:'Podívat se z okna',act:lookOut},
-  cizek:{at:[room.cage[0],1.62,room.cage[2]],r:.17,prompt:'Promluvit na čížka',act(){const long=say('cizek',['Ty jsi taky zavřený. Ale zpíváš, jako bys to nevěděl.',['lines-verunka',28.29,32.02,5.1]],['No co. Dneska prší i tobě.',['lines-verunka',32.06,34.32,5.6]]);setTimeout(()=>{if(on&&!out)room.sing(voice.chirp(1)??0)},1000*long+250)}},
+  cizek:{at:[room.cage[0],1.62,room.cage[2]],r:.17,get prompt(){return lately.cizek!==undefined&&taught?.()||'Promluvit na čížka'},act(){if(lately.cizek!==undefined&&taught?.())return play.begin('pisnicka');const long=say('cizek',['Ty jsi taky zavřený. Ale zpíváš, jako bys to nevěděl.',['lines-verunka',28.29,32.02,5.1]],['No co. Dneska prší i tobě.',['lines-verunka',32.06,34.32,5.6]]);setTimeout(()=>{if(on&&!out)room.sing(voice.chirp(1)??0)},1000*long+250)}},
   // Only on the evening before Christmas, see the winter.
   kalendar:{at:[-1.9,.85,bz],r:.2,prompt:'',act(){}},
   mucenka:{at:[-1.14,1.08,2.54],r:.2,prompt:'Podívat se na mučenku',act(){say('mucenka',['Roste. Pomalu. To znám.',['lines-verunka',34.38,37.05,5.5]],['Listy ti žloutnou. Ale zelená jsi pořád dost.',['lines-verunka',37.09,40.5,4]])}},
@@ -329,7 +330,9 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   {end:.3,black:true,view:()=>both(),finish(){save('cteni');book('zavrena');quiet=false}},
   ...cold.opening()
  ]
- for(const [id,t] of Object.entries(things))spots.push({inside:true,near:()=>on&&!out&&aimed===id&&!!t.prompt,prompt:()=>t.prompt,act:t.act})
+ // Within reach of her eyes. The finds and the pastimes add things of their own.
+ const offer=(id,t)=>{things[id]=t;spots.push({inside:true,near:()=>on&&!out&&aimed===id&&!!t.prompt,prompt:()=>t.prompt,act:()=>t.act()})}
+ for(const [id,t] of Object.entries(things))offer(id,t)
 
  play.extras.push((dt,t)=>{
   if(!on)return
@@ -343,9 +346,9 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  })
  const way=new V(),spot=new V()
  const api={
-  tilt:null,road,rosary,cold,area,whisper:hint,reach,book,
+  tilt:null,stage,offer,mark,teach(f){taught=f},road,rosary,cold,area,whisper:hint,reach,book,
   // The spring is told by Šebestián again. Nothing of her stage stays behind.
-  end(){on=out=false;frame.hidden=true;reach(false);pilna.show(false);sock.visible=false;rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
+  end(){on=out=visiting=false;frame.hidden=true;reach(false);pilna.show(false);sock.visible=false;rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
   get on(){return on},get outside(){return out},get lying(){return on&&!out&&!play.busy},get air(){return year==='zima'?cold.air(out):airs[out?'venku':hour]??none},
   // The finger walks to music, before Jerusalem it falls silent. In winter only
   // the yard has some, on the morning when the cow leaves there is none.
@@ -360,11 +363,19 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
    if(!done.has('rano')){if(done.has('noc'))play.begin('rano');else if(done.has('ruzence'))play.begin('noc');else if(done.has('zapis'))play.begin('ruzence')}
   },
   openBook(){
+   if(visiting)return tell(ve,'Už ji umím skoro celou. A pořád tam je něco nového.',['lines-verunka',40.57,44.35,3.4])
    if(year==='zima')return cold.things.kniha.act()
    if(!done.has('mapa'))return play.begin(done.has('posluchac')?'mapa2':'mapa')
    if(!done.has('zapis'))return play.begin('zapis')
    if(done.has('rano'))return play.begin('cteni')
    tell(ve,'Už ji umím skoro celou. A pořád tam je něco nového.',['lines-verunka',40.57,44.35,3.4])
+  },
+  // A look back from the spring: an autumn day with the mug on the table, or the
+  // evening at the heap of feathers.
+  get year(){return year},get visiting(){return visiting},
+  visit(name){
+   on=visiting=true;year=name;yard.season(year,0);dog.root.visible=false;dog.pose('sit',false);mark(name==='zima'||done.has('zalozka'))
+   if(name==='zima')cold.visit();else{cold.bare();enter('podzim');seated();settle()}
   },
   // Looking around between the oven on her left and the window on her right.
   camera(a,b){

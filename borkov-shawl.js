@@ -12,10 +12,12 @@ const forearm=[[0,5.4],[3.5,5.8],[7,5.7],[10.5,5.4],[14,5],[17.5,4.2],[21,3.8]]
 const denser=list=>list.flatMap((a,i)=>i?[a.map((v,k)=>(v+list[i-1][k])/2),a]:[a]),upperArm=denser(sleeve),lowerArm=denser(forearm)
 // The bodice and the frill at its neck: height, half width, half depth, middle.
 const breast=[[66,14.9,12.1,0],[71,13.2,10.6,0],[83,14.9,11.6,0],[93,15.2,11,0],[96,12.6,10.4,.3],[98,10.6,9.9,.6],[99.3,9.2,8.7,.7],[100.6,6.9,6.7,.7]]
-const cols=72,rows=18,wide=cols+1,air=.55
+const rows=18,air=.55
 
 export function draped(bust,{shawl,ends}){
  const arms=bust.children.filter(o=>o.isGroup&&o.position.y===94).map(shoulder=>({shoulder,elbow:shoulder.children.find(o=>o.isGroup),s:Math.sign(shoulder.position.x)}))
+ // sheet() gives it fewer columns on the lower levels of detail.
+ const wide=shawl.attributes.position.count/(rows+1),cols=wide-1
  const p=shawl.attributes.position,rest=p.array.slice(),count=p.count,out=new Float32Array(3*count),raw=new Float32Array(count),push=new Float32Array(count),next=new Float32Array(count),free=new Float32Array(count),worn=new Float32Array(count)
  // Outward without the folds: the slope of a smooth cape over the same body.
  {

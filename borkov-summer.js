@@ -401,6 +401,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  const asking=talk([me,'Co je to za kytku?',.2,['lines-sebestian',10.62,11.95,2.5]],[ve,'Mučenka. Od pana faráře. Prý má uvnitř celé umučení.',.2,['lines-verunka',.02,4.9,3.6]],[ve,'Ale ještě se nám neukázala.',.5,['lines-verunka',4.98,7.12,9]])
  scenes.kytka=[{...asking,view:who=>who===me||play.time>asking.lines[2][0]?view([-.62,1.36,1.3],[-1.16,1.32,2.45],.012*play.time,1.2):views.ona()}]
  spots.push({inside:true,near:()=>close(-.45,2,.8),prompt:()=>'Zeptat se na kytku',act(){play.begin('kytka')}},
+  {near:()=>done.has('slib')&&!indoors&&close(at.door[0],at.door[1]+.5,1.3),prompt:()=>'Vrátit se do světnice',act(){play.begin('zpet')}},
   {inside:true,near:()=>close(inside.door[0],inside.door[1],1.1),prompt:()=>'Vyjít na dvorek',act(){play.begin('ven')}},
   {inside:true,near:()=>close(-1.6,1.1,1.1),prompt:()=>'Rozloučit se',act(){tell(ve,'Tak si dávejte pozor. Na Pozora i na cestu.',['lines-verunka',7.16,10.45,3.6])}})
 
@@ -417,11 +418,12 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   blades.castShadow=true;load.add(blades);load.position.set(0,1.3,-.33);load.rotation.x=.12;lady.root.add(load)
   for(const s of [-1,1]){const strap=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[s*.13,1.42,-.16],[s*.14,1.5,-.02],[s*.13,1.4,.13],[s*.1,1.2,.17]].map(q=>new V(...q))),14,.016,6),new T.MeshStandardMaterial({color:0x9a8b70,roughness:.95}));strap.position.copy(load.position).negate().applyAxisAngle(new V(1,0,0),-.12);strap.rotation.x=-.12;load.add(strap)}
  }
- function dusk(){leave('soumrak');yard.glow(1);lady.stand(...gateAt,PI);d.state='heel';d.x=at.door[0]+.8;d.z=at.door[1]+1.3;d.yaw=0}
+ function dusk(){leave('soumrak');yard.glow(1);done.has('branka')?lady.away():lady.stand(...gateAt,PI);d.state='heel';d.x=at.door[0]+.8;d.z=at.door[1]+1.3;d.yaw=0}
  scenes.ven=[
   {end:.5,cut:'out',view:()=>views.siroko(),finish(){audio.gateSound?.(false);dusk()}},
   {end:3.2,cut:'in',begin(){put(at.door[0],at.door[1]+.75,0)},view:()=>shot([-.7,1.6,-7.9],[1.9,1.3,-11.2],.01*play.time,1.2),finish(){play.land(at.door[0]-.3,at.door[1]+1,look(at.door,gateAt))}}
  ]
+ scenes.zpet=[{end:.5,cut:'out',view:()=>shot([.9,1.9,-8.9],[at.door[0],1.3,at.door[1]],0,1.2),finish(){audio.gateSound?.(true);api.back()}}]
  const met2=[.1,-1.95],overHer=()=>shot([-.3,1.66,.62],[met2[0]+.12,1.46,met2[1]],0,1.25),overHim=()=>shot([-.62,1.66,-2.75],[gateAt[0],1.42,gateAt[1]],0,1.25),aside=()=>shot([2.9,1.45,-3.1],[.1,1.2,-.95],.008*play.time,1.25)
  const gateView=who=>who===mother?overHim():overHer()
  scenes.branka=[
@@ -443,9 +445,12 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
 
  // The dog's hint and the first words at the gate.
  let speed=0
- return {
+ const api={
   room,girl,dog:pozor,shelf,d,voice,enter,leave,volume:tome,lady,load,almanac,
-  get inside(){return indoors},get away(){return away},
+  get inside(){return indoors},get dusk(){return done.has('slib')},
+  // Her mother goes back to the gate, or away once they have talked.
+  waiting(){done.has('branka')?lady.away():lady.stand(...gateAt,PI)},
+  get away(){return away},
   // Verunka sings until he looks in, and again when he leaves.
   get tune(){return indoors||!done.has('okno')||scenes.branka.includes(play.step)?null:'yard'},
   passable:room.passable,camera:(yaw,pitch,view)=>room.camera(pos,cam,yaw,pitch,view),
@@ -459,6 +464,11 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
    if(!done.has('branka'))return indoors?'Venku se stmívá.':'V brance někdo stojí.'
    return 'Podzim se chystá.'
   },
+  // A look back from the spring: dusk in the yard, and the parlour is open. She
+  // has her book, the ribbon and nothing that came later.
+  visit(){gate=true;done.has('okno')&&singing(false);dusk();caseUp();return [at.door[0]-.3,at.door[1]+1,look(at.door,gateAt)]},
+  back(){enter('sero');room.season('leto');lay();caseUp();girl.hold('rest',false);girl.watch(null);play.land(-.35,.45,look([-.35,.45],[-1.6,1.6]));pos.y=level},
+  rest(){if(book)book.visible=false;caseUp()},
   // Where the player stands after a reload.
   resume(){
    if(done.has('slib')){light.set('soumrak');dusk();return [at.door[0]-.3,at.door[1]+1,look(at.door,gateAt)]}
@@ -474,4 +484,5 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   },
   show(on){if(!on)paws.hidden=true}
  }
+ return api
 }

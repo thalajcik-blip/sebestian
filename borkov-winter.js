@@ -222,7 +222,7 @@ export function winter(stage){
  const close=(who,push=0)=>{const x=places[who],h=who==='fanynka'?1.05:1.2,d=(who==='fanynka'?1.25:1.35)-push;sight(x,h,-2.2,hypot(x-eye.x,-2.2-eye.z)-d)}
  // Everybody at the table, Havelka by the door, bareheaded with the hat in his hand.
  const held=cap();held.visible=false;scene.add(held)
- const stood=[[2.42,.2],[2.0,-.02],[1.2,-.42]];let nearer=0
+ const stood=[[2.42,.2],[2.0,-.02],[1.2,-.42],[2.3,.8]];let nearer=0
  function sitDown(){
   crowd.out()
   crowd.gather(true);all.havelka.stand(...stood[0],-1.25,false,level);all.havelka.root.position.y=level;all.havelka.stroll(null);crowd.hat.visible=false;held.visible=true;nearer=0
@@ -364,21 +364,30 @@ export function winter(stage){
 
  // ---- What the window, the bird and the flower say in winter.
  const things={
-  okno:{prompt:()=>done.has('cetba')?'Podívat se z okna':'',act(){play.begin('mleko')}},
+  okno:{prompt:()=>done.has('cetba')&&!done.has('mleko')?'Podívat se z okna':'',act(){play.begin('mleko')}},
   zvonek:{prompt:()=>'Zazvonit',act(){if(done.has('cetba'))return false;play.begin(shut?'pozvani':'zazvonit')}},
   // Her own only while she is alone before Christmas: the book, the calendar
   // and the bell.
   kalendar:{prompt:()=>alone()&&!shut?'Zavřít kalendář':'',act(){play.begin('zavrit')}},
   cizek:{prompt:()=>alone()?'':'Promluvit na čížka',act:()=>false},
   mucenka:{prompt:()=>alone()?'':'Podívat se na mučenku',act:()=>false},
-  kniha:{prompt:()=>'Vzít si knihu',act(){alone()?play.begin('nechat'):tell(ve,'Dál až večer. Jinak bych jim to nedokázala neříct.',['lines-verunka',44.38,47.85,4.2])}}
+  kniha:{prompt:()=>done.has('mleko')?'':'Vzít si knihu',act(){alone()?play.begin('nechat'):tell(ve,'Dál až večer. Jinak bych jim to nedokázala neříct.',['lines-verunka',44.38,47.85,4.2])}}
  }
  const lines={cizek:[['Tebe zima netrápí. Ty máš peří na sobě.',['lines-verunka',48.13,51.08,4.4]],['Zpívej nahlas. Třeba se zase někdo zastaví.',['lines-verunka',51.13,54.25,3.8]]],mucenka:[['Spí. Nebudu tě budit.',['lines-verunka',54.27,56.2,10]],['Koukej, listy ještě držíš.',['lines-verunka',56.4,58.72,4]]]}
  return {
-  opening,things,lines,crowd,storm,held,
+  opening,things,lines,crowd,storm,held,frost,melt,icy,mood:together,sat:sitDown,
+  // Everybody is at the table and stays there. Rézka has hung up her shawl.
+  visit(){
+   hung();stage.enter('beseda');stage.sit('drani','peri');stage.quiet=false;room.table.visible=false;crowd.heap(true);crowd.sink(0);sitDown();nearer=3;all.havelka.stand(...stood[3],-1.25,false,level);left.visible=true;settle(-.62,-.1)
+  },
+  // Whatever she looked at, she is back where she was.
+  wake(){if(crowd.working)gone2();if(done.has('cetba'))return morning();stage.enter('podvecer');stage.sit('pec');stage.alone();settle(-1.25,-.42)},
+  get shawl(){return left.visible},
+  // Before the winter nothing hangs over the bed.
+  bare(){paper.visible=false},
   // What stays in the room for the spring.
   stay(){hung();stage.mark()},
-  end(){almanac.show(null);held.visible=shelf.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();room.table.visible=true;girl.lie(false)},
+  end(){almanac.show(null);held.visible=shelf.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();crowd.sink(0);room.table.visible=true;girl.lie(false)},
   air,
   get part(){return part},get phase(){return phase2||phase},get way(){return storm[part]?.way},get alone(){return alone()},
   // From the end of the autumn or after a reload.

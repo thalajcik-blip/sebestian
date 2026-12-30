@@ -111,7 +111,7 @@ function pointer(){
 story.onclose=()=>{keys.clear();previous=performance.now();if(active&&!story.reading&&!story.mouse)capture()}
 if(!touchDevice){
  document.onpointerlockchange=()=>{if(active&&!story.reading&&!story.mouse&&!document.pointerLockElement)play(false)}
- canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+ canvas.onpointerdown=e=>{try{canvas.setPointerCapture(e.pointerId)}catch{}}
  document.onmousemove=e=>{if(e.buttons||document.pointerLockElement)look(e.movementX*.0023,e.movementY*.0023)}
 }
 window.onkeydown=e=>{

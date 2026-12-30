@@ -21,12 +21,12 @@ const square={market:-13,mouse:21,'laugh-1':-9,'laugh-2':-4,'laugh-3':-14,'lonel
  'sing-sebestian':-1,'sing-anezka':-1,'sing-lojzik':-1,'sing-apolena':-1,'sing-blazej':-1,'sing-vincek':-1,'sing-ferda':-1,'sing-matous':-1}
 // The wind that takes the hat comes from chapter II.
 // Chapter V, whose Verunka sings the song from the end of chapter IV.
-const cottage={'lonely-song':4.3,'crowd-laugh':-6,'autumn-rain':-12,'evening-field':-12,'bread-tear':-5,'sing-sebestian':-1,'sing-anezka':-1,'sing-apolena':-1,'sing-lojzik':-1,'sing-vincek':-1,
+const cottage={'lonely-song':4.3,'crowd-laugh':-6,'autumn-rain':-12,'evening-field':-12,'bread-tear':-5,'noon-bells':-5,'sing-sebestian':-1,'sing-anezka':-1,'sing-apolena':-1,'sing-lojzik':-1,'sing-vincek':-1,
  'dog-bark':-7,'dog-growl':-13,'dog-happy':-13,'dog-eat':-15,'siskin-song':-20,'siskin-call':-20,bell:-13,cowbell:-12,cow:-13,'door-open':-10,'door-shut':-9,
  beads:-22,coins:-18,breath:-15,wince:-15,bed:-19,jug:-10,mending:-27,
  // The air of each season, one loop each.
  'rain-window':-19,'winter-window':-19,'spring-morning':-12,feathers:-17,storm:-12}
-const shared={gust:'chapter-two-','crowd-laugh':'chapter-four-','autumn-rain':'minivoice/forman/','lonely-song':'chapter-four-','evening-field':'chapter-four-','bread-tear':'chapter-four-'}
+const shared={gust:'chapter-two-','crowd-laugh':'chapter-four-','autumn-rain':'minivoice/forman/','lonely-song':'chapter-four-','evening-field':'chapter-four-','bread-tear':'chapter-four-','noon-bells':'chapter-four-'}
 // Until Verunka has a voice of her own she and her guests sing with those of Brno.
 for(const name in cottage)if(name.startsWith('sing-'))shared[name]='chapter-four-'
 Object.assign(loops,{market:28,fountain:20,'pigeons-coo':28.4,clock:8,'evening-field':28.5,'cell-night':28.5,'rain-window':27.6,'winter-window':26.6,'spring-morning':27.6,feathers:18.8,storm:26.6})

@@ -18,7 +18,7 @@ function fetchAhead(){
  if(!town&&!borkov)files.push('tomas.glb?collar','atlas.png','light.bin?barn-trees','world.json?school-tree')
  if(!town)files.push('journal-art/holy-pictures.jpg')
  if(!town&&!borkov)files.push('journal-art/butterflies.png')
- if(borkov)files.push('tomas.glb?collar','dog.glb','cow.glb','chapter-five-opening.mp3')
+ if(borkov)files.push('tomas.glb?collar','dog.glb','cow.glb','goat.glb','chapter-five-opening.mp3')
  else if(town)files.push('brno-heads.bin?portraits','brno-saints.glb','tomas.glb?collar','chapter-four-opening-1.mp3')
  else if(spring)files.push('chapter-one-intro.mp3','journal-art/ferdinand.jpg','journal-art/brotherhood.jpg')
  else if(summer)files.push('chapter-two-opening.mp3','horse.glb?bones','journal-art/ferdinand.jpg')
@@ -183,11 +183,12 @@ if(borkov){
   sheet.rel='stylesheet';sheet.href=file
   document.head.append(sheet)
  }
- // The journal and the history cards of this chapter are still to come.
+ // R opens the case, J the journal and V the album. The history cards for places
+ // are still to come.
  for(const key of document.querySelectorAll('#guide kbd')){
   const row=key.closest('div')
   if(key.textContent==='F'){row.querySelector('dt').textContent='Almárka s knihami';key.textContent='R'}
-  else if(key.textContent==='J'){row.querySelector('dt').textContent='Album vzpomínek';key.textContent='V'}
+  else if(key.textContent==='J'){const more=row.cloneNode(true);more.querySelector('dt').textContent='Album vzpomínek';more.querySelector('kbd').textContent='V';row.after(more)}
   else if(key.textContent==='I')row.remove()
  }
 }

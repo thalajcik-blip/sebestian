@@ -15,6 +15,9 @@ import {closing} from './borkov-history.js'
 import {album} from './album.js'
 import {kennel} from './dog.js'
 import {byre} from './cow.js'
+import {pen} from './goat.js'
+import {finds} from './borkov-finds.js'
+import {pastimes,marks} from './borkov-joy.js'
 
 // steps finish a task, guests is how many people have come to sit by her then.
 const tasks=[
@@ -36,18 +39,18 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  // ?ukol=2 starts with the first two tasks done and leaves the save alone,
  // ?ukol=3 at dusk with only the talk at the gate to come.
  const asked=new URLSearchParams(location.search).get('ukol'),trial=asked!==null
- const saved=trial?null:savedProgress(),done=new Set()
+ const saved=trial?null:savedProgress(),done=new Set(),told=saved?.done?.includes(order.at(-1))
  const starts=['pes','satek','kniha','branka','postel','zapis','cteni','zima','rezka','beseda','mleko','jaro','plno','kcemu','domu']
  if(trial)for(const id of order.slice(0,order.indexOf(starts[Math.min(starts.length-1,+asked||0)])))done.add(id)
  // It starts anew once it has been told to its end.
- else if(!saved?.done?.includes(order.at(-1))){
+ else if(!told){
   for(const id of saved?.done??[])if(order.includes(id)||extra.includes(id))done.add(id)
   // Saves from before the promise and the evening with the lantern.
   if(done.has('branka'))done.add('slib')
   if(invited.some(id=>done.has(id)))done.add('kroky')
  }
  const resumed=done.size>0,has=ids=>!!ids&&ids.every(id=>done.has(id))
- const [template]=await Promise.all([roadman(scene),kennel(),byre()])
+ const [template]=await Promise.all([roadman(scene),kennel(),byre(),pen()])
  scene.remove(template.root);articulation(template.root,false)(0)
 
  const $=q=>document.querySelector(q)
@@ -57,16 +60,20 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  list.replaceChildren(list.firstElementChild)
  const ul=list.firstElementChild;ul.setAttribute('aria-label','U Verunky')
  const rows=tasks.map(()=>{const li=document.createElement('li');li.append(document.createElement('i'),'');ul.append(li);return li})
- const clock=document.createElement('small');list.append(clock)
+ const pastime=document.createElement('small');pastime.innerHTML='Pro radost <span id="extraCount"></span>'
+ const joys=document.createElement('ul');joys.className='extras';joys.setAttribute('aria-label','Pro radost')
+ const extras=marks.map(mark=>{const li=document.createElement('li');li.innerHTML='<i></i><span></span><span></span>';li.dataset.mark=mark;joys.append(li);return li})
+ const clock=document.createElement('small');list.append(pastime,joys,clock)
  const expand=open=>{list.hidden=!open;button.setAttribute('aria-expanded',String(open))}
  button.onclick=()=>expand(list.hidden)
  const launch=document.createElement('button');launch.id='pledgeButton'
  launch.innerHTML='<kbd>R</kbd><span>Almárka</span> <output></output>'
  const badge=document.createElement('button');badge.id='albumButton'
  badge.innerHTML='<kbd>V</kbd><span>Album<span class="full"> vzpomínek</span></span> <output></output>'
- if(!dock(badge,launch)){const keepsakes=document.createElement('div');keepsakes.id='keepsakes';keepsakes.append(launch,badge);panel.append(keepsakes)}
 
- let running=false,part=null
+ let running=false,part=null,search=null,fun=null
+ // The season the album has led back to, or nothing.
+ const seasons={leto:'Léto',podzim:'Podzim',zima:'Zima'};let visiting=''
  function say(who,line){
   if(who&&dialogue.textContent!==line){dialogue.dataset.speaker=who;dialogue.textContent=line}
   dialogue.hidden=!who||!running
@@ -74,15 +81,22 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const seen=i=>i<earlier||done.has(pages[i-earlier].id)
  function refresh(){
   panel.hidden=!running||scenes.busy;$('#view').hidden=panel.hidden||late.on
+  if(!search)return
   document.body.classList.toggle('talking',running&&scenes.busy)
   $('#places').hidden=true
   if(!running)dialogue.hidden=true
   article.hidden=!running
-  launch.hidden=badge.hidden=scenes.busy;launch.querySelector('span').textContent=late.on?'Kniha':'Almárka';launch.querySelector('output').hidden=late.on
+  launch.hidden=badge.hidden=search.book.launch.hidden=scenes.busy;launch.querySelector('span').textContent=late.on?'Kniha':'Almárka';launch.querySelector('output').hidden=late.on
   launch.querySelector('output').textContent=(done.has('kniha')?2:3)+' / 3'
   $('#journey output').textContent='Hosté '+(done.has('beseda')?7:done.has('posluchac')?2:done.has('sednout')?1:0)+'/7'
-  $('#journey strong').textContent=part?.hint()??''
-  clock.textContent=late.on?late.name:part===last?last.name:light.name
+  $('#journey strong').textContent=visiting?`${seasons[visiting]} se vrací. Zpátky vede album.`:part?.hint()??''
+  const pleased=fun.rows
+  pleased.forEach(([name,finished,place],i)=>{
+   const [icon,label,detail]=extras[i].children
+   icon.textContent=finished?'✓':extras[i].dataset.mark;label.textContent=name;detail.textContent=finished?'':place;extras[i].className=finished?'checked':''
+  })
+  $('#extraCount').textContent=pleased.filter(r=>r[1]).length+' / 6'
+  clock.textContent=late.on?late.name:part===last?last.name:light.name;if(visiting)clock.textContent=seasons[visiting]
   badge.querySelector('output').textContent=[...Array(earlier+pages.length).keys()].filter(seen).length+' / '+(earlier+pages.length)
   rows.forEach((row,i)=>{
    const {text,steps,needs,when}=tasks[i],finished=has(steps),open=!!steps&&has(needs)
@@ -92,7 +106,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
    row.lastChild.textContent=text+(when&&!open&&!finished?' · '+when:'')
   })
  }
- function store(){if(!trial)saveProgress({done:[...done]});refresh()}
+ function store(){if(!trial)saveProgress({done:[...done],finds:search.list(),joy:fun.list()});refresh()}
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say})
  const dialog=$('#ending')
  dialog.querySelector('small').textContent='Konec kapitoly V　◆　Borkov'
@@ -101,17 +115,47 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  dialog.onkeydown=e=>e.stopPropagation()
  dialog.onclose=()=>story.onclose()
  closing(dialog,()=>{})
+ // Whoever has not found everything may stay by her a while longer.
+ const stay=document.createElement('button');stay.id='stay';stay.textContent='Ještě zůstat u Verunky'
+ dialog.querySelector('[onclick]').before(stay)
+ stay.onclick=()=>{done.delete('domu');dialog.close();arrive(last.begin());store()}
+ const arrive=place=>{if(place){const [x,z,facing,y=0]=place;scenes.land(x,z,facing);pos.y=y}}
  // The end of one part turns into the next with the next frame.
  let turning=null
  const warm=summer({play:scenes,yard,light,touch,audio,done,store,refresh,obstacles,ended(){turning=late}})
  for(const s of scenes.spots){const near=s.near;s.near=(...a)=>part===warm&&near(...a)}
  const late=autumn({play:scenes,summer:warm,yard:season,light,touch,audio,done,store,refresh,template:template.root,ended(){late.end();turning=last}})
- const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){refresh();dialog.showModal();document.exitPointerLock?.()}})
+ const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){refresh();stay.hidden=search.list().length===8&&fun.rows.every(r=>r[1]);dialog.showModal();document.exitPointerLock?.()}})
  part=done.has('slova')?last:done.has('branka')?late:warm
+ fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store})
+ search=finds({play:scenes,summer:warm,late,last,audio,done,changed:store})
+ if(!trial&&!told){fun.restore(saved?.joy);search.restore(saved?.finds)}
+ const notebook=search.book.launch;notebook.onclick=()=>openJournal()
+ if(!dock(notebook,badge,launch)){const keepsakes=document.createElement('div');keepsakes.id='keepsakes';keepsakes.append(launch,notebook,badge);panel.append(keepsakes)}
  let family=null
  // Pages of the family and of Brno come before those of this chapter.
  const bring=async()=>family??=[...(await import('./spring-home.js?album')).familyPages,...(await import('./borkov-album.js')).town]
- const book=album(touch,()=>[...family,...pages],seen)
+ const book=album(touch,()=>[...family,...pages],seen,paths)
+ // ---- From the spring on one can go back to a whole season: the yard, the room,
+ // the light, the people and who the player is. What has been told stays told.
+ let kept=null
+ function paths(){
+  if(part!==last&&!visiting)return
+  return [...Object.entries(seasons),['','Jaro']].map(([id,name])=>[name,()=>travel(id),id===visiting])
+ }
+ scenes.scenes.navrat=[{end:.35,black:true,finish(){arrive(change())}}]
+ let bound=''
+ function travel(id){if(id===visiting||scenes.busy)return;bound=id;scenes.begin('navrat')}
+ function change(){
+  if(!visiting){kept={place:[pos.x,pos.z,player.root.rotation.y,pos.y],yard:!warm.inside};last.pause()}
+  else if(visiting==='leto')warm.rest();else late.end()
+  visiting=bound
+  if(visiting==='leto'){part=warm;season.season('leto');warm.room.season('leto');late.cold.bare();late.mark(false);return warm.visit()}
+  if(visiting){part=late;late.visit(visiting);return null}
+  part=last;const place=last.begin();if(kept.yard&&done.has('kcemu'))last.outOf()
+  return kept.place??place
+ }
+ function openJournal(){if(!free())return;expand(false);search.book.open()}
  const free=()=>running&&!scenes.busy&&!story.reading
  async function openAlbum(){if(!free())return;expand(false);await bring();if(running&&!scenes.busy)book.show(earlier)}
  badge.onclick=openAlbum
@@ -121,8 +165,8 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  article.style.cssText='pointer-events:auto;cursor:pointer';article.onclick=interact
  const wide={'evening-field':1},dim={'evening-field':.22}
  const story={
-  resumed,interact,openCase,openAlbum,openJournal(){},openCard(){},onclose(){},
-  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open},get covered(){return false},get away(){return part===warm&&warm.away},
+  resumed,interact,openCase,openAlbum,openJournal,openCard(){},onclose(){},
+  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open||search.book.visible},get covered(){return false},get away(){return part===warm&&warm.away},
   // In autumn the player lies in bed, looks around and never walks.
   get lying(){return late.lying},get autumn(){return late.on},// What the air is full of, each loop with its loudness.
   get air(){return part===late?late.air:part===last?last.air:warm.inside?dim:wide},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
@@ -142,6 +186,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  }
  Object.assign(scenes.remarks,{away:['Ten hlas jde od chalupy.',['lines-sebestian',12.23,13.95,7.9]],run:['Kam ten spěch? Písnička neuteče.',['lines-sebestian',14.06,17.3,.3]]})
  warm.shelf.onclose=()=>story.onclose()
+ refresh()
  if(part===late)late.begin()
  else if(part===last)story.start=last.begin()
  else if(!resumed)scenes.begin('uvod')

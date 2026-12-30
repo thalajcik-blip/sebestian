@@ -196,6 +196,13 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const idle=()=>on&&summer.inside&&done.has('kcemu')&&!done.has('domu')
  spots.push({inside:true,near:()=>idle()&&!done.has('kvet')&&close(-.45,2.05,.7),prompt:()=>'Podívat se na květ',act(){play.begin('kvet')}},
   {inside:true,near:()=>idle()&&close(-.42,1.05,1.05),prompt:()=>'Vzít si almárku',act(){play.begin('domu')}})
+ // Until he takes the case he may also walk out to Líza and back.
+ const outOf=()=>{outdoors('navecer');caseUp();d.state='heel';d.x=at.door[0]+.8;d.z=at.door[1]+1.3;d.yaw=0;lady.away();play.land(at.door[0]-.3,at.door[1]+1,look(at.door,[0,0]))}
+ scenes.dvorek=[{end:.5,cut:'out',view:()=>views.siroko(),finish(){audio.gateSound?.(false);outOf()}}]
+ scenes.dovnitr=[{end:.5,cut:'out',view:()=>shot([.9,1.9,-8.9],[at.door[0],1.3,at.door[1]],0,1.2),finish(){audio.gateSound?.(true);indoors('navecer');free()}}]
+ const roams=()=>on&&!summer.inside&&done.has('kcemu')&&!done.has('domu')
+ spots.push({inside:true,near:()=>idle()&&close(inside.door[0],inside.door[1],1),prompt:()=>'Vyjít na dvorek',act(){play.begin('dvorek')}},
+  {near:()=>roams()&&close(at.door[0],at.door[1]+.5,1.5),prompt:()=>'Vejít do světnice',act(){play.begin('dovnitr')}})
  // ---- A flower for one day.
  const petal=new V(bloomAt[0],level+bloomAt[1],bloomAt[2]),toFlower=()=>cam.aspect<.8?view([-1.32,1.3,1.05],[-1.18,1.24,2.4],.01*play.time,1.1):view([-1.02,1.28,.98],[-1.6,1.15,2.25],.01*play.time,1.3)
  const point=()=>{girl.hold('work');girl.point([-1.93,1.08,bz+.27],[-2.02,.745,bz-.08]);girl.watch(petal)}
@@ -273,8 +280,13 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  scenes.domu=parting()
 
  const morning={in:{'spring-morning':.25},out:{'spring-morning':1}},evening={in:{'evening-field':.12},out:{'evening-field':.6}}
+ let before
  const api={
   flower,get on(){return on},
+  // Free by her bed, and free in the yard where Líza and the shed are.
+  get free(){return idle()},get yard(){return on&&!summer.inside&&done.has('pozde')&&!done.has('domu')},outOf,
+  // The album leads away to another season: nothing of the spring stays there.
+  pause(){on=false;away();caseUp();flower.show(false);sheetOf.visible=false;girl.watch(null);girl.hold('rest',false);lady.away();late.book('');play.remarks.away=before},
   get air(){return hour==='jaro'?summer.inside?morning.in:morning.out:summer.inside?evening.in:evening.out},
   // Not at the gate, where he says he is sorry, nor under the song on the road.
   get tune(){return summer.inside||hour!=='jaro'||scenes.pozde.includes(play.step)?null:'yard'},get name(){return hour==='jaro'?'Jaro · ráno':'Jaro · podvečer'},get beads(){return beads},
@@ -287,7 +299,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   // From the end of the winter or after a reload. Returns where he stands
   // when nothing plays.
   begin(){
-   on=true;kept.add(flower.root);kept.add(beads);late.cold.stay();play.remarks.away=['Dneska ne. Už jednou jsem přišel pozdě.',['lines-sebestian',17.43,20.5,-.1]];play.remarks.run=['Kam ten spěch? Chalupa neuteče.',['lines-sebestian',20.76,23.6,2]];const next=order.find(id=>!done.has(id));load.visible=false
+   on=true;before??=play.remarks.away;kept.add(flower.root);kept.add(beads);late.cold.stay();play.remarks.away=['Dneska ne. Už jednou jsem přišel pozdě.',['lines-sebestian',17.43,20.5,-.1]];play.remarks.run=['Kam ten spěch? Chalupa neuteče.',['lines-sebestian',20.76,23.6,2]];const next=order.find(id=>!done.has(id));load.visible=false
    if(next==='pozde'||next==='plno'){
     outdoors('jaro');d.state='heel';lady.stand(...next==='pozde'?[...gate,0]:[-1.05,-1.0,1.35])
     const p=next==='pozde'?[...way(to),PI/2]:[.1,-1.9,PI];d.x=p[0]+.8;d.z=p[1]+.4;return p

@@ -84,7 +84,7 @@ const old=[0x8f8270,0x7d7060,0x9c8e79,0x85786a,0xa3947d]
 
 // leaves is the material of the crowns. The group stands at the height y.
 export function pastouska(root,y,leaves){
- const yard=new T.Group();root.add(yard)
+ const yard=new T.Group(),axe=new T.Group();root.add(yard);yard.add(axe)
  const woodMap=grain(),wallMap=plaster(),k=kit()
  const wood=joinery(new T.MeshStandardMaterial({map:woodMap,bumpMap:woodMap,bumpScale:.035,roughness:.95,vertexColors:true}),1.5)
  const lime=new T.MeshStandardMaterial({map:wallMap,bumpMap:wallMap,bumpScale:.03,roughness:.97})
@@ -265,7 +265,8 @@ export function pastouska(root,y,leaves){
   for(const b of [front-.35,front-4.2])wood.box(0x6f6151,east+1.12,.86,b,.1,1.72,.1)
   for(let i=0;i<19;i++)wood.box(old[(i*2)%5],east+.6,1.86,front-.32-i*.22,1.36,.03,.21,0,-.24)
   k.piece(new T.CylinderGeometry(.27,.3,.46,14),0x7a6146,9.4,.23,-10.7);k.piece(new T.CircleGeometry(.25,14).rotateX(-PI/2),0xc9a36c,9.4,.462,-10.7)
-  k.stick(0x9a7c55,[9.36,.5,-10.68],[9.78,1.02,-10.5],.017);k.box(0x5a5a5c,9.4,.52,-10.67,.05,.13,.2,0,.4,.5)
+  // The axe can be taken out of the block, see borkov-joy.js.
+  {const a=kit();a.stick(0x9a7c55,[9.36,.5,-10.68],[9.78,1.02,-10.5],.017);a.box(0x5a5a5c,9.4,.52,-10.67,.05,.13,.2,0,.4,.5);a.build(axe)}
   for(let i=0;i<9;i++){const t=i*2.4,r=.45+.5*rand();k.piece(new T.CylinderGeometry(.075,.075,.42,3).rotateZ(PI/2),[0xc9a36c,0x86694a][i%2],9.4+r*cos(t),.06,-10.7+r*sin(t),0,t*1.7)}
  }
  // Cabbages, beans on their poles and a path between the beds.
@@ -329,7 +330,7 @@ export function pastouska(root,y,leaves){
   }
   spring.visible=true
  }
- return {root:yard,pane,bloom,bare(on){pear.visible=fruit.visible=hollyhocks.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
+ return {root:yard,pane,bloom,axe,bare(on){pear.visible=fruit.visible=hollyhocks.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
   // Where no grass grows: under the walls, at the well, the kennel and the wood.
   built:(a,b)=>a>west-.3&&a<east+1.3&&b<front+.35&&b>back-.3||hypot(a-at.well[0],b-at.well[1])<.95||abs(a-at.kennel[0])<.5&&abs(b-at.kennel[1])<.7||hypot(a-9.4,b+10.7)<.5||abs(a-at.garden[0])<4.9&&abs(b-at.garden[1])<1.3}
 }

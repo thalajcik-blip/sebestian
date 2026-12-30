@@ -38,3 +38,43 @@
 /* She reads aloud or under her breath. */
 .aloud #dialogue{font-size:clamp(20px,3.4vh,30px)!important}
 .softly #dialogue{font-style:italic;opacity:.86}
+/* The same journal in two hands: his in summer and spring, hers in autumn and
+   winter. */
+#journal .hers{font-family:"Snell Roundhand","Segoe Script","Bradley Hand",cursive;font-style:normal;letter-spacing:.01em}
+#journal section p.his{font-family:Georgia,serif;font-style:italic}
+#journal section p.hers{font-size:1.18em;line-height:1.32}
+/* Where the album leads back to. */
+#familyAlbum .ways{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding-top:10px}
+#familyAlbum .ways[hidden]{display:none}
+#familyAlbum .ways::before{content:"Vrátit se:";font-style:italic;font-size:15px;margin-right:4px}
+#familyAlbum .ways button,#familyAlbum .ways button:last-child{min-height:40px;margin:0;padding:7px 14px;border:1px solid #bb945d;border-radius:20px;background:#fff6dc;color:#472e1c;font:600 15px/1.2 Georgia,serif;letter-spacing:.02em;text-transform:none;cursor:pointer}
+#familyAlbum .ways button:hover{background:#f3dfae}
+#familyAlbum .ways button[aria-current]{background:#475337;border-color:#475337;color:#fff4d7;cursor:default;opacity:1}
+/* Milk in the pail, the whistle of three tones and the swing of the axe. */
+#milking .meter{height:8px;margin:6px auto 0;max-width:220px;border-radius:5px;background:#0000002e;overflow:hidden}
+#milking .meter i{display:block;width:0;height:100%;border-radius:5px;background:#fffaf0;transition:width .2s}
+#milking>div,#whistle>div{max-width:min(360px,56vw);text-align:center}
+#milking p,#whistle p{display:block;margin:0;font:600 15px/1.4 system-ui;letter-spacing:0;text-wrap:balance}
+#whistle nav{display:flex;gap:10px;justify-content:center;align-items:flex-end}
+#whistle nav button i{display:block;width:16px;height:16px;border-radius:50%;background:currentColor;transform:translateY(calc(8px - 8px*var(--up)))}
+#swing{position:fixed;left:50%;bottom:max(20%,132px);translate:-50% 0;z-index:3;width:min(420px,78vw);padding:10px 18px 14px;border-radius:16px;background:#1c140ecc;color:#fff4dc;text-align:center;pointer-events:none}
+#swing[hidden]{display:none}
+#swing p{margin:0 0 8px;font:italic clamp(16px,2.4vh,20px)/1.3 Georgia,serif}
+#swing div{position:relative;height:16px;border-radius:8px;background:#57432e}
+#swing b{position:absolute;top:0;height:100%;margin:0;padding:0;border:0;border-radius:6px;background:#e0b04a}
+#swing i{position:absolute;top:-5px;bottom:-5px;width:5px;margin-left:-2.5px;border-radius:3px;background:#fff8e6;box-shadow:0 0 6px #000a}
+#ending #stay[hidden]{display:none}
+#whistle button i{flex:none}
+@media(max-aspect-ratio:1/1){
+ #milking{flex-wrap:wrap;justify-content:center;width:min(92vw,420px)}
+ #milking>div{order:-1;box-sizing:border-box;width:100%;max-width:none}
+ #whistle{flex-direction:column}
+ #whistle>div{max-width:80vw}
+}
+/* A telephone on its side has no height to spare. */
+@media(max-height:460px) and (orientation:landscape){
+ #familyAlbum:has(.ways:not([hidden]))[open]{height:94dvh;max-height:94dvh;padding-block:10px}
+ #familyAlbum:has(.ways:not([hidden])) nav{padding-top:6px}
+ #familyAlbum .ways{padding-top:4px}
+ #familyAlbum .ways button,#familyAlbum .ways button:last-child{min-height:36px;padding:4px 12px}
+}
