@@ -359,9 +359,9 @@ export function winter(stage){
   kalendar:{prompt:()=>alone()&&!shut?'Zavřít kalendář':'',act(){play.begin('zavrit')}},
   cizek:{prompt:()=>alone()?'':'Promluvit na čížka',act:()=>false},
   mucenka:{prompt:()=>alone()?'':'Podívat se na mučenku',act:()=>false},
-  kniha:{prompt:()=>'Vzít si knihu',act(){alone()?play.begin('nechat'):tell(ve,'Dál až večer. Jinak bych jim to nedokázala neříct.')}}
+  kniha:{prompt:()=>'Vzít si knihu',act(){alone()?play.begin('nechat'):tell(ve,'Dál až večer. Jinak bych jim to nedokázala neříct.',['lines-verunka',44.38,47.85,4.2])}}
  }
- const lines={cizek:['Tebe zima netrápí. Ty máš peří na sobě.','Zpívej nahlas. Třeba se zase někdo zastaví.'],mucenka:['Spí. Nebudu tě budit.','Koukej, listy ještě držíš.']}
+ const lines={cizek:[['Tebe zima netrápí. Ty máš peří na sobě.',['lines-verunka',48.13,51.08,4.4]],['Zpívej nahlas. Třeba se zase někdo zastaví.',['lines-verunka',51.13,54.25,3.8]]],mucenka:[['Spí. Nebudu tě budit.',['lines-verunka',54.27,56.2,10]],['Koukej, listy ještě držíš.',['lines-verunka',56.4,58.72,4]]]}
  return {
   opening,things,lines,crowd,storm,held,
   // What stays in the room for the spring.

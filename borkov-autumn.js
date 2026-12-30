@@ -170,26 +170,26 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
 
  // ---- What she can reach. The window shows another day each time.
  const days=[
-  ['dest','Prší. Cesta je celá rozmočená. Ani pes by nešel.'],
-  ['podzim','Dneska je vidět až na mez. Někdo tam pálí nať.'],
-  ['rano','Mlha. Vidím jen branku. Zbytek světa si musím domyslet.']
+  ['dest','Prší. Cesta je celá rozmočená. Ani pes by nešel.',['lines-verunka',10.55,14.9,5.1]],
+  ['podzim','Dneska je vidět až na mez. Někdo tam pálí nať.',['lines-verunka',14.98,18.45,3.2]],
+  ['rano','Mlha. Vidím jen branku. Zbytek světa si musím domyslet.',['lines-verunka',18.53,23.15,4.1]]
  ]
  let day=0
  const seenOut=(tx=.2,tz=-.4,push=0)=>shot(window1,[tx,1.0,tz],push,1)
- function lookOut(){const [name,line]=days[done.has('mapa')?1+day%2:day%3];day++
+ function lookOut(){const [name,line,heard]=days[done.has('mapa')?1+day%2:day%3];day++
   scenes.okno2=[{end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*smoothstep(play.time,0,.4)),finish(){outside(name)}},
-   {...talk([ve,line,2.2]),cut:'in',...behind,skip:'Přeskočit',view:()=>seenOut(.6-.12*play.time,-.4)},
+   {...talk([ve,line,2.2,heard]),cut:'in',...behind,skip:'Přeskočit',view:()=>seenOut(.6-.12*play.time,-.4)},
    {end:.4,cut:'out',...behind,view:()=>seenOut(.6-.12*(play.time+4),-.4),finish(){inner(done.has('mapa')?'podzim':'dest');settle(-2.1,.02)}}]
   play.begin('okno2')
  }
  const lately={}
- const say=(id,...lines)=>{if(year==='zima')lines=cold.lines[id];const i=lately[id]??=0;lately[id]=(i+1)%lines.length;tell(ve,lines[i])}
+ const say=(id,...lines)=>{if(year==='zima')lines=cold.lines[id];const i=lately[id]??=0;lately[id]=(i+1)%lines.length;tell(ve,...lines[i]);const [,from,to]=lines[i][1];return to-from}
  const things={
   okno:{at:[-1.42,1.42,2.62],r:.3,prompt:'Podívat se z okna',act:lookOut},
-  cizek:{at:[room.cage[0],1.62,room.cage[2]],r:.17,prompt:'Promluvit na čížka',act(){say('cizek','Ty jsi taky zavřený. Ale zpíváš, jako bys to nevěděl.','No co. Dneska prší i tobě.');setTimeout(()=>{if(on&&!out)room.sing(voice.chirp(1)??0)},2600)}},
+  cizek:{at:[room.cage[0],1.62,room.cage[2]],r:.17,prompt:'Promluvit na čížka',act(){const long=say('cizek',['Ty jsi taky zavřený. Ale zpíváš, jako bys to nevěděl.',['lines-verunka',28.29,32.02,5.1]],['No co. Dneska prší i tobě.',['lines-verunka',32.06,34.32,5.6]]);setTimeout(()=>{if(on&&!out)room.sing(voice.chirp(1)??0)},1000*long+250)}},
   // Only on the evening before Christmas, see the winter.
   kalendar:{at:[-1.9,.85,bz],r:.2,prompt:'',act(){}},
-  mucenka:{at:[-1.14,1.08,2.54],r:.2,prompt:'Podívat se na mučenku',act(){say('mucenka','Roste. Pomalu. To znám.','Listy ti žloutnou. Ale zelená jsi pořád dost.')}},
+  mucenka:{at:[-1.14,1.08,2.54],r:.2,prompt:'Podívat se na mučenku',act(){say('mucenka',['Roste. Pomalu. To znám.',['lines-verunka',34.38,37.05,5.5]],['Listy ti žloutnou. Ale zelená jsi pořád dost.',['lines-verunka',37.09,40.5,4]])}},
   zvonek:{at:[-1.6,1.33,1.6],r:.17,prompt:'Zazvonit',act(){room.ring();voice.ring('cord',1,-.4);play.begin('zvonek')}},
   kniha:{at:[-1.62,.7,bz-.17],r:.24,get prompt(){return done.has('ruzence')?'Otevřít knihu':done.has('mapa')?'Vzít si knihu':'Otevřít knihu'},act:()=>api.openBook()},
   stuzka:{at:[-.86,.74,1.465],r:.2,get prompt(){return year==='podzim'&&done.has('postel')&&!done.has('zalozka')?'Odvázat stužku':''},act(){play.begin('zalozka')}},
@@ -200,13 +200,13 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  scenes.zalozka=[
   {end:2.2,cut:'out',begin(){quiet=astray=true;girl.hold('work');girl.point([-1.9,.8,bz+.1],[-1.5,.84,bz-.32])},act(dt,t){const f=smoothstep(t,1.1,2);room.ribbon.rotation.z=.5*f;room.ribbon.position.y=.74-.05*f},view:()=>sight(-.86,.76,1.465,.55*smoothstep(play.time,.1,1.5))},
   {end:3.2,cut:'in',begin(){book('otevrena');mark();girl.point([-1.92,.9,bz+.02],[-2.0,.85,bz-.105]);audio.packSound('page')},act(dt,t){if(t>1.9&&t-dt<=1.9){book('zavrena');girl.hold('rest');audio.packSound('close')}},view(){const f=smoothstep(play.time,1.6,2.6);sight(lerp(-1.86,-1.66,f),lerp(.72,.66,f),bz-.06*f,.02*play.time)}},
-  {...talk([ve,'Tancovat neumíme. Ale cestovat budeme.',.8]),begin(){girl.watch(volume.position)},view:toHer,finish(){girl.watch(null);quiet=astray=false;save('zalozka');settle(-1.35,-.45)}}
+  {...talk([ve,'Tancovat neumíme. Ale cestovat budeme.',.8,['lines-verunka',25.16,28.22,4]]),begin(){girl.watch(volume.position)},view:toHer,finish(){girl.watch(null);quiet=astray=false;save('zalozka');settle(-1.35,-.45)}}
  ]
  let rung=0
  scenes.zvonek=[{...talk(),lines:undefined,end:1.1,view:()=>sight(-1.6,1.33,1.6),begin(){quiet=true}},
   {get lines(){return rang.lines},get end(){return rang.end},view:between,finish(){quiet=false;rung++;settle()}}]
- let rang=talk([mother,'Copak?'],[ve,'Nic. Jen jsem zkoušela, jestli zvoní.'],[mother,'Zvoní.',.5])
- const later=[talk([mother,'Už jdu, už jdu.'],[ve,'Mami, vždyť sedíte.'],[mother,'To já jen ze zvyku.',.5])]
+ let rang=talk([mother,'Copak?',['lines-bell',.02,1,6]],[ve,'Nic. Jen jsem zkoušela, jestli zvoní.',['lines-bell',1.06,4.2,5]],[mother,'Zvoní.',.5,['lines-bell',4.22,5.38,7.9]])
+ const later=[talk([mother,'Už jdu, už jdu.',['lines-bell',5.53,6.88,2.4]],[ve,'Mami, vždyť sedíte.',['lines-bell',6.89,9.08,5.6]],[mother,'To já jen ze zvyku.',.5,['lines-bell',9.09,11.1,6.7]])]
  scenes.zvonek[0].finish=()=>{rang=rung?later[0]:rang}
 
  // ---- "Cesta po přikrývce", with a break at the lake.
@@ -228,10 +228,11 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  scenes.mapa2=[unfolding,...rest()]
 
  // ---- Kreutzer after kreutzer.
+ const good=['lines-verunka',23.28,25.15,5.4]
  const threading=()=>[
   {end:.45,cut:'out',view:()=>toMother(),finish(){pilna.show(false);room.look(hour='podzim');rosary.show(true);book('zavrena');volume.visible=false}},
   {mouse:true,end:Infinity,cut:'in',get skip(){return rosary.phase==='lost'?'':'Přeskočit'},press(){if(rosary.phase!=='lost')rosary.skip()},
-   live:()=>fetched>=0?fetched<1.2?undefined:fetched<3?[1.2,ve,'Pozore! Dej.',give]:[3,ve,'No vidíš. Děkuju.']:undefined,
+   live:()=>fetched>=0?fetched<1.2?undefined:fetched<3?[1.2,ve,'Pozore! Dej.',give]:[3,ve,'No vidíš. Děkuju.',good]:undefined,
    begin(){fetched=-1;reach(true);astray=true;girl.watch(lap);rosary.start(()=>play.next())},visible(v){reach(v)},
    act(dt){
     if(rosary.phase==='lost'&&fetched<0&&rosary.since>1.3){fetched=0;girl.hold('rest');dog.root.visible=true;dog.root.position.y=level;dog.pose('stand',false);dog.wag(.9)}
@@ -358,7 +359,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
    if(!done.has('mapa'))return play.begin(done.has('posluchac')?'mapa2':'mapa')
    if(!done.has('zapis'))return play.begin('zapis')
    if(done.has('rano'))return play.begin('cteni')
-   tell(ve,'Už ji umím skoro celou. A pořád tam je něco nového.')
+   tell(ve,'Už ji umím skoro celou. A pořád tam je něco nového.',['lines-verunka',40.57,44.35,3.4])
   },
   // Looking around between the oven on her left and the window on her right.
   camera(a,b){

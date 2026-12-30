@@ -19,17 +19,12 @@ import {kit} from './spring-props.js'
 import {seven,rosary} from './borkov-keepsakes.js'
 import {names,places} from './borkov-guests.js'
 import {passion,bloomAt} from './borkov-flower.js'
+import {talk} from './borkov-summer.js'
 
 const {sin,cos,atan2,hypot,min,max,abs,PI,floor}=Math,{smoothstep,lerp,damp}=T.MathUtils,V=T.Vector3
 const narrator='Vypravěč',mother='Paní Pilná',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1]),bz=inside.bed[1]
 // The flower is there for whoever looks, the story does not wait for it.
 export const order=['jaro','pozde','plno','jmena','kcemu','domu'],extra=['kvet']
-const spoken=text=>.9+text.split(/\s+/).length/2.4
-function talk(...lines){
- let t=0
- const timed=lines.map(([who,text,rest=0])=>{const start=t;t+=spoken(text)+rest;return [start,who,text]})
- return {lines:timed,end:t+.3}
-}
 // Blažovice in the distance: a few roofs and the bell tower over the fields.
 function village(){
  const root=new T.Group(),k=kit()
@@ -115,10 +110,10 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const way=x=>[x,road(x)+.12],from=-20.5,to=-11.6,gate=[.02,.1]
  let barked=0
  scenes.jaro=[
-  {...talk([narrator,'Zima byla dlouhá. Mučenka v okně nasadila poupě. A pak, jednoho rána, zaštěkal Pozor.',1.6]),black:true,skip:'Přeskočit vyprávění',
+  {...talk([narrator,'Zima byla dlouhá. Mučenka v okně nasadila poupě. A pak, jednoho rána, zaštěkal Pozor.',1.6,['spring',0,7.86,1.1]]),black:true,skip:'Přeskočit vyprávění',
    begin(){outdoors('jaro');put(...way(from),PI/2);barked=0;d.state='wait';d.x=.35;d.z=1.05;d.yaw=-PI/2;lady.stand(...gate,0);load.visible=false},
    act(dt,t){const end=this.end;if(t>end-1.9&&barked<1||t>end-1.45&&barked<2||t>end-.6&&barked<3){barked++;bark()}},view:()=>shot([1.9,.95,2.1],[-6,1.1,3.3],0,1.2)},
-  {end:9.4,cut:'in',skip:'Přeskočit',lines:[[6.1,me,'Pozore! Ty mě ještě znáš?']],
+  {end:9.4,cut:'in',skip:'Přeskočit',lines:[[6.1,me,'Pozore! Ty mě ještě znáš?',['spring',8.02,10.74,-4.6]]],
    live(){return play.time>6.1&&play.time<8.9?this.lines[0]:undefined},
    begin(){barked=0;d.state='wait'},
    walk(dt,delta){const x=min(to,from+1.5*play.time),[a,b]=way(x);delta.set(a-pos.x,0,b-pos.z);pos.x=a;pos.z=b},
@@ -135,9 +130,9 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // ---- Paní Pilná in the gate.
  const here=[.23,1.82],toHim=()=>shot([.62,1.62,.5],[here[0]-.04,1.5,here[1]],0,1.2),toLady=()=>shot([-.46,1.6,1.72],[gate[0]+.02,1.44,gate[1]],0,1.25),aside=()=>shot([2.8,1.5,2.5],[.1,1.2,.8],.008*play.time,1.25)
  scenes.pozde=[
-  {...talk([mother,'Jdete pozdě, pane Kubínku.',.3],[me,'Vím. Slíbil jsem Vánoce. Stonal jsem a nedal jsem vědět. To je moje vina.',.4],[mother,'Čekala na vás do Vánoc. Pak přestala.',.6],[me,'Přestala čekat?',.3]),
+  {...talk([mother,'Jdete pozdě, pane Kubínku.',.3,['late',.55,2.95,4.9]],[me,'Vím. Slíbil jsem Vánoce. Stonal jsem a nedal jsem vědět. To je moje vina.',.4,['late',3.38,10.5,3]],[mother,'Čekala na vás do Vánoc. Pak přestala.',.6,['late',10.75,13.95,1.8]],[me,'Přestala čekat?',.3,['late',14.16,15.6,3.6]]),
    begin(){put(...here,PI);d.x=.98;d.z=1.75;d.yaw=-PI/2-.4;dog.pose('sit',false);lady.stand(...gate,0)},view:(who,t,first)=>first&&t<1.6?aside():who===mother?toLady():toHim()},
-  {...talk([mother,'Přestala vás potřebovat.',.7],[mother,'Běžte se podívat.',1.3]),act(dt,t){smile=smoothstep(t,2.3,3.6)},view:()=>shot([.5,1.58,1.42],[gate[0],1.46,gate[1]],.02*play.time,1.25)},
+  {...talk([mother,'Přestala vás potřebovat.',.7,['late',15.98,17.85,4.6]],[mother,'Běžte se podívat.',1.3,['late',18.42,19.85,9.2]]),act(dt,t){smile=smoothstep(t,2.3,3.6)},view:()=>shot([.5,1.58,1.42],[gate[0],1.46,gate[1]],.02*play.time,1.25)},
   {end:1.9,view:aside,act(dt,t){const f=smoothstep(t,.1,1.6);lady.stand(lerp(gate[0],-1.05,f),lerp(gate[1],-1.0,f),1.35*f)},finish(){play.land(...here,PI);save('pozde')}}
  ]
  spots.push({near:()=>on&&done.has('pozde')&&!done.has('plno')&&!summer.inside&&close(at.window[0],at.window[1]+.8,1.9),prompt:()=>'Nahlédnout do okna',act(){play.begin('plno')}},
@@ -147,7 +142,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const child=all.fanynka,peep=t=>{const f=smoothstep(t,1.75,2.15),x=at.window[0]-.16;crowd.walk('fanynka',x,at.window[1]-.2,.12,0,0);crowd.light();child.root.position.y=lerp(-.35,.34,f);child.root.visible=f>.02;child.gaze(dim.set(pos.x,1.5,pos.z),1)}
  const window=()=>[
   {end:.45,cut:'out',view:()=>shot([.3,1.9,-7.6],[at.window[0],1.3,at.window[1]],0,1.2)},
-  {...talk([me,'Není nikdo doma?',.1],[names.fanynka,'Plno!',1.5]),cut:'in',begin(){put(...sill,PI);d.x=sill[0]+.95;d.z=sill[1]+.6;d.yaw=PI-.5;dog.pose('sit',false)},act(dt,t){peep(t)},
+  {...talk([me,'Není nikdo doma?',.4,['full-room',.2,1.55,8.2]],[names.fanynka,'Plno!',1.5,['full-room',1.62,2.62,-5.1]]),cut:'in',begin(){put(...sill,PI);d.x=sill[0]+.95;d.z=sill[1]+.6;d.yaw=PI-.5;dog.pose('sit',false)},act(dt,t){peep(t)},
    view(who,t){if(t<1.7&&cam.aspect>.8){yard.pane.visible=false;shot([sill[0]-.02,1.46,at.window[1]-.02],[sill[0]+.02,1.5,sill[1]],.01*t,1)}else{yard.pane.visible=true;shot([at.window[0]-.62,1.52,at.window[1]+1.12],[at.window[0]+.02,1.3,at.window[1]],.02*(t-1.7),1.2)}},
    finish(){yard.pane.visible=true;child.away()}},
   {end:.5,cut:'out',view:()=>shot([.9,1.9,-8.9],[at.door[0],1.3,at.door[1]],0,1.2),finish(){child.away();child.root.position.y=0;audio.gateSound?.(true);indoors();fill()}}
@@ -158,12 +153,12 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
    walk(dt,delta){const f=min(1,.62*play.time),x=lerp(2.3,place2[0],smoothstep(f,0,1)),z=lerp(.86,place2[1],smoothstep(f,0,1));delta.set(x-pos.x,0,z-pos.z);pos.x=x;pos.z=z}},
   // The bench is full, the ledge too, and on the stool sits a sack.
   {end:Infinity,offer:'Sednout si na zem',view(){const t=play.time%12;t<4?table(.02*t):t<8?warmth(.02*(t-4)):plenty()}},
-  {lines:talk([ve,'Strýčku! Sedněte si. Zrovna jsme v Kafarnaum.']).lines,end:4.6,begin(){seated();audio.packSound('case-down')},pose:t=>sitting(max(0,(t-.5)/2.6)),view:()=>view([.75,1.15,-.35],[-1.5,.78,1.35],.01*play.time)},
-  {...talk([me,'Tak čti. Dneska čti ty mně.',.8]),pose:sits,view:()=>views.on()}
+  {lines:talk([ve,'Strýčku! Sedněte si. Zrovna jsme v Kafarnaum.',['full-room',2.7,6.38,3.8]]).lines,end:4.6,begin(){seated();audio.packSound('case-down')},pose:t=>sitting(max(0,(t-.5)/2.6)),view:()=>view([.75,1.15,-.35],[-1.5,.78,1.35],.01*play.time)},
+  {...talk([me,'Tak čti. Dneska čti ty mně.',.8,['full-room',6.4,9.38,1.3]]),pose:sits,view:()=>views.on()}
  ]
  // Nothing to do but listen, while the picture goes from face to face.
  let chirped=0
- const told2=[[.5,ve,'„Přišli čtyři a nesli kamaráda, který nemohl chodit.“'],[5.4,ve,'„Dveřmi to nešlo. Bylo plno. Tak rozebrali střechu.“']]
+ const told2=[[.5,ve,'„Přišli čtyři a nesli kamaráda, který nemohl chodit.“',['capernaum',0,3.65,3.1]],[5.4,ve,'„Dveřmi to nešlo. Bylo plno. Tak rozebrali střechu.“',['capernaum',3.92,7.95,3.8]]]
  const listening=()=>[
   {end:15.4,skip:'Přeskočit čtení',pose:sits,lines:told2,live(){const t=play.time;return t>.5&&t<4.9?told2[0]:t>5.4&&t<10?told2[1]:undefined},
    begin(){chirped=0;crowd.feel('work');girl.watch(dim.set(-1.95,level+.86,bz).clone())},
@@ -174,23 +169,23 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // ---- Seven names.
  const given=new V()
  const seventh=()=>[
-  {...talk([ve,'Něco pro vás mám. Tihle by chtěli do Dědictví. Sama jsem je sepsala.',.3]),pose:sits,begin(){late.book('zavrena');girl.hold('give')},
+  {...talk([ve,'Něco pro vás mám. Tihle by chtěli do Dědictví. Sama jsem je sepsala.',.3,['names',.02,4.92,4.7]]),pose:sits,begin(){late.book('zavrena');girl.hold('give')},
    act(){sheetOf.visible=play.time>.5;sheetOf.position.copy(girl.left);sheetOf.position.y-=.05;sheetOf.lookAt(pos.x,level+1.05,pos.z)},view:()=>play.time<3?views.ona():two(),finish(){given.copy(sheetOf.position);audio.packSound('page')}},
   {end:1.5,pose:t=>holding((t-.1)/.9),act(dt,t){lap(sheetOf,smoothstep(t,.1,1.1),given);if(t>.8)girl.hold('rest')},view:two},
-  {...talk([me,'Sedm jmen.',2.4],[me,'A kdo je Stračena?',.5]),pose:()=>holding(1),act(){lap(sheetOf)},view:()=>reading(sheetOf,.27-.003*play.time)},
-  {...talk([names.havelka,'Moje kráva. Kus z ní v tom je, tak ať tam má jméno.',.5]),pose:()=>holding(1),act(){lap(sheetOf)},view:()=>cow(.012*play.time)},
-  {...talk([me,'Na šest lidí a jednu krávu já potřebuju dvě vesnice. A dobré boty.',.4]),pose:()=>holding(1,.3),act(){lap(sheetOf,1,null,.3)},view:()=>views.on()},
+  {...talk([me,'Sedm jmen.',2.4,['names',4.94,6.65,1.6]],[me,'A kdo je Stračena?',.5,['names',6.83,8.27,2.9]]),pose:()=>holding(1),act(){lap(sheetOf)},view:()=>reading(sheetOf,.27-.003*play.time)},
+  {...talk([names.havelka,'Moje kráva. Kus z ní v tom je, tak ať tam má jméno.',.5,['names',8.29,12.32,0]]),pose:()=>holding(1),act(){lap(sheetOf)},view:()=>cow(.012*play.time)},
+  {...talk([me,'Na šest lidí a jednu krávu já potřebuju dvě vesnice. A dobré boty.',.4,['names',12.34,17.6,0]]),pose:()=>holding(1,.3),act(){lap(sheetOf,1,null,.3)},view:()=>views.on()},
   {end:2.6,pose:()=>holding(1,.3),begin(){girl.laugh(true)},act(){lap(sheetOf,1,null,.3)},view:()=>plenty(),finish(){girl.laugh(false);sheetOf.visible=false;save('jmena')}}
  ]
  // ---- Alone again, as in summer. The others can still be heard on the road.
  const why=()=>[
   {end:.6,cut:'out',pose:sits,view:()=>plenty(.03),finish(){away();girl.hold('rest',false);room.look(hour='navecer');audio.gateSound?.(false);audio.voices?.effects.start('crowd-laugh',.6,[0,2.6],.16,1,-.5)}},
   {end:3.4,cut:'in',silent:true,pose:sits,view:two,act(dt,t){if(floor(t/.5)!==floor((t-dt)/.5)&&t<2.6)audio.contact({x:0,y:0,z:0},0,floor(t/.5)%2?1:-1,0,.2-.07*t,'steps-dirt')}},
-  {...talk([me,'Slíbil jsem ti Vánoce, Verunko. A nepřišel jsem.',.7],[ve,'Já vím. Bylo mi smutno. A pak jsem zazvonila.',1]),pose:sits,view:who=>who===ve?views.ona():views.on()},
-  {...talk([me,'Slíbil jsem ti, že na něco přijdeme. K čemu tu jsi.',.8],[ve,'Oni mají ruce. Já mám oči.',.5],[me,'A dohromady jste celý člověk.',1]),pose:sits,view:who=>who===ve?views.ona():views.on()},
+  {...talk([me,'Slíbil jsem ti Vánoce, Verunko. A nepřišel jsem.',1,['answer',0,4.32,5.6]],[ve,'Já vím. Bylo mi smutno. A pak jsem zazvonila.',1.2,['answer',4.45,8.4,3.7]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
+  {...talk([me,'Slíbil jsem ti, že na něco přijdeme. K čemu tu jsi.',1.1,['answer',8.5,12.52,2.9]],[ve,'Oni mají ruce. Já mám oči.',.9,['answer',12.62,14.98,1.3]],[me,'A dohromady jste celý člověk.',1.2,['answer',15.06,17.64,6.2]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   // Her hands speak first.
   {end:1.5,pose:sits,begin(){girl.hold('smooth')},view:()=>views.ruce()},
-  {...talk([ve,'Bolí to pořád, strýčku.',.8],[me,'Já vím.',1],[ve,'Ale už u toho nejsem sama.',1.2]),pose:sits,act(dt,t){if(t>3)girl.hold('rest')},view:who=>who===ve?views.onaDetail():views.on()},
+  {...talk([ve,'Bolí to pořád, strýčku.',1.2,['answer',17.68,19.5,2.8]],[me,'Já vím.',1.3,['answer',19.6,20.55,11]],[ve,'Ale už u toho nejsem sama.',1.4,['answer',20.58,22.34,1.6]]),pose:sits,act(dt,t){if(t>3)girl.hold('rest')},view:who=>who===ve?views.onaDetail():views.on()},
   // Six seconds of nothing. Only the siskin says something, once.
   {end:6,silent:true,pose:sits,view:two,act(dt,t){if(t>3.2&&t-dt<=3.2)twitter()}},
   {end:.5,cut:'out',pose:sits,view:two,finish(){save('kcemu');free()}}
@@ -208,7 +203,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   {end:2.6,cut:'in',pose:sits,begin:point,view:toFlower},
   {mouse:true,end:Infinity,silent:true,pose:sits,get skip(){return flower.prompt},press(){flower.press()},live:()=>flower.cue(),
    begin(){late.reach(true);flower.start(()=>play.next())},visible(v){late.reach(v)},view:()=>flower.view(clock),finish(){flower.stop();late.reach(false)}},
-  {...talk([me,'A zítra uvadne.',.6],[ve,'Zítra. Ale dneska ji viděl celý Borkov.',1.2]),pose:sits,begin(){girl.hold('rest')},view:who=>who===me?flower.view(clock,1.5):views.ona(),finish(){girl.watch(null)}},
+  {...talk([me,'A zítra uvadne.',.6,['flower',5.9,7.75,3.6]],[ve,'Zítra. Ale dneska ji viděl celý Borkov.',1.2,['flower',7.78,11.25,3.1]]),pose:sits,begin(){girl.hold('rest')},view:who=>who===me?flower.view(clock,1.5):views.ona(),finish(){girl.watch(null)}},
   {end:.5,cut:'out',pose:sits,view:()=>views.ona(),finish(){save('kvet');free()}}
  ]
  scenes.kvet=oneDay()
@@ -216,12 +211,12 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const ready=()=>{put(...stand,toHer,level);caseUp();girl.hold('rest',false)}
  const parting=()=>[
   {end:.4,cut:'out',view:()=>views.siroko(),finish(){ready();audio.packSound('case-back')}},
-  {...talk([me,'Půjdu teď domů, Verunko. Do Blažovic.',.3],[ve,'Už? Vždyť jste sotva přišel.',.3],[me,'Marianka stůně. Psali mi to už před Velikonocemi.',.5],[ve,'To je ta, co vás poslala pro dříví.',.5],[me,'Ta.',1.9]),cut:'in',view:(who,t,first)=>first&&t<1.6?views.siroko():standing(who)},
-  {...talk([ve,'Bojíte se o ni?',.6],[me,'Už ne. Je v dobrých rukou, i kdyby se neuzdravila. Jen u toho nemá být sama.',.7],[ve,'A co jí řeknete?',.5],[me,'Nic. Sednu si k ní. To mě naučila jedna holka.',1]),view:standing},
+  {...talk([me,'Půjdu teď domů, Verunko. Do Blažovic.',.3,['goodbye-1',.03,3.45,4.8]],[ve,'Už? Vždyť jste sotva přišel.',.3,['goodbye-1',3.46,6.16,6.8]],[me,'Marianka stůně. Psali mi to už před Velikonocemi.',.5,['goodbye-1',6.18,10.1,4.8]],[ve,'To je ta, co vás poslala pro dříví.',.5,['goodbye-1',10.17,12.82,5.6]],[me,'Ta.',1.9,['goodbye-1',12.84,13.9,10.4]]),cut:'in',view:(who,t,first)=>first&&t<1.6?views.siroko():standing(who)},
+  {...talk([ve,'Bojíte se o ni?',.6,['goodbye-1',13.95,15.22,7.3]],[me,'Už ne. Je v dobrých rukou, i kdyby se neuzdravila. Jen u toho nemá být sama.',.7,['goodbye-1',15.28,21.4,.6]],[ve,'A co jí řeknete?',.5,['goodbye-1',21.44,22.7,6.5]],[me,'Nic. Sednu si k ní. To mě naučila jedna holka.',1,['goodbye-1',22.74,26.4,4.8]]),view:standing},
   // Her rosary leaves its place on the bed and goes into his hand.
   {end:2.2,begin(){owner='gift';girl.hold('give')},view:()=>view([-.98,1.2,.86],[-2.06,.88,1.68],.02*play.time,1.3)},
-  {...talk([ve,'Tak jí dejte tenhle. Je z našich zrnek.',.3]),view:()=>view([-.98,1.2,.86],[-2.06,.88,1.68],.044,1.3)},
-  {...talk([ve,'A kdy zas přijdete?',.3],[me,'To nevím. Ale tentokrát dám vědět.',.9]),begin(){owner='hand';girl.hold('rest')},view:who=>who===me?view([-2.12,1.26,1.72],[stand[0],1.08,stand[1]],.01*play.time,1.3):views.ona()},
+  {...talk([ve,'Tak jí dejte tenhle. Je z našich zrnek.',.3,['goodbye-2',.04,2.75,2.7]]),view:()=>view([-.98,1.2,.86],[-2.06,.88,1.68],.044,1.3)},
+  {...talk([ve,'A kdy zas přijdete?',.3,['goodbye-2',2.88,4.5,5.9]],[me,'To nevím. Ale tentokrát dám vědět.',.9,['goodbye-2',4.54,7.52,.4]]),begin(){owner='hand';girl.hold('rest')},view:who=>who===me?view([-2.12,1.26,1.72],[stand[0],1.08,stand[1]],.01*play.time,1.3):views.ona()},
   {end:Infinity,offer:'Vydat se domů a ukončit kapitolu',view:()=>view([-2.2,1.42,-.6],[-1.42,1.05,1.3],.006*min(play.time,10),1.3)},
   {end:.55,cut:'out',view:()=>view([-2.2,1.42,-.6],[-1.42,1.05,1.3],.06,1.3),finish(){audio.gateSound?.(false);outside()}},
   ...home()
@@ -262,7 +257,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   // Her voice comes from the open window.
   {...passing,end:3.6,act(dt){singing(dt);nodding()},view:()=>shot([at.window[0]+.9,1.62,at.window[1]+2.5],[at.window[0],1.38,at.window[1]],.03*play.time,1.2)},
   // The road home. Behind him one lit window, ahead his village in the haze.
-  {end:16.4,skip:'Přeskočit závěr',lines:[[2.2,narrator,'Celý život se zastavoval u cizích.'],[8.4,narrator,'Teď se šel zastavit doma.']],live(){const t=play.time;return t>2.2&&t<5.8?this.lines[0]:t>8.4&&t<12.4?this.lines[1]:undefined},
+  {end:16.4,skip:'Přeskočit závěr',lines:[[2.2,narrator,'Celý život se zastavoval u cizích.',['ending',0,2.85,.8]],[8.4,narrator,'Teď se šel zastavit doma.',['ending',2.97,4.88,2.4]]],live(){const t=play.time;return t>2.2&&t<5.8?this.lines[0]:t>8.4&&t<12.4?this.lines[1]:undefined},
    begin(){away();blazovice.visible=true;gone=-15},
    walk(dt,delta){gone=-15-stride*play.time-(play.time>7?9:0);const z=road(gone);delta.set(gone-pos.x,0,z-pos.z);if(delta.length()>1)delta.set(0,0,0);pos.x=gone;pos.z=z;pos.y=height(gone,z)+.012},
    act(dt,t){ebb=1-.95*smoothstep(t,0,10);singing(dt)},
@@ -287,7 +282,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   // From the end of the winter or after a reload. Returns where he stands
   // when nothing plays.
   begin(){
-   on=true;kept.add(flower.root);kept.add(beads);late.cold.stay();play.remarks.away='Dneska ne. Už jednou jsem přišel pozdě.';play.remarks.run='Kam ten spěch? Chalupa neuteče.';const next=order.find(id=>!done.has(id));load.visible=false
+   on=true;kept.add(flower.root);kept.add(beads);late.cold.stay();play.remarks.away=['Dneska ne. Už jednou jsem přišel pozdě.',['lines-sebestian',17.43,20.5,-.1]];play.remarks.run=['Kam ten spěch? Chalupa neuteče.',['lines-sebestian',20.76,23.6,2]];const next=order.find(id=>!done.has(id));load.visible=false
    if(next==='pozde'||next==='plno'){
     outdoors('jaro');d.state='heel';lady.stand(...next==='pozde'?[...gate,0]:[-1.05,-1.0,1.35])
     const p=next==='pozde'?[...way(to),PI/2]:[.1,-1.9,PI];d.x=p[0]+.8;d.z=p[1]+.4;return p
@@ -299,7 +294,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   update(){
    if(play.busy||summer.inside)return
    if(!done.has('pozde')&&close(gate[0],gate[1]+1.2,2.3))return play.begin('pozde')
-   if(done.has('pozde')&&!done.has('plno')&&!told&&close(...at.window,6.2)){told=true;tell(ve,'„Sešlo se jich tolik, že nebylo místo ani přede dveřmi.“')}
+   if(done.has('pozde')&&!done.has('plno')&&!told&&close(...at.window,6.2)){told=true;tell(ve,'„Sešlo se jich tolik, že nebylo místo ani přede dveřmi.“',['capernaum',8.1,11.78,2,2600])}
   }
  }
  return api

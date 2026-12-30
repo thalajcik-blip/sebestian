@@ -167,7 +167,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   }
   if(d.state==='rush'){
    const [x,z]=post();if((d.next-=dt)<0){bark();d.next=.5}
-   if(run(x,z,4.4,dt,.2)){d.state='guard';phase(true);tell(me,'No dobře, dobře. Stojím.')}
+   if(run(x,z,4.4,dt,.2)){d.state='guard';phase(true);tell(me,'No dobře, dobře. Stojím.',['lines-sebestian',3.68,6.6,.4])}
    return
   }
   if(d.state!=='guard')return
@@ -206,6 +206,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
 
  // Teeth in his trousers: the dog walks backwards and leads him to the gate.
  let trail=null,gone=0,growled=0,quip=false
+ const toothless=['lines-sebestian',6.73,10.35,-1.6]
  const back=new V()
  scenes.kousnuti=[
   {end:.42,view:()=>{},act(dt){turnTo(pos.x,pos.z,dt);run(pos.x,pos.z,4,dt,.8)},begin(){d.state='drag';paws.hidden=true;d.barks=false}},
@@ -213,9 +214,9 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
     const list=[[pos.x,pos.z]];if(pos.x>4)list.push([2.2,-6.6]);if(pos.z<-2.4)list.push([.35,-2.6]);list.push([.2,-1.25]);trail=new T.CatmullRomCurve3(list.map(([x,z])=>new V(x,0,z)),false,'centripetal');gone=0;growled=0;pozor.pull(1)
     quip=!warned;warned=true
    },
-   live:()=>quip&&play.time>.4&&play.time<3.6?[0,me,'No vidíš, zuby máš. Já už skoro žádné.']:undefined,
+   live:()=>quip&&play.time>.4&&play.time<4.1?[0,me,'No vidíš, zuby máš. Já už skoro žádné.',toothless]:undefined,
    walk(dt,delta){
-    const all=trail.getLength(),speed=max(1.2,all/3.8)*smoothstep(play.time,0,.5);gone=min(all,gone+speed*dt)
+    const all=trail.getLength(),speed=(quip?all/3.8:max(1.2,all/3.8))*smoothstep(play.time,0,.5);gone=min(all,gone+speed*dt)
     trail.getPointAt(all?gone/all:1,back);delta.set(back.x-pos.x,0,back.z-pos.z);pos.x=back.x;pos.z=back.z
     const q=trail.getTangentAt(all?gone/all:1),h=atan2(q.x,q.z);if(delta.length()<.0005)player.root.rotation.y=h
     // He holds on to the trouser leg just ahead of him.
@@ -397,11 +398,11 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
  let scratched=false
  scenes.stuzka=[arrive('vecer'),{end:.6,cut:'in',begin:seats,pose:sits,view:()=>views.oba()},...ribbon()]
  scenes.ctenar=[arrive('vecer'),{end:.6,cut:'in',begin(){seats();if(done.has('kniha'))lay()},pose:sits,view:()=>views.oba()},...done.has('modlitba')?[{end:.1,black:true,begin(){caseUp();room.look('sero');girl.hold('rest',false);put(...stand,toHer,level)},view:()=>views.siroko()},...promise()]:done.has('dekuji')?prayer():reading()]
- scenes.kytka=[{...talk([me,'Co je to za kytku?'],[ve,'Mučenka. Od pana faráře. Prý má uvnitř celé umučení.'],[ve,'Ale ještě se nám neukázala.',.5]),
-  view:who=>who===me||play.time>spoken('Co je to za kytku?')+spoken('Mučenka. Od pana faráře. Prý má uvnitř celé umučení.')?view([-.62,1.36,1.3],[-1.16,1.32,2.45],.012*play.time,1.2):views.ona()}]
+ const asking=talk([me,'Co je to za kytku?',.2,['lines-sebestian',10.62,11.95,2.5]],[ve,'Mučenka. Od pana faráře. Prý má uvnitř celé umučení.',.2,['lines-verunka',.02,4.9,3.6]],[ve,'Ale ještě se nám neukázala.',.5,['lines-verunka',4.98,7.12,9]])
+ scenes.kytka=[{...asking,view:who=>who===me||play.time>asking.lines[2][0]?view([-.62,1.36,1.3],[-1.16,1.32,2.45],.012*play.time,1.2):views.ona()}]
  spots.push({inside:true,near:()=>close(-.45,2,.8),prompt:()=>'Zeptat se na kytku',act(){play.begin('kytka')}},
   {inside:true,near:()=>close(inside.door[0],inside.door[1],1.1),prompt:()=>'Vyjít na dvorek',act(){play.begin('ven')}},
-  {inside:true,near:()=>close(-1.6,1.1,1.1),prompt:()=>'Rozloučit se',act(){tell(ve,'Tak si dávejte pozor. Na Pozora i na cestu.')}})
+  {inside:true,near:()=>close(-1.6,1.1,1.1),prompt:()=>'Rozloučit se',act(){tell(ve,'Tak si dávejte pozor. Na Pozora i na cestu.',['lines-verunka',7.16,10.45,3.6])}})
 
  // ---- Dusk. Her mother stands in the gate with grass on her back.
  const lady=play.woman(mother,{scarf:'#5a4a55',knot:0x483a44,hair:0x6d5a4a,vest:0x3a3431,apron:'#8d8068',skirt:0x37312f,belt:0x4a3a34})
@@ -464,7 +465,7 @@ export function summer({play,yard,light,touch,audio,done,store,refresh,obstacles
   update(dt,moved){
    speed=speed*.6+.4*(dt>0?moved/dt:0)
    if(!indoors&&!done.has('okno')&&!play.step)singing(true)
-   if(!gate&&!play.busy&&close(0,1,2)){gate=true;tell(me,'Tuhle znám. Ale takhle jsem ji ještě neslyšel.');refresh()}
+   if(!gate&&!play.busy&&close(0,1,2)){gate=true;tell(me,'Tuhle znám. Ale takhle jsem ji ještě neslyšel.',['lines-sebestian',0,3.6,-.9]);refresh()}
    if(!indoors&&!done.has('pes'))guard(dt,speed)
    paws.hidden=indoors||play.busy||d.state!=='guard'
    if(done.has('slib')&&!done.has('branka')&&!indoors&&!play.busy&&close(...gateAt,1.75))play.begin('branka')

@@ -137,7 +137,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
    prompt(controls.display(text?'E　·　'+text:'',false,scenes.busy,false))
   }
  }
- Object.assign(scenes.remarks,{away:'Ten hlas jde od chalupy.',run:'Kam ten spěch? Písnička neuteče.'})
+ Object.assign(scenes.remarks,{away:['Ten hlas jde od chalupy.',['lines-sebestian',12.23,13.95,7.9]],run:['Kam ten spěch? Písnička neuteče.',['lines-sebestian',14.06,17.3,.3]]})
  warm.shelf.onclose=()=>story.onclose()
  if(part===late)late.begin()
  else if(part===last)story.start=last.begin()

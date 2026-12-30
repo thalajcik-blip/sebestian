@@ -20,10 +20,10 @@ export function leafBlade(curve=4){
  blade.computeVertexNormals();return blade
 }
 const parts={
- koruna:{says:'Trnová koruna.',hint:'Dokola je věnec tenkých vláken.'},
- hreby:{says:'Tři hřeby.',hint:'Uprostřed trčí tři tmavé hlavičky.'},
- rany:{says:'Pět ran.',hint:'Pod nimi je pět žlutých prášníků.'},
- kopi:{says:'A tohle je kopí.',hint:'Podívej se i na listy. Jsou špičaté.'}
+ koruna:{says:'Trnová koruna.',voice:['flower',0,1.3,.8],hint:'Dokola je věnec tenkých vláken.'},
+ hreby:{says:'Tři hřeby.',voice:['flower',1.57,2.62,6.5],hint:'Uprostřed trčí tři tmavé hlavičky.'},
+ rany:{says:'Pět ran.',voice:['flower',2.82,3.76,3.9],hint:'Pod nimi je pět žlutých prášníků.'},
+ kopi:{says:'A tohle je kopí.',voice:['flower',3.77,5.86,2.9],hint:'Podívej se i na listy. Jsou špičaté.'}
 }
 export const names=Object.keys(parts)
 
@@ -116,8 +116,8 @@ export function passion({scene,cam,area,hint,audio,level,ve}){
  const count=()=>`Najdi v květu čtyři věci. ${found.length} / 4`
  function take(id){
   if(!id||found.includes(id)||phase!=='find')return
-  found.push(id);audio.discovery(true);line={text:parts[id].says,end:since+2.6};idle=0;chosen=null;hint(found.length<4?count():'')
-  if(found.length===4){phase='close';since=0;line.end=2.6}
+  found.push(id);audio.discovery(true);line={text:parts[id].says,voice:parts[id].voice,from:since+.4,end:since+2.9};idle=0;chosen=null;hint(found.length<4?count():'')
+  if(found.length===4){phase='close';since=0;line.from=.4;line.end=2.9}
  }
  area.addEventListener('pointermove',e=>{if(phase==='find'){place(e);chosen=e.pointerType==='mouse'?under():null}})
  area.addEventListener('pointerdown',e=>{if(phase==='find'){place(e);take(under())}})
@@ -137,7 +137,7 @@ export function passion({scene,cam,area,hint,audio,level,ve}){
   // E points at what the arrows have chosen, otherwise it moves on.
   get prompt(){return phase==='find'&&chosen&&!found.includes(chosen)?'Ukázat':'Přeskočit'},
   press(){if(phase==='find'&&chosen&&!found.includes(chosen))take(chosen);else if(phase)resolve?.()},
-  cue(){return line&&since<line.end?[0,ve,line.text]:undefined},
+  cue(){return line&&since>=line.from&&since<line.end?[0,ve,line.text,line.voice]:undefined},
   update(dt,t){
    if(!root.visible)return
    since+=dt
