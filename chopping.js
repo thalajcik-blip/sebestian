@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {blockX as x,blockZ as z,blockDistance} from './woodpile.js?axe'
+import {blockX,blockZ,blockDistance} from './woodpile.js?axe'
 
 const {PI,sin,cos}=Math
 const {smoothstep,clamp}=T.MathUtils
@@ -17,9 +17,9 @@ function mesh(parent,geometry,material){
 }
 
 // Both semicylinders have matching end grain and a pale, newly split face.
-function billet(cut,wood){
+function billet(cut,wood,skin){
  const half=new T.Group()
- const bark=new T.MeshStandardMaterial({color:0xa7774e,map:wood.map,roughness:.96})
+ const bark=new T.MeshStandardMaterial({color:skin,map:wood.map,roughness:.96})
  const shell=new T.CylinderGeometry(radius,radius,height,40,4,false,0,PI)
  const p=shell.attributes.position
  for(let i=0;i<p.count;i++){
@@ -52,7 +52,10 @@ function billet(cut,wood){
  return half
 }
 
-export function chopping(scene,{tool,cut,wood},player,audio,finish){
+// Shared by chapters III and V. at is the block, turn the way the player faces
+// it, quiet leaves out the recorded remarks, skin is the colour of the bark and warmth names who will be warm.
+export function chopping(scene,{tool,cut,wood},player,audio,finish,{at:[x,z]=[blockX,blockZ],turn=0,quiet=false,skin=0xa7774e,warmth='Marianka'}={}){
+ const cue=quiet?()=>false:(...a)=>audio.cue(...a)
  const ui=document.createElement('dialog')
  ui.id='chopping'
  ui.setAttribute('aria-label','Naštípat dříví')
@@ -70,10 +73,12 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
  const wedge=ui.querySelector('.wedge'),wedgeTime=wedge.querySelector('span'),blows=[...wedge.querySelectorAll('i')]
  const cuts=[...ui.querySelectorAll('.cuts i')]
  const button=ui.querySelector('.strike')
- const stage=new T.Group(),ground=new T.Group(),pivot=new T.Group(),swing=new T.Group()
- scene.add(stage,ground)
- stage.position.set(x,top,z)
- ground.position.set(x,0,z)
+ const place=new T.Group(),stage=new T.Group(),ground=new T.Group(),pivot=new T.Group(),swing=new T.Group()
+ place.position.set(x,0,z)
+ place.rotation.y=turn
+ scene.add(place)
+ place.add(stage,ground)
+ stage.position.y=top
  stage.visible=false
  stage.add(pivot)
  pivot.rotation.y=angle
@@ -83,7 +88,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
  axe.rotation.set(0,0,0)
  axe.position.set(-.61,-.26,0)
  swing.add(axe)
- const half=billet(cut,wood)
+ const half=billet(cut,wood,skin)
  // Clear the steps on one side and the cordwood on the other.
  const landings=[
   [.21,.66,.29],[-.23,-.76,-.38],
@@ -151,6 +156,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   return o
  })
  let count,misses,phase,time,aim,centre,width,hit,grade,streak,clean,left,limit,hop,done=false,wasVisible
+ const target=new T.Vector3()
  const prompt=pos=>blockDistance(pos.x,pos.z)<1.65?'E　·　Naštípat dříví':''
  function prepare(){
   phase='aim'
@@ -212,10 +218,10 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   if(count===goal){
    done=true
    // The verdict follows once the last pieces have fallen.
-   if(streak===5)audio.cue('chop-streak','replace')
+   if(streak===5)cue('chop-streak','replace')
    else audio.stopCues()
   }else{
-   audio.cue(['','half','pair',visits%2?'two':'chips','last'][count])
+   cue(['','half','pair',visits%2?'two':'chips','last'][count])
   }
   score.textContent=count+' / '+goal
   misses=0
@@ -231,7 +237,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   streak=0
   showWedge(false)
   button.textContent='Seknout'
-  if(audio.cue(encouragement[missIndex]))missIndex=(missIndex+1+Math.floor(Math.random()*4))%encouragement.length
+  if(cue(encouragement[missIndex]))missIndex=(missIndex+1+Math.floor(Math.random()*4))%encouragement.length
   hint.textContent=text
  }
  let visits=0,missIndex=0
@@ -243,7 +249,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   stage.visible=swing.visible=true
   count=misses=streak=clean=0
   for(const o of cuts)o.className=''
-  audio.cue(visits++%2?'axe':'winter','replace')
+  cue(visits++%2?'axe':'winter','replace')
   score.textContent='0 / '+goal
   hint.textContent='Sekni, až bude značka v zeleném poli. Zlatý střed je čistý sek!'
   button.textContent='Seknout'
@@ -295,15 +301,15 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
   const reveal=phase==='won'?smoothstep(time,.75,1.45):0
   const showPile=phase==='won'?smoothstep(time,1.42,3.54):0
   const distance=Math.max(.96,.46/cam.aspect)+reveal*.52
-  cam.position.set(x+.14+showPile*1.14,1.51+reveal*.48,z-distance+showPile*.85)
-  cam.lookAt(x+.08*showPile,top+.245-reveal*.39,z+.59*showPile)
+  place.localToWorld(cam.position.set(.14+showPile*1.14,1.51+reveal*.48,-distance+showPile*.85))
+  cam.lookAt(place.localToWorld(target.set(.08*showPile,top+.245-reveal*.39,.59*showPile)))
   time+=dt
   if(phase==='won'){
    arrange(time-1.42)
    return
   }
   if(phase==='aim'){
-   if(!count&&!misses&&time>=4&&time-dt<4)audio.cue('aim')
+   if(!count&&!misses&&time>=4&&time-dt<4)cue('aim')
    const speed=(.78+count*.13)/(1+.14*Math.min(3,misses))
    aim=.02+.96*(1-Math.abs(1-time*speed%2))
    if(count===knotty){
@@ -329,7 +335,7 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
     showWedge(true)
     button.textContent='Doraz!'
     hint.textContent='Sekera uvázla! Rychle ji třikrát doraz.'
-    audio.cue('wedge','replace')
+    cue('wedge','replace')
    }else split()
   }
   if(phase==='stuck'){
@@ -369,9 +375,13 @@ export function chopping(scene,{tool,cut,wood},player,audio,finish){
    phase='won'
    track.hidden=true
    button.textContent='Zpět na dvůr'
-   audio.cue('chop-'+(clean===goal?'perfect':clean>2?'good':clean?'fair':'done'),'then')
-   hint.textContent='Čisté seky: '+clean+' z '+goal+'. '+(clean===goal?'„Jako máslo! Ruka ještě slouží.“':clean>2?'„To se povedlo. Marianka bude mít teplo.“':clean?'„Dříví je nachystané. Pěkná hromádka.“':'„Hlavně že je naštípáno.“')
+   cue('chop-'+(clean===goal?'perfect':clean>2?'good':clean?'fair':'done'),'then')
+   hint.textContent='Čisté seky: '+clean+' z '+goal+'. '+(clean===goal?'„Jako máslo! Ruka ještě slouží.“':clean>2?'„To se povedlo. '+warmth+' bude mít teplo.“':clean?'„Dříví je nachystané. Pěkná hromádka.“':'„Hlavně že je naštípáno.“')
   }else prepare()
  }
- return {open,update,prompt,x,z,get done(){return done}}
+ return {ui,open,update,strike,prompt,x,z,
+  // The dialog leaves with the game when it pauses, clear() takes the pile away.
+  show(on){if(on!==ui.open)on?ui.showModal():ui.close()},
+  clear(){for(const o of logs)o.visible=false},
+  get done(){return done}}
 }

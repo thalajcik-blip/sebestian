@@ -36,7 +36,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  // Firewood, apples, the house keys and the tomcat belong to the farewell. The
  // constable in Brno borrows the keys.
  if(!spring||town||cottage)names.push('case-open','case-close','case-down')
- if(cottage)names.push('steps-snow')
+ if(cottage)names.push('steps-snow','axe-split','axe-knock')
  if(!spring)names.push('axe-split','axe-knock','apple-tree','apple-thud','keys-lock','purr')
  const recordedData=names.map(name=>[name,fetch('sound-'+name+'.mp3',{priority:'low'}).then(r=>{
   if(!r.ok)throw new Error(r.statusText)

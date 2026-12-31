@@ -39,10 +39,10 @@ export const memories={
   art:[[0,'pout-louka','Tatínek nese Verunku přes louku k barevným stánkům'],[1,'pout-tanec','Děvčata tancují, Verunka sedí na lavičce'],[2,'pout-harmonikar','Slepý harmonikář se usmívá směrem k ní']]},
  predeni:{title:'Čtení při předení',where:'Blažovice',hint:'Najdi Verunce knihu.',
   lines:[[0,'Když jsem byl kluk, půjčila mi teta Apolena bibli.'],[3.55,'V zimě ženy předly a já jim četl. Kolovraty vrčely, a já musel číst hodně nahlas.'],[10.2,'Jedna mi tenkrát řekla: My máme ruce, ty máš oči. Dohromady jsme celý člověk.']],
-  art:[[0,'apolena','Teta podává chlapci velkou knihu, sotva ji udrží'],[1,'spinning','Ženy u kolovratů a uprostřed chlapec s knihou'],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]},
+  art:[[0,'apolena','Teta podává chlapci velkou knihu, sotva ji udrží'],[1,'spinning','Ženy u kolovratů a uprostřed chlapec s knihou'],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou']]},
  slova:{title:'Kam došla slova',where:'Borkov',hint:'Přečti sousedům v zimě z nové knihy.',
   lines:[[0,'Rézka to ráno vyprávěla u potoka. Prádlo jí málem uplavalo.'],[4.6,'Tonča to řekla muzikantům. Přestali hrát, aby slyšeli konec.'],[9.2,'Baruša to povídala vnukům. Trochu jinak. Ale lépe.'],[13.45,'Neušla jsem ani krok. A byla jsem v každém domě.']],
-  art:[[0,'slova-potok','Ženy u zimního potoka, Rézka rozhazuje rukama a košile jí odplouvá',true],[1,'slova-muzika','Muzikanti s nástroji na kolenou poslouchají Tonču',true],[2,'slova-perina','Stará Baruša a tři děti pod jednou peřinou',true],[3,'slova-okna','Noční Borkov shora, sníh a v každém okně světlo',true]]}
+  art:[[0,'slova-potok','Ženy u zimního potoka, Rézka rozhazuje rukama a košile jí odplouvá'],[1,'slova-muzika','Muzikanti s nástroji na kolenou poslouchají Tonču'],[2,'slova-perina','Stará Baruša a tři děti pod jednou peřinou'],[3,'slova-okna','Noční Borkov shora, sníh a v každém okně světlo']]}
 }
 // How long a line takes to say, and lines one after another. After the text come
 // the silence that follows and the recording [file, from, to, decibels].

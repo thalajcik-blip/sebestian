@@ -18,7 +18,7 @@ import {kennel} from './dog.js'
 import {byre} from './cow.js'
 import {pen} from './goat.js'
 import {finds} from './borkov-finds.js'
-import {pastimes,marks} from './borkov-joy.js'
+import {pastimes,marks,timber} from './borkov-joy.js'
 
 // steps finish a task, guests is how many people have come to sit by her then.
 const tasks=[
@@ -51,7 +51,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   if(invited.some(id=>done.has(id)))done.add('kroky')
  }
  const resumed=done.size>0,has=ids=>!!ids&&ids.every(id=>done.has(id))
- const [template]=await Promise.all([roadman(scene),kennel(),byre(),pen()])
+ const [template]=await Promise.all([roadman(scene),kennel(),byre(),pen(),timber()])
  scene.remove(template.root);articulation(template.root,false)(0)
 
  const $=q=>document.querySelector(q)

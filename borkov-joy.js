@@ -11,11 +11,17 @@ import {name as ve} from './borkov-verunka.js'
 import {names,plume} from './borkov-guests.js'
 import {at,house} from './pastouska.js'
 import {goat} from './goat.js'
+import {chopping} from './chopping.js?voice'
+import {woodpile} from './woodpile.js?axe'
+import {snowed} from './borkov-snow.js'
 import {talk} from './borkov-summer.js'
 import {path} from './skirt-walk.js'
 import {lead as wristTo,touch as spotOn} from './soft-hands.js'
 
 const {sin,cos,PI,min,max,abs,hypot,random}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
+// The grain of the block and of the axe, loaded with the chapter.
+let planks=null
+export async function timber(){planks=await new T.TextureLoader().loadAsync('journal-art/wood-planks.jpg');planks.colorSpace=T.SRGBColorSpace;planks.wrapS=planks.wrapT=T.MirroredRepeatWrapping;planks.anisotropy=8}
 export const marks=['A','B','C','D','E','F']
 
 export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles,done,changed}){
@@ -138,45 +144,33 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  late.teach(()=>late.year==='podzim'&&!did.has('C')&&done.has('postel')?'Naučit čížka písničku':'')
 
  // ---- D: he chops the wood at dusk and tells nobody.
- const block=[9.4,.462,-10.7],axe=new T.Group(),log=new T.Group(),halves=[new T.Group(),new T.Group()],stack=new T.Group(),logs=5
+ // The game itself is the one of chapter III: chopping.js with woodpile.js.
+ const block=[9.4,-10.7],stump=new T.Group(),stack=new T.Group();scene.add(stump,stack);yard.axe.visible=false
+ const timbers=woodpile((g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;stump.add(o);return o},[null,planks],block)
+ // Without the sun of chapter III the wood needs a paler tone.
+ timbers.wood.color.setHex(0xffe9cc);timbers.tool.children[0].material.color.setRGB(2,1.75,1.4)
+ const firewood=chopping(scene,timbers,player,audio,done=>{
+  won=done;if(done)play.next();else play.begin('odlozit')
+ },{at:block,turn:-PI/2,quiet:true,skin:0x8f8674,warmth:'Verunka'})
+ snowed(stump)
+ // Its keys stay in the game, only the sound may still be switched off.
+ firewood.ui.addEventListener('keydown',e=>{if(e.code!=='KeyM')e.stopPropagation()})
  {
-  let k=masonry();k.stick('wood',0x9a7c55,[0,0,-.1],[0,0,.68],.0165,.0145,9);
-  // The head grows wider and thinner towards its edge.
-  const g=new T.BoxGeometry(.036,.2,.056,1,6,1),p=g.attributes.position,c=new Float32Array(3*p.count),dull=new T.Color(0x4c4c50),keen=new T.Color(0xa9adb2),q=new T.Color()
-  for(let i=0;i<p.count;i++){const f=.5-p.getY(i)/.2;p.setX(i,p.getX(i)*(1-.86*f));p.setZ(i,p.getZ(i)*(1+1.7*f*f));q.copy(dull).lerp(keen,smoothstep(f,.72,.9)).toArray(c,3*i)}
-  g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();k.put('stone',g.translate(0,-.06,.62));k.build(axe)
-  for(const [i,o] of halves.entries()){k=masonry();k.put('wood',new T.CylinderGeometry(.088,.092,.34,9,1,false,i*PI,PI),0x7a6146);k.put('stone',new T.CircleGeometry(.088,9,i*PI-PI/2,PI).rotateX(-PI/2).translate(0,.171,0),0xd2ab74);k.box('stone',0xd8b47c,0,0,0,.004,.338,.176);k.build(o);log.add(o)}
-  k=masonry();const [x0,x1]=[-1.5,.95],z=house.front+.24,tones=[0x7a6146,0x6b543c,0x846a4e],cuts=[0xd2ab74,0xc19a62,0xdbb986]
+  const k=masonry(),[x0,x1]=[-1.5,.95],z=house.front+.24,tones=[0x7a6146,0x6b543c,0x846a4e],cuts=[0xd2ab74,0xc19a62,0xdbb986]
   for(let r=0;r<4;r++)for(let i=0;i<13-(r===3?4:0);i++){const x=x0+.1+i*.185+(r%2)*.09,h=.1+r*.155,q=.076+.014*sin(i*7+r*3),s=(i+r)%3===1?7:3,spin=i*2.1+r;k.put('wood',new T.CylinderGeometry(q,q,.36,s).rotateX(PI/2).rotateZ(spin).translate(x,h,z),tones[(i+r)%3]);k.put('stone',new T.CircleGeometry(q*.92,s).rotateZ(spin+(s===3?PI/2:0)).translate(x,h,z+.181),cuts[(i*2+r)%3])}
   for(const x of [x0-.02,x1+.02])k.box('wood',0x6f6151,x,.36,z,.05,.72,.05)
-  k.build(stack);scene.add(axe,log,stack);axe.visible=log.visible=stack.visible=false
+  k.build(stack);stack.visible=false
  }
  const pile=[-.27,0,house.front+.24,2.55,1,.42],stacked=on=>{stack.visible=on;const i=obstacles.indexOf(pile);if(on&&i<0)obstacles.push(pile);if(!on&&i>=0)obstacles.splice(i,1)}
- const bar=document.createElement('div');bar.id='swing';bar.hidden=true;bar.innerHTML='<p role="status"></p><div><b></b><i></i></div>';document.body.append(bar)
- const [order,track]=bar.children,[zone,needle]=track.children,marksOf=[.5,.34,.66,.44,.6]
- let split=0,missed=0,cut='aim',phase=0,sweep=0,strike=0,hands=[[0,0,0],[0,0,0]]
- const chopper=[9.4,-9.86,PI],width=()=>.19-.012*split+min(missed,3)*.035
- function paintBar(){zone.style.left=100*(marksOf[split%5]-width()/2)+'%';zone.style.width=100*width()+'%';order.textContent=split||missed?split+' / '+logs+(missed&&cut==='stuck'?'　Vedle. Zkus to znovu.':''):'Sekni, když je ryska v poli.'}
- function freshLog(){log.visible=true;log.position.set(block[0],block[1]+.17,block[2]);log.rotation.y=split*1.3;halves.forEach(o=>{o.position.set(0,0,0);o.rotation.set(0,0,0)})}
- // Both fists on the handle, from over his head down to the wood.
- const hold=f=>{const e=smoothstep(f,0,1);hands[0]=[-.03,lerp(1.6,.95,e),lerp(.3,.46,e)];hands[1]=[.03,lerp(1.36,.99,e),lerp(.33,.2,e)];return e}
- const chop=()=>{const e=hold(strike);return busyHands(hands[0],hands[1],{bow:.34*e})}
- const grip=new V(),far=new V()
- function guide(){const r=player.root;r.updateWorldMatrix(true,false);r.localToWorld(grip.set(...hands[1]));r.localToWorld(far.set(...hands[0]));axe.position.copy(grip);axe.up.set(0,1,0);axe.lookAt(far)}
- const beside=(push=0)=>shot([7.45,1.5,-8.75],[9.35,.92,-10.3],push,1.2)
+ // Close to the block the dusk is lifted a little, so that the wood can be read.
+ let before=null
+ const lifted=on=>{const s=light.sky;if(on){before=[s.intensity,s.color.getHex(),s.groundColor.getHex()];s.intensity=1.2;s.color.setHex(0xcfc6d6);s.groundColor.setHex(0x8e7664)}else if(before){s.intensity=before[0];s.color.setHex(before[1]);s.groundColor.setHex(before[2]);before=null}}
+ let elapsed=0
  const outside=path([at.door[0],at.door[1]+.45],[1.32,house.front+.95],-.3,-PI/2-.55,.8,2.6)
  scenes.drivi=[
-  {end:.5,cut:'out',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.05*play.time,1.2),finish(){put(...chopper);player.root.userData.booksPacked=false;yard.axe.visible=false;axe.visible=true;split=missed=phase=strike=0;cut='aim';freshLog();won=false}},
-  {end:Infinity,cut:'in',silent:true,offer:'Seknout',pose:chop,begin(){bar.hidden=false;paintBar()},visible(v){bar.hidden=!v},view:()=>beside(),
-   press(){if(cut!=='aim'||play.time<.5)return;const good=abs(sweep-marksOf[split%5])<=width()/2;cut=good?'swing':'glance';phase=0;audio.chop('swing')},
-   act(dt,t){
-    phase+=dt;guide()
-    if(cut==='aim'){sweep=.02+.96*(1-abs(1-t*(.62+.05*split)%2));needle.style.left=100*sweep+'%';strike=damp(strike,0,6,dt)}
-    else if(cut==='swing'||cut==='glance'){strike=min(1,(phase/.24)**2);if(phase>=.24){if(cut==='swing'){audio.chop('split');split++;cut='open'}else{audio.chop('knock');missed++;cut='stuck'}phase=0;paintBar()}}
-    else if(cut==='open'){const f=min(1,phase/.55),e=1-(1-f)**2;halves.forEach((o,i)=>{const s=i?-1:1;o.position.set(s*.34*e,max(-.54,.12*sin(PI*min(1,f*1.1))-.55*f*f),.05*s*e);o.rotation.z=-s*1.45*e});strike=1-smoothstep(phase,.35,.95);if(phase>1){if(split===logs){won=true;return play.next()}freshLog();cut='aim';paintBar()}}
-    else if(phase>.75){cut='aim';paintBar()}else strike=1-smoothstep(phase,.4,.75)
-   },finish(){bar.hidden=true}},
-  {end:.45,cut:'out',pose:chop,act:guide,view:()=>beside(.03),finish(){axe.visible=log.visible=false;yard.axe.visible=true;stacked(true);put(-.1,house.front+1.2,PI-.5)}},
+  {end:.5,cut:'out',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.05*play.time,1.2),finish(){put(9.4,-9.86,PI);player.root.userData.booksPacked=won=false}},
+  {mouse:true,end:Infinity,cut:'in',silent:true,offer:'Seknout',begin(){lifted(true);firewood.open()},finish(){lifted(false)},visible(v){firewood.show(v)},press(){firewood.strike()},act(dt){elapsed=dt;player.root.visible=false},view:()=>firewood.update(elapsed,cam)},
+  {end:.45,cut:'in',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],0,1.2),begin(){firewood.clear();stacked(true);put(-.1,house.front+1.2,PI-.5)}},
   {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3,['joy-sebestian',3.82,7.45,2.4]]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true}},
   // In the morning her mother finds it. Nobody says a word.
   {end:7.6,cut:'inout',skip:'Přeskočit',silent:true,begin(){player.root.visible=false;light.set('jaro');yard.glow(0);lady.stand(at.door[0],at.door[1]+.45,-.3)},
@@ -184,6 +178,8 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
    view:()=>shot([-1.5,1.55,house.front+3.0],[.55,.95,house.front+.5],.02*play.time,1.15),
    finish(){lady.work?.(null);lady.stroll(null);summer.waiting();light.set('soumrak');yard.glow(1);player.root.visible=true;play.land(.2,house.front+1.5,PI/2);win('D')}}
  ]
+ // He leaves the block before the last log.
+ scenes.odlozit=[{end:.6,cut:'in',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.03*play.time,1.2),begin(){firewood.clear();player.root.visible=true;put(9.0,-9.7,PI)},finish(){player.root.userData.booksPacked=true;play.land(8.9,-9.6,PI-.4)}}]
 
  // ---- E: the bell of Nepřejov is so far that one hears it only when it is quiet.
  const kneeling=[at.window[0]+.75,at.window[1]+1.9],toWindow=Math.atan2(at.window[0]-kneeling[0],at.window[1]-kneeling[1])
@@ -252,7 +248,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
    if(play.step&&!scenes.liza.includes(play.step)||!play.busy){if(!play.busy&&close(6.35,-10,4.5))liza.watch(crownOf.set(pos.x,1.4,pos.z));else liza.watch(null);liza.nibble(.5+.5*sin(t*.31)>.62&&!close(6.35,-10,3)?1:0,.9)}
    liza.update(dt);crownOf.set(seat[0],1.05,seat[1])
   }
-  if(!summer.inside)stacked(did.has('D')&&!late.on&&!last.on||scenes.drivi.includes(play.step)&&scenes.drivi.indexOf(play.step)>2)
+  if(!summer.inside)stacked(did.has('D')&&!late.on&&!last.on||scenes.drivi.includes(play.step)&&scenes.drivi.indexOf(play.step)>1)
   // The siskin has not forgotten it.
   if(did.has('C')&&last.on&&last.free&&!play.busy&&(quietFor-=dt)<0){quietFor=24+10*random();room.sing(voice.repeat(refrain,.9)??2)}
  })

@@ -9,6 +9,7 @@ import {pokrovec,rug,covered} from './borkov-rug.js'
 import {pictureMap} from './pictures.js'
 import {writing} from './borkov-quill.js'
 import {glazing} from './borkov-glass.js'
+import {ovenFire} from './borkov-fire.js'
 import {leafBlade} from './borkov-flower.js'
 
 const {sin,cos,PI,min,max,abs,hypot}=Math,V=T.Vector3,{clamp,lerp,smoothstep}=T.MathUtils
@@ -134,21 +135,13 @@ export function parlour(scene){
  // ---- Oven with a ledge to sit on, its mouth and a pot of cabbage soup.
  walls.box('plaster',0xd9cdb4,ox,.24,oz,1.5,.48,1.8);walls.box('plaster',0xe2d8c2,ox+.12,.88,oz-.1,1.25,.84,1.5);walls.box('plaster',0xcfc2a7,ox+.12,1.33,oz-.1,1.33,.07,1.58);walls.box('plaster',0xd6cab0,ox+.35,1.85,oz-.45,.55,1,.5)
  plank(old,ox-.72,.5,oz,.34,.045,1.78)
- k.box('stone',0x1a1310,ox-.512,.86,oz+.2,.02,.36,.42);for(const [y,z,h,w] of [[1.06,.2,.05,.54],[.86,-.05,.4,.05],[.86,.45,.4,.05]])k.box('stone',0x574c40,ox-.52,y,oz+z,.03,h,w)
+ for(const [y,z,h,w] of [[1.06,.2,.05,.54],[.86,-.05,.4,.05],[.86,.45,.4,.05]])k.box('stone',0x574c40,ox-.52,y,oz+z,.03,h,w)
  k.turned('stone',0x4b3b30,ox-.08,1.365,oz+.3,[[0,0],[.1,0],[.14,.07],[.135,.15],[.11,.18],[.12,.2],[.105,.2],[.1,.17],[0,.12]],22)
  k.turned('stone',0x9a6a42,ox+.32,1.365,oz+.42,[[0,0],[.06,0],[.09,.06],[.07,.13],[.06,.13],[0,.05]],20)
- // A single painted bed of cinders. The ash stays visible between pulses.
- const coal=painted(256,96,c=>{
-  const roll=dice(835)
-  for(let i=0;i<190;i++){
-   const x=roll()*256,y=96-roll()*(64+18*sin(.1*x)),r=4+roll()*15
-   const g=c.createRadialGradient(x,y,0,x,y,r)
-   g.addColorStop(0,['#ffe591','#ff8034','#db3a09','#52231a','#493934'][i%5])
-   g.addColorStop(.75,'#792411');g.addColorStop(1,'#180d09')
-   c.fillStyle=g;c.beginPath();c.ellipse(x,y,r,.54*r,roll()-.5,0,2*PI);c.fill()
-  }
- })
- const embers=new T.Mesh(new T.PlaneGeometry(.38,.13).rotateY(-PI/2),new T.MeshBasicMaterial({map:coal,color:new T.Color(1.7,1.05,.9),transparent:true,opacity:.5}));embers.position.set(ox-.53,.75,oz+.2);root.add(embers)
+ // The chamber behind its mouth, with logs, embers and flames.
+ const fire=ovenFire(root,[ox-.5225,.68,oz+.2],-PI/2,.455,.358)
+ // What the fire throws on the ledge and on the floor in front of it.
+ const cast=washes(root,true);cast.spot(ox-.72,.524,oz+.2,.32,.95,0xff7a24,.5,0);const spill=cast.finish()
  for(let i=0;i<9;i++)k.stick('wood',shade(0x7d6245),[ox-.55-.06*(i%3),.04+.075*(i/3|0),1.12-1.8-.1],[ox-.5-.06*(i%3),.045+.075*(i/3|0),-.28],.034,.032,6)
  for(let i=0;i<17;i++)k.ball('stone',i%3?0x473832:0x82766c,ox-.54,.693,oz+.015+.022*i,.019,.009+.01*sin(i)**2,.018,6)
  // ---- Door to the hall, a peg with a shawl, a broom, a chest.
@@ -287,40 +280,42 @@ export function parlour(scene){
  const patch=painted(128,128,c=>{c.fillStyle='#000';c.fillRect(0,0,128,128);c.translate(12,0);c.transform(.89,.065,-.09,.92,0,0);c.filter="blur(4px)";c.shadowBlur=13;c.shadowColor=c.fillStyle='#fff';c.fillRect(18,16,40,42);c.fillRect(70,16,40,42);c.fillRect(18,68,40,42);c.fillRect(70,68,40,42);c.fillStyle="#333";for(let i=0;i<12;i++){c.beginPath();c.ellipse(17+i*8,22+10*sin(i*.5),6,11,i,0,2*PI);c.fill()}})
  const beam=new T.Mesh(new T.PlaneGeometry(.95,.8),new T.MeshBasicMaterial({map:patch,color:0,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));beam.position.set(.55,1.42,-deep+.012);root.add(beam)
 
- // ---- Two lamps in every hour: the window and the candle.
+ // ---- Two lamps in every hour: the window and the candle. By day the candle is
+ // out and its lamp is the daylight that comes back from the walls. The candle
+ // burns only in the hours with `wick`.
  const bulbs=[0,1].map(()=>{const l=new T.PointLight(0xffffff,0,9,1.6);root.add(l);return l})
  bulbs[0].position.set(wx+.1,1.62,deep-.42);bulbs[1].position.set(candle[0],1.2,candle[2]+.12)
  const looks={
   vecer:{all:.8,tint:0xd2c4b6,win:4.2,warm:0xffc890,lamp:1.7,pane:[1.15,.98,.8],sun:1},
-  sero:{all:.62,tint:0xa6a3bd,win:2.1,warm:0x9da6dd,lamp:3.6,pane:[.3,.31,.46],sun:0},
+  sero:{all:.62,tint:0xa6a3bd,win:2.1,warm:0x9da6dd,lamp:3.6,pane:[.3,.31,.46],sun:0,wick:1},
   // Autumn: a wet noon, a yellow afternoon, the night with embers, a pale
   // morning and the evening after it.
   dest:{all:.72,tint:0xb9bdc4,win:3.1,warm:0xc6d0dc,lamp:1.2,pane:[.8,.84,.9],sun:0,rain:1},
   podzim:{all:.8,tint:0xd3c9b8,win:4,warm:0xffdcab,lamp:.9,pane:[1.2,1.08,.86],sun:.85,rain:.12},
   noc:{all:.27,tint:0x7f86b0,win:.55,warm:0x8d9ce0,lamp:3.3,pane:[.035,.045,.09],sun:0,rain:.5,oven:1},
   rano:{all:.66,tint:0xb4bccb,win:3.2,warm:0xc4d2ec,lamp:.6,pane:[.78,.86,1],sun:0,rain:.2},
-  svicka:{all:.44,tint:0xa79ab0,win:.9,warm:0x8f9ad2,lamp:4.2,pane:[.1,.11,.2],sun:0,rain:.35},
+  svicka:{all:.44,tint:0xa79ab0,win:.9,warm:0x8f9ad2,lamp:4.2,pane:[.1,.11,.2],sun:0,rain:.35,wick:1},
   // Winter: snow light, the evening by the oven and the candle, a clear morning.
   zima:{all:.76,tint:0xb7c0d2,win:3.5,warm:0xc9d8f2,lamp:1.1,pane:[.92,.98,1.1],sun:0,frost:.62},
-  beseda:{all:.62,tint:0xb0a6ac,win:2.1,warm:0xffb478,lamp:1.75,pane:[.06,.08,.17],sun:0,frost:.5,fire:1},
+  beseda:{all:.62,tint:0xb0a6ac,win:2.1,warm:0xffb478,lamp:1.75,pane:[.06,.08,.17],sun:0,frost:.5,fire:1,wick:1},
   // The blue hour with ice on the panes.
-  podvecer:{all:.5,tint:0x9da5c6,win:1.7,warm:0x93a4ea,lamp:3.3,pane:[.26,.32,.54],sun:0,frost:.8},
+  podvecer:{all:.5,tint:0x9da5c6,win:1.7,warm:0x93a4ea,lamp:3.3,pane:[.26,.32,.54],sun:0,frost:.8,wick:1},
   // Spring: the wings are open again and the sun is high, later it is low.
   navecer:{all:.8,tint:0xd2c6b8,win:4.2,warm:0xffd09c,lamp:1.4,pane:[1.18,1.02,.82],sun:1},
   jaro:{all:.88,tint:0xd3d2c6,win:4.6,warm:0xfff1d6,lamp:.5,pane:[1.32,1.34,1.22],sun:1},
   mraz:{all:.84,tint:0xc3c6d2,win:4.2,warm:0xffe2bc,lamp:.6,pane:[1.25,1.2,1.12],sun:.8,frost:.85}
  }
- for(const o of Object.values(looks)){o.rain??=0;o.oven??=0;o.frost??=0;o.fire??=0}
+ for(const o of Object.values(looks)){o.rain??=0;o.oven??=0;o.frost??=0;o.fire??=0;o.wick??=0}
  let now={...looks.vecer},goal=now,speed=0,yellow=0
  const color=new T.Color()
  function look(name,seconds=0){goal=looks[name];speed=seconds?3/seconds:0;if(!seconds)settle(1)}
  function settle(f){
   const mix=(a,b)=>new T.Color(a).lerp(color.setHex(b),f).getHex()
-  now={all:lerp(now.all,goal.all,f),win:lerp(now.win,goal.win,f),lamp:lerp(now.lamp,goal.lamp,f),sun:lerp(now.sun,goal.sun,f),rain:lerp(now.rain,goal.rain,f),oven:lerp(now.oven,goal.oven,f),frost:lerp(now.frost,goal.frost,f),fire:lerp(now.fire,goal.fire,f),tint:mix(now.tint,goal.tint),warm:mix(now.warm,goal.warm),pane:now.pane.map((v,i)=>lerp(v,goal.pane[i],f))}
+  now={all:lerp(now.all,goal.all,f),win:lerp(now.win,goal.win,f),lamp:lerp(now.lamp,goal.lamp,f),sun:lerp(now.sun,goal.sun,f),rain:lerp(now.rain,goal.rain,f),oven:lerp(now.oven,goal.oven,f),frost:lerp(now.frost,goal.frost,f),fire:lerp(now.fire,goal.fire,f),wick:lerp(now.wick,goal.wick,f),tint:mix(now.tint,goal.tint),warm:mix(now.warm,goal.warm),pane:now.pane.map((v,i)=>lerp(v,goal.pane[i],f))}
  }
  // The siskin turns his head all the time and hops when he sings.
  let song=0,rung=0
- const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
+ const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),bounce=new V(-.35,1.55,-.2),noon=new T.Color(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
  const solid=[[-3,-.78,1.36,2.5],[-2.1,-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
   root,look,ribbon,bird,cage,ink,stool,perch,pushed,side,sided,bell,table,
@@ -358,16 +353,20 @@ export function parlour(scene){
   update(dt,t,sky){
    beneath.visible=!!lying?.visible&&abs(lying.position.y-level-sideHeight)<.06&&hypot(lying.position.x-side.position.x,lying.position.z-side.position.z)<.12
    if(speed)settle(1-Math.exp(-dt*speed))
-   const f=1+.06*sin(t*9)*sin(t*5.3)+.025*sin(t*23)
+   const lit=now.wick*(1-now.oven),f=1+(.06*sin(t*9)*sin(t*5.3)+.025*sin(t*23))*now.wick
+   // Flames in the evening of the guests, low ones over the embers at night,
+   // otherwise only a glimmer under the ash.
+   const flames=max(now.fire,.42*now.oven),day=.2*now.all,blazing=fire.update(t,flames,.22+.78*max(now.fire,now.oven),day,day,day)
+   spill.material.opacity=flames*blazing
+   flame.visible=glow.visible=lit>.02;flame.scale.setScalar(max(.01,lit)**.5);flame.scale.y*=f;glow.material.opacity=.83*f*lit;flame.rotation.z=.12*sin(t*8)+.065*sin(t*19)
    sky.intensity=now.all;sky.color.setHex(now.tint);sky.groundColor.setHex(now.tint).multiplyScalar(.62)
-   bulbs[0].color.setHex(now.warm);bulbs[0].intensity=now.win;bulbs[1].color.setHex(0xffa850).lerp(ember,now.oven);bulbs[1].intensity=now.lamp*f
+   bulbs[0].color.setHex(now.warm);bulbs[0].intensity=now.win*lerp(1,blazing,now.fire);noon.setHex(now.warm);bulbs[1].color.setHex(0xffa850).lerp(noon,1-now.wick).lerp(ember,now.oven);bulbs[1].intensity=now.lamp*lerp(f,blazing,now.oven)
    // At night the only warmth comes from the mouth of the oven.
-   bulbs[1].position.lerpVectors(taper,hearth,now.oven);bulbs[0].position.lerpVectors(pale,blaze,now.fire);flame.visible=now.oven<.5
+   bulbs[1].position.lerpVectors(bounce,taper,now.wick).lerp(hearth,now.oven);bulbs[0].position.lerpVectors(pale,blaze,now.fire)
    if(shut.visible){const u=glass.uniforms,[r,g,b]=now.pane;u.time.value=t;u.rain.value=now.rain;u.frost.value=now.frost;u.bright.value.setRGB(r*1.05+.03,g*1.05+.03,b*1.05+.03);u.dark.value.setRGB(r*.2,g*.2,b*.19)}
    rung=max(0,rung-dt);bell.rotation.z=.32*rung*sin(t*11);bell.rotation.x=.12*rung*sin(t*9)
    smoke(t,.085*(now.fire+now.oven),.09)
-   glow.visible=flame.visible;glow.material.opacity=.83*f;flame.rotation.z=.12*sin(t*8)+.065*sin(t*19)
-   view.material.color.setRGB(...now.pane);beam.position.x=.55+(now.sun-.85)*.8;beam.rotation.z=.06+.09*now.sun;beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun);flame.scale.set(1,f,1);embers.material.opacity=.18+.41*now.oven+.28*now.fire+.13*f*sin(t*2.1)**2
+   view.material.color.setRGB(...now.pane);beam.position.x=.55+(now.sun-.85)*.8;beam.rotation.z=.06+.09*now.sun;beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun)
    stains.material.color.setScalar(min(1,now.all/.72)**1.4*(1-.5*now.rain))
    dust(t,.055+.54*now.sun,.12)
    if(open.visible)breeze.value+=dt*1.35

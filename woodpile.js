@@ -5,11 +5,12 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 export const blockX=-1.38,blockZ=11.57
 export const blockDistance=(x,z)=>Math.hypot(x-blockX,z-blockZ)
 
-export function woodpile(add,maps){
+// Chapter V sets its own block at another place.
+export function woodpile(add,maps,[blockX_,blockZ_]=[blockX,blockZ]){
  let seed=692
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const tau=2*Math.PI
- const place=(g,m,y=0)=>add(g,m,blockX,y,blockZ)
+ const place=(g,m,y=0)=>add(g,m,blockX_,y,blockZ_)
  const bark=new T.MeshStandardMaterial({map:maps[1],bumpMap:maps[1],bumpScale:.042,vertexColors:true})
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=512
