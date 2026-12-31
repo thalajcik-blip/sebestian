@@ -33,6 +33,10 @@ const poses={
   thumb:[[.012,.02,.009],[.03,.044,.032],[.046,.046,.06],[.077,.034,.08]]},
  card:{bends:[[-.04,.02,.03],[-.05,.02,.03],[-.04,.02,.03],[-.02,.04,.05]],
   thumb:[[.012,.02,.009],[.038,.044,.02],[.064,.046,.0275],[.088,.038,.0268]]},
+ // A large sheet by its side edge: the palm stays beside the paper, the fingers
+ // lie behind it at n .012 and the pad of the thumb on its front.
+ sheet:{bends:[[-.03,.02,.03],[-.03,.03,.04],[-.02,.03,.04],[0,.03,.04]],
+  thumb:[[.012,.02,.009],[.039,.041,.024],[.072,.036,.0305],[.108,.017,.0238]],nail:[0,-1,0],thick:.0138,bent:true},
  // Pressed against the other palm at n .0235, which no part of it crosses. The
  // fingers lean over to the plane and the thumb lies along the index finger.
  pray:{bends:[[.12,.06,.03],[.11,.06,.03],[.12,.06,.03],[.14,.06,.03]],
@@ -117,7 +121,7 @@ function build(s,pose,skin){
   })
   finger(points,r,true,[0,1,0])
  })
- finger(pose.thumb,.0122,true,[.25,.35,-.9])
+ finger(pose.thumb,pose.thick??.0122,true,pose.nail??[.25,.35,-.9])
  return mergeGeometries(list)
 }
 

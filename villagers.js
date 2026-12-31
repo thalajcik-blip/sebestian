@@ -543,9 +543,24 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  const limbs=seat?.standing&&!woman?[-1,1].map(s=>({s,leg:part('leg'+s).parent,foot:part('boot'+s).parent})):[]
  // look.habit: when his own clock starts, so that people sitting together do
  // not move as one, and whether he greets or lifts a hand to his face at rest.
- const {start:ownStart=0,greets=true,strokes=true}=look?.habit??{}
+ // With signs a standing speaker keeps the free hand still and moves it only
+ // for the phrases that ask for it, see signal().
+ const {start:ownStart=0,greets=true,strokes=true,signs=false}=look?.habit??{}
  let clock=ownStart,noticed=false,greeting=10,departing=false,strain=0,raised=null,grip=null,palm=null,pace=0,phase=0
  const {damp,lerp}=T.MathUtils
+ // One gesture belongs to one spoken line: `at` seconds after its start the hand
+ // rises, stays for `hold` and sinks. A line cut short takes the hand down.
+ let sign=null,since=0,urge=0,shown=0,stress=0
+ function signal(next){sign=next?{at:0,hold:.8,...next}:null;since=0}
+ function signing(dt,talking,voice){
+  since+=dt
+  if(!talking)sign=null
+  const up=sign&&since>=sign.at&&since<sign.at+.5+sign.hold?1:0
+  // Damped twice, so that the hand neither starts nor stops with a jerk.
+  urge=damp(urge,up,up?7:4,dt);shown=damp(shown,urge,9,dt)
+  // The head leans into the louder syllables, slowly enough not to nod.
+  stress=damp(stress,talking?voice.open:0,2.4,dt)
+ }
  function gesture(time,start,rise,hold,fall){
   return smoothstep(time,start,start+rise)-smoothstep(time,start+rise+hold,start+rise+hold+fall)
  }
@@ -596,7 +611,10 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
     shoulder.rotation.z=seated?.14:.065
     elbow.rotation.x=damp(elbow.rotation.x,(seated?-1.26:-.17)-(talking?.4+.2*sin(t*2.2):0),5,dt)
    }
-  }else if(seat?.standing&&!resting)poseStanding(dt,t,talking,bow,turn,hello,nod,distance)
+  }else if(seat?.standing&&!resting){
+   if(signs)signing(dt,talking,voice)
+   poseStanding(dt,t,talking,bow,turn,hello,nod,distance)
+  }
   else poseSeated(dt,t,talking,bow,turn,idle,hello,nod,distance)
   for(const m of locks?[face,lining,locks]:[face,lining]){
    m.morphTargetInfluences[0]=voice.open
@@ -607,21 +625,30 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
  // Weight on both feet, one hand free for talking, the other on the belt.
  // An old back stays bent, look.stoop says how far.
  const bent=look.stoop??0
+ // Shoulder x, y, z, elbow and the turn of the forearm of the free hand, and how
+ // far the head goes along.
+ const poses={open:[-.3,-.08,.2,-1.12,1.1,.03],chest:[-.12,-.95,.3,-1.62,0,.09],afar:[-.62,.35,.62,-.62,.5,-.05],stop:[-.5,-.12,.1,-.95,-.9,.06]}
+ let held=poses.open
  function poseStanding(dt,t,talking,bow,turn,hello,nod,distance){
   const attention=t>=0?1:1-smoothstep(distance,3,6)
   root.rotation.y=damp(root.rotation.y,yaw,5,dt)
   body.rotation.x=damp(body.rotation.x,.02+bent+.011*sin(clock*2.7)+.05*nod,7,dt)
   body.rotation.y=damp(body.rotation.y,.24*turn*attention+.03*sin(clock*.5),5,dt)
   body.rotation.z=damp(body.rotation.z,.016*sin(clock*.7),5,dt)
-  head.rotation.x=damp(head.rotation.x,.04-.7*bent+.02*sin(clock*1.9)+(talking?.04*sin(t*4):0)+.2*nod+.42*bow,8,dt)
+  head.rotation.x=damp(head.rotation.x,.04-.7*bent+.02*sin(clock*1.9)+(signs?.12*stress+held[5]*shown:talking?.04*sin(t*4):0)+.2*nod+.42*bow,8,dt)
   head.rotation.y=damp(head.rotation.y,(1-bow)*(.72*turn*attention+.12*sin(clock*.6)*(1-attention)),6,dt)
   head.rotation.z=damp(head.rotation.z,.02*sin(clock),6,dt)
   for(const {s,shoulder,elbow} of arms){
-   const free=s===1,lift=talking&&free?.62+.2*sin(t*2.2):0,wave=free?hello:0
+   const free=s===1,lift=talking&&free&&!signs?.62+.2*sin(t*2.2):0,wave=free?hello:0
    shoulder.rotation.x=damp(shoulder.rotation.x,lerp(free?.08-.3*lift:.3,-1.2,wave),8,dt)
    shoulder.rotation.y=damp(shoulder.rotation.y,free?-.12*lift:.5,8,dt)
    shoulder.rotation.z=damp(shoulder.rotation.z,lerp(s*(free?.07:.42),.3,wave),8,dt)
    elbow.rotation.x=damp(elbow.rotation.x,lerp(free?-.2-1.25*lift:-1.35,-1.5+.2*sin(clock*9),wave),7,dt)
+   if(free&&signs&&shown>.001){
+    if(sign&&urge>0)held=poses[sign.sign]
+    shoulder.rotation.set(...[0,1,2].map(i=>lerp([.08,0,.07][i],held[i],shown)))
+    elbow.rotation.set(lerp(-.2,held[3],shown),held[4]*shown,0)
+   }
    // Something small held up in the free hand, such as a pipe or cards.
    if(free&&raised){
     shoulder.rotation.set(-raised[0]-.08*lift,-(raised[2]??.32),.1)
@@ -735,5 +762,5 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   root.position.set(x,y+(fold?.(sit)??0),z)
   root.rotation.y=yaw
  }
- return {root,pose,goInside,place,hold(f){strain=f},raise(angles){raised=angles},grasp(angles){grip=angles},reach(angles){palm=angles},walk(p,amount){phase=p;pace=amount},atTable(){table=1}}
+ return {root,pose,signal,goInside,place,hold(f){strain=f},raise(angles){raised=angles},grasp(angles){grip=angles},reach(angles){palm=angles},walk(p,amount){phase=p;pace=amount},atTable(){table=1}}
 }

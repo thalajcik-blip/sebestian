@@ -85,7 +85,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    v.pose(dt,pos,led?Math.max(0,time):time,talking,bow,mouth,false)
    work?.apply()
   },v.place,.42)
-  a.raise=v.raise;a.grasp=v.grasp
+  a.raise=v.raise;a.grasp=v.grasp;a.signal=v.signal
   // Leads her hands and eyes, null ends it.
   a.work=pose=>{led=!!pose;if(!pose)work?.release();else work??=labour(v.root);work?.set(pose&&{...pose,only:'arms'})}
   // A real step by the distance covered, null ends it. Call it once while the
@@ -124,7 +124,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  const views={},scenes={},places={},spots=[],remarks={},extras=[]
  // A chapter may let its shots dissolve instead of going through black. `melt.keep()`
  // then holds the last picture and `melt.fade(dt)` lets it go.
- let steps=null,index=0,step=null,time=0,tune=null,clock=0,on=false
+ let latest=null,steps=null,index=0,step=null,time=0,tune=null,clock=0,on=false
  // The pen writes the fresh names and their crosses in the rhythm of the styles.
  const strokes=[.4,.85,1.4,1.7,2]
  let written=0
@@ -223,6 +223,8 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   const own=cue?.[3],voice=own??(step??comment)?.voice
   if(!cue)uttered=null
   else if(own&&uttered!==own){uttered=own;audio.voices?.say(...own)}
+  // The fifth value of a line is the gesture of the one who says it.
+  if(cue!==latest){latest=cue;if(cue?.[4])people.find(a=>a.on&&a.name===who)?.signal?.(cue[4])}
   const mouth=who&&voice&&audio.voices?.has(voice[0])&&(own||cue[0]<voice[2]-voice[1])?audio.articulation():who?{open:.19+.12*sin(16*clock),round:0,guess:true}:quiet
   // Several people may sing one line, step.singing(name) tells whose mouth moves.
   const sings=name=>!!step?.singing?.(name),song={open:.3+.1*sin(9*clock),round:.4}

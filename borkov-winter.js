@@ -60,7 +60,7 @@ export function winter(stage){
    view:()=>view([plant[0]-.12+.05*play.time,1.36,1.42-.03*play.time],plant,0,1.15)},
   {...sealed,begin(){stage.book('');girl.hold('book');paper.visible=true},
    // First she shows it to her mother, then she turns it round and reads.
-   act(dt,t){if(t<sealed.lines[1][0]){nail(-1.99,.965,bz-.07);paper.lookAt(.1,level+1.25,bz-.95)}else{nail(-1.9,.95,bz);paper.lookAt(eye)}},
+   act(dt,t){if(t<sealed.lines[1][0]){nail(-2.0,1.09,bz-.08);paper.lookAt(.1,level+1.25,bz-.95)}else{nail(-1.9,.95,bz);paper.lookAt(eye)}},
    view:()=>play.time<sealed.lines[1][0]?stage.toHer():sight(-1.9,.95,bz,cam.aspect>1?.06:-.1)},
   {...talk([mother,'Tak vidíš. A tys říkala, že nemáme po kom dědit.',.7,['certificate',11.46,15.75,1.6]]),view:()=>stage.toMother(1.2),finish(){hung()}},
   {end:3.2,cut:'in',begin(){girl.hold('rest');stage.book('zavrena')},view:()=>view([-1.45,1.42,.95],[-2.9,1.42,1.42],.02*play.time,1.2)},

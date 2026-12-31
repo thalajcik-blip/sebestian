@@ -50,9 +50,9 @@ const spoken=text=>.9+text.split(/\s+/).length/2.4
 export function talk(...lines){
  let t=0
  const timed=lines.map(([who,text,...more])=>{
-  const start=t,voice=more.find(Array.isArray),rest=more.find(Number.isFinite)??0
+  const start=t,voice=more.find(Array.isArray),sign=more.find(m=>m?.sign),rest=more.find(Number.isFinite)??0
   t+=(voice?voice[2]-voice[1]+.12:spoken(text))+rest
-  return [start,who,text,voice]
+  return [start,who,text,voice,sign]
  })
  return {lines:timed,end:t+.3}
 }
@@ -519,7 +519,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {inside:true,near:()=>close(-1.6,1.1,1.1),prompt:()=>'Rozloučit se',act(){tell(ve,'Tak si dávejte pozor. Na Pozora i na cestu.',['lines-verunka',7.16,10.45,3.6])}})
 
  // ---- Dusk. Her mother stands in the gate with grass on her back.
- const lady=play.woman(mother,looks.pilna)
+ const lady=play.woman(mother,{...looks.pilna,habit:{greets:false,signs:true}})
  const gateAt=[.05,.12],load=new T.Group();own(lady.root,'pilna');lady.stroll(null);lady.away()
  const aways=path(gateAt,[-.62,-.92],PI,.4,.4,1.75,.75)
  {
@@ -541,11 +541,11 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  const met2=[.1,-1.95],overHer=()=>shot([-.3,1.66,.62],[met2[0]+.12,1.46,met2[1]],0,1.25),overHim=()=>shot([-.62,1.66,-2.75],[gateAt[0],1.42,gateAt[1]],0,1.25),aside=()=>shot([2.9,1.45,-3.1],[.1,1.2,-.95],.008*play.time,1.25)
  const gateView=who=>who===mother?overHim():overHer()
  scenes.branka=[
-  {...talk([mother,'Kdo jste a co děláte u mojí holky?',['gate-1',0,2.6,.4]],[me,'Kubínek. Zaslechl jsem zpěv a nechal jí knihu.',['gate-1',2.64,6.6,3.6]],[mother,'A co stojí?',['gate-1',6.68,7.78,6.5]],[me,'Nic. Byla moje.',.2,['gate-1',7.82,9.46,4.8]],[mother,'To je to nejhorší. Vy odejdete a ona bude čekat na další.',.3,['gate-1',9.5,14.05,1.2]],[mother,'Víte, co mě stojí naděje? Nejvíc ze všeho. A živit ji musím já.',.4,['gate-1',14.33,19.86,7.5]],[me,'Máte pravdu. Proto přijdu zas.',['gate-1',19.88,22.82,2.8]],[mother,'To říkal i doktor.',.8,['gate-1',22.84,24.43,5.4]]),
+  {...talk([mother,'Kdo jste a co děláte u mojí holky?',['gate-1',0,2.6,.4]],[me,'Kubínek. Zaslechl jsem zpěv a nechal jí knihu.',['gate-1',2.64,6.6,3.6]],[mother,'A co stojí?',['gate-1',6.68,7.78,6.5],{sign:'open',hold:.6}],[me,'Nic. Byla moje.',.2,['gate-1',7.82,9.46,4.8]],[mother,'To je to nejhorší. Vy odejdete a ona bude čekat na další.',.3,['gate-1',9.5,14.05,1.2]],[mother,'Víte, co mě stojí naděje? Nejvíc ze všeho. A živit ji musím já.',.4,['gate-1',14.33,19.86,7.5],{sign:'chest',at:3.6,hold:1.2}],[me,'Máte pravdu. Proto přijdu zas.',['gate-1',19.88,22.82,2.8]],[mother,'To říkal i doktor.',.8,['gate-1',22.84,24.43,5.4]]),
    begin(){put(...met2,0);d.x=.95;d.z=-1.5;d.yaw=-.7;pozor.pose('sit',false)},view:(who,t,first)=>first?aside():gateView(who)},
   {end:Infinity,offer:'Zeptat se',view:aside},
-  {lines:[[0,me,'Kdy se naposled smála?',['gate-2',0,2.08,5.8]],[2.7,mother,'…',['gate-2',1.98,2.22,0]],[4.7,mother,'Dneska. Slyšela jsem ji až na mez.',['gate-2',2.12,5.5,5.9]]],end:8.9,view:who=>who===me?overHer():overHim()},
-  {...talk([me,'Slíbil jsem jí Vánoce.',.4,['gate-2',5.52,7.3,4.5]],[mother,'Spíš rozkvete ta kytka v okně. A ta ještě nikdy nekvetla.',.5,['gate-2',7.32,11.72,2.2]],[mother,'Knihu tu nechte. Ale jestli ji necháte čekat zbytečně, už sem nechoďte.',.8,['gate-2',11.87,16.8,4]]),view:gateView},
+  {lines:[[0,me,'Kdy se naposled smála?',['gate-2',0,2.08,5.8]],[2.7,mother,'…',['gate-2',1.98,2.22,0]],[4.7,mother,'Dneska. Slyšela jsem ji až na mez.',['gate-2',2.12,5.5,5.9],{sign:'afar',at:1.25,hold:1.1}]],end:8.9,view:who=>who===me?overHer():overHim()},
+  {...talk([me,'Slíbil jsem jí Vánoce.',.4,['gate-2',5.52,7.3,4.5]],[mother,'Spíš rozkvete ta kytka v okně. A ta ještě nikdy nekvetla.',.5,['gate-2',7.32,11.72,2.2]],[mother,'Knihu tu nechte. Ale jestli ji necháte čekat zbytečně, už sem nechoďte.',.8,['gate-2',11.87,16.8,4],{sign:'stop',at:3.5,hold:.7}]),view:gateView},
   // She steps aside and he goes on, past the lit window.
   {end:2.7,view:aside,act(dt,t){aways(lady,t)},finish(){lady.stroll(null)}},
   {end:11.5,cut:'out',skip:'Přeskočit závěr',begin(){lady.stand(-.62,-.92,.4)},

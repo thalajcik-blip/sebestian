@@ -217,10 +217,15 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  }
  // Thumb on the map and the fingers behind it, or the straw between them.
  const pinch=s=>{
-  const x=new V(),y=new V(),back=new V(),at=new V()
+  // The hand lies in the plane of the paper where it holds it, `inside` the edge
+  // by so much that the palm stays beside it. The edge moves while she unfolds.
+  const x=new V(),y=new V(),back=new V(),at=new V(),inside=.021,v=.21
+  const on=(o,u)=>{const k=lerp(.2,1,open);return toRoom(o,(u-.5)*size*k,(v-.5)*size*k,bow(u,v)*open)}
   return ()=>{
-   x.setFromMatrixColumn(root.matrixWorld,0);y.setFromMatrixColumn(root.matrixWorld,1);back.setFromMatrixColumn(root.matrixWorld,2).negate()
-   return {shape:'card',at:toRoom(at,s*(.5*size-.034),-.17,bow(s>0?.93:.07,.18)-.002),along:y.multiplyScalar(.82).addScaledVector(x,-.57*s),back,touch:spotOn.leaf}
+   const u=.5+s*(.5-inside/size)
+   on(at,u);on(x,u-.06*s).sub(at).normalize();y.setFromMatrixColumn(root.matrixWorld,1)
+   back.crossVectors(x,y).multiplyScalar(s).normalize()
+   return {shape:'sheet',at,along:x.multiplyScalar(.927).addScaledVector(y,.375),back,touch:spotOn.sheet}
   }
  }
  const sideways=[pinch(1),pinch(-1)],way=new V(0,1,0),fist=new V(),forth=new V(),reedGrip=()=>({shape:'quill',at:fist,up:way,along:forth.copy(face).multiplyScalar(.62).addScaledVector(east,-.55).addScaledVector(way,-.5),touch:spotOn.quill})

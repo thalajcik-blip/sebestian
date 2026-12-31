@@ -92,10 +92,11 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   {end:.5,cut:'out',pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),view:()=>nearHat(.03),finish(){player.root.userData.booksPacked=true;settleGoat();liza.wag();pail.visible=won;play.land(5.0,-9.3,1.9);if(won)win('A')}}
  ]
  const crownOf=new V(seat[0],1.05,seat[1]),hatSpot=new V(),muzzle=new V(),kneels=[5.15,-9.1,PI/2-.25]
- // The hat lies in front of his knees and she comes to it from the other side.
+ // The hat lies in front of his knees and she comes to it from the other side,
+ // from the shed, because the bench by the well stands on the way from the road.
  function hatAt(){
   put(...kneels);const h=kneels[2];hatSpot.set(kneels[0]-.34*cos(h)+.54*sin(h),0,kneels[1]+.34*sin(h)+.54*cos(h))
-  const yaw=h+PI-.5;liza.stand(hatSpot.x,hatSpot.z,yaw);liza.watch(null);liza.nibble(1,1);for(let i=0;i<60;i++)liza.update(.05);liza.mouth(muzzle);liza.stand(2*hatSpot.x-muzzle.x-.13*sin(yaw),2*hatSpot.z-muzzle.z-.13*cos(yaw),yaw);liza.nibble(0);for(let i=0;i<40;i++)liza.update(.05)
+  const yaw=h+PI+.5;liza.stand(hatSpot.x,hatSpot.z,yaw);liza.watch(null);liza.nibble(1,1);for(let i=0;i<60;i++)liza.update(.05);liza.mouth(muzzle);liza.stand(2*hatSpot.x-muzzle.x-.13*sin(yaw),2*hatSpot.z-muzzle.z-.13*cos(yaw),yaw);liza.nibble(0);for(let i=0;i<40;i++)liza.update(.05)
   pail.position.set(6.7,0,-10.75)
  }
  const nearHat=push=>shot([hatSpot.x+.35,1.0,hatSpot.z+2.0],[hatSpot.x-.02,.58,hatSpot.z],push,1.2)
