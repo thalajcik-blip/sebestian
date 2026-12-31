@@ -98,9 +98,8 @@ export function borkov(scene,leaves){
  k.piece(new T.TorusGeometry(.117,.012,6,22).rotateX(PI/2),0xa65f42,kenX+.62,.07,kenZ+.55)
  k.stick(0xe4cf9e,[kenX-.53,.035,kenZ+.69],[kenX-.32,.035,kenZ+.79],.017)
  for(const i of [0,1])for(const a of [-1,1])k.ball(0xe4cf9e,kenX-.53+.21*i,.035,kenZ+.69+.1*i+.018*a,.028,.022,.021)
- // Pin heads and slip decoration on the gateposts.
+ // Pin heads and the damp foot of the gateposts.
  for(const s of [-1,1]){
-  for(const h of [1.476,1.493])k.piece(new T.TorusGeometry(.1,.004,4,18).rotateX(PI/2),0xe2bf83,s*.72,h,0)
   for(const y of [.34,.86])k.piece(new T.IcosahedronGeometry(.014),0x472e1c,s*.72,y,.076)
   k.box(0x483a2b,s*.72,.098,0,.154,.195,.154,0,.08*s)
  }

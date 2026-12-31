@@ -99,14 +99,23 @@ function hide({coat,back,light}){
  // Tongue behind the teeth.
  add(new T.SphereGeometry(1,10,7).scale(.0145,.0035,.05).translate(0,.6195,.485),0xb5525a,jaw)
  let seed=77;const rand=()=>(seed=seed*16807%2147483647)/2147483647,tone=new T.Color(),shade=h=>tone.set(h).multiplyScalar(.75+.4*rand()).getHex()
- // The tail: a core and shaggy locks hanging from it.
- const tail=(x,y,z)=>{const a=1-smoothstep(z,-.45,-.39),b=1-smoothstep(z,-.56,-.5);return [['t0',1-a],['t1',a-b],['t2',b]].filter(e=>e[1]>.002)}
- const spine=f=>[0,.47-.03*f-.06*f*f,-.3-.33*f]
- add(new T.TubeGeometry(new T.CatmullRomCurve3([0,.3,.6,.95].map(f=>new T.Vector3(...spine(f)))),10,.02,7),back,tail)
- for(let i=0;i<150;i++){
-  const f=(i%75)/75,a=i*2.4,[,y,z]=spine(f),l=.05+.055*sin(PI*min(1,.25+f*.75)),r=.011
-  const q=[r*cos(a),y+r*sin(a),z],e=.024+.016*rand()
-  add(lock([q,[q[0]+e*cos(a)*.6,q[1]+e*sin(a)*.5-.006,z-l*.45],[q[0]+e*cos(a)*.7,q[1]+e*sin(a)*.35-.024,z-l]],.0085),shade(f>.84?light:i%4?back:coat),tail)
+ // The tail: one smooth brush, thin at the root, fuller underneath and pointed
+ // at its light tip. The strokes of hair come from the shader. Its root stays
+ // with the body, so that it never slides out when he wags.
+ const tail=(x,y,z)=>{const a=1-smoothstep(z,-.45,-.39),b=1-smoothstep(z,-.56,-.5),root=smoothstep(z,-.35,-.3);return [['body',root],['t0',1-a-root],['t1',a-b],['t2',b]].filter(e=>e[1]>.002)}
+ {
+  const rings=26,sides=16,at=[],tint=[],index=[],[dark,under,tip,c]=[back,coat,light,0].map(h=>new T.Color(h))
+  for(let i=0;i<=rings;i++){
+   const f=i/rings,y=.472-.03*f-.06*f*f,z=-.28-.365*f,r=.024*(1-f)**.55+.012*sin(PI*f)+.0008
+   for(let k=0;k<sides;k++){
+    const a=2*PI*k/sides,low=max(0,-sin(a))
+    at.push(.86*r*cos(a),y+r*sin(a)*(1+.35*low*sin(PI*f)),z)
+    c.copy(dark).lerp(under,.75*smoothstep(low,.1,.9)).lerp(tip,smoothstep(f+.03*sin(3*a),.74,.88)).toArray(tint,tint.length)
+    if(i<rings){const m=(k+1)%sides,o=i*sides,q=o+sides;index.push(o+k,q+k,o+m,o+m,q+k,q+m)}
+   }
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.setIndex(index);g.computeVertexNormals()
+  add(g,undefined,tail)
  }
  // Longer hair on the breast, behind the forelegs and on the breeches.
  const tuft=(x,y,z,dx,dy,dz,w,color)=>add(lock([[x,y,z],[x+dx*.5,y+dy*.5,z+dz*.8],[x+dx,y+dy,z+dz]],w),shade(color))

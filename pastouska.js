@@ -235,10 +235,18 @@ export function pastouska(root,y,leaves){
  }
  const {west:fw,east:fe,north:fn}=fenced
  fence(fw,0,-.72,0);fence(.72,0,fe,0);fence(fw,fn,fw,0);fence(fe,0,fe,fn);fence(fe,fn,fw,fn)
- // The wicket stands open into the yard, between two taller posts with a jug each.
+ // The wicket stands open into the yard, between two taller posts. A jug hangs
+ // upside down on a stake above each of them, so that rain runs off the wood.
  for(const s of [-1,1]){
-  wood.box(0x6b5c4b,s*.72,.68,0,.15,1.4,.15,.08*s)
-  k.piece(new T.LatheGeometry([[0,0],[.06,0],[.095,.07],[.1,.13],[.06,.2],[.05,.24],[.068,.27]].map(p=>new T.Vector2(...p)),16),s>0?0x8a4a2c:0x5d6b4c,s*.72,1.38,0)
+  const x=s*.72,clay=s>0?0xb8693f:0xb98b5e,glaze=s>0?0x9c4f2c:0x2f4a38,turn=s>0?.5:PI-.7,size=s>0?1:.93
+  const put=(g,c)=>k.piece(g.rotateY(turn).rotateZ(-.05*s).scale(size,size,size),c,x,1.415,0),round=(points,c)=>put(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),28),c)
+  wood.box(0x6b5c4b,x,.68,0,.15,1.4,.15,.08*s);k.stick(0x75644f,[x,1.36,0],[x,1.67,0],.042)
+  // From the hollow inside over the bare rim up the neck, the belly and the foot.
+  round([[.09,.24],[.112,.17],[.062,.07],[.066,.008],[.073,0],[.079,.006],[.077,.022],[.069,.034]],clay)
+  round([[.069,.034],[.066,.062],[.076,.09],[.108,.13],[.124,.175],[.123,.215],[.108,.258],[.09,.285]],glaze)
+  round([[.09,.285],[.082,.297],[.083,.309],[.078,.314],[0,.31]],clay)
+  if(s>0)for(const [r,y] of [[.1235,.17],[.1245,.19]])put(new T.TorusGeometry(r,.0028,5,28).rotateX(PI/2).translate(0,y,0),0xe6d2a4)
+  put(new T.TubeGeometry(new T.CatmullRomCurve3([[.068,.03],[.108,.034],[.152,.07],[.163,.12],[.146,.162],[.116,.182]].map(p=>new T.Vector3(...p,0))),18,.0125,8),glaze)
  }
  {const swing=1.2,spot=(a,b)=>[-.64+a*cos(swing),b,-.06-a*sin(swing)];for(let i=0;i<6;i++)wood.box(old[i%5],...spot(.08+i*.22,.6+.03*(i%2)),.1,1.02,.03,swing);for(const h of [.32,.88])wood.box(0x776856,...spot(.63,h),1.24,.08,.05,swing);wood.box(0x776856,...spot(.63,.6),1.32,.065,.04,swing,.42)}
 

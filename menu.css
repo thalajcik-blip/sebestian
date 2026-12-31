@@ -3,6 +3,7 @@ main { --cover: url('blazovice-menu.jpg?hat'); }
 [data-chapter] main { --cover: url('dum-30.jpg'); }
 [data-chapter="2"] main { --cover: url('tri-krize.jpg?children'); }
 [data-chapter="4"] main { --cover: url('brno-menu.webp'); }
+[data-chapter="5"] main { --cover: url('borkov-menu.webp'); background-position: center, 70% 85%; }
 main {
   z-index: 6;
   color: #382015;
@@ -207,6 +208,12 @@ main:has(#journeyLoader:not([hidden])) > :not(#journeyLoader) { visibility: hidd
   [data-chapter] main { background-position: center, 65% 85%; }
   /* Šebestián with both children, who walk on his left. */
   [data-chapter="2"] main { background-position: center, 74% 85%; }
+  /* Both faces, his by the stool and hers on the pillows. The light behind the
+     buttons ends sooner, so that it does not veil hers. */
+  [data-chapter="5"] main {
+    background-image: linear-gradient(#fff8eae6, #fff4e2eb 20%, #fff4e200 35%), var(--cover);
+    background-position: center, 80% 85%;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-chapter] .sprite::before { animation: none; }
