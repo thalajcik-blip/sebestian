@@ -143,7 +143,7 @@ new scene, prop or character in either chapter.
   mute and skip. Visit the neighbours in both orders to hear both versions
   of the man's conversation. For the finale, check that the camera moves to
   the lit tavern on “Jenom v šenku…” between `innCue` and `replyCue`.
-- **Rosary cards** — `journal-art/mysteries/1.jpg` through `15.jpg` follow the
+- **Rosary cards** — `journal-art/mysteries/1.webp` through `15.webp` (360 x 480, twice the largest size on the table) follow the
   `mysteries` array, with one-based filenames. Groups of five are radostná,
   bolestná and slavná. The zero-based `order` array only controls presentation.
   Keep illustrations unframed with `object-fit: contain` and

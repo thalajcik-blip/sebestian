@@ -39,7 +39,7 @@ export function letters(refresh,score,audio){
  const desk=q('.desk'),note=q('p'),shelf=q('.baskets'),slips=q('.slips'),total=q('output'),help=q('.help'),foot=q('footer'),back=foot.firstElementChild
  const placed=new Set(),counts=[0,0,0]
  let clip=null,picked=null,drag=null,layer=20,written=-1,wait=0,previous=0
- const src=id=>'journal-art/mysteries/'+(id+1)+'.jpg'
+ const src=id=>'journal-art/mysteries/'+(id+1)+'.webp'
  ahead(mysteries.map((_,id)=>src(id)),3)
 
  function stop(){
