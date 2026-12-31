@@ -182,7 +182,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const told2=[[.5,ve,'„Přišli čtyři a nesli kamaráda, který nemohl chodit.“',['capernaum',0,3.65,3.1]],[5.4,ve,'„Dveřmi to nešlo. Bylo plno. Tak rozebrali střechu.“',['capernaum',3.92,7.95,3.8]]]
  const listening=()=>[
   {end:15.4,skip:'Přeskočit čtení',pose:sits,lines:told2,live(){const t=play.time;return t>.5&&t<4.9?told2[0]:t>5.4&&t<10?told2[1]:undefined},
-   begin(){chirped=0;crowd.feel('work');girl.watch(dim.set(-1.95,level+.86,bz).clone())},
+   begin(){chirped=0;crowd.feel('work');girl.read(dim.set(-1.95,level+.86,bz).clone())},
    act(dt,t){if(t>5.6)crowd.feel('listen','tonca','fanynka');if(t>8.6)crowd.feel('air');if(t>10.6&&chirped<1){chirped=1;twitter();const f=crowd.loose(-1.2,1.55,-1.2,.02,1.6);f.vz=.06}if(t>12.4&&chirped<2){chirped=2;twitter()}},
    view(who,t){t<2.7?views.ona():t<5.2?by('barusa',.02*(t-2.7)):t<7.6?by('fanynka',.02*(t-5.2)):t<9.4?cow(.02*(t-7.6)):t<11.2?warmth(.02*(t-9.4)):t<12.9?views.cizek():two()},
    finish(){girl.watch(null);crowd.feel('listen')}},

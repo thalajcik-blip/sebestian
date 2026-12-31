@@ -356,7 +356,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  // ---- The winter, played on the same stage.
  const stage={play,summer,yard,touch,audio,done,save,ended,refresh,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,hint,settle,enter,outside,inner,seated,sit,book,fetching,mark,reach,
   // Her mother goes for wood or comes back to her seat by `sit()`.
-  alone(){pilna.show(false);chores.hide()},toMother,toHer,near,both,side:beside,
+  alone(){pilna.show(false);chores.hide()},pages:()=>open.position,toMother,toHer,near,both,side:beside,
   get year(){return year},set year(y){year=y},set astray(v){astray=v},set quiet(v){quiet=v}}
  cold=winter(stage)
  for(const [id,w] of Object.entries(cold.things)){
@@ -370,9 +370,9 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   {...talk([mother,'Čti.',.7,['evening',0.06,0.95,7]],[ve,'Nechce se mi.',.8,['evening',1.2,2.35,7.5]],[mother,'Mně je po ní taky smutno. Tak čti nahlas, ať to přejde oběma.',.6,['evening',2.63,7.36,4.4]]),begin(){astray=true;girl.watch(new V(-1.4,level+1.35,2.6))},view:who=>who===mother?toMother():toHer(),finish(){astray=false}},
   // Her mother comes to sit on the bed, not by the oven.
   {end:.5,cut:'out',view:()=>toMother(),finish(){sit('postel','klid')}},
-  {end:2.6,cut:'in',begin(){book('otevrena');girl.hold('book',false);audio.packSound('page')},view:beside},
+  {end:2.6,cut:'in',begin(){book('otevrena');girl.hold('book',false);astray=true;girl.read(open.position);audio.packSound('page')},view:beside},
   {...talk([ve,'Kapitola první. O tom, jak jsme ráno zavřeli branku a šli za sluncem.',.7,['evening',7.44,13,5.2]],[ve,'Cesta byla dlouhá. Ale nikdo z nás nešel sám.',1.6,['evening',13.36,17.14,3.4]]),skip:'Přeskočit',view:beside,begin(){room.look('noc',9)},cut:'out'},
-  {end:.05,view:()=>beside(),finish(){save('cteni');book('zavrena');quiet=false}},
+  {end:.05,view:()=>beside(),finish(){save('cteni');book('zavrena');quiet=astray=false}},
   ...cold.opening()
  ]
  // Within reach of her eyes. The finds and the pastimes add things of their own.

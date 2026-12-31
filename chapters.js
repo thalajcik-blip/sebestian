@@ -3,7 +3,7 @@ import {slot} from './save.js?slots'
 
 const sheet=document.createElement('link')
 sheet.rel='stylesheet'
-sheet.href='chapters.css?four'
+sheet.href='chapters.css?five'
 await new Promise(done=>{
  sheet.onload=sheet.onerror=done
  document.head.append(sheet)
@@ -30,6 +30,8 @@ chapters.innerHTML=`<form method="dialog"><h2 id="chaptersTitle">Kapitoly</h2><b
   <figure><img src="blazovice-menu.jpg?hat" alt=""></figure><span><small>Podzim 1847</small><strong>Loučení s Blažovicemi</strong><em></em></span></a>
  <a href="?chapter=4${extra}"${current(chapter==='4')}>
   <figure><img src="brno-menu.webp" alt=""></figure><span><small>Léto 1850</small><strong>Nač tu sochu máte?</strong><em>${status(4)}</em></span></a>
+ <a href="?chapter=5${extra}"${current(chapter==='5')}>
+  <figure><img class="pair" src="borkov-menu.webp" alt=""><mark>Ve výrobě</mark></figure><span><small>Borkov</small><strong>Verunka</strong><em>${status(5)}</em></span></a>
 </nav>`
 document.body.append(chapters)
 // The current chapter is already loaded behind the dialog.

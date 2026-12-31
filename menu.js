@@ -70,7 +70,7 @@ const note=loader.querySelector('.loading-note')
 const value=loader.querySelector('.loading-value')
 const chapter=document.documentElement.dataset.chapter
 const spring=chapter==='1',summer=chapter==='2',town=chapter==='4',borkov=chapter==='5'
-import('./chapters.js?four').catch(error=>console.warn('Chapter menu unavailable',error))
+import('./chapters.js?five').catch(error=>console.warn('Chapter menu unavailable',error))
 import('./settings-panel.js').catch(error=>console.warn('Settings unavailable',error))
 if(spring){
  const sheet=document.createElement('link')
@@ -164,7 +164,7 @@ if(town){
   if(key.textContent==='J'){const more=row.cloneNode(true);more.querySelector('dt').textContent='Album vzpomínek';more.querySelector('kbd').textContent='V';row.after(more)}
  }
 }
-// Reached only by its address until the chapter is finished.
+// Still in the making, its card in the chapter dialog says so.
 if(borkov){
  document.title='Šebestián · Verunka'
  document.querySelector('main > small').textContent='Borkov　◆　Letní podvečer'

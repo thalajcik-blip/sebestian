@@ -13,7 +13,7 @@ const rows=17,sides=44,foot=93.6,top=110.6
 const shape=[[93.6,7.2,6,-.2],[96.5,5.7,5.3,.1],[99.5,4.6,4.7,.5],[103,4.2,4.4,.9],[107,4.45,4.7,1.2],[110.6,4.9,5.1,1.5]]
 const at=y=>{let i=1;while(i<shape.length-1&&shape[i][0]<y)i++;const a=shape[i-1],b=shape[i],f=smoothstep(y,a[0],b[0]);return [1,2,3].map(k=>lerp(a[k],b[k],f))}
 // Looking down she stops before the chin sinks into the shawl, eyes do the rest.
-const low=a=>a>.3?.3+.27*(1-exp(-(a-.3)/.27)):max(-.45,a)
+const low=(a,most=.27)=>a>.3?.3+most*(1-exp(-(a-.3)/most)):max(-.45,a)
 // Settles without overshooting, `w` says how fast.
 const spring=(v=0)=>({v,s:0})
 function settle(o,goal,w,dt){const d=o.v-goal,k=o.s+w*d,e=exp(-w*dt);o.v=goal+(d+k*dt)*e;o.s=(o.s-w*k*dt)*e}
@@ -45,17 +45,23 @@ export function suppleNeck(bust,neck,head,material,size=1){
  const yaw=spring(),pitch=spring(.2),tilt=spring(),follow=spring(),bow=spring(.1),lean=spring(),chest=spring(),voice=spring()
  const to=new V(),p=new V(),q=new V(),up=new V(),scale=new V(size,size,size),none=new T.Quaternion(),neckTurn=new T.Quaternion(),headTurn=new T.Quaternion(),part=new T.Quaternion(),hang=new T.Quaternion(),e=new T.Euler()
  const parts=Array.from({length:rows},()=>new T.Quaternion())
- let first=true
+ let first=true,page=0
+ // Over a book the upper lids come down to the middle of the eyes: the closed
+ // lids of the blink, pressed up under the brows.
+ const closed=head.children.find(o=>o.isMesh&&!o.visible),heavy=closed.clone(),crease=1.04
+ heavy.visible=false;head.add(heavy)
  return {
   // How far the chest turns after the head, for the hips.
   get chest(){return chest.v},
-  // Looks at a point in the world. t is the clock, glad from 0 to 1 her laugh.
-  update(dt,t,point,glad=0){
+  // Looks at a point in the world. t is the clock, glad from 0 to 1 her laugh,
+  // reads from 0 to 1 bends her lower over a page and lowers her lids.
+  update(dt,t,point,glad=0,reads=0){
    dt=min(dt,.05);bust.updateWorldMatrix(true,false);bust.worldToLocal(to.copy(point)).sub(middle)
+   page=lerp(page,reads,1-exp(-6*dt));heavy.visible=page>.04;heavy.scale.y=.56*page;heavy.position.y=closed.position.y+crease*(1-heavy.scale.y)
    const talk=lips?clamp((lips.scale.y-.1)/.62,0,1):0;settle(voice,talk,7,dt)
    // Somebody behind her never makes the head whip over to the other side.
    const slow=.6*sin(t*.53)+.4*sin(t*1.17+1),round=atan2(to.x,to.z),aside=clamp(abs(round)>2.4&&abs(yaw.v)>.3?Math.sign(yaw.v)*4:round,-1.25,1.25)
-   const wantYaw=aside+.025*slow+.03*voice.v*sin(t*2.3),wantPitch=low(atan2(-to.y,hypot(to.x,to.z)))+.018*sin(t*.71+2)+.11*voice.v-.07*glad
+   const wantYaw=aside+.025*slow+.03*voice.v*sin(t*2.3),wantPitch=low(atan2(-to.y,hypot(to.x,to.z)),.27+.2*page)+.018*sin(t*.71+2)+.11*voice.v-.07*glad
    // Turning aside, a head also leans a little, and more when she is curious.
    const wantTilt=-.1*aside+.035*sin(t*.37+.6)+.06*glad*sin(t*.9)+.02*voice.v*sin(t*1.9+1)
    if(first){yaw.v=follow.v=wantYaw;pitch.v=wantPitch;first=false;follow.v*=.42;bow.v=.5*pitch.v}

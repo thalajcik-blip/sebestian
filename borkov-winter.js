@@ -15,6 +15,7 @@ import {masonry} from './brno-masonry.js'
 import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
 import {touch as spotOn} from './borkov-palms.js'
+import {hands} from './summer-hands.js'
 import {certificate} from './borkov-keepsakes.js'
 
 const {sin,cos,min,max,abs,PI,hypot,tan,sign}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
@@ -331,14 +332,20 @@ export function winter(stage){
  function onwards(){part++;if(part<storm.length)opens();else play.next()}
  // The silence after each line, longer where they wait for what comes.
  const after=[1.4,1.6,2.2,3.2,5.2],listener=id=>Object.keys(names).find(k=>names[k]===id)
+ // The open pages in her hands, where her eyes follow the line, and the table.
+ const seated2=new V(-1.45,level+1.12,-1.6),onPage=new V()
+ const lines2=t=>{const p=stage.pages();return onPage.set(p.x,p.y+.02,p.z+.05*(((t*.55)%1)*2-1))}
  const reading={
   mouse:true,end:Infinity,get skip(){return phase2==='ask'?'':'Přeskočit'},press(){if(phase2!=='ask'){audio.voices?.stop();at2=99}},
   live:()=>heard?at2<heard.end?heard.lines.findLast(([t])=>at2>=t):undefined:(phase2==='read'||phase2==='dull')&&at2<spokeFor?[0,ve,storm[part].text,voiceOf(part,chosen)]:undefined,
   singing:n=>n===names.havelka&&yawn>.5&&yawn<2.2,
-  begin(){part=0;waves=0;still=false;ruled=new Set();girl.lie(true);stage.book('nad');girl.hold('above');stage.reach(true);opens()},
-  visible(v){ask.visible(v);stage.reach(v)},finish(){ask.hide();hint('');stage.reach(false);tone(-1);stage.quiet=true},
+  begin(){part=0;waves=0;still=false;ruled=new Set();stage.astray=true;girl.lie(true);stage.book('nad');girl.hold('above');stage.reach(true);opens()},
+  visible(v){ask.visible(v);stage.reach(v)},finish(){ask.hide();hint('');stage.reach(false);tone(-1);stage.quiet=true;stage.astray=false},
   act(dt){
    const before=at2;at2+=dt;const pass=s=>before<s&&at2>=s
+   // She tells with her eyes on the guests, but reads with them on the page and
+   // looks up only when the sentence is over.
+   if((phase2==='read'||phase2==='dull')&&at2<spokeFor+.25)girl.read(lines2(at2));else girl.watch(seated2)
    if(phase2==='before'){if(at2>heard.end)question();return}
    if(phase2==='echo'){if(at2>heard.end)onwards();return}
    if(phase2==='ask'){if(pass(1))hint(storm[part].hint);return}
@@ -399,8 +406,8 @@ export function winter(stage){
   {...talk([names.barusa,'Čti tak, ať to vidím, děvenko. Já na písmenka nemám.',.3,['storm-story',0,4.45,-2.9]],[ve,'Tak já vám to ukážu hlasem. Když fouká, čtu nahlas. Když někdo spí, potichu.',.2,['storm-story',4.5,10.82,4.4]],[ve,'A když se máte bát, co bude, chvíli počkám.',.5,['storm-story',10.9,14.6,4.4]]),begin(){girl.lie(true);crowd.feel('work')},view:who=>who===names.barusa?close('barusa',.02*play.time):stage.toHer()},
   reading,
   // What the men in the boat asked each other.
-  {...talk([ve,'Pak se jich zeptal: „Proč se tak bojíte?“',.6,['storm-story',40.02,42.85,4.9]],[ve,'A oni si v té tiché lodičce šeptali: „Kdo to je, že ho poslouchá i vítr a moře?“',2,['storm-story',43.12,49.15,6.8]]),begin(){crowd.feel('listen')},view:(who,t)=>t<3.6?stage.near():together(.03*play.time)},
-  {...talk([names.havelka,'To je všechno? Dál tam nic není?',.2,['after-reading',.03,2.72,-0.2]],[ve,'Je. Zítra.',.5,['after-reading',2.78,4.98,4]],[names.havelka,'Zítra? Já do rána neusnu, dokud nevím, kam dopluli.',.2,['after-reading-2',0,4.12,-1.5]],[ve,'Na druhý břeh. A tam už na ně někdo čekal.',.6,['after-reading-2',4.2,8.9,3.7]],[names.rezka,'Kdo?',.4,['after-reading-2',8.92,9.7,-3.2]],[ve,'To povím zítra. Ať máte proč přijít.',.9,['after-reading-2',9.78,12.66,4.5]],[names.barusa,'A já si celý život myslela, že jsem hloupá. Já to celé viděla.',.7,['after-reading',5,10.75,4.4]],[names.fanynka,'Mami, já chci taky umět mít oči.',1.2,['after-reading',10.84,14.1,4.5]]),
+  {...talk([ve,'Pak se jich zeptal: „Proč se tak bojíte?“',.6,['storm-story',40.02,42.85,4.9]],[ve,'A oni si v té tiché lodičce šeptali: „Kdo to je, že ho poslouchá i vítr a moře?“',2,['storm-story',43.12,49.15,6.8]]),begin(){stage.astray=true;crowd.feel('listen')},act(dt,t){if(t<9)girl.read(lines2(t));else girl.watch(seated2)},finish(){stage.astray=false},view:(who,t)=>t<3.6?stage.near():together(.03*play.time)},
+  {...talk([names.havelka,'To je všechno? Dál tam nic není?',.2,['after-reading',.03,2.72,-0.2]],[ve,'Je. Zítra.',.5,['after-reading',2.78,4.98,4]],[names.havelka,'Zítra? Já do rána neusnu, dokud nevím, kam dopluli.',.2,['after-reading-2',0,4.12,-1.5]],[ve,'Na druhý břeh. A tam už na ně někdo čekal.',.6,['after-reading-2',4.2,8.9,3.7]],[names.rezka,'Kdo?',.4,['after-reading-2',8.92,9.7,-3.2]],[ve,'To povím zítra. Ať máte proč přijít.',.9,['after-reading-2',9.78,12.66,4.5]],[names.barusa,'A já si celý život myslela, že jsem hloupá. Já to celé viděla.',.7,['after-reading',5,10.75,4.4]],[names.fanynka,'Mami, já se chci taky naučit číst.',1.2]),
    // The book sinks to her lap while we look at him. It stays in her hands.
    begin(){stage.book('otevrena');girl.hold('book',false);crowd.feel('listen')},view(who){if(who===names.havelka)byDoor();else if(who===names.barusa)close('barusa',.02*play.time*.3);else if(who===names.fanynka)close('fanynka');else if(who===names.rezka)close('rezka');else stage.near()}},
   {end:3.6,begin(){girl.laugh(true)},view:()=>stage.near(),finish(){girl.laugh(false)}},
@@ -412,9 +419,9 @@ export function winter(stage){
  // ---- The next day a jug of milk stands on the sill.
  const jug=new T.Group();jug.visible=false;scene.add(jug)
  {
-  const k=masonry();k.turned('stone',0x8d5c3a,0,0,0,[[0,0],[.05,0],[.078,.06],[.084,.11],[.06,.18],[.05,.21],[.06,.235],[.053,.235],[.044,.21],[.052,.175],[0,.17]],26);k.turned('plaster',0xf4eee0,0,.196,0,[[.048,0],[0,.002]],20);k.put('stone',new T.TorusGeometry(.05,.011,8,18,PI*1.15).rotateZ(-PI/2-.2).translate(.075,.13,0),0x8d5c3a);k.build(jug,false)
+  const k=masonry();k.turned('stone',0x8d5c3a,0,0,0,[[0,0],[.05,0],[.078,.06],[.084,.11],[.06,.18],[.05,.21],[.06,.235],[.053,.235],[.044,.21],[.052,.175],[0,.17]],26);k.turned('plaster',0xf4eee0,0,.196,0,[[.048,0],[0,.002]],20);k.put('stone',new T.TorusGeometry(.054,.0095,8,22,PI*1.15).rotateZ(-PI/2-.2).translate(.078,.13,0),0x8d5c3a);k.build(jug,false)
  }
- const board=[at.window[0]+.2,.925,at.window[1]+.1],from=[1.3,-6.2],stop=[board[0]+.16,board[2]+.72],hand=new V(),other=new V()
+ const board=[at.window[0]+.2,.925,at.window[1]+.1],from=[1.3,-6.2],stop=[board[0]+.16,board[2]+.6]
  let along=0
  const outsideHim=(push=0)=>{yard.home.within(true);play.shot([at.window[0]+.06,1.52,at.window[1]-.6],[stop[0]-.1,1.38,stop[1]],.14+push,1)}
  const milk=()=>[
@@ -422,21 +429,43 @@ export function winter(stage){
   {end:4.6,cut:'in',skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);walked+=dt*1.25*(along<1);carry(along<1?1:0,0)},view:()=>outsideHim()},
   {end:1.9,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.jug(0,1)},view:()=>outsideHim(.02*play.time)},
   {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Ale nespal jsem kvůli tobě, děvče.',.4,['milk-2',0,3.15,4.2,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',.4,['milk',8.88,10.98,4.6,3200]],[ve,'Na břehu stál člověk, kterého se všichni báli. Nikdo s ním nechtěl mluvit.',.3,['milk-2',3.32,8.42,5.5]],[names.havelka,'A on s ním mluvil?',.4,['milk-2',8.52,10.1,-0.1,3200]],[ve,'Přijďte večer. A vezměte si stoličku, u dveří táhne.',.4,['milk-2',10.17,13.98,4.1]],[names.havelka,'No… tak jen na chvilku.',1.4,['milk-2',14.08,16.84,2.1,3200]]),act(){carry(0,2)},view:()=>outsideHim(.04+.004*min(play.time,12))},
-  {end:.6,cut:'out',view:()=>outsideHim(.1),finish(){jug.visible=false;crowd.out();save('mleko');morning()}}
+  {end:.6,cut:'out',view:()=>outsideHim(.1),finish(){gripped(false);jug.visible=false;crowd.out();save('mleko');morning()}}
  ]
- // He walks to the window, puts the jug on the board and keeps his hand there.
+ // He walks to the window, puts the jug on the board and lets go. The right fist
+ // has the handle, the left palm lies under the bottom until he reaches out.
+ // `fingers` and `thumb` are where they point, the palm follows from them.
+ const fists=hands(havelka.root,0xe6b294,{kinds:['loose','rope'],bare:true}),wrists=[-1,1].map(s=>new V(.008*s,-.295,.061)),UP=new V(0,1,0)
+ const grips=[-1,1].map(s=>({s,fingers:new V(),thumb:new V(),palm:new V(),wrist:new V()}))
+ let holds=false;fists.show(false)
+ function gripped(on){if(holds===on)return;holds=on;fists.show(on);havelka.root.userData.palms=on?wrists:null}
+ play.extras.push(()=>{if(holds)for(const g of grips)fists.turn(g.fingers,g.thumb,g.s)})
+ const carried=new V(),onBoard=new V(...board),ear=new V(),free2=new V()
  function carry(speed,put){
   const a=all.havelka,f=smoothstep(along,0,1),x=lerp(from[0],stop[0],f),z=lerp(from[1],stop[1],f),yaw=speed?Math.atan2(stop[0]-from[0],stop[1]-from[1]):Math.atan2(window2.x-x,window2.z-z)
-  lead=speed?yaw:lead+angle(yaw-lead)*.12;a.stand(x,z,lead);a.stroll(speed?walked:null)
-  const held=side(a,-.12,1.12,.32).clone(),down=put>=1
-  jug.position.lerpVectors(held.setY(held.y-.1),other.set(...board),min(1,put));if(put>0&&put<1)jug.position.y+=.08*sin(PI*put)
-  hand.copy(jug.position);hand.y+=.13;hand.z+=.07;hand.x+=.03;if(put===2)hand.lerp(side(a,-.12,1.0,.2),smoothstep(play.time,.2,1.2))
-  a.work({hands:[hand,side(a,.12,1.0,.16)],at:window2,heed:speed?.3:.9,only:'arms',walks:true})
+  lead=speed||!lead?yaw:lead+angle(yaw-lead)*.12;a.stand(x,z,lead);a.stroll(speed?walked:null);gripped(true)
+  const out=min(1,put),open=put===2?smoothstep(play.time,.25,.55):0,gone=put===2?smoothstep(play.time,.4,1.5):0
+  carried.copy(side(a,-.02,1.03,.31));jug.position.lerpVectors(carried,onBoard,out);if(out<1)jug.position.y+=.08*sin(PI*out)
+  // The handle points to his right and a little back to him.
+  const turn=lead+PI-.3,[right,left]=grips;jug.rotation.y=turn
+  ear.set(cos(turn),0,-sin(turn))
+  right.thumb.copy(UP);right.fingers.set(sin(lead-.12),0,cos(lead-.12));right.palm.crossVectors(right.fingers,right.thumb).multiplyScalar(-1)
+  right.wrist.copy(jug.position).addScaledVector(ear,.13).setY(jug.position.y+.13).addScaledVector(right.fingers,-.085).addScaledVector(right.palm,-.026)
+  right.wrist.lerp(free2.copy(side(a,-.17,1.0,.2)),gone)
+  // From under the bottom the left hand goes back to his belt.
+  const away=smoothstep(put,.02,.4)
+  left.fingers.set(sin(lead-1.15),0,cos(lead-1.15)).setY(.3*away).normalize();left.palm.set(0,1,0).lerp(free2.set(-cos(lead),0,sin(lead)),away);left.palm.addScaledVector(left.fingers,-left.palm.dot(left.fingers)).normalize()
+  left.thumb.crossVectors(left.palm,left.fingers)
+  left.wrist.copy(jug.position).addScaledVector(left.fingers,-.045).addScaledVector(left.palm,-.021).lerp(free2.copy(side(a,.15,1.0,.18)),away)
+  fists.hold(open<.5?'rope':'loose',-1);fists.hold('loose',1)
+  a.work({hands:[right.wrist,left.wrist],at:window2,heed:speed?.3:.9,only:'arms',walks:true})
  }
  // Afterwards it stands on her side of the window.
  function milky(){jug.position.set(-1.66,level+.945,2.55);jug.rotation.y=.6;jug.visible=true}
+ // The first sentence waits for its new recording, the old one never named the
+ // boat. The other three play from the place where the second one starts.
+ const theirs=[4.6,ve,'',['memory-words',4.65,17.3,3.7]]
  const words=()=>[
-  {memory:memories.slova,voice:['memory-words',.05,17.3,3.7],end:19,begin(){milky()},finish(){save('slova')}},
+  {memory:memories.slova,end:19,live:()=>play.time>=4.6?theirs:undefined,begin(){milky()},finish(){save('slova')}},
   // She does not say it aloud yet.
   {end:4.4,cut:'inout',begin(){stage.enter('mraz');stage.seated();left.visible=true;milky();girl.hold('rest',false);stage.astray=true;girl.watch(new V(-1.4,level+1.4,2.6))},view:()=>stage.near(),finish(){stage.astray=false;settle(-2.05,-.02);ended()}}
  ]
