@@ -110,7 +110,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  const sits=()=>sitting(1)
 
  // ---- Kneeling, first with empty hands, then with the accordion.
- const tune=song({touch,audio,me,voices:{[me]:{file:'sebestian',size:.94},[ve]:{file:'anezka',octave:1,size:1.24,loud:.6,side:-.2}}})
+ const tune=song({touch,audio,me,voices:{[me]:{file:'sebestian',size:.94},[ve]:{file:'verunka',octave:1,size:1.24,loud:.6,side:-.2}}})
  const kneeling={prayer:true},euler=new T.Euler(),turn=new T.Quaternion(),place=new V(),beside=new V(-.72,.41,-.5),way=look(inside.kneel,[face[0],face[2]])
  let clock=0
  function playing(rest=false){
@@ -453,8 +453,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {...talk([ve,'Ale ta je vaše. Je celá ohmataná.',.3,['book',4.75,8.3,5.4]],[me,'Čtu si v ní, když mě bolí nohy. Teď ji potřebuješ víc ty.',.7,['book',8.32,12.4,2]]),pose:sits,
    begin(){girl.hold('book');girl.watch(new V(-1.93,level+.86,face[2]))},act(dt,t){if(t>2.2)girl.watch(null)},view:who=>who===me&&play.time>3.6?views.on():views.onaDetail(),finish(){girl.watch(null);done.add('kniha');store()}},
   // What it is about, and why somebody who cannot walk should have it.
-  {...talk([ve,'A o čem je?',.2],[me,'O poutnících. Jednou ráno zavřeli branku a šli za sluncem, až do země, kde žil Pán Ježíš.',.3],[me,'Přes hory, přes moře, do Nazareta a k Jordánu. A na každém místě vyprávějí, co se tam stalo.',.3],[me,'Třeba jak se v noci na jezeře strhla bouře a do lodičky se valila voda.',.4],[ve,'A utopili se?',.2],[me,'To ti nepovím. To si musíš přečíst.',.6]),pose:sits,view:talking},
-  {...talk([ve,'To je kniha pro vás, strýčku. Vy chodíte. Já nedojdu ani k brance.',.5],[me,'Právě proto je teď tvoje. Otočíš list a stojíš u moře. A nohy při tom odpočívají.',.4],[me,'A když budeš číst nahlas, můžeš s sebou vzít, koho chceš.',.3],[ve,'Koho? Mám tu maminku a čížka.',.2],[me,'Tak začni s nimi.',.8]),pose:sits,view:talking},
+  {...talk([ve,'A o čem je?',.2,['about-book',0.15,1.7,0]],[me,'O poutnících. Jednou ráno zavřeli branku a šli za sluncem, až do země, kde žil Pán Ježíš.',.3,['about-book',1.8,9,0]],[me,'Přes hory, přes moře, do Nazareta a k Jordánu. A na každém místě vyprávějí, co se tam stalo.',.3,['about-book',9.3,16.7,0]],[me,'Třeba jak se v noci na jezeře strhla bouře a do lodičky se valila voda.',.4,['about-book',17.08,21.98,0]],[ve,'A utopili se?',.2,['about-book',22.02,23.18,0]],[me,'To ti nepovím. To si musíš přečíst.',.6,['about-book',23.22,26.02,0]]),pose:sits,view:talking},
+  {...talk([ve,'To je kniha pro vás, strýčku. Vy chodíte. Já nedojdu ani k brance.',.5,['about-book',26.08,30.78,0]],[me,'Právě proto je teď tvoje. Otočíš list a stojíš u moře. A nohy při tom odpočívají.',.4,['about-book',30.82,37.75,0]],[me,'A když budeš číst nahlas, můžeš s sebou vzít, koho chceš.',.3,['about-book',37.98,42.12,0]],[ve,'Koho? Mám tu maminku a čížka.',.2,['about-book',42.2,45.05,0]],[me,'Tak začni s nimi.',.8,['about-book',45.13,46.55,0]]),pose:sits,view:talking},
   {memory:memories.predeni,voice:['memory-spinning',0,16.75,1.2],end:18.2,pose:sits},
   {...talk([ve,'Ukažte ruku, ať vám poděkuju.',['thanks',0,2.15,5.2]],[me,'Takové hlouposti nech. Ruce se líbají svatým. Mně ji stačí podat.',.6,['thanks-2',0,5.45,.4]]),pose:sits,
    begin(){lay();girl.hold('rest')},act(dt,t){if(t>.4)girl.hold('give')},view:who=>who===ve?views.ona():play.time>5.9?views.oba():views.on(),finish(){girl.hold('rest');done.add('dekuji');store()}},

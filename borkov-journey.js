@@ -22,9 +22,9 @@ const aloft={at:new V(-1.9,level+.995,bz),lean:1.13},laid={at:new V(-1.68,level+
 const relief=(u,v)=>.16*Math.exp(-(((abs(u-.5)-.118)/.09)**2))*(1-smoothstep(v,.46,.6))
 // `art` is the middle of a painting, `wide` its width and height on the map.
 export const stops=[
- {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4],more:'Třicet let tu bydlel a nikdo si ničeho nevšiml. Říkali mu: ten od tesaře.'},
- {id:'betlem',name:'Betlém',at:[.5,.13],art:[.264,.187],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2],more:'Nikdo je nechtěl pustit dovnitř. A první přišli pastýři, v noci a rovnou od ovcí.'},
- {id:'jordan',name:'Jordán',at:[.79,.42],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6],more:'Tady se dal pokřtít. Stoupl si do řady jako všichni ostatní.'},
+ {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4],more:'Třicet let tu bydlel a nikdo si ničeho nevšiml. Říkali mu: ten od tesaře.',moreVoice:['map-2',0,5.9,3.9]},
+ {id:'betlem',name:'Betlém',at:[.5,.13],art:[.264,.187],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2],more:'Nikdo je nechtěl pustit dovnitř. A první přišli pastýři, v noci a rovnou od ovcí.',moreVoice:['map-2',6.02,12.2,3.1]},
+ {id:'jordan',name:'Jordán',at:[.79,.42],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6],more:'Tady se dal pokřtít. Stoupl si do řady jako všichni ostatní.',moreVoice:['map-2',12.4,16.5,5.6]},
  {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.825,.845],wide:[.19,.1667],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
  {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],wide:[.19,.1349],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
 ]

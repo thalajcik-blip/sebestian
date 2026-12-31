@@ -4,6 +4,8 @@
 // those who have a recording of their own voice by now. Such a recording, the
 // first one converted to another voice, comes out of tune and is led back with
 //   node brno-voices.mjs recording.mp3 anezka=own.mp3
+// A voice converted from one of the finished files starts .1 s sooner, so both
+// it and chapter-four-sing-sebestian.mp3 as the recording get that silence first.
 // Its delay is measured, octave lifts the children above the men. The others
 // are resung from the periods of the first voice: size is the throat, up the
 // octave, late, sway and shake keep them from singing as one. The times of the
@@ -11,10 +13,12 @@
 import {spawnSync} from 'node:child_process'
 const SR=44100,S=t=>Math.round(t*SR),{sin,PI,floor,round,min,max,abs}=Math
 function load(f,af='highpass=f=60'){const r=spawnSync('ffmpeg',['-v','error','-i',f,'-ac','1','-ar',SR,'-af',af,'-f','f32le','-'],{maxBuffer:1e9}).stdout;return Float64Array.from(new Float32Array(r.buffer.slice(r.byteOffset,r.byteOffset+r.length)))}
+// Verunka sings only in chapter V.
+const book={verunka:'chapter-five-'}
 const rms=x=>{let s=0,n=0;for(const v of x)if(abs(v)>.004){s+=v*v;n++}return Math.sqrt(s/n)}
 function save(n,x,target=-19){const g=10**(target/20)/rms(x),p=.8,k=.5;x=x.map(v=>{v*=g;const m=abs(v);return m>k?Math.sign(v)*(k+(p-k)*Math.tanh((m-k)/(p-k))):v})
  for(let i=0;i<S(.02);i++)x[i]*=i/S(.02);for(let i=0;i<S(.15);i++)x[x.length-1-i]*=i/S(.15)
- spawnSync('ffmpeg',['-v','error','-y','-f','f32le','-ar',SR,'-ac','1','-i','-','-c:a','libmp3lame','-b:a','64k','-map_metadata','-1','chapter-four-sing-'+n+'.mp3'],{input:Buffer.from(Float32Array.from(x).buffer)});console.log(n,(x.length/SR).toFixed(2))}
+ spawnSync('ffmpeg',['-v','error','-y','-f','f32le','-ar',SR,'-ac','1','-i','-','-c:a','libmp3lame','-b:a','64k','-map_metadata','-1',(book[n]??'chapter-four-')+'sing-'+n+'.mp3'],{input:Buffer.from(Float32Array.from(x).buffer)});console.log(n,(x.length/SR).toFixed(2))}
 // Fundamental period every 5 ms, 0 where there is no voice.
 function track(x){const D=4,y=new Float32Array(floor(x.length/D));for(let i=0;i<y.length;i++)y[i]=(x[i*D]+x[i*D+1]+x[i*D+2]+x[i*D+3])/4
  const R=SR/D,W=300,hop=round(R*.005),out=[]
@@ -37,7 +41,7 @@ function voice(x,m,{up=1,size=1,late=0,sway=.008,phase=0,shake=.12,rate=5.3}){
  }
  for(let i=0;i<o.length;i++)o[i]/=max(.6,Math.sqrt(n[i])*1.0)
  return o}
-const octave={anezka:2,lojzik:2}
+const octave={anezka:2,lojzik:2,verunka:2}
 // How much later the converted voice comes, from the loudness of both.
 function delayed(x,y){
  const env=v=>{const o=[],h=S(.005);for(let i=0;i+h<v.length;i+=h){let s=0;for(let k=0;k<h;k++)s+=v[i+k]**2;o.push(max(-50,10*Math.log10(s/h+1e-9)))}return o},a=env(x),b=env(y)

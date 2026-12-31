@@ -187,7 +187,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
    view(who,t){t<2.7?views.ona():t<5.2?by('barusa',.02*(t-2.7)):t<7.6?by('fanynka',.02*(t-5.2)):t<9.4?cow(.02*(t-7.6)):t<11.2?warmth(.02*(t-9.4)):t<12.9?views.cizek():two()},
    finish(){girl.watch(null);crowd.feel('listen')}},
   // They want to know how it went on.
-  {...talk([names.havelka,'Střechu? A kdo jim to pak spravil?',.2],[ve,'To tady nestojí. Já bych řekla, že ti čtyři.',.4],[names.fanynka,'A ten kamarád? Nespadl?',.2],[ve,'Nespadl. Drželi ho čtyři.',1.4]),pose:sits,view:who=>who===names.havelka?cow(.012*play.time):who===names.fanynka?by('fanynka'):views.ona(),finish(){save('plno')}}
+  {...talk([names.havelka,'Střechu? A kdo jim to pak spravil?',.2,['capernaum-2',0,2.92,-1.1]],[ve,'To tady nestojí. Já bych řekla, že ti čtyři.',.4,['capernaum-2',3.1,6.7,3.5]],[names.fanynka,'A ten kamarád? Nespadl?',.2,['capernaum-2',6.83,9.12,-4.1]],[ve,'Nespadl. Drželi ho čtyři.',1.4,['capernaum-2',9.23,11.72,3]]),pose:sits,view:who=>who===names.havelka?cow(.012*play.time):who===names.fanynka?by('fanynka'):views.ona(),finish(){save('plno')}}
  ]
  // ---- Seven names.
  const given=new V()
@@ -254,7 +254,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // ---- The neighbours are still on the road. One of them starts the refrain,
  // the others join, and at last Verunka from her window.
  const folk=[['rezka',-2.75,1.75,-.1],['fanynka',-2.25,1.55,.1],['barusa',-4.7,1.85,0],['tonca',-5.9,2.0,.1],['havelka',-3.9,5.0,PI]],kids=[[-4.2,1.6],[-5.25,1.7]]
- const choir=[['apolena',.95,-.2,0],['vincek',.7,.3,2],['lojzik',.6,-.35,4.1],['anezka',.95,.1,8]],voicesOf={[names.rezka]:0,[names.havelka]:2,[names.tonca]:4.1,[names.fanynka]:4.1}
+ const choir=[['apolena',.95,-.2,0],['vincek',.7,.3,2],['lojzik',.6,-.35,4.1],['verunka',.95,.1,8]],voicesOf={[names.rezka]:0,[names.havelka]:2,[names.tonca]:4.1,[names.fanynka]:4.1}
  const verse=7.95;let sung=[],since=-1,round=0,ebb=1
  function refrain(){for(const [who,loud,side,from] of choir){const one=audio.voices?.effects.start('sing-'+who,.05,[0,7.85],loud,1,side);if(one)sung.push([one,from])}}
  function singing(dt){
