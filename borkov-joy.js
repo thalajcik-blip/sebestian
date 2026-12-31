@@ -104,7 +104,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
     hanging()
    },view:()=>overHat(.05*play.time)},
   {end:2.6,cut:'in',pose:waiting,begin(){chewed=felt.bitten=true;const o=liza.root;backed.splice(0,3,o.position.x+.42,o.position.z-.06,o.rotation.y+.75);liza.stand(...backed)},act(dt,t){liza.nibble(.3,0);liza.watch(null);if(t>.9&&t-dt<=.9)voice.bleat?.(.5,.2);hanging()},view:()=>withPiece(.03*play.time)},
-  {...talk([me,'Lízo! To je klobouk, ne zelí.',.7],[me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1,['joy-sebestian',0,3.8,1.3]]),begin(){liza.stand(...aside)},pose:showing,act(){liza.nibble(.45,0);hanging()},view(){felt.lift(shown,crownTo,gapTo,rims);withHat(.012*play.time)}},
+  {...talk([me,'Lízo! To je klobouk, ne zelí.',.5,['hat',0,3.35,-5.5]],[me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1,['joy-sebestian',0,3.8,1.3]]),begin(){liza.stand(...aside)},pose:showing,act(){liza.nibble(.45,0);hanging()},view(){felt.lift(shown,crownTo,gapTo,rims);withHat(.012*play.time)}},
   {end:.5,cut:'out',pose:showing,act(){hanging()},view(){felt.lift(shown,crownTo,gapTo,rims);withHat(.09)},finish(){felt.piece.visible=false;player.root.userData.booksPacked=true;settleGoat();liza.wag();pail.visible=won;play.land(5.0,-9.3,1.9);if(won)win('A')}}
  ]
  // The hat with the bite, which stays on it for the rest of the spring.
