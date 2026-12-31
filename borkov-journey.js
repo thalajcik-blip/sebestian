@@ -22,15 +22,18 @@ const aloft={at:new V(-1.9,level+.995,bz),lean:1.13},laid={at:new V(-1.68,level+
 const relief=(u,v)=>.16*Math.exp(-(((abs(u-.5)-.118)/.09)**2))*(1-smoothstep(v,.46,.6))
 // `art` is the middle of a painting, `wide` its width and height on the map.
 export const stops=[
- {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4]},
- {id:'betlem',name:'Betlém',at:[.5,.13],art:[.264,.187],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2]},
- {id:'jordan',name:'Jordán',at:[.79,.42],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6]},
+ {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4],more:'Třicet let tu bydlel a nikdo si ničeho nevšiml. Říkali mu: ten od tesaře.'},
+ {id:'betlem',name:'Betlém',at:[.5,.13],art:[.264,.187],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2],more:'Nikdo je nechtěl pustit dovnitř. A první přišli pastýři, v noci a rovnou od ovcí.'},
+ {id:'jordan',name:'Jordán',at:[.79,.42],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6],more:'Tady se dal pokřtít. Stoupl si do řady jako všichni ostatní.'},
  {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.825,.845],wide:[.19,.1667],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
  {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],wide:[.19,.1349],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
 ]
 const sore=['map',11.36,13.85,7.5]
 // The chime of a stop rings first, then she speaks.
 const chime=.5,said=s=>chime+s.voice[2]-s.voice[1]+.2
+// The second sentence follows at once, only in Jerusalem after a long silence.
+// Without a recording it stays as long as it takes to read.
+const gap=s=>s.id==='jeruzalem'?1.9:.35,further=s=>s.moreVoice?s.moreVoice[2]-s.moreVoice[1]+1.7:1.4+s.more.split(' ').length/2.4
 const start=[.1,.45],ink='#4a3322'
 const canvas=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;return m}
 let seed=1864;const rand=()=>(seed=seed*16807%2147483647)/2147483647
@@ -249,7 +252,9 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   skip(){if(phase==='stop'){audio.voices?.stop();since=99;return}if(phase==='walk'){at[0]=stops[next].at[0];at[1]=stops[next].at[1];arrive()}},
   view(){
    // Before her eyes. At a stop the camera bends down to its picture.
-   const near=smoothstep(phase==='stop'?since:0,.1,1)*(1-smoothstep(since,(spoken?.length??0)*.05+2,(spoken?.length??0)*.05+3)),wide=max(Math.tan(cam.fov*PI/360),.29/(.53*cam.aspect)),far=max(.335/wide,.29/(wide*cam.aspect)),s=stops[min(next,4)],[ax,ay]=place(...s.art)
+   // It stays there while she tells more about the place.
+   const s0=stops[min(next,4)],more=!!s0.more&&spoken===s0.more,left=more?further(s0)-1:s0.more?99:(spoken?.length??0)*.05+2
+   const near=(more?1:smoothstep(phase==='stop'?since:0,.1,1))*(phase==='stop'||spoken?1-smoothstep(since,left,left+1):0),wide=max(Math.tan(cam.fov*PI/360),.29/(.53*cam.aspect)),far=max(.335/wide,.29/(wide*cam.aspect)),s=stops[min(next,4)],[ax,ay]=place(...s.art)
    // On a phone held sideways the camera tilts down, so that the painting stays
    // above the subtitle. Moved lower it would sink into her clothes.
    const h=max(held,.35),low=.085*smoothstep(cam.aspect,1.8,2.1);frame.look.copy(root.position).addScaledVector(east,ax*.8*near).addScaledVector(north,ay*.8*near-.012)
@@ -282,8 +287,8 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
     }
    }else if(phase==='stop'){
     const s=stops[next],first=said(s)+.4;seen[next].material.opacity=smoothstep(since,.3,1.6)
-    if(s.more&&spoken===s.text&&since>first+1.5)say(s.more,s.moreVoice)
-    else if(since>(s.more&&spoken===s.more?3.4:s.more?99:first))onward()
+    if(s.more&&spoken===s.text&&since>said(s)+gap(s))say(s.more,s.moreVoice)
+    else if(since>(s.more&&spoken===s.more?further(s):s.more?99:first))onward()
    }
    rings.forEach((o,i)=>{if(o.visible)o.material.opacity=.55+.4*sin(clock*4)})
    const [x,y]=place(...at),z=bow(...at),step=going>0?Math.floor(walked/.024)%2:0;cut.offset.x=(rest>0?2:step)/3

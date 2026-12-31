@@ -258,7 +258,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   {end:2.6,begin(){girl.hold('smooth');audio.packSound('page')},view:()=>view([-1.2,1.2,1.0],[-2.1,.8,1.86],.01*play.time,1.3),finish(){girl.hold('rest')}},
   {...talk([mother,'A co bylo dál?',.2,['listener',0.04,1.28,2]],[ve,'Vy posloucháte?',.2,['listener',1.34,2.78,2.6]],[mother,'Já látám. Tak co bylo dál?',.3,['listener',2.82,5.5,2.5]]),view:who=>who===mother?toMother(2.3):toHer()},
   {end:.5,cut:'out',view:()=>toMother(2.3),finish(){sit('stolicka','latani');quiet=true;voice.click('bead',1.4);save('posluchac')}},
-  {end:2.4,cut:'in',view:both}
+  {...talk([mother,'A utopili se?',.3],[ve,'Kdyby se utopili, končila by kniha v půlce.',.4],[mother,'Nesměj se a čti.',1.2]),cut:'in',view:both}
  ]
  const rest=()=>[walking(4,5),
   {end:.5,cut:'out',view:()=>{girl.eyes(true);road.view()},finish(){road.show(false);book('zavrena');girl.hold('rest',false);room.look(hour='podzim');save('mapa');quiet=false}},

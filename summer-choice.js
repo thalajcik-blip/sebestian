@@ -1,4 +1,6 @@
-// A question with two to five answers under it, in the look of #answers.
+// A question with two to five answers under it, in the look of #answers. The
+// question may be a pair [what is asked, the words it is about], an answer a pair
+// [name, short note].
 export function choice(touch,label){
  const ui=document.createElement('section')
  ui.className='choice';ui.hidden=true
@@ -16,11 +18,14 @@ export function choice(touch,label){
    ui.classList.toggle('row',row)
    ui.style.setProperty('--n',options.length)
    const p=document.createElement('p')
-   p.textContent=question
-   buttons=options.map((text,i)=>{
+   const [asked,about]=[].concat(question);p.textContent=asked
+   if(about){const words=document.createElement('strong');words.textContent=about;p.append(words)}
+   buttons=options.map((option,i)=>{
+    const [text,note]=[].concat(option)
     const b=document.createElement('button')
     if(!touch){const k=document.createElement('kbd');k.textContent=i+1;b.append(k)}
     const s=document.createElement('span');s.textContent=text;b.append(s)
+    if(note){const n=document.createElement('small');n.textContent=note;s.append(n)}
     b.disabled=ruled.has(i)
     b.onclick=()=>answer(i)
     return b

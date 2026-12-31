@@ -185,7 +185,9 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
    begin(){chirped=0;crowd.feel('work');girl.watch(dim.set(-1.95,level+.86,bz).clone())},
    act(dt,t){if(t>5.6)crowd.feel('listen','tonca','fanynka');if(t>8.6)crowd.feel('air');if(t>10.6&&chirped<1){chirped=1;twitter();const f=crowd.loose(-1.2,1.55,-1.2,.02,1.6);f.vz=.06}if(t>12.4&&chirped<2){chirped=2;twitter()}},
    view(who,t){t<2.7?views.ona():t<5.2?by('barusa',.02*(t-2.7)):t<7.6?by('fanynka',.02*(t-5.2)):t<9.4?cow(.02*(t-7.6)):t<11.2?warmth(.02*(t-9.4)):t<12.9?views.cizek():two()},
-   finish(){girl.watch(null);crowd.feel('listen');save('plno')}}
+   finish(){girl.watch(null);crowd.feel('listen')}},
+  // They want to know how it went on.
+  {...talk([names.havelka,'Střechu? A kdo jim to pak spravil?',.2],[ve,'To tady nestojí. Já bych řekla, že ti čtyři.',.4],[names.fanynka,'A ten kamarád? Nespadl?',.2],[ve,'Nespadl. Drželi ho čtyři.',1.4]),pose:sits,view:who=>who===names.havelka?cow(.012*play.time):who===names.fanynka?by('fanynka'):views.ona(),finish(){save('plno')}}
  ]
  // ---- Seven names.
  const given=new V()

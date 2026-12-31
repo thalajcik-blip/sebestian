@@ -63,6 +63,9 @@
 body .choice.row[aria-label="Verunka"]:is(.choice,#answers){
  bottom: max(4vh, calc(env(safe-area-inset-bottom) + 10px));
 }
+/* The sentence she is about to read and what each way of reading does. */
+.choice[aria-label="Verunka"] p strong{display:block;margin-top:2px;font-size:1.18em}
+.choice[aria-label="Verunka"] small{display:block;margin-top:1px;font:italic 400 .86em/1.2 Georgia,serif;letter-spacing:0;text-transform:none;opacity:.85}
 @media (max-width: 460px) {
- body .choice.row[aria-label="Verunka"]:is(.choice,#answers) button {padding: 9px 5px; gap: 4px}
+ body .choice.row[aria-label="Verunka"]:is(.choice,#answers) button {padding: 9px 5px; gap: 4px; text-align: center}
 }

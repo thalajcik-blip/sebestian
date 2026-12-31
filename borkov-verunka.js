@@ -207,7 +207,7 @@ export function verunka(play){
   // How far her eyes moved with her, for a camera in their place.
   get shift(){const d=over.length();return moved.copy(over).multiplyScalar(1.45).setY(-.9*d*d)},
   // Looking through her own eyes, her head would be in the way.
-  eyes(on){neck.visible=throat.visible=!on;play.cam.userData.eyes=on},
+  eyes(on){neck.visible=throat.visible=!on;play.cam.userData.eyes=on;play.cam.userData.see??=on=>{neck.visible=throat.visible=!on}},
   // Where the hands work, [x, height, z] in the room, the right one first.
   point(a,b){poses.work=[a,b??poses.work[1]];quick=16},
   // The same for a map or a sheet in the air, with the back of each hand.

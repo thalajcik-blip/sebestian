@@ -76,7 +76,10 @@ let dissolves=false,ready=false
 // The last picture goes to the spare canvas and from there over the next shot.
 function copied(){
  const p=cam.position.clone(),q=cam.quaternion.clone(),f=cam.fov,k=Math.min(1,1280/canvas.width),w=Math.round(canvas.width*k),h=Math.round(canvas.height*k)
- lens(taken.position,taken.quaternion,taken.fov);draw(true);lens(p,q,f)
+ // The next shot may already have hidden or shown Verunka's head, or him when
+ // the camera stands in his place.
+ const {eyes,see}=cam.userData,seen=player.root.visible;see?.(!!taken.eyes);player.root.visible=taken.seen
+ lens(taken.position,taken.quaternion,taken.fov);draw(true);lens(p,q,f);see?.(!!eyes);player.root.visible=seen
  if(spare.width!==w||spare.height!==h){spare.width=w;spare.height=h}
  trace.drawImage(canvas,0,0,w,h)
 }
@@ -234,7 +237,7 @@ function frame(dt){
  audio.update(pos,yaw,story.tune??'room')
  advanceWind(dt)
  // The dog and the leaves would smear in the frames kept for a still camera.
- if(!story.covered){draw(true);taken.position.copy(cam.position);taken.quaternion.copy(cam.quaternion);taken.fov=cam.fov;shown=true}
+ if(!story.covered){draw(true);taken.position.copy(cam.position);taken.quaternion.copy(cam.quaternion);taken.fov=cam.fov;taken.eyes=!!cam.userData.eyes;taken.seen=player.root.visible;shown=true}
 }
 const around={}
 // The candle behind her window after sunset.

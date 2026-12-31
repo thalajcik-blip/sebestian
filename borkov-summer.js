@@ -27,7 +27,7 @@ export const books=[
  // The only one for sale has been left over from Brno. His own stand behind a board.
  {id:'rady',name:'Rady pro hospodáře',about:'O poli, dobytku a včelách.',color:0x86592c},
  {id:'trpelivost',name:'O trpělivosti v nemoci',about:'Rady a modlitby pro ty, kdo leží.',color:0x5d4a6b,own:true},
- {id:'cesta',name:'Kniha o Svaté zemi',about:'Od domova přes moře až do Jeruzaléma. Ohmataná od rukou.',color:0x2f6072,own:true,worn:true}
+ {id:'cesta',name:'Kniha o Svaté zemi',about:'Cesta přes moře až do Jeruzaléma. U každé zastávky příběh.',color:0x2f6072,own:true,worn:true}
 ]
 // ---- Memories, still without their paintings.
 export const memories={
@@ -452,6 +452,9 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   // It is worn from his own hands.
   {...talk([ve,'Ale ta je vaše. Je celá ohmataná.',.3,['book',4.75,8.3,5.4]],[me,'Čtu si v ní, když mě bolí nohy. Teď ji potřebuješ víc ty.',.7,['book',8.32,12.4,2]]),pose:sits,
    begin(){girl.hold('book');girl.watch(new V(-1.93,level+.86,face[2]))},act(dt,t){if(t>2.2)girl.watch(null)},view:who=>who===me&&play.time>3.6?views.on():views.onaDetail(),finish(){girl.watch(null);done.add('kniha');store()}},
+  // What it is about, and why somebody who cannot walk should have it.
+  {...talk([ve,'A o čem je?',.2],[me,'O poutnících. Jednou ráno zavřeli branku a šli za sluncem, až do země, kde žil Pán Ježíš.',.3],[me,'Přes hory, přes moře, do Nazareta a k Jordánu. A na každém místě vyprávějí, co se tam stalo.',.3],[me,'Třeba jak se v noci na jezeře strhla bouře a do lodičky se valila voda.',.4],[ve,'A utopili se?',.2],[me,'To ti nepovím. To si musíš přečíst.',.6]),pose:sits,view:talking},
+  {...talk([ve,'To je kniha pro vás, strýčku. Vy chodíte. Já nedojdu ani k brance.',.5],[me,'Právě proto je teď tvoje. Otočíš list a stojíš u moře. A nohy při tom odpočívají.',.4],[me,'A když budeš číst nahlas, můžeš s sebou vzít, koho chceš.',.3],[ve,'Koho? Mám tu maminku a čížka.',.2],[me,'Tak začni s nimi.',.8]),pose:sits,view:talking},
   {memory:memories.predeni,voice:['memory-spinning',0,16.75,1.2],end:18.2,pose:sits},
   {...talk([ve,'Ukažte ruku, ať vám poděkuju.',['thanks',0,2.15,5.2]],[me,'Takové hlouposti nech. Ruce se líbají svatým. Mně ji stačí podat.',.6,['thanks-2',0,5.45,.4]]),pose:sits,
    begin(){lay();girl.hold('rest')},act(dt,t){if(t>.4)girl.hold('give')},view:who=>who===ve?views.ona():play.time>5.9?views.oba():views.on(),finish(){girl.hold('rest');done.add('dekuji');store()}},
