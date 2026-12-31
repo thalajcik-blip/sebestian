@@ -3,10 +3,12 @@
 // player leads the tip of the straw and a small paper girl on a crutch follows it
 // from place to place. On a bad day the straw trembles and the girl sits down now
 // and then. Waiting is all it takes, rest is no mistake.
-// The places on the map are drawn here until there are paintings.
+// The five places are paintings: faded brown on the map, in colour once she has
+// been there.
 import * as T from 'three'
 import {level,inside} from './borkov-room.js'
 import {touch as spotOn} from './borkov-palms.js'
+import {pictureMap,picturesReady} from './pictures.js'
 
 const {sin,cos,PI,min,max,hypot,abs}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 const bz=inside.bed[1],size=.52
@@ -18,12 +20,13 @@ const bow=(u,v)=>.004*sin(u*24+v*12)*(2*u-1)**8-.016*cos(PI*(u-.5))-.02*smoothst
 const aloft={at:new V(-1.9,level+.995,bz),lean:1.13},laid={at:new V(-1.68,level+.755,bz),lean:.1}
 // The painted mountains slow the walk down: their height, for a map 86 cm wide.
 const relief=(u,v)=>.16*Math.exp(-(((abs(u-.5)-.118)/.09)**2))*(1-smoothstep(v,.46,.6))
+// `art` is the middle of a painting, `wide` its width and height on the map.
 export const stops=[
- {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.35,.89],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4]},
- {id:'betlem',name:'Betlém',at:[.5,.13],art:[.262,.17],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2]},
- {id:'jordan',name:'Jordán',at:[.79,.42],art:[.895,.33],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6]},
- {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.82,.84],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
- {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
+ {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4]},
+ {id:'betlem',name:'Betlém',at:[.5,.13],art:[.264,.187],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2]},
+ {id:'jordan',name:'Jordán',at:[.79,.42],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6]},
+ {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.825,.845],wide:[.19,.1667],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
+ {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],wide:[.19,.1349],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
 ]
 const sore=['map',11.36,13.85,7.5]
 // The chime of a stop rings first, then she speaks.
@@ -33,45 +36,16 @@ const canvas=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.h
 let seed=1864;const rand=()=>(seed=seed*16807%2147483647)/2147483647
 const river=[[.79,.74],[.76,.66],[.8,.58],[.77,.5],[.81,.42],[.78,.34],[.8,.27]]
 
-// The five places in a square of 100, first the ink, then the colours.
 const path=(c,pts,close)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()}
-const wash=(c,color,pts,a=.75)=>{c.save();c.globalAlpha=a;c.fillStyle=color;path(c,pts,true);c.fill();c.globalAlpha=a*.35;c.strokeStyle=color;c.lineWidth=2.4;c.stroke();c.restore()}
-const draws={
- nazaret(c,tint){
-  if(tint){wash(c,'#d9b98a',[[18,48],[52,48],[52,80],[18,80]]);wash(c,'#b5643c',[[14,49],[56,49],[53,42],[18,42]]);wash(c,'#7f9b4e',[[2,81],[98,80],[94,92],[8,93]],.55);wash(c,'#fff8e6',[[62,50],[71,50],[72,66],[61,66]],1);wash(c,'#7d97b8',[[75,51],[84,51],[86,68],[74,68]],.9);return}
-  path(c,[[18,80],[18,48],[52,48],[52,80]]);c.stroke();path(c,[[13,49],[57,49],[53,42],[18,42]],true);c.stroke();c.strokeRect(24,62,9,18);c.strokeRect(39,56,7,8)
-  c.beginPath();c.moveTo(56,46);c.quadraticCurveTo(74,54,93,45);c.stroke();path(c,[[93,40],[93,81]]);c.stroke()
-  path(c,[[62,50],[59,55],[62,57],[61,66],[72,66],[71,57],[74,54],[71,50]],true);c.stroke();path(c,[[75,51],[73,68],[86,68],[84,50]]);c.stroke()
- },
- betlem(c,tint){
-  if(tint){wash(c,'#9a7448',[[14,52],[50,26],[86,52],[80,80],[20,80]],.6);wash(c,'#f2cf62',[[38,68],[62,68],[58,77],[42,77]],1);wash(c,'#ffe28a',[[50,2],[54,10],[62,12],[54,15],[50,24],[46,15],[38,12],[46,10]],1);wash(c,'#a9713f',[[66,60],[82,58],[82,76],[68,76]],.7);return}
-  path(c,[[10,54],[50,24],[90,54]]);c.stroke();path(c,[[18,49],[18,80],[82,80],[82,49]]);c.stroke();path(c,[[36,66],[42,78],[58,78],[64,66]]);c.stroke();path(c,[[40,78],[35,84]]);c.stroke();path(c,[[60,78],[65,84]]);c.stroke()
-  for(let i=0;i<7;i++){path(c,[[38+i*4,68],[36+i*4.6,63]]);c.stroke()}
-  c.beginPath();c.ellipse(50,64,5,3.4,0,0,7);c.stroke();path(c,[[50,2],[53,10],[61,12],[53,14],[50,22],[47,14],[39,12],[47,10]],true);c.stroke()
-  c.beginPath();c.ellipse(74,64,6,5,0,0,7);c.stroke();path(c,[[69,60],[65,55]]);c.stroke();path(c,[[78,60],[82,55]]);c.stroke()
- },
- jordan(c,tint){
-  if(tint){wash(c,'#6f9fb8',[[30,8],[52,10],[44,34],[62,56],[52,92],[22,92],[34,58],[18,34]],.8);wash(c,'#7f9b4e',[[64,60],[90,54],[94,92],[56,92]],.6);wash(c,'#8fae58',[[2,40],[16,38],[28,60],[16,92],[2,92]],.55);return}
-  c.beginPath();c.moveTo(30,8);c.bezierCurveTo(8,34,44,52,22,92);c.stroke();c.beginPath();c.moveTo(52,10);c.bezierCurveTo(32,36,76,56,52,92);c.stroke()
-  for(const [x,y] of [[30,28],[34,44],[44,60],[36,76]]){c.beginPath();c.moveTo(x-7,y);c.quadraticCurveTo(x-3,y-3,x,y);c.quadraticCurveTo(x+4,y+3,x+8,y);c.stroke()}
-  for(const [x,y] of [[70,88],[76,84],[83,89],[8,80],[13,84]]){path(c,[[x,y],[x+1,y-26]]);c.stroke();c.beginPath();c.ellipse(x+1,y-30,1.7,5,0,0,7);c.fill()}
- },
- jezero(c,tint){
-  if(tint){wash(c,'#5d87a6',[[2,62],[18,54],[36,64],[56,54],[76,64],[98,54],[96,92],[4,92]],.85);wash(c,'#96683a',[[24,56],[78,56],[68,72],[34,72]],.8);wash(c,'#efe0bd',[[50,12],[50,50],[78,46]],.95);wash(c,'#66707f',[[4,8],[40,4],[44,16],[8,22]],.6);return}
-  path(c,[[22,55],[80,55],[69,72],[34,72]],true);c.stroke();path(c,[[50,55],[50,9]]);c.stroke();c.beginPath();c.moveTo(50,12);c.quadraticCurveTo(76,26,78,47);c.lineTo(50,51);c.stroke()
-  c.beginPath();c.arc(33,51,3.4,0,7);c.stroke();c.beginPath();c.moveTo(36,54);c.quadraticCurveTo(42,47,48,54);c.stroke()
-  for(const [y,o] of [[70,0],[80,7],[90,2]]){c.beginPath();c.moveTo(2+o,y);for(let x=2+o;x<94;x+=16)c.quadraticCurveTo(x+6,y-8,x+16,y);c.stroke()}
-  c.beginPath();c.moveTo(4,18);c.bezierCurveTo(4,6,20,2,24,8);c.bezierCurveTo(36,2,46,10,42,17);c.closePath();c.stroke()
- },
- jeruzalem(c,tint){
-  if(tint){wash(c,'#d8bd84',[[8,62],[92,62],[92,86],[8,86]],.8);wash(c,'#e3c06a',[[36,44],[64,44],[62,34],[50,26],[38,34]],.95);wash(c,'#c49a66',[[14,46],[30,46],[30,62],[14,62]],.7);wash(c,'#b9a5a0',[[62,30],[80,16],[98,32],[98,44],[62,44]],.6);return}
-  path(c,[[8,86],[8,62],[14,62],[14,58],[20,58],[20,62],[26,62],[26,58],[32,58],[32,62],[38,62],[38,58],[44,58],[44,62],[56,62],[56,58],[62,58],[62,62],[68,62],[68,58],[74,58],[74,62],[80,62],[80,58],[86,58],[86,62],[92,62],[92,86]],true);c.stroke()
-  c.beginPath();c.moveTo(43,86);c.lineTo(43,76);c.arc(50,76,7,PI,0);c.lineTo(57,86);c.stroke();c.strokeRect(36,44,28,14);c.beginPath();c.arc(50,44,13,PI,0);c.stroke();path(c,[[50,31],[50,25]]);c.stroke();c.strokeRect(14,46,16,12)
-  // Three crosses on the hill outside the walls.
-  c.beginPath();c.moveTo(64,44);c.quadraticCurveTo(80,18,98,40);c.stroke();for(const [x,y,h] of [[72,30,12],[80,25,17],[89,30,12]]){path(c,[[x,y],[x,y-h]]);c.stroke();path(c,[[x-3.5,y-h*.72],[x+3.5,y-h*.72]]);c.stroke()}
- }
+// A painting faded to brown ink on the paper of the map.
+function faded(image){
+ const c=document.createElement('canvas');c.width=image.width;c.height=image.height
+ const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0)
+ const data=g.getImageData(0,0,c.width,c.height),d=data.data
+ for(let i=0;i<d.length;i+=4){const f=min(1,.12+(1-(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255)*.95);d[i]=lerp(238,74,f);d[i+1]=lerp(221,51,f);d[i+2]=lerp(182,34,f)}
+ g.putImageData(data,0,0);return c
 }
-const chart=()=>canvas(1024,1024,(c,W)=>{
+const chart=(c,W,paintings)=>{
  const p=(u,v)=>[u*W,(1-v)*W]
  c.fillStyle='#e9d6ab';c.fillRect(0,0,W,W)
  for(let i=0;i<900;i++){const x=rand()*W,y=rand()*W,r=4+38*rand();c.globalAlpha=.03+.035*rand();c.fillStyle=rand()<.5?'#b58d50':'#fff3d2';c.beginPath();c.ellipse(x,y,r,r*(.5+.5*rand()),rand()*3,0,7);c.fill()}
@@ -97,12 +71,13 @@ const chart=()=>canvas(1024,1024,(c,W)=>{
  water(.81,.85,.085,.105);water(.8,.17,.05,.1)
  // The ship that brought her.
  {const [x,y]=p(...start);c.save();c.translate(x-46,y-58);c.strokeStyle=ink;c.lineWidth=3;c.fillStyle='#a87948';c.beginPath();c.moveTo(2,52);c.lineTo(78,52);c.quadraticCurveTo(70,74,56,74);c.lineTo(22,74);c.quadraticCurveTo(8,70,2,52);c.fill();c.stroke();path(c,[[40,52],[40,2]]);c.stroke();c.fillStyle='#f6ecd0';for(const s of [-1,1]){c.beginPath();c.moveTo(40+s*3,6);c.quadraticCurveTo(40+s*30,26,40+s*30,46);c.lineTo(40+s*3,46);c.closePath();c.fill();c.stroke()}c.restore()}
- // Ink of the five places, their names and a border.
- for(const s of stops){
-  const [x,y]=p(...s.art),q=150;c.save();c.translate(x-q/2,y-q/2);c.scale(q/100,q/100);c.strokeStyle=c.fillStyle=ink;c.lineWidth=2;c.lineCap=c.lineJoin='round';if(s.id==='jezero'||s.id==='jordan'){c.globalAlpha=.85;c.fillStyle='#e9d6ab';c.beginPath();c.ellipse(50,50,56,53,0,0,7);c.fill();c.globalAlpha=1;c.fillStyle=ink}draws[s.id](c,false);c.restore()
+ // The five places before she comes to them, their names and a border.
+ for(const [i,s] of stops.entries()){
+  const [x,y]=p(...s.art),[w,h]=s.wide.map(q=>q*W),image=paintings[i].image
+  if(image)c.drawImage(faded(image),x-w/2,y-h/2,w,h)
   const [a,b]=p(...s.at);c.fillStyle='#9c2f24';c.beginPath();c.arc(a,b,9,0,7);c.fill();c.strokeStyle='#f7ecd0';c.lineWidth=3;c.stroke()
   c.font=`italic 600 ${s.id==='jeruzalem'?40:35}px Georgia,serif`;c.textAlign='center';c.lineWidth=6;c.strokeStyle='#efe0bb';const words=s.id==='jezero'?['Genezaretské','jezero']:[s.name]
-  words.forEach((t,i)=>{const [tx,ty]=[s.id==='jezero'?x-6:x,y+q*.5+28+i*33];c.strokeText(t,tx,ty);c.fillStyle='#3b2517';c.fillText(t,tx,ty)})
+  words.forEach((t,i)=>{const [tx,ty]=[x,y+h*.5+30+i*33];c.strokeText(t,tx,ty);c.fillStyle='#3b2517';c.fillText(t,tx,ty)})
  }
  c.strokeStyle='#8a3a28';c.lineWidth=7;c.strokeRect(14,14,W-28,W-28);c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(25,25,W-50,W-50)
  // Dirt along the folds and deckled edges.
@@ -116,7 +91,7 @@ const chart=()=>canvas(1024,1024,(c,W)=>{
  }
  // Creases of a sheet that was folded into a book.
  for(const f of [.25,.5,.75])for(const [a,b] of [[1,0],[0,1]]){const g=a?c.createLinearGradient(f*W-9,0,f*W+9,0):c.createLinearGradient(0,f*W-9,0,f*W+9);g.addColorStop(0,'#6b4c2a00');g.addColorStop(.5,'#6b4c2a42');g.addColorStop(.52,'#fff6dc52');g.addColorStop(1,'#fff6dc00');c.fillStyle=g;a?c.fillRect(f*W-9,0,18,W):c.fillRect(0,f*W-9,W,18)}
-})
+}
 // The paper girl: two steps and a rest on the ground, with a white edge.
 const paper=()=>canvas(768,320,c=>{
  const figure=k=>{
@@ -138,7 +113,10 @@ const paper=()=>canvas(768,320,c=>{
 
 export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  const root=new T.Group();root.visible=false;scene.add(root)
- const drawn=chart(),n=40,sheet=new T.PlaneGeometry(1,1,n,n),p=sheet.attributes.position
+ const paintings=stops.map(s=>pictureMap('journal-art/borkov-map-'+s.id+'.webp',8))
+ const drawn=canvas(1024,1024,()=>{}),n=40,sheet=new T.PlaneGeometry(1,1,n,n),p=sheet.attributes.position
+ // The game waits for the paintings, so the map is whole before anybody sees it.
+ picturesReady().then(()=>{const c=drawn.image;chart(c.getContext('2d'),c.width,paintings);drawn.needsUpdate=true})
  const map=new T.Mesh(sheet,new T.MeshStandardMaterial({map:drawn,roughness:.95,side:T.DoubleSide,emissive:0xffffff,emissiveMap:drawn,emissiveIntensity:.16}));map.receiveShadow=true;let open=1;map.frustumCulled=false;root.add(map)
  // Unfolds from the middle, f from 0 to 1, with its creases still high.
  function unfold(f){
@@ -151,11 +129,11 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  }
  unfold(1)
  // A patch that lies on the map, for the colours and the marks.
- function patch(u,v,w,material,lift=.002){
-  const g=new T.PlaneGeometry(1,1,10,10),q=g.attributes.position;for(let i=0;i<q.count;i++){const U=u+q.getX(i)*w,W=v+q.getY(i)*w,[x,y]=place(U,W);q.setXYZ(i,x,y,bow(U,W)+lift)}
+ function patch(u,v,w,material,lift=.002,h=w){
+  const g=new T.PlaneGeometry(1,1,10,10),q=g.attributes.position;for(let i=0;i<q.count;i++){const U=u+q.getX(i)*w,W=v+q.getY(i)*h,[x,y]=place(U,W);q.setXYZ(i,x,y,bow(U,W)+lift)}
   g.computeVertexNormals();const o=new T.Mesh(g,material);o.renderOrder=2;root.add(o);return o
  }
- const seen=stops.map(s=>patch(...s.art,.1465,new T.MeshStandardMaterial({map:canvas(192,192,c=>{c.scale(1.92,1.92);draws[s.id](c,true)}),transparent:true,opacity:0,depthWrite:false,roughness:.95})))
+ const seen=stops.map((s,i)=>patch(...s.art,s.wide[0],new T.MeshStandardMaterial({map:paintings[i],emissive:0xffffff,emissiveMap:paintings[i],emissiveIntensity:.16,transparent:true,opacity:0,depthWrite:false,roughness:.95}),.002,s.wide[1]))
  const halo=canvas(128,128,c=>{c.strokeStyle='#fff';c.lineWidth=9;c.beginPath();c.arc(64,64,50,0,7);c.stroke();c.globalAlpha=.35;c.lineWidth=20;c.stroke()})
  const rings=stops.map(s=>{const o=patch(...s.at,.1,new T.MeshBasicMaterial({map:halo,color:0xb8402c,transparent:true,depthWrite:false}),.003);o.visible=false;return o})
  // Footprints of the way she has come.
@@ -272,10 +250,12 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   view(){
    // Before her eyes. At a stop the camera bends down to its picture.
    const near=smoothstep(phase==='stop'?since:0,.1,1)*(1-smoothstep(since,(spoken?.length??0)*.05+2,(spoken?.length??0)*.05+3)),wide=max(Math.tan(cam.fov*PI/360),.29/(.53*cam.aspect)),far=max(.335/wide,.29/(wide*cam.aspect)),s=stops[min(next,4)],[ax,ay]=place(...s.art)
-   const h=max(held,.35);frame.look.copy(root.position).addScaledVector(east,ax*.8*near).addScaledVector(north,ay*.8*near-.012)
+   // On a phone held sideways the camera tilts down, so that the painting stays
+   // above the subtitle. Moved lower it would sink into her clothes.
+   const h=max(held,.35),low=.085*smoothstep(cam.aspect,1.8,2.1);frame.look.copy(root.position).addScaledVector(east,ax*.8*near).addScaledVector(north,ay*.8*near-.012)
    frame.at.copy(frame.look).addScaledVector(face,far*(1-.34*near)).addScaledVector(Y,.05*(1-near)+.25*(1-h));frame.at.x=max(frame.at.x,-2.8)
    // A tall screen sees wider instead of standing behind her shoulders.
-   cam.fov=Math.atan(wide)*360/PI;cam.updateProjectionMatrix();cam.position.copy(frame.at);cam.up.set(0,1,0);cam.lookAt(frame.look)
+   cam.fov=Math.atan(wide)*360/PI;cam.updateProjectionMatrix();cam.position.copy(frame.at);cam.up.set(0,1,0);cam.lookAt(frame.look.addScaledVector(north,-low*near))
   },
   update(dt){
    if(!root.visible)return
