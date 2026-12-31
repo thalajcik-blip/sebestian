@@ -16,16 +16,16 @@ import {at} from './pastouska.js'
 import {talk} from './borkov-summer.js'
 
 const {sin,cos,PI,max}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
-// Name, hint, story, painting to come, prompt and whose handwriting it is.
+// Name, hint, story, painting, prompt and whose handwriting it is.
 export const entries=[
- ['Pastýřský roh','U dveří visí něco po tom, kdo tu bydlel dřív.','Roh posledního pastýře. Svolával s ním krávy. Teď by svolal nejvýš jednu.',null,'Prohlédnout roh','his'],
- ['Berla za dveřmi','Za dveřmi stojí něco malého a ohlazeného.','Je krátká, pro dvanáctileté děvče. Nikdo jí už delší neudělal.',null,'Vzít do ruky berlu','his'],
- ['Kalendář','Pod polštářem je něco, co zná Verunka nazpaměť.','Na každý den si něco připsala. Dvanáctého května: Dnes pršelo a já to slyšela první.',null,'Zalistovat kalendářem','hers'],
- ['Hrnek s krejcary','Na podzim v hrnku něco cinká.','Devatenáct krejcarů a jeden knoflík. Ten tam dala maminka, aby to víc cinkalo.',null,'Nahlédnout do hrnku','hers'],
- ['Zvonec','Ve chlévě zůstal prázdný hák.','Havelka přinesl zvonec zpátky. Prý kráva bez něj líp slyší.',null,'Prohlédnout hák','his'],
- ['Ledové květy','V zimě kvete okno samo.','Udělala jsem v ledu díru. Je akorát na jedno oko. Stačí.',null,'Dýchnout na sklo','hers'],
- ['Rézčin šál','Někdo si tu něco zapomněl. Schválně.','Rézka ho tu nechává každý večer. Prý aby měla proč přijít.',null,'Prohlédnout šál','hers'],
- ['Sedm jmen','Na jaře leží na stole důležitý papír.','Čtyři podpisy, jeden obrázek, jeden křížek a jedno kopyto. U křížku stojí: Baruša, umí číst z očí.',null,'Přečíst jména','his']
+ ['Pastýřský roh','U dveří visí něco po tom, kdo tu bydlel dřív.','Roh posledního pastýře. Svolával s ním krávy. Teď by svolal nejvýš jednu.','borkov-horn','Prohlédnout roh','his'],
+ ['Berla za dveřmi','Za dveřmi stojí něco malého a ohlazeného.','Je krátká, pro dvanáctileté děvče. Nikdo jí už delší neudělal.','borkov-crutch','Vzít do ruky berlu','his'],
+ ['Kalendář','Pod polštářem je něco, co zná Verunka nazpaměť.','Na každý den si něco připsala. Dvanáctého května: Dnes pršelo a já to slyšela první.','borkov-calendar','Zalistovat kalendářem','hers'],
+ ['Hrnek s krejcary','Na podzim v hrnku něco cinká.','Devatenáct krejcarů a jeden knoflík. Ten tam dala maminka, aby to víc cinkalo.','borkov-mug','Nahlédnout do hrnku','hers'],
+ ['Zvonec','Ve chlévě zůstal prázdný hák.','Havelka přinesl zvonec zpátky. Prý kráva bez něj líp slyší.','borkov-bell','Prohlédnout hák','his'],
+ ['Ledové květy','V zimě kvete okno samo.','Udělala jsem v ledu díru. Je akorát na jedno oko. Stačí.','borkov-frost','Dýchnout na sklo','hers'],
+ ['Rézčin šál','Někdo si tu něco zapomněl. Schválně.','Rézka ho tu nechává každý večer. Prý aby měla proč přijít.','borkov-shawl','Prohlédnout šál','hers'],
+ ['Sedm jmen','Na jaře leží na stole důležitý papír.','Čtyři podpisy, jeden obrázek, jeden křížek a jedno kopyto. U křížku stojí: Baruša, umí číst z očí.','borkov-names','Přečíst jména','his']
 ]
 // What each of them says when it is found, with its recording.
 // The calendar is hers, so in the journal she writes about herself.
