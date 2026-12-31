@@ -18,7 +18,7 @@ import {verunka,name as ve,face} from './borkov-verunka.js'
 import {touch as spotOn} from './borkov-palms.js'
 import {animals} from './borkov-sounds.js'
 import {calendar} from './borkov-keepsakes.js'
-import {softHands} from './soft-hands.js'
+import {softHands,lead} from './soft-hands.js'
 import {own,looks} from './borkov-women.js'
 
 const {sin,cos,atan2,hypot,abs,min,max,PI,floor,random}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
@@ -367,7 +367,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // Opening the case puts the book back on its shelf, so it is taken out anew.
  const tome=()=>book=kase.take('cesta')
  function shelfShot(){view([-1.47,1.26,-.26],[-.96,.54,1.05])}
- const grip=new V(),origin=new V(),clear=new V(),present=new V(-1.51,level+.786,1.385)
+ const grip=new V(),origin=new V(),clear=new V(),present=new V(-1.55,level+.655,1.45)
  const meet=new V(-1.795,level+.857,1.675),received=new V(-1.965,level+.875,face[2])
  const upAxis=new V(0,1,0),localTurn=new T.Quaternion().setFromAxisAngle(upAxis,-facing)
  const gesture={hands:[[],[]],wrists:wrists.map(q=>q.clone())},target=new V(),angle=new T.Quaternion()
@@ -401,23 +401,40 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   touchAt(1,kase.knob(grip),w,-.6,1.92-pull*1.35)
   return gesture
  }
+ // He draws the book out by its spine, raises it beside him over the open door
+ // and carries it round in front of him, where the right hand comes underneath.
+ // The points are in his own frame: x to his left, z ahead of the stool.
+ const nextTo=new V(.63,.715,-.045),round=new V(.72,.71,.52),waypoint=new V()
  function takeOut(t){
-  const grasp=smoothstep(t,0,.8),slide=smoothstep(t,.8,1.55),lift=smoothstep(t,1.55,2.85)
-  book.position.lerpVectors(origin,clear,slide).lerp(present,lift)
-  book.position.y+=.13*sin(PI*lift)
-  book.position.z-=.16*sin(PI*lift)
-  book.rotation.set(-.22*lift,lerp(PI-.35,PI/2,lift),0,'YXZ')
-  const bend=grasp*(1-lift)
-  reach(1.02*bend,.13*lift+(.69-.09*slide)*bend)
-  supportBook(grasp,smoothstep(t,1.62,2.56),1-lift)
+  const grasp=smoothstep(t,0,.8),slide=smoothstep(t,.85,1.6),raise=smoothstep(t,1.45,2.3),carry=smoothstep(t,2.05,3.1)
+  waypoint.copy(nextTo).applyAxisAngle(upAxis,facing).add(pos)
+  book.position.lerpVectors(origin,clear,slide).lerp(waypoint,raise)
+  if(carry){
+   const b=2*carry*(1-carry),c=carry*carry;waypoint.copy(round).applyAxisAngle(upAxis,facing).add(pos)
+   book.position.multiplyScalar(1-b-c).addScaledVector(waypoint,b).addScaledVector(present,c)
+  }
+  book.rotation.set(-.22*carry,lerp(PI-.35,PI/2,carry),0,'YXZ')
+  const back=smoothstep(t,1.9,3)
+  reach(1.02*grasp*(1-back),lerp(grasp*lerp(.69,.2,smoothstep(t,1,2.1)),.13,back))
+  bookHand(1,grasp,lerp(lerp(.7,.45,slide),PI/2,smoothstep(t,1.6,2.5)),lerp(0,.098,carry),lerp(.95*smoothstep(t,1.5,2),.34,carry))
+  bookHand(0,smoothstep(t,2.3,3.05),PI/2,-.092,.34)
   return gesture
  }
- function supportBook(left,right,extract=0){
-  // Take the spine first, then slide the other hand beneath the cover.
-  grip.set(lerp(.025,.124,extract),lerp(-.05,0,extract),.098*(1-extract)).applyQuaternion(book.quaternion).add(book.position)
-  touchAt(1,grip,left,-1.47+.95*extract,.04+1.94*extract,1.42*(1-extract))
-  grip.set(.045,-.05,-.092).applyQuaternion(book.quaternion).add(book.position)
-  touchAt(0,grip,right,-1.42,.22,-1.41)
+ // A hand at the spine: at `under` 0 its fingers hang down along it, at a right
+ // angle they lie beneath the cover, so the wrist follows the forearm. `z` is
+ // the place along the spine, `inward` turns the fingers to the other hand.
+ const alongIt=new V(),palmTo=new V(),index=new V(),wristAt=[0,0,0],wristTurn=new T.Quaternion(),bookGrip={at:grip,along:alongIt,index,spot:[.082,.012,.014]}
+ function bookHand(i,weight,under,z,inward){
+  const c=cos(under),s=sin(under)
+  alongIt.set(-s,-c,(i?-1:1)*s*Math.tan(inward)).normalize();palmTo.set(-c,s,0)
+  index.crossVectors(palmTo,alongIt).multiplyScalar(i?1:-1)
+  for(const v of [alongIt,index])v.applyQuaternion(book.quaternion)
+  grip.set(lerp(.05,.114,c),-.028*s,z).applyQuaternion(book.quaternion).add(book.position)
+  lead(player.root,i,bookGrip,wristAt,wristTurn)
+  for(let j=0;j<3;j++)gesture.hands[i][j]=lerp(gesture.hands[i][j],wristAt[j],weight)
+  gesture.hands[i][1]+=(i?.06:.02)*sin(PI*weight)
+  gesture.wrists[i].slerp(wristTurn,weight);gesture.fingers[i][0]=max(gesture.fingers[i][0],weight)
+  if(!i)gesture.brace*=(1-weight)**4
  }
  function giveBook(t){
   const offer=smoothstep(t,3.55,4.78),accept=smoothstep(t,4.95,5.94),release=smoothstep(t,4.82,5.85)
@@ -425,7 +442,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   book.position.y+=.038*sin(PI*offer)
   book.rotation.set(-.22-.13*accept,PI/2,0,'YXZ')
   reach(0,(.13+.18*offer)*(1-release))
-  supportBook(1-release,1-release)
+  for(const i of [1,0])bookHand(i,1-release,PI/2,i?.098:-.092,.34)
   if(offer){
    const f=smoothstep(t,3.68,4.78)
    girl.carry([lerp(-2.075,book.position.x-.055,f),lerp(.735,book.position.y-level-.034,f),lerp(face[2]+.035,book.position.z+.105,f)],
@@ -434,6 +451,28 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   return gesture
  }
  let book=null
+ // She does not hold it up for long: both hands lower it onto her knees (f 0 to
+ // 1), then the right one stays on the cover and strokes it now and then.
+ const knees=new V(-1.87,level+.765,face[2]),lapGrips=[1,-1].map(s=>{
+  const o={shape:'book',at:new V(),along:new V(),back:new V(),touch:spotOn.book}
+  return ()=>{
+   book.updateMatrixWorld();o.along.setFromMatrixColumn(book.matrixWorld,2).normalize();o.back.setFromMatrixColumn(book.matrixWorld,1).normalize()
+   o.at.copy(book.position).addScaledVector(o.along,-.142).addScaledVector(o.back,-.026);o.at.z+=.05*s;o.back.negate();return o
+  }
+ }),stroke={shape:'loose',at:new V(),along:new V(),back:new V(),touch:spotOn.top}
+ function onCover(){
+  const t=play.time,s=sin(t*.9)*smoothstep(sin(t*.31+1),.1,.8)
+  book.updateMatrixWorld();stroke.along.setFromMatrixColumn(book.matrixWorld,2);stroke.along.z-=.35;stroke.along.normalize();stroke.back.setFromMatrixColumn(book.matrixWorld,1).normalize()
+  stroke.at.copy(book.position).addScaledVector(stroke.back,.03);stroke.at.x+=-.035+.03*s;stroke.at.z+=.035;return stroke
+ }
+ function lowered(f){
+  book.position.lerpVectors(received,knees,f);book.rotation.set(-.35*(1-f),PI/2,.1*f,'YXZ')
+ }
+ // 0 both hands at its lower edge, 1 the right one on the cover.
+ function eased(step){
+  if(!step){girl.hold('lap');girl.grip(1,lapGrips[1],.5);girl.grip(0,lapGrips[0],.5)}
+  else girl.grip(0,onCover,.7)
+ }
  function reading(){return [
   {...talk([me,'A čteš ráda?',['society',0,1.16,1.7]],[ve,'Všechno, co mám. Ale baví mě jenom kalendář. Umím ho nazpaměť. I tu stranu o dobytčích trzích.',['society',1.18,8.06,4.1]],[me,'A jsi v některém Dědictví?',['society',8.1,9.94,3.5]],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.',.2,['society',9.96,14.6,4]],[me,'Tak já tě zapíšu. Do svatého Cyrila a Metoděje, to je to moravské.',['society',14.64,19.44,1.4]],[me,'Zaplatím to za tebe a každý rok ti přijde jedna kniha.',.2,['society',19.46,23.36,2.2]],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.',['society',23.38,26.7,3.2]],[me,'Mně ne. Ale někomu určitě.',.6,['society',26.75,29.36,4.5]],[ve,'A dneska?',['society',29.38,30.75,5.5]],[me,'Dneska si vyber z mojich.',.3,['society',30.76,32.8,1.8]]),pose:sits,view:talking},
   {end:Infinity,offer:'Otevřít almárku',pose:sits,view:shelfShot},
@@ -442,8 +481,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
    finish(){kase.swing(.85)}},
   {end:Infinity,mouse:true,pose:sits,view:shelfShot,press(){},begin(){
     shelf.ask({opened:true,who:ve,her:true,book:'cesta',text:'Všechno, co mám, už umím nazpaměť.',voice:['books',0,2.63,2.8],reply:{trpelivost:['books',2.68,5.62,6.5],rady:['books',5.66,10.6,3.2]},no:{trpelivost:'Verunka: „Tu už mám dvakrát. Nosí mi ji každý.“',rady:'Verunka: „Krávu máme jednu a ta si poradí sama.“ Šebestián: „Tu nosím už tři roky.“'}},()=>{audio.voices?.stop();kase.aside();play.next()})}},
-  {end:2.86,pose:takeOut,view:shelfShot,begin(){
-    tome();origin.copy(book.position);clear.copy(origin).add(grip.set(.31,0,0).applyQuaternion(kase.root.quaternion))
+  {end:3.21,pose:takeOut,view:shelfShot,begin(){
+    tome();origin.copy(book.position);clear.copy(origin).add(grip.set(.27,0,0).applyQuaternion(kase.root.quaternion))
     girl.watch(book.position)
    }},
   {...talk([ve,'To je daleko?',['book',.02,1.4,8.5]],[me,'Dál už to snad ani nejde.',['book',1.43,3.7,2.4]],[ve,'Tak tu.',1.6,['book',3.72,4.55,2.2]]),pose:giveBook,
@@ -451,7 +490,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
    finish(){book.position.copy(received);book.rotation.set(-.35,PI/2,0,'YXZ');girl.hold('book')}},
   // It is worn from his own hands.
   {...talk([ve,'Ale ta je vaše. Je celá ohmataná.',.3,['book',4.75,8.3,5.4]],[me,'Čtu si v ní, když mě bolí nohy. Teď ji potřebuješ víc ty.',.7,['book',8.32,12.4,2]]),pose:sits,
-   begin(){girl.hold('book');girl.watch(new V(-1.93,level+.86,face[2]))},act(dt,t){if(t>2.2)girl.watch(null)},view:who=>who===me&&play.time>3.6?views.on():views.onaDetail(),finish(){girl.watch(null);done.add('kniha');store()}},
+   begin(){girl.hold('book');girl.watch(book.position)},
+   act(dt,t){if(t>=1.4&&t-dt<1.4)eased(0);lowered(smoothstep(t,1.7,3.2));if(t>=3.3&&t-dt<3.3)eased(1);if(t>3.1)girl.watch(null)},view:who=>who===me&&play.time>3.6?views.on():views.onaDetail(),finish(){lowered(1);eased(0);eased(1);girl.watch(null);done.add('kniha');store()}},
   // What it is about, and why somebody who cannot walk should have it.
   {...talk([ve,'A o čem je?',.2,['about-book',0.15,1.7,0]],[me,'O poutnících. Jednou ráno zavřeli branku a šli za sluncem, až do země, kde žil Pán Ježíš.',.3,['about-book',1.8,9,0]],[me,'Přes hory, přes moře, do Nazareta a k Jordánu. A na každém místě vyprávějí, co se tam stalo.',.3,['about-book',9.3,16.7,0]],[me,'Třeba jak se v noci na jezeře strhla bouře a do lodičky se valila voda.',.4,['about-book',17.08,21.98,0]],[ve,'A utopili se?',.2,['about-book',22.02,23.18,0]],[me,'To ti nepovím. To si musíš přečíst.',.6,['about-book',23.22,26.02,0]]),pose:sits,view:talking},
   {...talk([ve,'To je kniha pro vás, strýčku. Vy chodíte. Já nedojdu ani k brance.',.5,['about-book',26.08,30.78,0]],[me,'Právě proto je teď tvoje. Otočíš list a stojíš u moře. A nohy při tom odpočívají.',.4,['about-book',30.82,37.75,0]],[me,'A když budeš číst nahlas, můžeš s sebou vzít, koho chceš.',.3,['about-book',37.98,42.12,0]],[ve,'Koho? Mám tu maminku a čížka.',.2,['about-book',42.2,45.05,0]],[me,'Tak začni s nimi.',.8,['about-book',45.13,46.55,0]]),pose:sits,view:talking},

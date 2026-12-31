@@ -166,20 +166,21 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  let before=null
  const lifted=on=>{const s=light.sky;if(on){before=[s.intensity,s.color.getHex(),s.groundColor.getHex()];s.intensity=1.2;s.color.setHex(0xcfc6d6);s.groundColor.setHex(0x8e7664)}else if(before){s.intensity=before[0];s.color.setHex(before[1]);s.groundColor.setHex(before[2]);before=null}}
  let elapsed=0
- const outside=path([at.door[0],at.door[1]+.45],[1.32,house.front+.95],-.3,-PI/2-.55,.8,2.6)
+ const onLog=new V(),onHip=new V(),outside=path([.5,house.front+3.9],[1.32,house.front+.95],PI,-PI/2-.55,.3,3.2)
  scenes.drivi=[
   {end:.5,cut:'out',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.05*play.time,1.2),finish(){put(9.4,-9.86,PI);player.root.userData.booksPacked=won=false}},
   {mouse:true,end:Infinity,cut:'in',silent:true,offer:'Seknout',begin(){lifted(true);firewood.open()},finish(){lifted(false)},visible(v){firewood.show(v)},press(){firewood.strike()},act(dt){elapsed=dt;player.root.visible=false},view:()=>firewood.update(elapsed,cam)},
   {end:.45,cut:'in',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],0,1.2),begin(){firewood.clear();stacked(true);put(-.1,house.front+1.2,PI-.5)}},
   {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3,['joy-sebestian',3.82,7.45,2.4]]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true}},
-  // In the morning her mother finds it. Nobody says a word.
-  {end:7.6,cut:'inout',skip:'Přeskočit',silent:true,begin(){player.root.visible=false;light.set('jaro');yard.glow(0);lady.stand(at.door[0],at.door[1]+.45,-.3)},
-   act(dt,t){player.root.visible=false;if(t<4)outside(lady,t);if(t>4)lady.work?.({hands:[far.set(lerp(1.0,.86,smoothstep(t,4,5)),.78,house.front+.46).clone(),grip.set(1.5,1.02,house.front+.85).clone()],at:new V(.1,.5,house.front+.3),heed:.9,only:'arms'})},
+  // The same evening her mother comes up from the gate and finds it, while he
+  // puts the axe away. Nobody says a word.
+  {end:7.6,cut:'inout',skip:'Přeskočit',silent:true,begin(){player.root.visible=false;summer.load.visible=false;lady.stand(.5,house.front+3.9,PI)},
+   act(dt,t){player.root.visible=false;if(t<4)outside(lady,t);if(t>4)lady.work?.({hands:[onLog.set(lerp(1.0,.86,smoothstep(t,4,5)),.78,house.front+.46),onHip.set(1.08,.98,house.front+.97)],at:new V(.1,.5,house.front+.3),heed:.9,only:'arms'})},
    view:()=>shot([-1.5,1.55,house.front+3.0],[.55,.95,house.front+.5],.02*play.time,1.15),
-   finish(){lady.work?.(null);lady.stroll(null);summer.waiting();light.set('soumrak');yard.glow(1);player.root.visible=true;play.land(.2,house.front+1.5,PI/2);win('D')}}
+   finish(){lady.work?.(null);lady.stroll(null);summer.load.visible=true;summer.waiting();player.root.visible=true;play.land(1.5,-8.7,Math.atan2(-1.5,8.7));win('D')}}
  ]
  // He leaves the block before the last log.
- scenes.odlozit=[{end:.6,cut:'in',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.03*play.time,1.2),begin(){firewood.clear();player.root.visible=true;put(9.0,-9.7,PI)},finish(){player.root.userData.booksPacked=true;play.land(8.9,-9.6,PI-.4)}}]
+ scenes.odlozit=[{end:.6,cut:'in',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.03*play.time,1.2),begin(){firewood.clear();player.root.visible=true;put(9.0,-9.7,PI)},finish(){player.root.userData.booksPacked=true;play.land(6.4,-10.1,Math.atan2(2.3,-.6))}}]
 
  // ---- E: the bell of Nepřejov is so far that one hears it only when it is quiet.
  const kneeling=[at.window[0]+.75,at.window[1]+1.9],toWindow=Math.atan2(at.window[0]-kneeling[0],at.window[1]-kneeling[1])

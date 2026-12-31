@@ -253,8 +253,9 @@ function ambient(name,level){
 function tick(time){
  const elapsed=Math.max(0,Math.min(.06,(time-previous)/1000))
  previous=time
- if(active&&!story.reading)frame(elapsed)
+ // Asked for first: an error in one frame must not stop the game for good.
  requestAnimationFrame(tick)
+ if(active&&!story.reading)frame(elapsed)
 }
 loading(95)
 frame(0)

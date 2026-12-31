@@ -144,7 +144,11 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   steps=scenes[id];index=-1
   // Whatever the scene will remember is fetched before anything else.
   for(const {memory} of steps)if(memory)soon(paintings(memory.art))
+  // A short first shot was made to go dark. Where pictures dissolve it would only
+  // flash between what the player sees and the next place, so it is left out.
+  const [first]=steps,flash=melt&&!step&&first.cut==='out'&&first.end<=.6&&!first.lines&&!first.voice&&!first.memory
   next()
+  if(flash)next()
  }
  function silence(fade){tune?.stop(fade);tune=null}
  function next(){

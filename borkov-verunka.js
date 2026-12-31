@@ -136,6 +136,8 @@ export function verunka(play){
   ribbon:[[-2.075,.735,bz+.035],[-1.78,.93,bz-.33]],
   give:[[-2.075,.735,bz+.035],[-1.95,.9,bz-.4]],
   book:[[-2.0,.85,bz+.105],[-2.0,.85,bz-.105]],
+  // A book on her knees, both hands led by grips, her back in the pillows.
+  lap:[[-1.95,.81,bz+.02],[-2.03,.77,bz-.12]],
   // Lying down she holds it above her.
   above:[[-2.06,.9,bz+.118],[-2.06,.9,bz-.118]],
   pray:[[-2.06,.86,bz+.03],[-2.06,.86,bz-.03]],
