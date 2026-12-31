@@ -5,6 +5,7 @@ import * as T from 'three'
 import {masonry,dice} from './brno-masonry.js'
 import {washes,motes} from './brno-details.js'
 import {plastered,boards,floor,straw,plainCross} from './borkov-boards.js'
+import {pokrovec,rug,covered} from './borkov-rug.js'
 import {pictureMap} from './pictures.js'
 import {writing} from './borkov-quill.js'
 import {glazing} from './borkov-glass.js'
@@ -158,7 +159,11 @@ export function parlour(scene){
  plank(shade(0x6f5a48),1.95,.24,2.2,1,.42,.46);plank(0x5b4736,1.95,.47,2.2,1.06,.05,.5);k.box('stone',iron,1.95,.36,1.965,.09,.13,.02)
  plank(old,wide+.05,.012,dz,.3,.03,.94)
  // ---- Straw from the bed, from the door and what the broom has left behind.
- straw(k,[[-1.85,1.75,1.1,.55,150],[-1.1,1.1,1.15,.4,130],[2.25,.85,.6,.6,95],[2.66,1.5,.2,.26,110,.05],[1.4,-.3,.6,.45,60],[-1.2,-1.2,1.2,.8,75],[0,.1,2.7,2.2,170]])
+ straw(k,[[-1.85,1.75,1.1,.55,150],[-1.1,1.1,1.15,.4,130],[2.25,.85,.6,.6,95],[2.66,1.5,.2,.26,110,.05],[1.4,-.3,.6,.45,60],[-1.2,-1.2,1.2,.8,75],[0,.1,2.7,2.2,170]],9,
+  // Hardly any on the rug, and what is there lies on top of it.
+  (x,z,i)=>covered(x,z)?i%9?null:rug.top:0)
+ // ---- The woven rug from the door to the far end of the bed.
+ pokrovec(root,k)
  // ---- A plain cross over the bed, two small paintings on glass by the table.
  const cross=plainCross();cross.position.set(-wide,1.86,bz);cross.rotation.y=PI/2;root.add(cross)
  const print=new T.MeshStandardMaterial({map:pictureMap('journal-art/holy-pictures.jpg',4),roughness:.6})

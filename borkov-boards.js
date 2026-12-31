@@ -125,14 +125,17 @@ export function floor(root,k,wide,deep){
  return build(root)
 }
 // Loose stalks: `heaps` as [x, z, half width, half depth, count, height].
-export function straw(k,heaps,seed=9){
+// `ground(x,z,i)` tells how high it lies there, null leaves the stalk out.
+export function straw(k,heaps,seed=9,ground=()=>0){
  const rand=dice(seed),tone=new T.Color(),hues=[0xd8bf7c,0xc7a75e,0xe3cf94,0xb8954f,0xcdb06c]
  for(const [x,z,rx,rz,count,high=0] of heaps)for(let i=0;i<count;i++){
   const a=rand()*2*PI,q=sqrt(rand()),u=x+rx*q*cos(a),v=z+rz*q*sin(a),y=.004+.006*rand()+high*(1-q*q)*rand(),l=.05+.13*rand()**1.4,t=rand()*PI,lift=(high?.03:.012)*rand(),r=.0018+.0011*rand()
-  const c=tone.set(hues[i%5]).multiplyScalar(.75+.35*rand()).getHex(),end=[u+l*cos(t),y+lift,v+l*sin(t)]
-  k.stick('stone',c,[u,y,v],end,r,r*.8,4)
+  const c=tone.set(hues[i%5]).multiplyScalar(.75+.35*rand()).getHex(),end=[u+l*cos(t),y+lift,v+l*sin(t)],b=t+.5+rand(),on=ground(u,v,i)
+  if(on===null||ground(end[0],end[2],0)===null)continue
+  end[1]+=on
+  k.stick('stone',c,[u,y+on,v],end,r,r*.8,4)
   // Every fourth one is broken.
-  if(i%4===0){const b=t+.5+rand();k.stick('stone',c,end,[end[0]+.6*l*cos(b),y,end[2]+.6*l*sin(b)],r,r*.7,4)}
+  if(i%4===0){k.stick('stone',c,end,[end[0]+.6*l*cos(b),y+on,end[2]+.6*l*sin(b)],r,r*.7,4)}
  }
 }
 // Two pieces of wood, one let into the other and held by a peg. Looks along +z.
