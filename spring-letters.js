@@ -110,13 +110,9 @@ export function letters(refresh,score,audio){
  const baskets=groups.map(([label],i)=>{
   const b=document.createElement('button')
   b.className='basket'
-  b.innerHTML=`<i></i><svg aria-hidden="true" viewBox="0 0 120 70" preserveAspectRatio="none">
-   <path d="M6 14H114L102 64Q101 68 96 68H24Q19 68 18 64Z" fill="#b98044"/>
-   <path d="M10 27H110M12 39H108M15 51H105" stroke="#7d4d22" stroke-width="2.6" fill="none"/>
-   <path d="M24 14L31 68M42 14L46 68M60 14V68M78 14L74 68M96 14L89 68" stroke="#e0ac68" stroke-width="5" fill="none"/>
-   <path d="M3 8H117V20H3Z" fill="var(--ribbon)" stroke="#6d4320" stroke-width="1.5"/>
-   <path d="M60 14Q52 2 46 7Q44 14 46 21Q52 25 60 14ZM60 14Q68 2 74 7Q76 14 74 21Q68 25 60 14Z" fill="var(--ribbon)" stroke="#6d4320" stroke-width="1.5"/>
-  </svg><strong></strong><span></span>`
+  // The shorter basket is for the narrow columns of a phone held upright.
+  const wicker='journal-art/mysteries/basket-'+(i+1)
+  b.innerHTML=`<i></i><picture><source media="(max-width:740px) and (orientation:portrait)" srcset="${wicker}-small.webp"><img src="${wicker}.webp" alt="" fetchpriority="low" draggable="false"></picture><strong></strong><span></span>`
   b.querySelector('strong').textContent=label
   b.onclick=()=>{
    if(picked)choose(i)

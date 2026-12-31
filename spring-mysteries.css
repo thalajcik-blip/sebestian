@@ -37,22 +37,20 @@
 #mysteries p strong{font-style:normal}
 #mysteries .baskets{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,3vw,44px)}
 #mysteries .basket{
- --ribbon:#fffdf2;position:relative;width:min(100%,270px);justify-self:center;height:clamp(88px,20vh,150px);padding:0;border:0;border-radius:14px;background:none;color:#2f1a0c;font:inherit;transition:transform .18s,filter .18s
+ position:relative;width:min(100%,368px);justify-self:center;height:clamp(88px,20vh,150px);padding:0;border:0;border-radius:14px;background:none;color:#2f1a0c;font:inherit;transition:transform .18s,filter .18s
 }
-#mysteries .basket:nth-child(2){--ribbon:#a678b8}
-#mysteries .basket:nth-child(3){--ribbon:#f0b838}
-#mysteries .basket svg{position:absolute;left:0;bottom:0;width:100%;height:74%;filter:drop-shadow(0 5px 6px #2b150990)}
+#mysteries .basket picture img{position:absolute;left:0;bottom:0;width:100%;height:74%;object-position:bottom;mix-blend-mode:normal;filter:drop-shadow(0 5px 6px #2b150990)}
 #mysteries .basket i{position:absolute;inset:0 6% 42%;overflow:visible}
-#mysteries .basket img{position:absolute;top:0;width:auto;height:100%;aspect-ratio:3/4;mix-blend-mode:normal;background:#fff8e4;border-radius:2px;box-shadow:0 1px 4px #2b150990;left:calc(var(--n)*25%);transform:translateX(calc(var(--n)*-25%)) rotate(var(--turn));animation:tuck .3s .26s backwards}
+#mysteries .basket i img{position:absolute;top:0;width:auto;height:100%;aspect-ratio:3/4;mix-blend-mode:normal;background:#fff8e4;border-radius:2px;box-shadow:0 1px 4px #2b150990;left:calc(var(--n)*25%);transform:translateX(calc(var(--n)*-25%)) rotate(var(--turn));animation:tuck .3s .26s backwards}
 @keyframes tuck{from{opacity:0;transform:translateY(-30%) rotate(0)}}
 #mysteries .basket :is(strong,span){position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
-#mysteries .basket strong{bottom:25%;background:#fff6dd;border-radius:4px;padding:2px 12px;font:600 clamp(15px,2.3vh,20px)/1.25 Georgia,serif;box-shadow:0 1px 3px #2b150980}
-#mysteries .basket span{bottom:7%;background:#2a180dd9;color:#fff4dc;border-radius:12px;padding:1px 10px;font:600 13px/1.4 system-ui}
+#mysteries .basket strong{bottom:21%;background:#fff6dd;border-radius:4px;padding:2px 12px;font:600 clamp(15px,2.3vh,20px)/1.25 Georgia,serif;box-shadow:0 1px 3px #2b150980}
+#mysteries .basket span{bottom:5%;background:#2a180dd9;color:#fff4dc;border-radius:12px;padding:1px 10px;font:600 13px/1.4 system-ui}
 #mysteries .basket:disabled{opacity:1;cursor:default}
 #mysteries .basket.full span{background:#475f2d}
 #mysteries .basket.full span::after{content:" ✓"}
 #mysteries .waiting .basket:enabled:hover,#mysteries .basket.over:enabled{transform:translateY(-5px) scale(1.03);filter:brightness(1.15)}
-#mysteries .waiting .basket:enabled svg{filter:drop-shadow(0 0 7px #ffe49b)}
+#mysteries .waiting .basket:enabled picture img{filter:drop-shadow(0 0 7px #ffe49b)}
 #mysteries .basket.wrong{animation:wrong .5s}
 @keyframes wrong{20%,60%{transform:translateX(-7px);filter:brightness(.72)}40%,80%{transform:translateX(7px)}}
 
@@ -90,7 +88,7 @@
  #mysteries .help{padding:7px 14px}
  #mysteries .leave{width:38px;height:38px}
  #mysteries p{padding:2px 14px;font-size:14px}
- #mysteries .basket{height:76px}
+ #mysteries .basket{height:76px;width:min(100%,212px)}
  #mysteries .basket strong{font-size:14px;padding:0 9px;bottom:29%}
  #mysteries .basket span{font-size:11px;bottom:5%}
  #mysteries figure{grid-template-rows:none;grid-template-columns:36% 1fr;align-items:center;padding:3px}
