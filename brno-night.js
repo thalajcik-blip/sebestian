@@ -371,7 +371,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
  scenes['namitka-vincek']=[{...doubts,end:doubts.end+1.6,crowd:true,
   begin(){stands('vincek')},view:facing('vincek',vincek),finish(){leaveTalk('vincek')}}]
  scenes['namitka-blazej']=[
-  {...talk([blazej,'Nech nás, dědo. Kázat nám chodili jiní. A zloděj zůstal zloděj.',['blazej-1',.1,5.7,1.4]]),crowd:true,begin(){stands('blazej')},view:facing('blazej',blazej)},
+  {...talk([blazej,'Nech nás, dědo. Kázat nám chodili jiní. A zloděj zůstal zlodějem.',['blazej-1',0,7.45,2.3]]),crowd:true,begin(){stands('blazej')},view:facing('blazej',blazej)},
   {memory:horses,end:thieves.end+1.2,view:()=>facing('blazej',blazej)(me),live:()=>told.findLast(([at])=>play.time>=at)},
   {end:3.4,crowd:true,cut:'in',act(dt,t){
     const glance=smoothstep(t,.6,2.15)
@@ -919,7 +919,7 @@ export function night({play,touch,audio,light,done,has,refresh,store,early,day})
   get inside(){return on},get name(){return name},get reading(){return roch.open},roch,
   get voices(){return done.has('sbohem')?8:done.has('ruzenec')?7:null},
   passable:(x,z)=>cell.passable(x,z)&&!(challenged&&!done.has('ruzenec')&&x>2.8),camera:(yaw,pitch,view)=>cell.camera(pos,cam,yaw,pitch,view),
-  hint:()=>on?challenged&&next()==='ruzenec'?heard.size<2?'Ferda a Vincek mají své námitky. Dojdi za nimi.':'Ještě Blažej. Dojdi za ním.':next()?hints[next()]:given.size<4?'Podej každému obrázek z almárky.':packed?'Dveře jsou otevřené.':'Vezmi si almárku na záda.':null,
+  hint:()=>on?challenged&&next()==='ruzenec'?heard.size<2?'Ferda a Vincek mají své námitky. Dojdi za nimi.':'Ještě Blažej. Dojdi za ním.':next()?hints[next()]:given.size<4?'Obrázky už máš u sebe. Podej každému jeden.':packed?'Dveře jsou otevřené.':'Vezmi si almárku na záda.':null,
   // Where he stands when a saved night is opened again.
   resume(){
    if(!done.has('satlava')||done.has('sbohem'))return false

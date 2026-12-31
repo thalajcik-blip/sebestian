@@ -3,10 +3,11 @@
 // its syllable with all who have joined. The words and the tune of the refrain
 // are our own.
 import * as T from 'three'
+import {toneColors as colors} from './tones.js'
 
 const {min,max}=Math,{damp}=T.MathUtils
 // G H C D E F G, and the lever of the real instrument that moves with each.
-const tones=[196,246.94,261.63,293.66,329.63,349.23,392],levers=[1,3,4,5,6,7,8],colors=['#9c4a4a','#c0673a','#cf9a3c','#a9a548','#6f9a5f','#5a8ba6','#8a76a8']
+const tones=[196,246.94,261.63,293.66,329.63,349.23,392],levers=[1,3,4,5,6,7,8]
 const named=['První','Druhý','Třetí','Čtvrtý','Pátý','Šestý','Sedmý']
 // Every syllable: its letters, tone, start and end in the recordings
 // chapter-four-sing-*.mp3 and the vowel for the voices without them. All the

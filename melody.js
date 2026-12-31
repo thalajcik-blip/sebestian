@@ -1,5 +1,10 @@
 // Kočka leze dírou, after the notation on Czech Wikipedia. Each note is a
 // button from 1 (C) to 6 (A), its length in eighths and the syllable sung on it.
+// The buttons 7 and 8 (H and the upper C) only complete the octave for free play.
+// They look like those of the song in chapter 4, see tones.js and brno.css.
+import {toneColors} from './tones.js'
+const octave=['C','D','E','F','G','A','H','C'],upper={7:493.88,8:523.25}
+const tint=n=>`style="--tone:${toneColors[n-1]}"`
 const phrases=[
  {title:'Kočka leze dírou',notes:[1,2,3,4,5,5],beats:[1,1,1,1,2,2],words:'Koč ka le ze dí rou'},
  {title:'Pes oknem',notes:[6,6,5,6,6,5],beats:[2,2,4,2,2,4],words:'pes ok nem pes ok nem'},
@@ -36,7 +41,7 @@ export function melody(audio,finish,toggleAudio){
  <div class="notes"></div>
  <div class="instrument">
  <div class="folds"></div>
- <div class="ivories">${['C','D','E','F','G','A'].map((name,i)=>`<button aria-label="${i+1} · ${name}">${i+1}</button>`).join('')}</div>
+ <div class="ivories">${octave.map((name,i)=>`<button ${tint(i+1)} aria-label="${i+1} · ${name}${i===7?' nahoře':''}"><kbd>${i+1}</kbd><i data-n="${i+1}"></i></button>`).join('')}</div>
  <div class="rain" aria-hidden="true"></div>
  <div class="judge" aria-hidden="true"></div>
  </div>
@@ -68,7 +73,7 @@ export function melody(audio,finish,toggleAudio){
   keys.forEach(key=>key.classList.remove('hint'))
   keys[n-1].classList.add('lit')
   folds.classList.add('pull')
-  audio.reed(n)
+  audio.reed(upper[n]??n)
   release=setTimeout(rest,phase==='duet'?170:phase==='listen'?400:300)
  }
  function halt(){
@@ -121,7 +126,7 @@ export function melody(audio,finish,toggleAudio){
   const part=phrases[round]
   heading.textContent='Část '+(round+1)+' ze 3　◆　'+part.title
   status.textContent='Poslouchej a sleduj knoflíky.'
-  notes.innerHTML=part.words.map(w=>'<span><i></i><u>'+w+'</u></span>').join('')
+  notes.innerHTML=part.words.map((w,i)=>`<span><i ${tint(part.notes[i])}></i><u>${w}</u></span>`).join('')
   const dots=bubbles()
   let beat=0
   function next(){
@@ -130,7 +135,7 @@ export function melody(audio,finish,toggleAudio){
     phase='repeat'
     replay.disabled=help.disabled=false
     keys.forEach(k=>k.disabled=false)
-    status.textContent='Teď ty! Klepni na knoflíky nebo použij klávesy 1 až 6.'
+    status.textContent='Teď ty! Klepni na knoflíky nebo použij klávesy 1 až 8.'
     if(!guide)audio.cue('repeat')
     if(guide)hint()
     return
@@ -186,6 +191,7 @@ export function melody(audio,finish,toggleAudio){
   for(const o of song.list){
    o.state='';o.bead=document.createElement('i')
    o.bead.textContent=o.n
+   o.bead.style.setProperty('--tone',toneColors[o.n-1])
    o.bead.hidden=true
    rain.append(o.bead)
   }
@@ -343,7 +349,7 @@ export function melody(audio,finish,toggleAudio){
  document.addEventListener('keydown',e=>{
   if(!panel.open||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
   if(e.code==='KeyM')get('.mute').click()
-  const key=e.code.match(/^(?:Digit|Numpad)([1-6])$/)
+  const key=e.code.match(/^(?:Digit|Numpad)([1-8])$/)
   if(key){e.preventDefault();press(Number(key[1]))}
  })
  replay.onclick=()=>{audio.stopCues();listen()}

@@ -501,7 +501,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
  }
  // Retune the isolated opening G of the bench performance. Fade out
  // before the second attack, even when playing a lower, slower note.
- // Above the six buttons n is a frequency.
+ // Above the six buttons of the lesson n is a frequency.
  function reed(n){
   if(!ctx||!playing||!enabled||document.hidden)return
   const t=ctx.currentTime,frequency=n>6?n:[261.63,293.66,329.63,349.23,392,440][n-1]

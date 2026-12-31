@@ -10,6 +10,8 @@ import {columnAt} from './brno-square.js'
 import {forenoon,buyers} from './brno-forenoon.js'
 import {afternoon,villages} from './brno-afternoon.js'
 import {night,haystack,horses} from './brno-night.js'
+import {roadPin} from './road-pin.js'
+import {Vector3} from 'three'
 import {films,prague,trial as hearing} from './brno-films.js'
 import {joy} from './brno-joy.js'
 import {finds} from './brno-finds.js'
@@ -98,8 +100,7 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  function refresh(){
   panel.hidden=$('#view').hidden=!running||scenes.busy
   document.body.classList.toggle('talking',running&&scenes.busy)
-  $('#places').hidden=true
-  if(!running)dialogue.hidden=true
+  if(!running)dialogue.hidden=$('#places').hidden=true
   article.hidden=!running
   launch.hidden=!done.has('kostel')||scenes.busy||!!dark?.inside
   launch.querySelector('output').textContent=4-sold.size+' / 4'
@@ -147,6 +148,22 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  scenes.spots.push({near:()=>done.has('klobouk')&&scenes.close(25.3,-1.1,2.7),prompt:()=>'Vyrazit z města a ukončit kapitolu',act(){quiet?.stop(.5);quiet=null;scenes.begin('zaver')}})
  // In the morning he may play by the statue once more, only softly.
  let quiet=null
+ // With the hat back on his head a pill leads to the lane out of the town.
+ const places=$('#places'),wayOut=roadPin(places,'Vyškov'),gateway=new Vector3(26,3,-1.1)
+ // Around the church on the side he is on, never pointing through it.
+ const [northWest,north,southWest,south]=[[-8,-13.5],[4,-13],[-4.5,11],[10.5,11.5]].map(([x,z])=>new Vector3(x,2.4,z))
+ let side=-1
+ const bend=({x,z})=>{
+  if(Math.abs(z)>1.5)side=Math.sign(z)
+  if(side<0)return x>3?gateway:x>-6||z<-12&&x>-11?north:northWest
+  return x>10?gateway:x>-4||z>10.2&&x>-9?south:southWest
+ }
+ places.classList.add('roadOnly');places.hidden=true
+ function guide(){
+  const leading=running&&!scenes.busy&&!story.reading&&!ended&&done.has('klobouk')&&!fun.hint()&&!scenes.close(25.3,-1.1,2.7)
+  places.hidden=!leading
+  if(leading)wayOut(bend(pos),cam)
+ }
  scenes.spots.push({near:()=>done.has('klobouk')&&!quiet&&scenes.close(...columnAt,5.6),prompt:()=>'Zahrát potichu',act(){
   scenes.tell(me,'Dneska jen potichu. Pan strážník má po noční.',['lines-sebestian',24.1,27.45,5.7])
   quiet=audio.music(0,.16);if(quiet)setTimeout(()=>{quiet?.stop(1.5);quiet=null},14000)
@@ -196,7 +213,7 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
   },
   update(dt,moved,controls){
    scenes.update(dt,moved);early.update(dt,moved);late.update(dt);dark.update(dt)
-   cards.update(running&&!scenes.busy)
+   cards.update(running&&!scenes.busy);guide()
    if(due&&!scenes.busy){due=false;scenes.begin('poledne')}
    if(bell&&bell()>14){bell=null;refresh()}
    const text=scenes.prompt()

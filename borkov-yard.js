@@ -190,7 +190,7 @@ export function borkov(scene,leaves){
  function season(name,rain=0,dusk=false){
   const autumn=name==='podzim',winter=name==='zima',spring=name==='jaro'
   imprints.visible=winter;flowers.visible=spring
-  harvest.visible=name==='leto';home.shut(autumn||winter);fall.visible=autumn;home.bare(name!=='leto');home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain
+  harvest.visible=name==='leto';home.shut(autumn||winter);fall.visible=autumn;home.bare(name!=='leto');home.beds(name);home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain
   cover.value=+winter;gloom.value.setRGB(...dusk?[.3,.34,.56]:[1,1,1]);flurry.fall(winter?rain:0);share=winter?.3:1;mown();if(leaves)leaves.visible=!winter
   leaves?.color.copy(green);ground.color.copy(plainly);grass.material.color.copy(meadowy)
   if(autumn){leaves?.color.multiply(tint.setRGB(2.5,1.25,.55));ground.color.multiply(tint.setRGB(.82,.76,.72));grass.material.color.multiply(tint.setRGB(.98,.8,.62))}

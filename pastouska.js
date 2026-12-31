@@ -10,6 +10,7 @@ import {kit} from './spring-props.js'
 import {trees,woods} from './landscapes.js'
 import {noise} from './brno-fields.js'
 import {onQuality} from './settings.js'
+import {beds} from './borkov-beds.js'
 import {glazing} from './borkov-glass.js'
 import {fieldWell} from './well-stone.js'
 
@@ -207,19 +208,12 @@ export function pastouska(root,y,leaves){
  for(let i=0;i<70;i++){const a=sx+(rand()-.5)*1.7,b=front+.15+rand()*1.1,t=rand()*6,l=.1+.13*rand();k.stick([0xcdaa62,0xb8934e,0xe0c37e][i%3],[a,.025,b],[a+l*cos(t),.03,b+l*sin(t)],.005)}
  k.stick(0x8a7355,[7.75,.02,front+.42],[7.62,1.62,front+.06],.017);for(let i=0;i<3;i++)k.stick(0x4a443d,[7.66+i*.09,.02,front+.44],[7.7+i*.045,.34,front+.36],.008)
 
- // ---- Bench under the eaves, marigolds and one row of hollyhocks by the window.
+ // ---- Bench under the eaves and the flower bed along the wall.
  const [bx,bz]=at.bench
  wood.box(0x94836b,bx,.45,bz,1.55,.055,.34);for(const s of [-.58,.58])k.box(0x8d8476,bx+s,.21,bz,.26,.42,.28,0,.1*s)
- const petals=kit(),blooms=[0xc93a4d,0xf0a7b2,0xfff0e2,0x9c2440]
- for(const [px,n] of [[-1.35,3],[.45,2]])for(let i=0;i<n;i++){
-  const a=px+(i-(n-1)/2)*.25,b=front+.25+.1*(i%2),h=1.05+.5*rand(),lean=.12*(rand()-.5)
-  k.stick(0x58752f,[a,0,b],[a+lean,h,b+.05],.013,.008)
-  for(let j=0;j<5;j++)bead(0x64853a,a+.1*cos(j*2.4),.1+.1*j,b+.08*sin(j*2.4),.1,.03,.08,.4,j)
-  const color=blooms[(i+n)%4]
-  for(let j=0;j<6;j++){const f=.4+.095*j;(j>4?k:petals).piece(new T.SphereGeometry(1,7,5).scale(.052-.004*j,.05-.004*j,.028),j>4?0x7c9448:color,a+lean*f+.04*cos(j*2.2),h*f,b+.06+.03*sin(j*2.2))}
- }
- // They bloom only in summer.
- const hollyhocks=petals.build(yard)
+ const flowers=beds(yard,front)
+ // The rest of the yard keeps its places: ten numbers once shaped the old flowers.
+ for(let i=0;i<10;i++)rand()
 
  // ---- The fence: crooked pales on two rails, mended here and there.
  const fence=(ax,az,cx,cz)=>{
@@ -350,7 +344,7 @@ export function pastouska(root,y,leaves){
  const shut=on=>{leaf[0].visible=!on;leaf[1].visible=on;green.position.z=on?-.37:0}
  // From inside nothing of the painted light and darkness may stand in the way.
  const within=on=>{pane.visible=dark.visible=!on}
- return {root:yard,pane,within,glass,shut,bloom,axe,bare(on){pear.visible=fruit.visible=hollyhocks.visible=!on},chimney:[chimney[0],y+ridge+1,chimney[1]],
+ return {root:yard,pane,within,glass,shut,bloom,axe,bare(on){pear.visible=fruit.visible=!on},beds:flowers.season,chimney:[chimney[0],y+ridge+1,chimney[1]],
   // Where no grass grows: under the walls, at the well, the kennel and the wood.
   built:(a,b)=>a>west-.3&&a<east+1.3&&b<front+.35&&b>back-.3||hypot(a-at.well[0],b-at.well[1])<.95||abs(a-at.kennel[0])<.5&&abs(b-at.kennel[1])<.7||hypot(a-9.4,b+10.7)<.5||abs(a-at.garden[0])<4.9&&abs(b-at.garden[1])<1.3}
 }

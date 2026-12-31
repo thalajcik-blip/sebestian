@@ -14,6 +14,8 @@ export const solids=[
  // The fence with its gap, the posts and the wicket that stands open.
  rect(west,-.72,-.07,.07,1.05),rect(.72,east,-.07,.07,1.05),rect(west-.07,west+.07,north,0,1.05),rect(east-.07,east+.07,north,0,1.05),
  round([-.74,0],.1,1.45),round([.74,0],.1,1.45),{h:1.1,points:[[-.68,-.02],[-.24,-1.2],[-.17,-1.17],[-.6,0]]},
+ // The flower bed on both sides of the door.
+ rect(-1.72,1.3,house.front,house.front+.42,.3),rect(2.8,3.66,house.front,house.front+.36,.3),
  rect(at.bench[0]-.8,at.bench[0]+.8,at.bench[1]-.2,at.bench[1]+.2,.5),
  rect(at.kennel[0]-.4,at.kennel[0]+.4,at.kennel[1]-.5,at.kennel[1]+.5,.95),
  round(at.well,.8,1.6),rect(at.well[0]-1.7,at.well[0]-.7,at.well[1]+.28,at.well[1]+.72,.3),

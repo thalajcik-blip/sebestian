@@ -36,7 +36,7 @@ export const memories={
   art:[[0,'verunka-ulice','Úzká ulice, lidé u zdí a uprostřed těžký kříž'],[1,'verunka-satek','Žena s bílým šátkem se protlačila mezi vojáky'],[3,'verunka-obraz','Ruce se šátkem a na něm obraz tváře']]},
  pout:{title:'Muzika na pouti',where:'Borkov',hint:'Zeptej se Verunky na červenou stužku.',
   lines:[[0,'Tu mám z pouti. Bylo mi dvanáct a tatínek mě tam donesl na zádech.'],[5.25,'Holky tancovaly. Já seděla u muzikantů a klepala nohou. Tou lepší.'],[10.8,'Hrál tam slepý harmonikář. Řekl mi, že slyší, jak tancuju.']],
-  art:[[0,'pout-louka','Tatínek nese Verunku přes louku k barevným stánkům',true],[1,'pout-tanec','Děvčata tancují, Verunka sedí na lavičce',true],[2,'pout-harmonikar','Slepý harmonikář se usmívá směrem k ní',true]]},
+  art:[[0,'pout-louka','Tatínek nese Verunku přes louku k barevným stánkům'],[1,'pout-tanec','Děvčata tancují, Verunka sedí na lavičce'],[2,'pout-harmonikar','Slepý harmonikář se usmívá směrem k ní']]},
  predeni:{title:'Čtení při předení',where:'Blažovice',hint:'Najdi Verunce knihu.',
   lines:[[0,'Když jsem byl kluk, půjčila mi teta Apolena bibli.'],[3.55,'V zimě ženy předly a já jim četl. Kolovraty vrčely, a já musel číst hodně nahlas.'],[10.2,'Jedna mi tenkrát řekla: My máme ruce, ty máš oči. Dohromady jsme celý člověk.']],
   art:[[0,'apolena','Teta podává chlapci velkou knihu, sotva ji udrží'],[1,'spinning','Ženy u kolovratů a uprostřed chlapec s knihou'],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou',true]]},
