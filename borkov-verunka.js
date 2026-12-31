@@ -106,18 +106,26 @@ export function verunka(play){
  const blanket=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:quilt(),roughness:.97,side:T.DoubleSide}));blanket.receiveShadow=true;bed.add(blanket)
 
  // Shade the fabric itself so the contact follows the folds.
- const contact={value:0}
+ const contact={value:0},laid={value:[new T.Vector4(),new T.Vector4()]}
  blanket.material.onBeforeCompile=shader=>{
   shader.uniforms.contact=contact
+  shader.uniforms.laid=laid
   shader.uniforms.palms={value:[right,left]}
   shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
    uniform vec3 palms[2];
-   uniform float contact;`).replace('#include <color_vertex>',`#include <color_vertex>
+   uniform float contact;
+   uniform vec4 laid[2];
+   // How near a closed calendar is, 1 below it.
+   float under(vec4 q,float reach){
+    return q.w*(1.-smoothstep(0.,reach,length(max(abs(position.xz-q.xz)-vec2(.079,.057),0.))));
+   }`).replace('#include <begin_vertex>',`#include <begin_vertex>
+   for(int i=0;i<2;i++)transformed.y=mix(transformed.y,laid[i].y,under(laid[i],.035));`).replace('#include <color_vertex>',`#include <color_vertex>
    for(int i=0;i<2;i++){
     vec3 d=(position-palms[i])*vec3(9.,6.,14.);
     vColor.rgb*=1.-.52*exp(-dot(d,d));
    }
-   vColor.rgb*=1.-.6*contact*(1.-smoothstep(.19,.28,distance(position.xz,vec2(-1.6,1.93))));`)
+   vColor.rgb*=1.-.6*contact*(1.-smoothstep(.19,.28,distance(position.xz,vec2(-1.6,1.93))));
+   vColor.rgb*=(1.-.55*under(laid[0],.07))*(1.-.55*under(laid[1],.07));`)
  }
  // ---- What she does with her hands and eyes.
  const right=new V(),left=new V(),goalR=new V(),goalL=new V(),aim=new V(),w=new V()
@@ -179,6 +187,10 @@ export function verunka(play){
   girl,bed,
   // The board with the beads lies on her knees.
   onBlanket(board){contact.value=+board},
+  // The closed calendar lies on the blanket: its middle and underside in the
+  // room, f 0 to 1. The cloth meets it there and darkens around it. Place 0 is
+  // at her right in winter, 1 at her left for the find.
+  under(x,y,z,f,i=0){laid.value[i].set(x,y,z,f)},
   show(on){if(on){frame.visible=girl.on=true}else girl.away();bed.visible=on},
   // Something her hands take by its lower corners in the poses book and above.
   leaf(thing,half,low,behind,flat=true){leaves.push({thing,half,low,behind,flat,...Object.fromEntries('x,u,n,at,a'.split(',').map(k=>[k,[new V(),new V()]]))})},
@@ -195,7 +207,7 @@ export function verunka(play){
   // How far her eyes moved with her, for a camera in their place.
   get shift(){const d=over.length();return moved.copy(over).multiplyScalar(1.45).setY(-.9*d*d)},
   // Looking through her own eyes, her head would be in the way.
-  eyes(on){neck.visible=throat.visible=!on},
+  eyes(on){neck.visible=throat.visible=!on;play.cam.userData.eyes=on},
   // Where the hands work, [x, height, z] in the room, the right one first.
   point(a,b){poses.work=[a,b??poses.work[1]];quick=16},
   // The same for a map or a sheet in the air, with the back of each hand.

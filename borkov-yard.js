@@ -9,6 +9,7 @@ import {lane,earth,stone,sheaves,hills,noise,edge,tuft as ridgeAt} from './brno-
 import {pastouska,at,fenced} from './pastouska.js'
 import {road,roadside} from './borkov-ground.js'
 import {onQuality} from './settings.js'
+import {windShadows} from './breeze.js?canopy'
 import {cover,gloom,snowed,snowy,flakes} from './borkov-snow.js'
 
 const {abs,max,sin,hypot,PI}=Math,{smoothstep,lerp}=T.MathUtils
@@ -117,6 +118,8 @@ export function borkov(scene,leaves){
  const home=pastouska(root,0,leaves)
  for(const [o,shape] of woods(root,[[-38,6,.84,0,2],[-39,8,.95,2,3],[-37,9,.7,1,1],[9,27,.89,2,2],[13,28,.76,0,3],[-20,-14,1.1,1,3],[-17,-20,1.2,2,2],[17.6,-11,1.15,1,1],[19,2,1.05,2,5],[20,-17,1.2,0,.6],[-24,6.8,1.15,1,4],[3.5,-26,1.2,2,.4],[-7,-26,1.1,1,2.2],[27,-15,1.2,1,2],[30,-9,1.1,2,1]],0x8a7462,false)){
   o.position.y=height(o.position.x,o.position.z)-.05;o.add(new T.Mesh(trees()[shape].leaves,leaves))
+  // Only the three trees of the closing shot throw a shadow that anybody sees.
+  if(o.position.x<-36)for(const m of o.children){windShadows(m);m.castShadow=true}
  }
  // Grass on the verges and in the yard, thinner where people walk.
  const count=8200,grass=new T.InstancedMesh(tuft(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),count),m=new T.Object3D(),tint=new T.Color()

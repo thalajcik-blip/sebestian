@@ -319,6 +319,8 @@ export function parlour(scene){
  const solid=[[-3,-.78,1.36,2.5],[-2.1,-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
   root,look,ribbon,bird,cage,ink,stool,perch,pushed,side,sided,bell,table,
+  // All three stools where they belong, whoever moved them last.
+  tidy(){stool.position.set(.02,0,-1.2);pushed();sided()},
   // The closed book on that stool, flat and a little askew.
   lay(book){lying=book;book.position.set(side.position.x+.01,level+sideHeight+.0265,side.position.z+.02);book.rotation.set(0,PI/2+.16,0)},
   // Summer with open wings, or autumn behind the panes. f turns the leaves of

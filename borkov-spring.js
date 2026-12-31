@@ -22,18 +22,19 @@ import {path} from './skirt-walk.js'
 import {passion,bloomAt} from './borkov-flower.js'
 import {talk} from './borkov-summer.js'
 import {lead,touch as spotOn} from './soft-hands.js'
+import {lastFields,lift,seen as fields,centre as amid,walked,middle} from './borkov-way.js'
 
 const {sin,cos,atan2,hypot,min,max,abs,PI,floor}=Math,{smoothstep,lerp,damp}=T.MathUtils,V=T.Vector3
 const narrator='Vypravěč',mother='Paní Pilná',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1]),bz=inside.bed[1]
 // The flower is there for whoever looks, the story does not wait for it.
 export const order=['jaro','pozde','plno','jmena','kcemu','domu'],extra=['kvet']
 // Blažovice in the distance: a few roofs and the bell tower over the fields.
-function village(){
+function village(hill){
  const root=new T.Group(),k=kit()
- for(const [x,z,w,yaw] of [[-70,-6,9,1.2],[-78,-15,8,1.5],[-68,-17,8,1.1],[-81,-3,9,1.7],[-73,8,8.5,1.9],[-88,-10,9,1.4]])cottage(k,null,x,z,w,yaw,false)
+ // Each one stands on the slope, a little sunk into it.
+ for(const [x,z,w,yaw] of [[-71,-11,9,1.2],[-79,-18,8,1.5],[-68,-17,8,1.1],[-81,-3,9,1.7],[-73,8,8.5,1.9],[-88,-10,9,1.4]]){const o=new T.Group(),one=kit();cottage(one,null,x,z,w,yaw,false);one.build(o);o.position.y=hill(x+2,z)-height(x,z)-.25;root.add(o)}
  k.box(0xf0e6cc,-76,3.4,-5,2.3,7.2,2.3);k.box(0x8a7a62,-76,7.1,-5,2.6,.25,2.6);k.piece(new T.ConeGeometry(1.85,2.6,4).rotateY(PI/4),0x7d4436,-76,8.5,-5);k.stick(0x4a4038,[-76,9.7,-5],[-76,10.8,-5],.05)
- for(const [x,z,r] of [[-65,-11,2.6],[-74,-22,3],[-66,4,2.4],[-84,4,3],[-79,-9,2.2]])for(let i=0;i<9;i++){const a=i*2.4,q=.62*r*Math.sqrt(i/9);k.ball([0x7f9a4c,0x8ea75a,0x6f8a42][i%3],x+q*cos(a),1.7+.55*r*(1-.5*i/9)+.3*sin(i*5),z+q*sin(a),r*.42,r*.36)}
- k.build(root);root.traverse(o=>{o.castShadow=false});root.visible=false;return root
+ const tower=new T.Group();k.build(tower);tower.position.y=hill(-76,-5)+1.4;root.add(tower);root.traverse(o=>{o.castShadow=false});root.visible=false;return root
 }
 
 export function spring({play,summer,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended}){
@@ -41,7 +42,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const {view,views,standing,sitting,sits,facing,caseDown,caseUp,put,run,turnTo,bark,stand,toHer,kept,sill,twitter,tsooee}=summer.stage
  const {crowd}=late.cold,{all}=crowd,save=id=>{done.add(id);store()}
  let on=false,hour='jaro',told=false,smile=0,clock=0,full=false
- const sheetOf=seven(),beads=rosary(),blazovice=village();scene.add(sheetOf,beads,blazovice)
+ const sheetOf=seven(),beads=rosary(),lastWay=lastFields(scene),blazovice=village(lastWay.hill);scene.add(sheetOf,beads,blazovice)
  // Her own rosary hangs on the head of the bed, then in his left hand.
  const palm=player.root.getObjectByName('hand-1'),turn=new T.Quaternion(),peg=[-2.84,1.02,bz-.5]
  palm.geometry.computeBoundingBox();const grip=palm.geometry.boundingBox.getCenter(new V()),dangle=new V();let owner='bed'
@@ -63,7 +64,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // ---- In and out.
  function away(){crowd.gather(false);crowd.heap(false);crowd.out();for(const a of small)a.away();sack.visible=full=false;room.table.visible=true}
  function indoors(name='jaro'){
-  hour=name;lady.away();summer.enter(name);room.season('jaro');flower.show(true);late.book('zavrena');girl.hold('rest',false);girl.watch(null);girl.lie(false);smile=0
+  hour=name;lady.away();summer.enter(name);room.tidy();room.season('jaro');flower.show(true);late.book('zavrena');girl.hold('rest',false);girl.watch(null);girl.lie(false);smile=0
   d.x=.42;d.z=-.12;d.yaw=-.9;dog.root.visible=true;dog.pose('lie',false)
  }
  function outdoors(name){
@@ -262,7 +263,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const hush=()=>{for(const [one] of sung)one(1.6);sung=[];since=-1;round=0}
  const sings=name=>since>=0&&since<verse*2.9&&since>(voicesOf[name]??99)
  const trail=new T.CatmullRomCurve3([[at.door[0]-.1,at.door[1]+.8],[1.3,-8],[.3,-4],[.06,-1],[-.05,1.4],[-1.5,3.1],[-5,road(-5)],[-9,road(-9)],[-14,road(-14)]].map(([x,z])=>new V(x,0,z)),false,'centripetal'),long=trail.getLength(),spot=new V(),stride=1.18
- let gone=0
+ let gone=0,ahead=false
  function outside(){
   outdoors('navecer');gone=0;hush();ebb=1;trail.getPointAt(0,spot);put(spot.x,spot.z,0);d.state='wait';d.x=.98;d.z=-1.2;d.yaw=.2;dog.pose('sit',false);lady.stand(-1.05,-1.0,1.0);load.visible=false
   for(const [id,x,z,yaw] of folk)crowd.walk(id,x,z,yaw,0,0);crowd.light()
@@ -285,11 +286,11 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   {...passing,end:3.6,act(dt){singing(dt);nodding()},view:()=>shot([at.window[0]+.9,1.62,at.window[1]+2.5],[at.window[0],1.38,at.window[1]],.03*play.time,1.2)},
   // The road home. Behind him one lit window, ahead his village in the haze.
   {end:16.4,skip:'Přeskočit závěr',lines:[[2.2,narrator,'Celý život se zastavoval u cizích.',['ending',0,2.85,.8]],[8.4,narrator,'Teď se šel zastavit doma.',['ending',2.97,4.88,2.4]]],live(){const t=play.time;return t>2.2&&t<5.8?this.lines[0]:t>8.4&&t<12.4?this.lines[1]:undefined},
-   begin(){away();blazovice.visible=true;gone=-15},
-   walk(dt,delta){gone=-15-stride*play.time-(play.time>7?9:0);const z=road(gone);delta.set(gone-pos.x,0,z-pos.z);if(delta.length()>1)delta.set(0,0,0);pos.x=gone;pos.z=z;pos.y=height(gone,z)+.012},
-   act(dt,t){ebb=1-.95*smoothstep(t,0,10);singing(dt)},
+   begin(){away();blazovice.visible=true;gone=-15;ahead=false;lastWay.show('before');light.set('navecer',walked,middle)},
+   walk(dt,delta){gone=-15-stride*play.time-(play.time>7?9:0);const z=road(gone);delta.set(gone-pos.x,0,z-pos.z);if(delta.length()>1)delta.set(0,0,0);pos.x=gone;pos.z=z;pos.y=height(gone,z)+(ahead?lift+.012:.012)},
+   act(dt,t){if(t>=7&&!ahead){ahead=true;lastWay.show('last');light.set('navecer',fields,amid)}lastWay.update(t);ebb=1-.95*smoothstep(t,0,10);singing(dt)},
    view(who,t){const x=pos.x,z=pos.z,y=pos.y;if(t<7)shot([x-3.1,y+1.35,z+2.3],[x+.7,y+1.2,z-.55],0,1.25);else shot([-29.2-.1*(t-7),height(-29.2,4)+1.5,road(-29.2)+1.3],[-60,height(-29.2,4)+2.1,road(-29.2)-3.4],0,1)},cut:'out',
-   finish(){hush();pos.y=0;owner='';blazovice.visible=false;save('domu');play.land(...way(to),-PI/2);ended()}}
+   finish(){hush();pos.y=0;owner='';blazovice.visible=false;lastWay.show(false);light.set('navecer');save('domu');play.land(...way(to),-PI/2);ended()}}
  ]
  scenes.plno=[...window(),...enter(),...listening(),...seventh(),...why()]
  // The same from the middle, after a reload.

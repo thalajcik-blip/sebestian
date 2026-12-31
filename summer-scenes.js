@@ -150,6 +150,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  function next(){
   const old=step,coming=steps[index+1]
   if(melt&&(old?.cut?.includes('out')||coming?.cut?.includes('in')||!old&&coming?.cut))melt.keep()
+  else if(old&&coming&&!old.memory)melt?.keep(true)
   if(old?.voice||step&&uttered)audio.voices?.stop()
   uttered=null
   old?.finish?.()
@@ -249,12 +250,13 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    if(tune&&time>=stop)silence(fade)
   }
   melt?.fade(dt)
-  if(!step)return
+  if(!step)return melt?.steady()
   const {cut=''}=step,ease=.45
   curtain.style.opacity=step.black?1:melt?0:Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
   if(step.pray)return
   const view=step.view??steps.slice(0,index).findLast(s=>s.view)?.view
   ;(typeof view==='function'?view:views[view])?.(who,time,index===0&&cue===step.lines?.[0])
+  melt?.steady(dt,who)
  }
  const bowed=()=>Math.max(0,Math.min(1,time/1.6,(step.end-time)/1.6))
  return {scene,pos,player,cam,audio,shot,melt,people,man,woman,kid,seated,views,scenes,places,spots,remarks,extras,mark,complete,put,land,turned(){const a=ahead;ahead=null;return a},begin,next,tell,remark,close,get speaking(){return !!comment||queue.length>0},

@@ -20,7 +20,7 @@ const {sin,cos,PI,max}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
 export const entries=[
  ['Pastýřský roh','U dveří visí něco po tom, kdo tu bydlel dřív.','Roh posledního pastýře. Svolával s ním krávy. Teď by svolal nejvýš jednu.','borkov-horn','Prohlédnout roh','his'],
  ['Berla za dveřmi','Za dveřmi stojí něco malého a ohlazeného.','Je krátká, pro dvanáctileté děvče. Nikdo jí už delší neudělal.','borkov-crutch','Vzít do ruky berlu','his'],
- ['Kalendář','Pod polštářem je něco, co zná Verunka nazpaměť.','Na každý den si něco připsala. Dvanáctého května: Dnes pršelo a já to slyšela první.','borkov-calendar','Zalistovat kalendářem','hers'],
+ ['Kalendář','Vedle Verunky leží na peřině něco, co zná nazpaměť.','Na každý den si něco připsala. Dvanáctého května: Dnes pršelo a já to slyšela první.','borkov-calendar','Zalistovat kalendářem','hers'],
  ['Hrnek s krejcary','Na podzim v hrnku něco cinká.','Devatenáct krejcarů a jeden knoflík. Ten tam dala maminka, aby to víc cinkalo.','borkov-mug','Nahlédnout do hrnku','hers'],
  ['Zvonec','Ve chlévě zůstal prázdný hák.','Havelka přinesl zvonec zpátky. Prý kráva bez něj líp slyší.','borkov-bell','Prohlédnout hák','his'],
  ['Ledové květy','V zimě kvete okno samo.','Udělala jsem v ledu díru. Je akorát na jedno oko. Stačí.','borkov-frost','Dýchnout na sklo','hers'],
@@ -69,8 +69,9 @@ export function finds({play,summer,late,last,audio,done,changed}){
  }
  // ---- The sheet with seven names on the table.
  const names=seven();room.root.add(names);names.position.set(inside.table[0]-.2,.774,inside.table[1]+.2);names.rotation.set(-PI/2,0,.12);const paperAt=new V(inside.table[0]-.2,level+.774,inside.table[1]+.2)
- // ---- A corner of her calendar under the pillow, and the calendar itself.
- const corner=new T.Mesh(new T.BoxGeometry(.13,.012,.09),new T.MeshStandardMaterial({color:0x9a7a4e,roughness:.92}));room.root.add(corner);corner.position.set(-2.19,.655,bz-.36);corner.rotation.set(.1,.5,.08)
+ // ---- Her calendar, closed on the blanket at her left, and the open one.
+ const closed=new T.Group(),beside=[-2.19,.524,bz-.345];room.root.add(closed);closed.position.set(...beside);closed.rotation.set(0,.12,0)
+ for(const [y,h,w,color] of [[.0015,.003,.112,0x6a5136],[.0075,.009,.106,0xd8c9a0],[.0135,.003,.112,0x6a5136]]){const o=new T.Mesh(new T.BoxGeometry(.158,h,w),new T.MeshStandardMaterial({color,roughness:.93}));o.position.y=y;closed.add(o)}
  const almanac=calendar(scene,may),page=[-1.9,.845,bz];girl.leaf(almanac.root,.116,.082,.003)
 
  // ---- Where each of them waits: when, where, the star and how near.
@@ -79,7 +80,7 @@ export function finds({play,summer,late,last,audio,done,changed}){
  const list=[
   {open:parlour,p:[2.45,.02],r:.62,star:[2.9,1.5,.24]},
   {open:parlour,p:[2.4,1.62],r:.6,star:[2.76,.8,1.62]},
-  {open:autumn,thing:{at:[-2.17,.66,bz-.36],r:.2}},
+  {open:autumn,thing:{at:[-2.19,.55,bz-.345],r:.2}},
   {open:()=>autumn()&&late.rosary.mug.visible,thing:{at:[inside.table[0]+.22,.8,inside.table[1]-.18],r:.12}},
   {open:()=>last.yard,p:[at.stable[0]-.05,at.stable[1]+.75],r:.95,star:[bell.position.x,1.33,bell.position.z+.12]},
   {open:winter,thing:{at:[-1.76,1.72,2.58],r:.2}},
@@ -136,7 +137,7 @@ export function finds({play,summer,late,last,audio,done,changed}){
  play.extras.push((dt,t)=>{
   const his=!late.on;if(writer!==String(his)){writer=String(his);book.own(his?'Šebestiánův deník':'Verunčin deník',his?'his':'hers')}
   // In summer the bell is still on the cow, in autumn it goes with her.
-  bell.visible=last.on&&!summer.inside;names.visible=last.on&&summer.inside&&last.free;corner.visible=late.on&&!late.outside
+  bell.visible=last.on&&!summer.inside;names.visible=last.on&&summer.inside&&last.free;closed.visible=late.on&&!late.outside&&!almanac.root.visible&&!summer.almanac.root.visible;girl.under(beside[0],beside[1]-.001,beside[2],+closed.visible,1)
   for(const s of list){const on=here(s)&&!play.busy;s.star.visible=on;if(on)s.star.scale.setScalar((s.id===4?.24:s.id===6||s.id===3?.22:.15)*(1+.13*sin(t*3.1+s.id)))}
  })
  return {book,entries,list:()=>[...found],restore(ids){for(const i of ids??[])if(entries[i])found.add(i);book.count()}}

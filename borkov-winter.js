@@ -71,8 +71,8 @@ export function winter(stage){
  function hung(){nail(...wall);paper.rotation.set(0,PI/2,0);paper.visible=true}
  // ---- The evening before Christmas. The circle shines in the calendar, there
  // are steps in the snow and a lantern that belongs to somebody else.
- const almanac=summer.almanac,page=[-1.9,.845,bz];let shut=false
- const dated=()=>{girl.hold('book',false);almanac.show([page[0],level+page[1],page[2]]);almanac.draw(1);almanac.shut(0);shut=false}
+ const almanac=summer.almanac,page=[-1.9,.845,bz];let shut=false,put=0
+ const dated=()=>{girl.hold('book',false);almanac.show([page[0],level+page[1],page[2]]);almanac.draw(1);almanac.shut(0);shut=false;put=0}
  // The hole her breath melts into the ice, 0 to 1.
  const melt=f=>{const g=yard.home.glass.uniforms;g.hole.value=.17*f;g.spot.value.set(.755,.74)}
  const stranger=play.man('Cizí člověk',{vest:0x2c2a2c,hair:0x3a3028,trousers:0x2b2828,beard:0x4a3c30});stranger.away()
@@ -149,7 +149,10 @@ export function winter(stage){
  function lonely(){stage.enter('podvecer');stage.sit('pec');stage.alone();dated();settle(-1.25,-.42)}
  // Both hands fold the calendar: the left one keeps its half, the right one takes
  // the other leaf by its edge, turns it over and presses it down. Then it goes to
- // the blanket at her right, out of the way of the book.
+ // the blanket at her right, out of the way of the book. Over her legs the
+ // blanket slopes, so it lies beyond them, where it is flat. The way there goes
+ // over the thigh first and down behind it.
+ const beside=[-1.89,.526,bz+.41]
  const edge=[new V(),new V(),new V()]
  const folding=()=>{
   const [p,a,b]=edge,e=almanac.turning.matrixWorld;almanac.turning.updateWorldMatrix(true,false)
@@ -158,18 +161,18 @@ export function winter(stage){
   return {shape:'card',at:p,along:a.multiplyScalar(-.8).addScaledVector(u,-.55),back:b.negate(),touch:spotOn.leaf}
  }
  const fold=(f,drop)=>{
-  const at=[page[0]+.05*drop,page[1]-.132*drop,bz+.2*drop]
-  almanac.shut(f);almanac.show([at[0],level+at[1],at[2]],.95*(1-drop));return at
+  const at=[lerp(page[0],beside[0],drop),lerp(page[1],beside[1],drop*drop),lerp(page[2],beside[2],drop)];put=drop
+  almanac.shut(f);almanac.show([at[0],level+at[1],at[2]],.95*(1-drop));almanac.root.rotation.y-=.1*drop;return at
  }
- const shutting=()=>({end:2.7,silent:true,
+ const shutting=()=>({end:3.1,silent:true,
   begin(){girl.hold('work');girl.grip(1,'leaf');girl.grip(0,folding,.4);audio.packSound('page')},
   act(dt,t){
-   const f=smoothstep(t,.4,1.5),drop=smoothstep(t,1.7,2.5),at=s=>t>=s&&t-dt<s
+   const f=smoothstep(t,.4,1.5),drop=smoothstep(t,1.7,2.7),at=s=>t>=s&&t-dt<s
    const [x,y,z]=fold(f,drop)
    girl.point([x-.02,y+.075-.02*drop,z-.05])
-   if(at(1.08))girl.grip(0,null,.45);if(at(2.3))girl.hold('rest')
+   if(at(1.08))girl.grip(0,null,.45);if(at(2.65))girl.hold('rest')
   },
-  view:()=>sight(page[0],page[1],page[2]-.03,.06),
+  view(){const f=.6*smoothstep(play.time,1.7,2.7);sight(lerp(page[0],beside[0],f),lerp(page[1],beside[1],f),lerp(page[2]-.03,beside[2]-.055,f),.06)},
   // Skipping leaves it closed as well.
   finish(){shut=true;fold(1,1);girl.hold('rest')}
  })
@@ -437,7 +440,7 @@ export function winter(stage){
   bare(){paper.visible=false},
   // What stays in the room for the spring.
   stay(){hung();stage.mark()},
-  end(){vapor.visible=false;almanac.show(null);held.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();crowd.sink(0);room.table.visible=true;girl.lie(false)},
+  end(){vapor.visible=false;almanac.show(null);girl.under(0,0,0,0);held.visible=jug.visible=left.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();crowd.sink(0);room.table.visible=true;girl.lie(false)},
   air,
   get part(){return part},get phase(){return phase2||phase},get way(){return storm[part]?.way},get alone(){return alone()},
   // From the end of the autumn or after a reload.
@@ -453,7 +456,7 @@ export function winter(stage){
    stage.enter('beseda');stage.seated();settle(-1.75,-.05)
    play.begin(done.has('beseda')?'cetba':'beseda')
   },
-  update(dt,t){evening(dt,t);if(almanac.root.visible)almanac.glow(shut?0:.5+.5*sin(t*1.7));crowd.update(dt,t,reader)},
+  update(dt,t){evening(dt,t);girl.under(beside[0],beside[1]-.002,beside[2]-.056,almanac.root.visible?smoothstep(put,.8,1):0);if(almanac.root.visible)almanac.glow(shut?0:.5+.5*sin(t*1.7));crowd.update(dt,t,reader)},
   hint(){
    if(!done.has('kroky'))return 'Zítra je Štědrý den.'
    if(!done.has('pozvani'))return tried?'Sama číst nechce. Na šňůrce visí zvonek.':'Kniha, kalendář, zvonek. Co teď?'

@@ -65,15 +65,60 @@ const still=document.createElement('canvas'),ink=still.getContext('2d'),taken={p
 still.id='filmStill';still.hidden=true;$('#film').before(still)
 let held=1,shown=false
 const lens=(position,quaternion,fov)=>{cam.position.copy(position);cam.quaternion.copy(quaternion);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}}
+// A shot that starts almost where the last one stands would only look like a jerk,
+// so the camera glides over to it. Two people who talk to each other may be cut
+// hard, every other change of the shot dissolves. `aim` is what the scene asked
+// for in the last frame and how fast it moved, `off` what is left to glide.
+const aim={position:new T.Vector3(),quaternion:new T.Quaternion(),fov:0,speed:new T.Vector3(),spin:0,eyes:false,on:false,fresh:true,who:null},off={position:new T.Vector3(),quaternion:new T.Quaternion(),fov:0,left:0,whole:1}
+const leap=new T.Vector3(),none=new T.Quaternion(),part=new T.Quaternion()
+const spare=document.createElement('canvas'),trace=spare.getContext('2d')
+let dissolves=false,ready=false
+// The last picture goes to the spare canvas and from there over the next shot.
+function copied(){
+ const p=cam.position.clone(),q=cam.quaternion.clone(),f=cam.fov,k=Math.min(1,1280/canvas.width),w=Math.round(canvas.width*k),h=Math.round(canvas.height*k)
+ lens(taken.position,taken.quaternion,taken.fov);draw(true);lens(p,q,f)
+ if(spare.width!==w||spare.height!==h){spare.width=w;spare.height=h}
+ trace.drawImage(canvas,0,0,w,h)
+}
+function reveal(){
+ const {width:w,height:h}=spare,rest=still.hidden||still.width!==w||still.height!==h?0:1-smooth(held)
+ if(still.width!==w||still.height!==h){still.width=w;still.height=h}
+ // What is left of an earlier picture stays in the new one.
+ ink.globalAlpha=1-rest;ink.drawImage(spare,0,0);still.style.opacity=1;still.hidden=false;held=0
+}
 const melt={
- keep(){
+ // Called with the camera of the scene in place and the one who speaks, without
+ // `dt` when there is no scene.
+ steady(dt,who){
+  if(dt===undefined){aim.on=ready=dissolves=false;aim.who=null;off.left=0;return}
+  const eyes=!!cam.userData.eyes,answers=who&&aim.who&&who!==aim.who
+  const spun=cam.quaternion.angleTo(aim.quaternion);leap.subVectors(cam.position,aim.position).addScaledVector(aim.speed,-dt)
+  const jumps=aim.on&&!aim.fresh&&(leap.length()>.025||spun-aim.spin*dt>.05||Math.abs(cam.fov-aim.fov)>1)
+  if(!aim.on||dissolves)off.left=0
+  else if(jumps){
+   const far=taken.position.distanceTo(cam.position),turn=taken.quaternion.angleTo(cam.quaternion)
+   off.left=0
+   // In her eyes it is a turn of the head, which may be wider.
+   if(eyes===aim.eyes&&far<.8&&turn<(eyes?1.45:.62)){
+    off.position.subVectors(taken.position,cam.position);off.quaternion.copy(cam.quaternion).invert().premultiply(taken.quaternion);off.fov=taken.fov-cam.fov
+    off.left=off.whole=.5+Math.min(1,far*1.3+turn*1.6)
+   }else if(!answers||turn<1){if(!ready)copied();reveal()}
+  }
+  // The speed is known again one frame after a jump.
+  aim.fresh=!aim.on||dissolves||jumps
+  if(aim.fresh){aim.speed.set(0,0,0);aim.spin=0}else if(dt){aim.speed.subVectors(cam.position,aim.position).divideScalar(dt);aim.spin=spun/dt}
+  aim.position.copy(cam.position);aim.quaternion.copy(cam.quaternion);aim.fov=cam.fov;aim.eyes=eyes;aim.on=true;aim.who=who??aim.who;dissolves=ready=false
+  if(off.left<=0)return
+  off.left-=Math.min(dt,.05)
+  const f=T.MathUtils.smootherstep(off.left/off.whole,0,1)
+  lens(cam.position.addScaledVector(off.position,f),cam.quaternion.premultiply(part.copy(none).slerp(off.quaternion,f)),cam.fov+off.fov*f)
+ },
+ // With `maybe` the picture is only put aside in case the next shot jumps.
+ keep(maybe=false){
   if(!shown)return
-  const p=cam.position.clone(),q=cam.quaternion.clone(),f=cam.fov,k=Math.min(1,1280/canvas.width),w=Math.round(canvas.width*k),h=Math.round(canvas.height*k)
-  lens(taken.position,taken.quaternion,taken.fov);draw(true);lens(p,q,f)
-  // What is left of an earlier picture stays in the new one.
-  const rest=still.hidden||still.width!==w||still.height!==h?0:1-smooth(held)
-  if(still.width!==w||still.height!==h){still.width=w;still.height=h}
-  ink.globalAlpha=1-rest;ink.drawImage(canvas,0,0,w,h);still.style.opacity=1;still.hidden=false;held=0
+  copied()
+  if(maybe){ready=true;return}
+  dissolves=true;reveal()
  },
  fade(dt){if(still.hidden)return;held+=Math.min(dt,.05)/.85;still.style.opacity=1-smooth(held);if(held>=1)still.hidden=true}
 }

@@ -396,7 +396,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const api={
   tilt:null,stage,offer,mark,teach(f){taught=f},road,rosary,cold,area,whisper:hint,reach,book,
   // The spring is told by Šebestián again. Nothing of her stage stays behind.
-  end(){girl.onBlanket(false);on=out=visiting=false;reach(false);pilna.show(false);chores.hide();rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
+  end(){room.tidy();girl.onBlanket(false);on=out=visiting=false;reach(false);pilna.show(false);chores.hide();rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
   get on(){return on},get outside(){return out},get lying(){return on&&!out&&!play.busy},get air(){return year==='zima'?cold.air(out):airs[out?'venku':hour]??none},
   // The finger walks to music, before Jerusalem it falls silent. In winter only
   // the yard has some, on the morning when the cow leaves there is none.

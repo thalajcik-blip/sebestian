@@ -32,13 +32,14 @@ export function daylight(scene,seen){
  scene.add(sun,sun.target,sky);scene.background=new T.Color();scene.fog=new T.FogExp2(0xffffff,.006)
  const uniforms=skyDome(scene),across=new T.Matrix4(),p=new V()
  let now=null
- function set(key){
-  now=parts[key]
+ // The closing shot lies far from the yard and brings its own place and points.
+ function set(key,area=seen,middle=[0,0,-6]){
+  now=parts[key];centre.set(...middle);sun.target.position.copy(centre)
   sun.position.copy(centre).addScaledVector(now.sun,68);sun.target.updateMatrixWorld()
   const c=sun.shadow.camera,xs=[],ys=[]
   across.lookAt(sun.position,centre,c.up).transpose()
   const zero=centre.clone().applyMatrix4(across)
-  for(const q of seen){p.copy(q).applyMatrix4(across).sub(zero);xs.push(p.x);ys.push(p.y)}
+  for(const q of area){p.copy(q).applyMatrix4(across).sub(zero);xs.push(p.x);ys.push(p.y)}
   Object.assign(c,{left:min(...xs),right:max(...xs),bottom:min(...ys),top:max(...ys)});c.updateProjectionMatrix()
   sun.intensity=now.power;sun.color.setHex(now.color)
   sun.userData.course=(sun.userData.course??0)+1;sun.userData.air=now.air;sun.userData.shafts=.4*(1-now.dusk)

@@ -318,7 +318,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // ---- By her bed.
  const stand=[-.86,.62],toHer=look(stand,[face[0],face[2]])
  const arrive=hour=>({end:.55,cut:'out',view:()=>shot([.9,1.9,-8.9],[at.door[0],1.3,at.door[1]],0,1.2),finish(){singing(false);audio.gateSound?.(true);enter(hour)}})
- const seats=()=>{put(...inside.floor,facing,level);caseDown();girl.hold('rest',false)}
+ const seats=()=>{room.tidy();put(...inside.floor,facing,level);caseDown();girl.hold('rest',false)}
  let asked=new Set(),answer=null,since=0
  const ask=choice(touch,'Co odpovíš Verunce?')
  const offers=[
