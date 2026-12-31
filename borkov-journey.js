@@ -20,13 +20,15 @@ const bow=(u,v)=>.004*sin(u*24+v*12)*(2*u-1)**8-.016*cos(PI*(u-.5))-.02*smoothst
 const aloft={at:new V(-1.9,level+.995,bz),lean:1.13},laid={at:new V(-1.68,level+.755,bz),lean:.1}
 // The painted mountains slow the walk down: their height, for a map 86 cm wide.
 const relief=(u,v)=>.16*Math.exp(-(((abs(u-.5)-.118)/.09)**2))*(1-smoothstep(v,.46,.6))
-// `art` is the middle of a painting, `wide` its width and height on the map.
+// `art` is the middle of a painting, `wide` its width and height on the map. The
+// dot `at` lies on the painting, `by` is where the paper girl steps aside then, so
+// that she does not stand in front of it.
 export const stops=[
- {id:'nazaret',name:'Nazaret',at:[.485,.84],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4],more:'Třicet let tu bydlel a nikdo si ničeho nevšiml. Říkali mu: ten od tesaře.',moreVoice:['map-2',0,5.9,3.9]},
- {id:'betlem',name:'Betlém',at:[.5,.13],art:[.264,.187],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2],more:'Nikdo je nechtěl pustit dovnitř. A první přišli pastýři, v noci a rovnou od ovcí.',moreVoice:['map-2',6.02,12.2,3.1]},
- {id:'jordan',name:'Jordán',at:[.79,.42],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6],more:'Tady se dal pokřtít. Stoupl si do řady jako všichni ostatní.',moreVoice:['map-2',12.4,16.5,5.6]},
- {id:'jezero',name:'Genezaretské jezero',at:[.68,.77],art:[.825,.845],wide:[.19,.1667],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
- {id:'jeruzalem',name:'Jeruzalém',at:[.5,.63],art:[.5,.4],wide:[.19,.1349],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
+ {id:'nazaret',name:'Nazaret',at:[.337,.846],by:[.492,.838],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4],more:'Třicet let tu bydlel a nikdo si ničeho nevšiml. Říkali mu: ten od tesaře.',moreVoice:['map-2',0,5.9,3.9]},
+ {id:'betlem',name:'Betlém',at:[.512,.112],by:[.622,.1],art:[.5,.18],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2],more:'Nikdo je nechtěl pustit dovnitř. A první přišli pastýři, v noci a rovnou od ovcí.',moreVoice:['map-2',6.02,12.2,3.1]},
+ {id:'jordan',name:'Jordán',at:[.862,.336],by:[.765,.335],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6],more:'Tady se dal pokřtít. Stoupl si do řady jako všichni ostatní.',moreVoice:['map-2',12.4,16.5,5.6]},
+ {id:'jezero',name:'Genezaretské jezero',at:[.744,.812],by:[.68,.79],art:[.825,.845],wide:[.19,.1667],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
+ {id:'jeruzalem',name:'Jeruzalém',at:[.5,.372],by:[.5,.49],art:[.5,.4],wide:[.19,.1349],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
 ]
 const sore=['map',11.36,13.85,7.5]
 // The chime of a stop rings first, then she speaks.
@@ -241,7 +243,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   // The way from the stop number `from` before the stop number `to`.
   start(from,to,done){
    next=from;last=to;resolve=done;phase='walk';rest=stepped=walked=0;holds=false;clock=0;spoken=null
-   const [u,v]=from?stops[from-1].at:start;at[0]=goal[0]=tip[0]=u;at[1]=goal[1]=tip[1]=v
+   const [u,v]=from?stops[from-1].by:start;at[0]=goal[0]=tip[0]=u;at[1]=goal[1]=tip[1]=v
    if(!from)trail.count=0
    seen.forEach((o,i)=>o.material.opacity=i<from?1:0);rings.forEach((o,i)=>o.visible=i===from)
    hint(from?'':touch?'Veď ji prstem do Nazareta.':'Veď ji myší nebo šipkami do Nazareta.');wanted=1
@@ -286,7 +288,9 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
      if(spoken&&since>3.2)spoken=null
     }
    }else if(phase==='stop'){
-    const s=stops[next],first=said(s)+.4;seen[next].material.opacity=smoothstep(since,.3,1.6)
+    const s=stops[next],first=said(s)+.4,dx=s.by[0]-at[0],dy=s.by[1]-at[1],l=hypot(dx,dy)
+    if(l>.002){going=min(l,.13*dt);at[0]+=dx/l*going;at[1]+=dy/l*going;walked+=going;facing=l<.02?(s.art[0]<s.by[0]?-1:1):dx<0?-1:1}
+    seen[next].material.opacity=smoothstep(since,.3,1.6)
     if(s.more&&spoken===s.text&&since>said(s)+gap(s))say(s.more,s.moreVoice)
     else if(since>(s.more&&spoken===s.more?further(s):s.more?99:first))onward()
    }

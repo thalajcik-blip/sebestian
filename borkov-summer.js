@@ -564,7 +564,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // ---- Dusk. Her mother stands in the gate with grass on her back.
  const lady=play.woman(mother,{...looks.pilna,habit:{greets:false,signs:true}})
  const gateAt=[.05,.12],load=new T.Group();own(lady.root,'pilna');lady.stroll(null);lady.away()
- const aways=path(gateAt,[-.62,-.92],PI,.4,.4,1.75,.75)
+ // The wicket stands open into the yard, so she makes way on the road side.
+ const besideGate=[-.88,.68],aways=path(gateAt,besideGate,PI,2.75,.4,1.8,.75)
  {
   // A load of grass tied in a linen sheet.
   const cloth=new T.SphereGeometry(.3,26,18),p=cloth.attributes.position
@@ -591,12 +592,14 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {...talk([me,'Slíbil jsem jí Vánoce.',.4,['gate-2',5.52,7.3,4.5]],[mother,'Spíš rozkvete ta kytka v okně. A ta ještě nikdy nekvetla.',.5,['gate-2',7.32,11.72,2.2]],[mother,'Knihu tu nechte. Ale jestli ji necháte čekat zbytečně, už sem nechoďte.',.8,['gate-2',11.87,16.8,4],{sign:'stop',at:3.5,hold:.7}]),view:gateView},
   // She steps aside and he goes on, past the lit window.
   {end:2.7,view:aside,act(dt,t){aways(lady,t)},finish(){lady.stroll(null)}},
-  {end:11.5,cut:'out',skip:'Přeskočit závěr',begin(){lady.stand(-.62,-.92,.4)},
+  {end:11.5,cut:'out',skip:'Přeskočit závěr',begin(){lady.stand(...besideGate,1.5)},
    walk(dt,delta){
     const t=play.time,q=t<4.2?[.1+.1*sin(t),-1.95+1.05*t]:way1(.2+.98*(t-4.2)),x=lerp(pos.x,q[0],1-Math.exp(-dt*6)),z=lerp(pos.z,q[1],1-Math.exp(-dt*6))
     delta.set(x-pos.x,0,z-pos.z);pos.x=x;pos.z=z},
    act(){singing(play.time>3.4)},view:(who,t)=>t<4?shot([3.3,1.5,4.9],[.2,1.15,-.6],0,1.2):shot([-3.6,1.75+.05*t,-1.6-.12*t],[lerp(-2.45,at.window[0],smoothstep(t,4,9)),1.4,at.window[1]],0,1.15),
-   finish(){singing(false);done.add('branka');store();lady.away();ended()}}
+   finish(){singing(false);done.add('branka');store();lady.away();
+    // Whoever chopped the wood sees one more picture, see `found` in borkov-joy.js.
+    if(scenes.branka.at(-1)===this)ended()}}
  ]
  spots.push({near:()=>done.has('slib')&&!done.has('branka')&&!indoors&&close(...gateAt,2.6),prompt:()=>'Promluvit s hospodyní',act(){play.begin('branka')}})
 

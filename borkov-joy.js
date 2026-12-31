@@ -24,7 +24,7 @@ let planks=null
 export async function timber(){planks=await new T.TextureLoader().loadAsync('journal-art/wood-planks.jpg');planks.colorSpace=T.SRGBColorSpace;planks.wrapS=planks.wrapT=T.MirroredRepeatWrapping;planks.anisotropy=8}
 export const marks=['A','B','C','D','E','F']
 
-export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles,done,changed}){
+export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles,done,changed,ended}){
  const {scene,cam,pos,player,scenes,spots,close,shot,put}=play,{room,girl,voice,lady}=summer,{view,views,caseUp}=summer.stage,{stage,cold,area}=late
  const did=new Set(),win=id=>{if(!did.has(id)){did.add(id);audio.discovery(did.size===5&&done.has('kvet'));changed()}}
  const plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
@@ -164,21 +164,28 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const pile=[-.27,0,house.front+.24,2.55,1,.42],stacked=on=>{stack.visible=on;const i=obstacles.indexOf(pile);if(on&&i<0)obstacles.push(pile);if(!on&&i>=0)obstacles.splice(i,1)}
  // Close to the block the dusk is lifted a little, so that the wood can be read.
  let before=null
- const lifted=on=>{const s=light.sky;if(on){before=[s.intensity,s.color.getHex(),s.groundColor.getHex()];s.intensity=1.2;s.color.setHex(0xcfc6d6);s.groundColor.setHex(0x8e7664)}else if(before){s.intensity=before[0];s.color.setHex(before[1]);s.groundColor.setHex(before[2]);before=null}}
+ const lifted=(on,power=1.2)=>{const s=light.sky;if(on){before=[s.intensity,s.color.getHex(),s.groundColor.getHex()];s.intensity=power;s.color.setHex(0xcfc6d6);s.groundColor.setHex(0x8e7664)}else if(before){s.intensity=before[0];s.color.setHex(before[1]);s.groundColor.setHex(before[2]);before=null}}
  let elapsed=0
- const onLog=new V(),onHip=new V(),outside=path([.5,house.front+3.9],[1.32,house.front+.95],PI,-PI/2-.55,.3,3.2)
  scenes.drivi=[
   {end:.5,cut:'out',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.05*play.time,1.2),finish(){put(9.4,-9.86,PI);player.root.userData.booksPacked=won=false}},
   {mouse:true,end:Infinity,cut:'in',silent:true,offer:'Seknout',begin(){lifted(true);firewood.open()},finish(){lifted(false)},visible(v){firewood.show(v)},press(){firewood.strike()},act(dt){elapsed=dt;player.root.visible=false},view:()=>firewood.update(elapsed,cam)},
   {end:.45,cut:'in',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],0,1.2),begin(){firewood.clear();stacked(true);put(-.1,house.front+1.2,PI-.5)}},
-  {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3,['joy-sebestian',3.82,7.45,2.4]]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true}},
-  // The same evening her mother comes up from the gate and finds it, while he
-  // puts the axe away. Nobody says a word.
-  {end:7.6,cut:'inout',skip:'Přeskočit',silent:true,begin(){player.root.visible=false;summer.load.visible=false;lady.stand(.5,house.front+3.9,PI)},
-   act(dt,t){player.root.visible=false;if(t<4)outside(lady,t);if(t>4)lady.work?.({hands:[onLog.set(lerp(1.0,.86,smoothstep(t,4,5)),.78,house.front+.46),onHip.set(1.08,.98,house.front+.97)],at:new V(.1,.5,house.front+.3),heed:.9,only:'arms'})},
-   view:()=>shot([-1.5,1.55,house.front+3.0],[.55,.95,house.front+.5],.02*play.time,1.15),
-   finish(){lady.work?.(null);lady.stroll(null);summer.load.visible=true;summer.waiting();player.root.visible=true;play.land(1.5,-8.7,Math.atan2(-1.5,8.7));win('D')}}
+  {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3,['joy-sebestian',3.82,7.45,2.4]]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true;play.land(1.5,-8.7,Math.atan2(-1.5,8.7));win('D')}}
  ]
+ // She has asked what it costs and he said nothing. When he is gone, her mother
+ // goes home past the wood, the last picture of the summer for whoever chopped
+ // it. Nobody says a word.
+ const comes=[.95,house.front+4.1],stops=[.24,house.front+.8],topLog=new V(),apron=new V(),pileAt=new V(0,.5,house.front+.3),home2=Math.atan2(stops[0]-comes[0],stops[1]-comes[1]),homeward=path(comes,stops,home2,PI+.3,.2,3.3)
+ const found={end:9.6,cut:'inout',skip:'Přeskočit závěr',silent:true,begin(){lifted(true,.78);summer.load.visible=false;lady.stand(...comes,home2)},
+  act(dt,t){
+   player.root.visible=false
+   if(t<4)return homeward(lady,t)
+   // The left hand on the top log, then slowly along it.
+   const f=smoothstep(t,4.6,6.2),q=smoothstep(t,4,4.7),along=.05*smoothstep(t,6.6,8.4)
+   lady.work?.({hands:[apron.set(.33,.95,house.front+.55),topLog.set(.06-along,lerp(.92,.64,f),house.front+lerp(.52,.37,f))],at:pileAt,heed:.9*q,stoop:.3*f,softLook:true,only:'arms'})
+  },
+  view:(who,t)=>t<4?shot([-1.5,1.55,house.front+3.0],[.3,.95,house.front+.5],.02*t,1.15):shot([-1.5,1.12,house.front+1.45],[.12,.95,house.front+.62],.012*t,.9),
+  finish(){lifted(false);lady.work?.(null);lady.stroll(null);summer.load.visible=true;lady.away();ended()}}
  // He leaves the block before the last log.
  scenes.odlozit=[{end:.6,cut:'in',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.03*play.time,1.2),begin(){firewood.clear();player.root.visible=true;put(9.0,-9.7,PI)},finish(){player.root.userData.booksPacked=true;play.land(6.4,-10.1,Math.atan2(2.3,-.6))}}]
 
@@ -249,6 +256,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
    if(play.step&&!scenes.liza.includes(play.step)||!play.busy){if(!play.busy&&close(6.35,-10,4.5))liza.watch(crownOf.set(pos.x,1.4,pos.z));else liza.watch(null);liza.nibble(.5+.5*sin(t*.31)>.62&&!close(6.35,-10,3)?1:0,.9)}
    liza.update(dt);crownOf.set(seat[0],1.05,seat[1])
   }
+  if(did.has('D')&&!scenes.branka.includes(found))scenes.branka.push(found)
   if(!summer.inside)stacked(did.has('D')&&!late.on&&!last.on||scenes.drivi.includes(play.step)&&scenes.drivi.indexOf(play.step)>1)
   // The siskin has not forgotten it.
   if(did.has('C')&&last.on&&last.free&&!play.busy&&(quietFor-=dt)<0){quietFor=24+10*random();room.sing(voice.repeat(refrain,.9)??2)}

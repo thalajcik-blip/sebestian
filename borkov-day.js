@@ -129,7 +129,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const late=autumn({play:scenes,summer:warm,yard:season,light,touch,audio,done,store,refresh,template:template.root,ended(){late.end();turning=last}})
  const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){refresh();stay.hidden=search.list().length===8&&fun.rows.every(r=>r[1]);dialog.showModal();document.exitPointerLock?.()}})
  part=done.has('slova')?last:done.has('branka')?late:warm
- fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store})
+ fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store,ended(){turning=late}})
  search=finds({play:scenes,summer:warm,late,last,audio,done,changed:store})
  if(!trial&&!told){fun.restore(saved?.joy);search.restore(saved?.finds)}
  cards=facts({play:scenes,done,warm,late,dialog,onclose:()=>{if(!dialog.open)story.onclose()}})
