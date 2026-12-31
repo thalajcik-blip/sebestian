@@ -5,7 +5,7 @@ export function touchControls(canvas,{look,interact,playSong,camera,audio,pause}
  const get=id=>document.getElementById(id)
  const hud=get('controls'),stick=get('stick'),knob=stick.firstElementChild,action=get('action')
  const input={x:0,z:0,run:false,held:false}
- let playing=false,walking=null,looking=null,using=null,lastX,lastY
+ let playing=false,calm=false,walking=null,looking=null,using=null,lastX,lastY
  function stop(){
   walking=null
   input.x=input.z=0
@@ -27,7 +27,7 @@ export function touchControls(canvas,{look,interact,playSong,camera,audio,pause}
   knob.style.transform='translate('+x*k+'px,'+z*k+'px)'
   const speed=Math.min(1,Math.max(0,(d/radius-.13)/.68))/(d||1)
   input.x=x*speed;input.z=z*speed
-  input.run=d>radius*(input.run?1.12:1.35)
+  input.run=!calm&&d>radius*(input.run?1.12:1.35)
   stick.classList.toggle('run',input.run)
  }
  if(touchDevice){
@@ -88,5 +88,11 @@ export function touchControls(canvas,{look,interact,playSong,camera,audio,pause}
   reset()
   hud.hidden=!touchDevice||!on
  }
- return {input,display,show}
+ // Where he must not run, the thumb may go past the edge and he keeps walking.
+ function walkOnly(on){
+  if(calm===on)return
+  calm=on
+  if(on){input.run=false;stick.classList.remove('run')}
+ }
+ return {input,display,show,walkOnly}
 }

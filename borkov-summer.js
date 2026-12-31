@@ -153,6 +153,9 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // kennel, rush, guard, drag, eat, heel
  const d={state:done.has('okno')?'heel':'kennel',x:home[0],z:home[1],yaw:0,barks:false,left:0,next:0,strict:0,fed:done.has('okno')}
  let warned=false,met=done.has('okno')
+ // How long he may still move once the dog barks. A thumb has to leave the
+ // screen first, so it gets longer than a key.
+ const grace=touch?1.6:.6
  pozor.stand(d.x,d.z,.2);pozor.pose('lie',false)
  function run(x,z,speed,dt,near=.05){
   const dx=x-d.x,dz=z-d.z,l=hypot(dx,dz)
@@ -166,7 +169,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // He keeps between the guest and the window.
  function post(){const dx=toWindow.x-pos.x,dz=toWindow.z-pos.z,l=hypot(dx,dz)||1,far=min(1.55,max(.75,l-.2));return [pos.x+dx/l*far,pos.z+dz/l*far]}
  function phase(barks){
-  d.barks=barks;d.left=barks?2+1.1*random():2.8+1.2*random();d.strict=barks?.6:0;d.next=0
+  d.barks=barks;d.left=barks?2+1.1*random():2.8+1.2*random();d.strict=barks?grace:0;d.next=0
   paws.textContent=barks?'Stůj, dokud štěká.':'Teď pomalu k oknu.';paws.classList.toggle('barks',barks)
  }
  function guard(dt,speed){
@@ -186,7 +189,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
    if((d.next-=dt)<0){bark();d.next=.32+.4*random()}
    d.strict-=dt;turnTo(pos.x,pos.z,dt)
   }else{const [x,z]=post();if(run(x,z,1.7,dt,.35))turnTo(pos.x,pos.z,dt)}
-  // A short grace after he starts to bark, none for those who run.
+  // A short grace after he starts to bark, none for those who run. On touch he
+  // cannot run here at all, see `wary`.
   if(!play.busy&&(speed>2.5||d.barks&&d.strict<0&&speed>.35))return caught()
   if(!play.busy&&hypot(pos.x-at.window[0],pos.z-at.window[1])<2.6)play.begin('ticho')
  }
@@ -607,7 +611,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  let speed=0
  const api={
   room,girl,dog:pozor,shelf,d,voice,enter,leave,volume:tome,lady,load,almanac,
-  get inside(){return indoors},get dusk(){return done.has('slib')},
+  get inside(){return indoors},get wary(){return !indoors&&(d.state==='rush'||d.state==='guard')},get dusk(){return done.has('slib')},
   // Her mother goes back to the gate, or away once they have talked.
   waiting(){done.has('branka')?lady.away():lady.stand(...gateAt,PI)},
   get away(){return away},
