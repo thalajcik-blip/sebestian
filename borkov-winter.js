@@ -281,7 +281,8 @@ export function winter(stage){
   girl.point([-2.03,.76,bz+.08],[lerp(-1.75,-2.05,back),lerp(1.17-.086*f,.76,back),1.645])
  }
  function releaseBell(){grasp=0;room.pullCord(null,0);room.tug(0);girl.hold('rest');girl.watch(null)}
- function ring(){phase='pull';t=0;vapor.visible=false;stage.enter('zima');reachBell()}
+ // The last picture is kept before the place changes, or the sky would flash.
+ function ring(){play.melt?.keep();phase='pull';t=0;vapor.visible=false;stage.enter('zima');reachBell()}
  const step={
   mouse:true,end:Infinity,
   get offer(){return phase==='walk'&&abs(x)<7.2?'Zazvonit':phase==='line'?'Přeskočit':''},get skip(){return 'Počkej, někdo jde…'},
@@ -295,7 +296,7 @@ export function winter(stage){
    if(phase==='pull'){
     pullBell(dt,t)
     if(t<1.12)return
-    releaseBell();stage.outside('zima');phase='turn';t=0
+    play.melt?.keep();releaseBell();stage.outside('zima');phase='turn';t=0
    }
    if(phase==='walk'||phase==='leave'){
     speed=pace[id]*(phase==='leave'?1.15*smoothstep(t,.1,.7):max(.55,1-.16*(misses[id]??0)));x+=way*speed*dt

@@ -325,10 +325,18 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  for(const event of ['pointerup','pointercancel','pointerleave'])area.addEventListener(event,()=>{swipe=null})
  const around=()=>stage.sight(-1.72,.92,-1.3,cam.aspect<.8?.5:1.15*smoothstep(play.step===scenes.peri[1]?play.time:9,0,1.8))
  function onNose(){const {position:p,rotation:{y}}=crowd.all.havelka.root;speck.position.set(p.x+.2*sin(y),p.y+1.575,p.z+.2*cos(y));speck.rotation.set(-.35+.18*sin(play.time*3),y,1.1);speck.scale.setScalar(1.25);speck.visible=true}
+ function scatter(){
+  if(flock.length)return
+  crowd.feel('air')
+  for(let i=0;i<22;i++){const f=crowd.loose(inside.table[0]+.7*(random()-.5),.86,inside.table[1]+.25*(random()-.3),.75+.6*random(),2.4);f.vx=1.0*(random()-.5);f.vz=.5*(random()-.3);flock.push(f)}
+  voice.breathe(1);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.35,1,-.1)
+ }
  scenes.peri=[
   {end:.5,cut:'out',view:()=>stage.sight(inside.table[0],.8,inside.table[1],.2*play.time),finish(){cold.visit();stage.quiet=true;won=false}},
   {end:3.4,cut:'in',lines:[[.4,names.fanynka,'Hep… hepčí!',['sneeze',0,2.65,-3.4]]],live(){return play.time>.4&&play.time<3.05?this.lines[0]:undefined},begin(){flock=[];caught=0;girl.eyes(true)},view:()=>around(),
-   act(dt,t){if(t>2.35&&t-dt<=2.35){crowd.feel('air');for(let i=0;i<22;i++){const f=crowd.loose(inside.table[0]+.7*(random()-.5),.86,inside.table[1]+.25*(random()-.3),.75+.6*random(),2.4);f.vx=1.0*(random()-.5);f.vz=.5*(random()-.3);flock.push(f)}voice.breathe(1);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.35,1,-.1)}crowd.sink(smoothstep(t,2.3,2.9))}},
+   act(dt,t){if(t>2.35)scatter();crowd.sink(smoothstep(t,2.3,2.9))},
+   // Whoever skips the sneeze still finds the feathers in the air.
+   finish(){scatter();crowd.sink(1)}},
   {end:Infinity,mouse:true,silent:true,get skip(){return play.time>25?'Nechat peří být':''},live:()=>undefined,begin(){blowing=true;puffed=9;waits=0;late.reach(true);caption()},visible(v){late.reach(v)},view:()=>around(),
    act(dt){
     puffed+=dt;waits+=dt

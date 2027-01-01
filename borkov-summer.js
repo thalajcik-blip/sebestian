@@ -519,7 +519,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // ---- The prayer. The siskin repeats the last three tones of the player.
  const answered=tones=>room.sing(voice.repeat(tones,1)??0)
  const rounds=[{phrase:0,lead:ve},{phrase:1,lead:ve,after:[['Čížek','Tí, tí, tíí!','cizek',undefined,answered]]},{phrase:2,lead:ve},{phrase:3,lead:ve,after:[['Čížek','Tí, tí, tíí!','cizek',undefined,answered]]},{together:true,view:['modlitba',ve,'modlitba']}]
- const songViews={hra:()=>view([-2.09,.93,1.46],[-1.57,.625,1.03],0,1.25),modlitba:()=>view([.5,1.4,-.35],[-1.7,.68,1.35],0,1.3),[ve]:()=>view([-1.2,1.1,1.05],[her[0],.92,her[2]],0,1.3),[me]:()=>view([-2.1,1.3,1.75],[-1.25,.72,.7],0,1.25),cizek:()=>views.cizek()}
+ // While he plays, both his face and the buttons of the accordion stay in the picture.
+ const songViews={hra:()=>view([-2.3,1.15,1.5],[-1.35,.89,.8],0,1.25),modlitba:()=>view([.5,1.4,-.35],[-1.7,.68,1.35],0,1.3),[ve]:()=>view([-1.2,1.1,1.05],[her[0],.92,her[2]],0,1.3),[me]:()=>view([-2.1,1.3,1.75],[-1.25,.72,.7],0,1.25),cizek:()=>views.cizek()}
  function prayer(){return [
   {end:Infinity,offer:'Pomodlit se spolu',pose:sits,view:()=>views.oba()},
   {end:.45,cut:'out',pose:sits,view:()=>views.oba(),finish(){player.root.userData.floor=false}},
