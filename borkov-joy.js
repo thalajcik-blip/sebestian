@@ -8,7 +8,7 @@ import {steering} from './summer-steering.js'
 import {masonry} from './brno-masonry.js'
 import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
-import {names,plume} from './borkov-guests.js'
+import {names,plume,sackAt as mouth} from './borkov-guests.js'
 import {at,house} from './pastouska.js'
 import {goat} from './goat.js'
 import {chopping} from './chopping.js?voice'
@@ -294,7 +294,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  ]
 
  // ---- F: Fanynka sneezes and the whole heap is in the air.
- const crowd=cold.crowd,sackAt=[-2.5,.6,-1.2],pointer=new T.Vector2(0,0),ray=new T.Raycaster(),spot=new V(),speck=new T.Mesh(plume(.05),new T.MeshStandardMaterial({color:0xffffff,roughness:.9,side:T.DoubleSide})),goal=8
+ const crowd=cold.crowd,sackAt=[mouth[0],.6,mouth[1]],pointer=new T.Vector2(0,0),ray=new T.Raycaster(),spot=new V(),speck=new T.Mesh(plume(.05),new T.MeshStandardMaterial({color:0xffffff,roughness:.9,side:T.DoubleSide})),goal=8
  speck.visible=false;scene.add(speck);let flock=[],caught=0,puffed=9,waits=0,blowing=false
  const sack=document.createElement('span')
  sack.hidden=true;sack.id='sackTarget';sack.textContent='Pytel ↓';area.append(sack)

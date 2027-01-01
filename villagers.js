@@ -332,6 +332,8 @@ export function villager(scene,template,x,woman,sister=false,seat=null){
   parts.forEach((q,k)=>q.setAttribute('color',new T.BufferAttribute(new Float32Array(q.attributes.position.count*3).fill(k?.62:1),3)))
   const vest=mesh(body,mergeGeometries(parts),color)
   vest.material.vertexColors=true;tailored(vest.material,'vest',true)
+  // Its first (n+1) x (m+1) points are the cloth, for a border along the edge.
+  vest.name='vest';vest.userData.grid={n,m}
  }
  // Clothes are built in the same local coordinates as the moving joint.
  function cloth(parent,rows,color,gap=0,fold=0,map=null){

@@ -4,18 +4,24 @@
 import {washes} from './brno-details.js'
 import * as T from 'three'
 import {pieces} from './summer-lads.js'
-import {shawl,curls} from './autumn-people.js'
+import {shawl} from './autumn-people.js'
+import {lined,rim} from './borkov-fleece.js'
 import {knitted} from './borkov-verunka.js'
 import {sheet} from './spring-girl.js'
 import {masonry,dice} from './brno-masonry.js'
-import {level,inside} from './borkov-room.js'
+import {level,inside,ends} from './borkov-room.js'
 import {own,looks} from './borkov-women.js'
+import {hands as jointed} from './summer-hands.js'
 
 const {sin,cos,PI,abs,min,max,hypot,random}=Math,{smoothstep,lerp,damp}=T.MathUtils,V=T.Vector3
 export const names={rezka:'Rézka',tonca:'Tonča',barusa:'Baruša',fanynka:'Fanynka',havelka:'Havelka'}
 const [tx,tz]=inside.table,wall=-2.22
 // Where they sit on the bench along the wall, x in the room.
 export const places={tonca:-2.24,barusa:-1.76,fanynka:-1.18,rezka:-.8}
+// The open sack for the down, in front of the table, where a tall screen sees it too.
+export const sackAt=[-2.02,-.8]
+// The top of the table and its edge towards the bench.
+const top=.767,edge=-1.896
 // How deep the women stand behind the table. Baruša is shorter and bent.
 const sunk=.4
 
@@ -37,10 +43,9 @@ function hood(head,color,edge){
 }
 // A round sheepskin cap.
 export function cap(){
- const g=new T.Group(),k=pieces(),rand=dice(41)
+ const g=new T.Group(),k=pieces()
  k.sheet(0x4a3628,40,10,(u,t)=>{const a=2*PI*u,r=lerp(.118,.1,t)*(1-smoothstep(t,.72,1)*.98);return [r*sin(a),.185+.115*Math.min(1,t*1.35),r*1.1*cos(a)-.008]})
- for(let i=0;i<150;i++){const a=i*2.4,t=(i%50)/50,r=.121;k.ball([0x8a7358,0x6f5a44,0xa08a6c][i%3],r*sin(a),.176+.045*t,r*1.1*cos(a)-.008,.014+.006*rand(),.012+.006*rand(),.014+.006*rand(),6)}
- k.build(g,'cap');return g
+ k.build(g,'cap');g.add(rim(.119,.199,.058));return g
 }
 // A woollen wrap over the shoulders of a woman, held together in front.
 function wrap(root,wool,edge){
@@ -61,14 +66,13 @@ export function plume(length=.055){
 }
 
 export function guests(play,havelka){
- const {scene}=play,rezka=play.woman(names.rezka,{...looks.rezka,habit:{start:3,greets:false}}),
-  barusa=play.woman(names.barusa,{...looks.barusa,habit:{start:11,greets:false}}),
+ const {scene}=play,rezka=play.woman(names.rezka,{...looks.rezka,wrists:true,habit:{start:3,greets:false}}),
+  barusa=play.woman(names.barusa,{...looks.barusa,wrists:true,habit:{start:11,greets:false}}),
   tonca=play.kid(names.tonca,true,{hair:0x3a2618,light:0x6a4628,eyes:0x4a3a26,vest:0x7e2f3a,skirt:0x35504c,apron:0xc6cab0,ribbon:0xd2a03a,scale:.0111}),
   fanynka=play.kid(names.fanynka,true,{hair:0xb27a42,light:0xdca866,eyes:0x5c7a8e,vest:0x55704a,skirt:0x7c4a34,apron:0xe6dcc8,scale:.0083})
  own(rezka.root,'rezka');own(barusa.root,'barusa')
  shawl(rezka.root,0x8a6a4a,0xc9a468);shawl(barusa.root,0x4d4a58,0x8d889a);const warm=[wrap(rezka.root,0x8a6a4a,0xc9a468),wrap(barusa.root,0x55525f,0x918ca0)]
- curls(havelka.root)
- const body=havelka.root.getObjectByName('shirt').parent,fur=body.getObjectByName('fleece')
+ const fur=lined(havelka.root)
  const hat=cap(),skull=havelka.root.getObjectByName('head').parent;skull.add(hat);const felt=havelka.root.getObjectByName('hat')
  const girls=[tonca,fanynka].map((a,i)=>{
   const [hips,standing,lap]=a.root.children[0].children,bust=hips.children[0],neck=bust.children.find(o=>o.position.y===113)
@@ -85,7 +89,7 @@ export function guests(play,havelka){
  const women=[rezka,barusa],kids=[tonca,fanynka],all={rezka,barusa,tonca,fanynka,havelka}
  for(const a of Object.values(all))a.away()
  for(const a of women)a.stroll(null)
- const at=v=>new V(v[0],level+v[1],v[2]),close=[new V(-.12,-1,.12),new V(.3,-1,-.1)]
+ const at=v=>new V(v[0],level+v[1],v[2]),close=[new V(-.12,-1,.12),new V(.3,-1,-.1)],broad=[new V(-.5,-.5,-.6),new V(.5,-.5,-.6)]
 
  // ---- On the road. Everybody has a step of their own.
  function walk(id,x,z,yaw,gone,speed){
@@ -93,7 +97,9 @@ export function guests(play,havelka){
   if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/(id==='tonca'?1.05:.72),1);return}
   warm[women.indexOf(a)].visible=true;a.stand(x,z,yaw);a.root.rotation.x=a.root.rotation.z=0;a.stroll(speed?gone:null)
  }
- function out(){for(const a of Object.values(all)){a.work?.(null);if(women.includes(a))a.stroll(null);a.hands?.(null);a.gaze?.(null);a.root.rotation.x=a.root.rotation.z=0;a.away()}fur.visible=hat.visible=true;felt.visible=false}
+ function out(){for(const a of Object.values(all)){a.work?.(null);if(women.includes(a))a.stroll(null);a.hands?.(null);a.gaze?.(null);a.root.rotation.x=a.root.rotation.z=0;a.away()}wintry()}
+ // Sheepskin and a cap instead of the wide hat.
+ function wintry(){fur.visible=hat.visible=true;felt.visible=false}
 
  // ---- In the room: by the door or at their places on the bench.
  function door(id,z=0,x=2.28){
@@ -102,13 +108,13 @@ export function guests(play,havelka){
  function seat(id){
   const a=all[id],x=places[id];if(id==='havelka')return
   if(kids.includes(a)){const g=girls[kids.indexOf(a)],s=g.standing.parent.scale.x;a.stand(x,wall,0,true,level+(id==='fanynka'?.6:.4775)-53*s);g.standing.visible=false;g.lap.visible=true;g.hood.visible=false}
-  else{warm[women.indexOf(a)].visible=false;a.stand(x,wall-.03,0,false,level-(id==='barusa'?.22:sunk));a.root.rotation.z=0}
+  else{warm[women.indexOf(a)].visible=false;a.stand(x,wall-.03,0,false,level-(id==='barusa'?.31:sunk));a.root.rotation.z=0}
  }
 
  // ---- Feathers: a heap on the table, tufts between their fingers, a sack by
  // the bench and a few that float whenever somebody breathes out.
  const down=new T.Group();down.visible=false;scene.add(down);down.position.y=level
- const white=new T.MeshStandardMaterial({color:0xf3eee2,roughness:.95,side:T.DoubleSide}),heapAt=[tx-.02,.768,tz+.17]
+ const white=new T.MeshStandardMaterial({color:0xf3eee2,roughness:.95,side:T.DoubleSide}),heapAt=[tx-.12,.768,tz+.17]
  let mound=null
  const heap=(x,z,r)=>{const f=1-hypot((x-heapAt[0])/(.42*r),(z-heapAt[2])/(.2*r));return f>0?.1*r*smoothstep(f,-.1,.9):0}
  {
@@ -125,7 +131,7 @@ export function guests(play,havelka){
   m.position.set(x,y,z);m.rotation.set(-PI/2+.55*(rand()-.4),rand()*6.3,.5*(rand()-.5),'YXZ');m.scale.setScalar(.7+.8*rand());m.updateMatrix();still.setMatrixAt(i,m.matrix)
  }
  still.frustumCulled=false;down.add(still)
- const sack=masonry();sack.ball('plaster',0xcabb98,-2.52,.24,-1.2,.25,.25,.23,18);sack.ball('plaster',0xc2b28d,-2.5,.46,-1.2,.13,.1,.12,14);sack.turned('stone',0x8a7650,-2.5,.5,-1.2,[[.1,0],[.105,.012],[.1,.024]],16);sack.ball('plaster',0xd2c4a3,-2.5,.56,-1.2,.12,.07,.11,14);sack.build(down,false)
+ const sack=masonry(),[sx,sz]=sackAt;sack.ball('plaster',0xcabb98,sx-.02,.24,sz,.25,.25,.23,18);sack.ball('plaster',0xc2b28d,sx,.46,sz,.13,.1,.12,14);sack.turned('stone',0x8a7650,sx,.5,sz,[[.1,0],[.105,.012],[.1,.024]],16);sack.ball('plaster',0xd2c4a3,sx,.56,sz,.12,.07,.11,14);sack.build(down,false)
  const flying=Array.from({length:22},(_,i)=>({x:0,y:-1,z:0,age:99,turn:i*1.7,own:rand()})),drift=new T.InstancedMesh(plume(.06),white,flying.length);drift.frustumCulled=false;down.add(drift)
  let turnNext=0
  // Lets one go, hang keeps it longer in the air.
@@ -136,48 +142,89 @@ export function guests(play,havelka){
  // ---- What each of them does while she reads.
  // work: stripping, bored: the head sinks, listen: the hands rest, lean: closer,
  // air: the hands stop above the table, cross and hug belong to one of them.
+ let working=false
  const mood={},state={},order=['tonca','barusa','fanynka','rezka']
  for(const [i,id] of order.entries()){mood[id]='work';state[id]={r:new V(),l:new V(),eye:new V(),lean:0,clock:i*.7,since:0,ready:false}}
+ // The women have jointed hands. At the table each of them has the point it
+ // touches, where the fingers go and where the palm looks.
+ const gloves={}
+ for(const id of ['rezka','barusa']){
+  const {root}=all[id],skin=root.getObjectByName('forearm1').parent.children.find(m=>m.isMesh&&m.visible&&!m.material.map&&m.material.color.r>.6).material.color
+  const hand=jointed(root,skin,{kinds:['loose','pinch'],bare:true,bent:true});hand.show(true);for(const s of [-1,1])root.getObjectByName('hand'+s).visible=false
+  gloves[id]={root,hand,shape:'loose',list:[-1,1].map(s=>({s,wrist:hand.wrists[s].position.clone(),goal:new V(),along:new V(0,0,1),palm:new V(0,-1,0),a:new V(),n:new V(),thumb:new V()}))}
+ }
+ play.extras.push(()=>{if(working)for(const g of Object.values(gloves))for(const o of g.list)g.hand.turn(o.along,o.thumb,o.s)})
+ // How the hands of each lie on the table: x from her place, height above the
+ // board and depth from its edge, then the fingers. The right one comes first.
+ const rests={
+  rezka:[[.02,.05,.165],[.05,.018,.17],[.9,.06,.34],[-.9,.1,.36]],
+  barusa:[[-.05,.018,.2],[-.02,.05,.19],[.6,.04,.7],[-.62,.02,.7]],
+  tonca:[[-.06,.022,.15],[.05,.022,.13]],
+  fanynka:[[-.055,.022,.05],[.055,.022,.06]]
+ }
  const gr=new V(),gl=new V(),ge=new V()
  function act(id,dt,t,reader){
-  const a=all[id],q=state[id],x=places[id],kid=kids.includes(a),small=id==='fanynka',z=wall+(small?.27:.34),what=mood[id];q.since+=dt
+  const a=all[id],q=state[id],x=places[id],kid=kids.includes(a),small=id==='fanynka',z=edge+(small?.04:.11),what=mood[id],rest=rests[id],glove=gloves[id];q.since+=dt
   const speed=what==='bored'?.45:what==='work'?1:0;q.clock+=dt*speed*(1+.11*sin(5*x))
-  const n=q.clock%1.7,go=smoothstep(n,.15,.65)-smoothstep(n,1.05,1.55),y=.855
-  gl.set(x+.075,y+.012,z);gr.set(x-.055-.05*go,y+.02+.1*go,z+.01-.03*go);ge.set(x,y-.02,z+.1)
-  if(what==='listen'||what==='lean'||what==='air')ge.copy(reader).setY(reader.y-level)
-  if(what==='listen'||what==='lean'){gl.set(x+.07,.82,z+.02);gr.set(x-.07,.82,z+.02)}
-  if(what==='air'){gl.set(x+.12,1.0+.004*sin(t*2+x),z+.05);gr.set(x-.1,1.03+.004*sin(t*1.7+x),z+.05)}
+  const n=q.clock%1.7,go=smoothstep(n,.15,.65)-smoothstep(n,1.05,1.55),y=small?.82:.805
+  const laid=what==='listen'||what==='lean',[right,left]=glove?.list??[]
+  gl.set(x+.03,y+.01,z);gr.set(x-.02-.06*go,y+.015+.085*go,z+.01-.03*go);ge.set(x,y-.02,z+.1)
+  if(glove){right.a.set(.6,-.25,.6);right.n.set(.25,-.35,-1);left.a.set(-.6,-.2,.6);left.n.set(-.25,-.35,-1)}
+  if(laid||what==='air')ge.copy(reader).setY(reader.y-level)
+  if(laid){
+   gr.set(x+rest[0][0],top+rest[0][1],edge+rest[0][2]);gl.set(x+rest[1][0],top+rest[1][1],edge+rest[1][2])
+   if(glove){right.a.set(...rest[2]);left.a.set(...rest[3]);right.n.set(0,-1,0);left.n.set(0,-1,0)}
+  }
+  if(what==='air'){gl.set(x+.09,.89+.004*sin(t*2+x),z);gr.set(x-.09,.92+.004*sin(t*1.7+x),z)}
   if(what==='bored')ge.set(x+.05*sin(t*.4+x),.62-.05*sin(t*.8+x*3),z-.02)
   // Forehead, breast, one shoulder and the other.
-  if(what==='cross'){const head=1.36,c=[[0,head,.13],[0,1.02,.17],[.14,1.13,.13],[-.13,1.13,.13],[-.01,1.0,.17]],s=min(3.999,max(0,(q.since-.3)/.62)),i=Math.floor(s),f=smoothstep(s-i,.1,.8);gr.set(x+lerp(c[i][0],c[i+1][0],f),lerp(c[i][1],c[i+1][1],f),wall+lerp(c[i][2],c[i+1][2],f));gl.set(x+.07,.84,wall+.24);ge.set(x,.9,z+.3)}
+  if(what==='cross'){
+   const c=[[0,1.235,.17],[0,.95,.2],[.12,1.04,.16],[-.11,1.04,.16],[-.01,.94,.2]],s=min(3.999,max(0,(q.since-.3)/.62)),i=Math.floor(s),f=smoothstep(s-i,.1,.8);gr.set(x+lerp(c[i][0],c[i+1][0],f),lerp(c[i][1],c[i+1][1],f),wall+lerp(c[i][2],c[i+1][2],f));gl.set(x+rest[1][0],top+.02,edge+rest[1][2]);ge.set(x,.9,z+.3)
+   if(glove){right.a.set(.6,.62,-.5);right.n.set(.1,-.4,-1);left.a.set(...rest[3]);left.n.set(0,-1,0)}
+  }
   // Fanynka takes hold of her mother's sleeve.
   if(what==='hug'){gr.set(x+.2,.98,wall+.12);gl.set(x+.23,.92,wall+.17);ge.copy(reader).setY(reader.y-level)}
   if(what==='work'||what==='listen'){
    const cycle=t*(1.3+.09*x)+x*9
    ge.x+=.23*max(0,sin(.32*cycle))**10
    ge.y+=.028*sin(cycle)
-   gr.y+=.006*sin(cycle);gl.y+=.005*sin(cycle+.4)
+   // Hands that lie on the board stay there.
+   if(what==='work'){gr.y+=.006*sin(cycle);gl.y+=.005*sin(cycle+.4)}
   }
   gr.y+=level;gl.y+=level;ge.y+=level
-  if(!q.ready){q.r.copy(gr);q.l.copy(gl);q.eye.copy(ge);q.ready=true}
+  const first=!q.ready
+  if(first){q.r.copy(gr);q.l.copy(gl);q.eye.copy(ge);q.ready=true}
   const pull=what==='work'||what==='bored'?14:6;for(const [p,g,k] of [[q.r,gr,pull],[q.l,gl,pull],[q.eye,ge,4]]){p.x=damp(p.x,g.x,k,dt);p.y=damp(p.y,g.y,k,dt);p.z=damp(p.z,g.z,k,dt)}
-  q.lean=damp(q.lean,what==='lean'?.17:what==='hug'?.05:what==='bored'?.06:0,3,dt)
-  if(kid){const {hips}=girls[kids.indexOf(a)];hips.rotation.x=q.lean+.009*sin(t*1.6+x*7);hips.rotation.z=damp(hips.rotation.z,what==='hug'?-.2:0,4,dt);a.hands([q.r,q.l],1,[0,1,.2]);a.gaze(q.eye,1)}
-  else{a.root.rotation.x=q.lean-(id==='barusa'?.17:0)+.006*sin(t*1.4+x*6);a.work({hands:[q.r,q.l],roll:[.6,.8],at:q.eye,heed:.95,poles:what==='cross'?close:undefined})}
+  q.lean=damp(q.lean,what==='lean'?.17:what==='listen'?.07:what==='hug'?.05:what==='bored'?.06:0,3,dt)
+  if(kid){const {hips}=girls[kids.indexOf(a)];hips.rotation.x=q.lean+.009*sin(t*1.6+x*7);hips.rotation.z=damp(hips.rotation.z,what==='hug'?-.2:0,4,dt);a.hands([q.r,q.l],1,laid?[0,1,0]:[0,1,.2]);a.gaze(q.eye,1)}
+  else{
+   a.root.rotation.x=q.lean-(id==='barusa'?.17:0)+.006*sin(t*1.4+x*6)
+   // Between the finger and the thumb there is a feather, or the palm lies down.
+   const held=what==='work'||what==='bored'||what==='air',shape=held?'pinch':'loose',[u,v,out]=held?[.1,.03,.06]:what==='cross'?[.1,0,.02]:[.07,0,.016]
+   if(glove.shape!==shape){glove.shape=shape;glove.hand.hold(shape)}
+   for(const o of glove.list){
+    o.along.lerp(o.a.normalize(),first?1:1-Math.exp(-9*dt)).normalize();o.palm.lerp(o.n.normalize(),first?1:1-Math.exp(-9*dt));o.palm.addScaledVector(o.along,-o.palm.dot(o.along)).normalize()
+    o.thumb.crossVectors(o.palm,o.along).multiplyScalar(o.s)
+    // The place of the hand that touches moves softly with the shape as well.
+    o.touch??=[u,v,out];[u,v,out].forEach((k,i)=>{o.touch[i]=damp(o.touch[i],k,9,dt)})
+    o.goal.copy(o.s<0?q.r:q.l).addScaledVector(o.along,-o.touch[0]).addScaledVector(o.thumb,-o.touch[1]).addScaledVector(o.palm,-o.touch[2])
+   }
+   a.work({hands:glove.list.map(o=>o.goal),at:q.eye,heed:.95,poles:what==='cross'?close:laid?broad:undefined})
+  }
   const i=order.indexOf(id),busy=what==='work'||what==='bored'||what==='air'
   for(const [j,p] of [[0,q.r],[1,q.l]]){const o=tufts[2*i+j];o.visible=busy;o.position.set(p.x+(j?-.01:.01),p.y-level+.012,p.z+.03);o.rotation.set(-.5,0,j?.5:-.5)}
   if(busy&&speed&&n<1.1&&n+dt*speed>=1.1&&random()<.3)loose(x,.95,z+.05,.1)
  }
  // In the autumn he still wears his wide hat and no sheepskin.
  fur.visible=hat.visible=false
- let working=false
  return {
   all,walk,out,door,seat,loose,hat,tufts,heapAt,mood,
   get working(){return working},
+  wintry,
   // In spring nobody wears a kerchief or fur.
   light(){for(const g of girls)g.hood.visible=false;for(const w of warm)w.visible=false;fur.visible=hat.visible=false},
   // Everybody at the table, or back out of the room.
-  gather(on){backs.visible=working=on;down.visible=on;for(const id of order)if(on){state[id].ready=false;mood[id]='work';seat(id)}},
+  gather(on){backs.visible=working=on;for(const g of Object.values(gloves)){if(!on){g.hand.hold('loose');g.shape='loose'}g.root.userData.palms=on?g.list.map(o=>o.wrist):null};down.visible=on;for(const id of order)if(on){state[id].ready=false;mood[id]='work';seat(id)}},
   // How much of the heap has flown up, from 0 to 1.
   sink(f){mound.scale.set(1-.45*f,1-.8*f,1-.4*f);still.count=Math.round(430-(430-150)*f)},
   // Only what they brought, while they are still coming in.
@@ -188,7 +235,7 @@ export function guests(play,havelka){
    if(working)for(const id of order)act(id,dt,t,reader);else for(const o of tufts)o.visible=false
    flying.forEach((f,i)=>{
     f.age+=dt;if(f.y>.015&&f.age<30){f.vy=damp(f.vy,-.17/f.hang,1.6,dt);f.y=max(.014,f.y+f.vy*dt);f.x+=(f.vx+.12*sin(f.age*2.1+f.turn))*dt;f.z+=(f.vz+.07*cos(f.age*1.7+f.turn))*dt
-     if(f.x>tx-.72&&f.x<tx+.72&&f.z>tz-.42&&f.z<tz+.42)f.y=max(f.y,.772)}
+     if(f.x>ends[0]-.04&&f.x<ends[1]+.04&&f.z>tz-.42&&f.z<tz+.42)f.y=max(f.y,.772)}
     m.position.set(f.x,f.y,f.z);m.rotation.set(-PI/2+.7*sin(f.age*2.1+f.turn)*(f.y>.02?1:.1),f.turn+.3*f.age*(f.y>.02?1:0),.5*sin(f.age*1.3),'YXZ');m.scale.setScalar(f.y>0&&f.age<30?1:0);m.updateMatrix();drift.setMatrixAt(i,m.matrix)
    });drift.instanceMatrix.needsUpdate=true
   }

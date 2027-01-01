@@ -2,6 +2,7 @@
 // little straw underfoot (borkov-boards.js), the bed under the window and an oven that is seldom hot. It stands at y=50. The
 // window looks south (+z), the door leads east to the hall.
 import * as T from 'three'
+import {siskin} from './borkov-siskin.js'
 import {masonry,dice} from './brno-masonry.js'
 import {washes,motes} from './brno-details.js'
 import {plastered,boards,floor,straw,plainCross} from './borkov-boards.js'
@@ -20,6 +21,8 @@ const wide=3,deep=2.5,high=2.28
 export const perchHeight=.3
 // The taller stool at her elbow, where the book lies.
 export const sideHeight=.61
+// Both ends of the table in x: four people sit side by side behind it.
+export const ends=[-2.5,-.645]
 export const inside={door:[2.35,.95],bed:[-1.75,1.93],head:[-2.35,1.95],floor:[-1.38,.86],kneel:[-1.3,.74],window:[-1.42,2.5],table:[-1.35,-1.5],ribbon:[-.86,1.5],side:[-2.05,1.23],oven:[2.2,-1.55],case:[-.56,1.12]}
 const sill=.94,pane=[.94,1]
 function painted(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map}
@@ -60,10 +63,10 @@ export function parlour(scene){
  for(const z of [near,back])plank(shade(oak),(left+right)/2,.31,z,right-left,.2,.04)
  k.box('plaster',0xcdbb93,(left+right)/2,.4,bz,right-left-.07,.2,.86);for(let i=0;i<40;i++){const x=left+.1+rand()*1.8;k.stick('stone',0xc9aa62,[x,.42,near-.012],[x+.06*(rand()-.5),.36+.05*rand(),near-.035],.004,.003,4)}
  // ---- Table with a bench along the wall, a stool, what is left of the bread.
- const [tx,tz]=inside.table
- for(let i=0;i<4;i++)plank(shade(oak),tx,.74,tz-.3+i*.2,1.35,.05,.192)
- for(const a of [-1,1])for(const b of [-1,1])plank(dark,tx+a*.56,.36,tz+b*.3,.075,.72,.075)
- for(const b of [-1,1])plank(dark,tx,.66,tz+b*.31,1.15,.1,.035)
+ const [tx,tz]=inside.table,long=ends[1]-ends[0],mid=(ends[0]+ends[1])/2
+ for(let i=0;i<4;i++)plank(shade(oak),mid,.74,tz-.3+i*.2,long,.05,.192)
+ for(const a of [-1,1])for(const b of [-1,1])plank(dark,mid+a*(long/2-.115),.36,tz+b*.3,.075,.72,.075)
+ for(const b of [-1,1])plank(dark,mid,.66,tz+b*.31,long-.2,.1,.035)
  plank(shade(old),tx+.05,.45,-deep+.24,2.5,.055,.34);for(const a of [-1,0,1])plank(dark,tx+.05+a*1.05,.22,-deep+.24,.07,.44,.28)
  const seat=masonry(),stool=new T.Group();stool.position.set(.02,0,-1.2);root.add(stool)
  seat.turned('wood',shade(old),0,.4,0,[[0,0],[.17,0],[.175,.04],[0,.045]],20);for(let i=0;i<3;i++){const a=i*2.1;seat.stick('wood',dark,[.15*cos(a),0,.15*sin(a)],[.09*cos(a),.41,.09*sin(a)],.017)}
@@ -194,7 +197,7 @@ export function parlour(scene){
   k.box('wood',0xb59164,x,x===left?1.08:.86,z,.078,.008,.078)
   k.stick('stone',0x473224,[x,.32,z-.039],[x,.32,z-.041],.009,.008,7)
  }
- for(const x of [tx-.56,tx+.56])for(let i=0;i<4;i++)k.stick('stone',iron,[x,.764,tz-.3+i*.2],[x,.767,tz-.3+i*.2],.006,.005,7)
+ for(const x of [ends[0]+.115,ends[1]-.115])for(let i=0;i<4;i++)k.stick('stone',iron,[x,.764,tz-.3+i*.2],[x,.767,tz-.3+i*.2],.006,.005,7)
  for(const y of [.4,1.5])for(let i=-2;i<=2;i++)k.box('stone',iron,wide+.011,y,dz+i*.18,.006,.014,.014)
  // Soil, kiln marks, a few seeds and the ties on the willow.
  k.turned('stone',0x422f21,...pot,[[0,.152],[.078,.15],[.079,.145]],22)
@@ -242,7 +245,7 @@ export function parlour(scene){
  const cord=new T.Mesh(new T.CylinderGeometry(.003,.003,1,7),rope)
  const handle=new T.Mesh(new T.SphereGeometry(.014,12,8),rope)
  handle.scale.y=1.5;bell.add(cord,handle)
- const startCord=new T.Vector3(0,-.48,0),hanging=new T.Vector3(-.125,-.61,.045),vertical=new T.Vector3(0,1,0)
+ const startCord=new T.Vector3(0,-.48,0),hanging=new T.Vector3(0,-.625,0),vertical=new T.Vector3(0,1,0)
  function pullCord(contact,f){
   const end=handle.position.copy(hanging)
   if(f>0)end.lerp(bell.worldToLocal(anchor.copy(contact)),f)
@@ -250,13 +253,7 @@ export function parlour(scene){
   cord.scale.y=anchor.subVectors(end,startCord).length()
   cord.quaternion.setFromUnitVectors(vertical,anchor.normalize())
  }
- const bird=new T.Group();bird.position.set(cage[0]+.01,cage[1]+.085,cage[2]);root.add(bird);const crown=new T.Group();crown.position.set(0,.052,.012);bird.add(crown)
- {
-  const b=masonry(),h=masonry(),olive=0x8f9440,yellow=0xc9c247,black=0x23231c
-  b.ball('stone',yellow,0,.032,.006,.021,.029,.026);b.ball('stone',olive,0,.038,-.012,.02,.026,.026);b.box('stone',black,0,.008,-.042,.013,.006,.04,0,.45);for(const s of [-1,1]){b.ball('stone',black,s*.02,.034,-.014,.005,.021,.026);b.ball('stone',yellow,s*.0225,.034,-.008,.004,.005,.017);b.stick('stone',0x6a5140,[s*.008,.008,.004],[s*.009,-.004,.006],.0016,.0014,4)}
-  h.ball('stone',yellow,0,.008,0,.017,.016,.018);h.ball('stone',black,0,.017,.002,.0135,.009,.0155);h.put('stone',new T.ConeGeometry(.0045,.015,6).rotateX(PI/2).translate(0,.007,.024),0xb9a58a);for(const s of [-1,1])h.ball('stone',0x0a0806,s*.0145,.011,.009,.0026)
-  b.build(bird,false);h.build(crown,false)
- }
+ const small=siskin(),bird=small.root,crown=small.head;bird.position.set(cage[0]+.01,cage[1]+.085,cage[2]);root.add(bird)
  // ---- The ribbon from the fair on the post at her feet.
  const ribbon=new T.Group();ribbon.position.set(right,.74,near-.005);root.add(ribbon)
  {
@@ -268,12 +265,12 @@ export function parlour(scene){
  // ---- Wear on the boards, smoke on the walls and shadows under the furniture.
  const marks=washes(root),age=dice(77)
  for(let i=0;i<44;i++)marks.spot(age()*5.6-2.8,.006,age()*4.6-2.3,.3+age(),.2+.6*age(),i%4?0x4a3520:0xc7ab7c,.05+.1*age()*(i%4?1:.4),age()*PI)
- for(const [x,z,w,d,a] of [[(left+right)/2,bz,2.7,1.7,.75],[tx,tz,1.9,1.2,.5],[tx,-deep+.24,3,.7,.55],[ox,oz,2.3,2.6,.7],[1.95,2.2,1.5,.9,.6],[.02,-1.2,.6,.6,.45],[0,-deep,6.4,.6,.4],[-wide,0,.6,5.2,.4],[wide,0,.6,5.2,.4]])marks.spot(x,.008,z,w,d,0x1d120a,a)
+ for(const [x,z,w,d,a] of [[(left+right)/2,bz,2.7,1.7,.75],[mid,tz,long+.55,1.2,.5],[tx,-deep+.24,3,.7,.55],[ox,oz,2.3,2.6,.7],[1.95,2.2,1.5,.9,.6],[.02,-1.2,.6,.6,.45],[0,-deep,6.4,.6,.4],[-wide,0,.6,5.2,.4],[wide,0,.6,5.2,.4]])marks.spot(x,.008,z,w,d,0x1d120a,a)
  // The cross, the candle and the mouth of the oven leave their trace on the lime.
  marks.spot(-wide+.004,1.78,bz+.012,.13,.78,0x2a1a0e,.5,PI/2,true);marks.spot(-wide+.005,1.88,bz+.012,.46,.13,0x2a1a0e,.5,PI/2,true)
  marks.spot(candle[0],1.75,-deep+.004,.7,1.2,0x4a3a2a,.16,0,true);marks.spot(ox-.518,1.17,oz+.2,.62,.36,0x1d140d,.55,-PI/2,true)
  for(const x of [left,right])for(const z of [near,back])marks.spot(x,.01,z,.32,.28,0x271804,.8)
- for(const a of [-1,1])for(const b of [-1,1])marks.spot(tx+a*.56,.009,tz+b*.3,.29,.26,0x211505,.9)
+ for(const a of [-1,1])for(const b of [-1,1])marks.spot(mid+a*(long/2-.115),.009,tz+b*.3,.29,.26,0x211505,.9)
  for(const [x,z,w] of [[pot[0],pot[2],.25],[wx-.5,deep-.105,.13]])marks.spot(x,sill+.006,z,w,w,0x271407,.8)
  marks.spot(candle[0],.766,candle[2],.25,.19,0x271407,.8)
  marks.spot(ox-.518,1.16,oz+.2,1.08,.67,0x26160d,.56,-PI/2,true)
@@ -329,7 +326,7 @@ export function parlour(scene){
  const anchor=new T.Vector3();pullCord(null,0)
  let song=0,rung=0,tug=0
  const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),bounce=new V(-.35,1.55,-.2),noon=new T.Color(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
- const solid=[[-3,-.78,1.36,2.5],[-2.1,-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
+ const solid=[[-3,-.78,1.36,2.5],[ends[0],-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
   root,look,ribbon,bird,cage,ink,stool,perch,pushed,side,sided,bell,table,
   // All three stools where they belong, whoever moved them last.
@@ -393,7 +390,7 @@ export function parlour(scene){
    bird.scale.y=1+.025*sin(t*4)+.065*max(0,sin(t*1.6))**18
    song=max(0,song-dt)
    const n=Math.floor(t*1.3),q=((sin(n*91.7)*4375.5)%1+1)%1
-   crown.rotation.y=T.MathUtils.damp(crown.rotation.y,1.7*(q-.5),14,dt);crown.rotation.x=song?-.35+.12*sin(t*31):.05
+   crown.rotation.y=T.MathUtils.damp(crown.rotation.y,1.7*(q-.5),14,dt);crown.rotation.x=song?-.35+.12*sin(t*31):.05;small.sing(song?.45+.55*sin(t*23):0)
    bird.position.y=cage[1]+.085+(song?.004*abs(sin(t*13)):0);bird.rotation.y=2.4+.5*sin(n*3.1)
   }
  }

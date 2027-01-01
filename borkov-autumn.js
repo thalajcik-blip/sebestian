@@ -106,11 +106,24 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  }
  // She takes the book from the stool, or puts it back (`away`). The eyes go along.
  const fetching=(away=false)=>({end:2.1,silent:true,
-  begin(){book('klin');lapped(away?1:0);girl.hold('work');girl.point([-1.99,.76,bz+.1]);girl.reach(true);girl.grip(1,under,away?.4:.7)},
+  begin(){book('klin');lapped(away?1:0);girl.hold('work');girl.point([-1.99,.76,bz+.19]);girl.reach(true);girl.grip(1,under,away?.4:.7)},
   act(dt,t){const f=away?1-smoothstep(t,.35,1.5):smoothstep(t,.75,1.95);lapped(f);if(away&&t>1.55&&t-dt<=1.55){audio.packSound('close');girl.hold('rest')}},
   view(){const f=away?1-smoothstep(play.time,.1,1.3):smoothstep(play.time,.75,2);sight(lerp(-2.02,-1.88,f),lerp(.6,.72,f),lerp(inside.side[1],bz-.03,f),.02)},
   finish(){girl.reach(false);if(away){book('zavrena');girl.hold('rest')}}
  })
+ // The open book in her lap is closed at `start`, then her left hand carries it
+ // to the stool. The left hand changes its hold at once and the right one goes
+ // around the edge, or their fingers would pass through the cover. It never stays on the blanket, where it would hang in the air.
+ // finish: shelved.
+ const shelving=2.2
+ function shelve(dt,t,start){
+  const at=s=>t>=start+s&&t-dt<start+s
+  if(at(0)){book('klin');girl.hold('work');girl.point([-1.98,.88,bz+.2]);girl.grip(1,under,.02);audio.packSound('close')}
+  if(at(.35)){girl.reach(true);girl.point([-1.99,.76,bz+.19])}
+  if(t>=start)lapped(1-smoothstep(t,start+.45,start+1.6))
+  if(at(1.7))girl.hold('rest')
+ }
+ function shelved(){girl.reach(false);book('zavrena');girl.hold('rest')}
  function book(state){volume.visible=state==='zavrena';open.visible=state==='otevrena'||state==='nad';volume.visible||=state==='klin';if(state==='klin')lapped(1);else if(volume.visible)room.lay(volume);else if(open.visible){open.position.set(-1.9,level+.845,bz);open.rotation.set(0,-PI/2,0);open.rotation.order='YXZ';open.rotation.x=.95;if(state==='nad'){open.position.set(-2.03,level+.905,bz);open.rotation.x=1.12}}}
 
  // ---- Both games are played with a finger over the whole picture.
@@ -238,7 +251,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  // do it before Christmas.
  scenes.zalozka=[
   {end:2.2,cut:'out',begin(){quiet=astray=true;girl.hold('work');girl.point([-1.9,.8,bz+.1],[-1.5,.84,bz-.32])},act(dt,t){const f=smoothstep(t,1.1,2);room.ribbon.rotation.z=.5*f;room.ribbon.position.y=.74-.05*f},view:()=>sight(-.86,.76,1.465,.55*smoothstep(play.time,.1,1.5))},
-  {end:3.2,cut:'in',begin(){book('otevrena');mark();girl.point([-1.92,.9,bz+.02]);girl.grip(1,'leaf');audio.packSound('page')},act(dt,t){if(t>1.9&&t-dt<=1.9){book('klin');girl.hold('rest');audio.packSound('close')}},view(){const f=smoothstep(play.time,1.6,2.6);sight(lerp(-1.86,-1.66,f),lerp(.72,.66,f),bz-.06*f,.02*play.time)}},
+  {end:1.9+shelving,cut:'in',begin(){book('otevrena');mark();girl.point([-1.965,.932,bz+.03]);girl.grip(1,'leaf');audio.packSound('page')},act(dt,t){shelve(dt,t,1.9)},finish:shelved,view(){const f=smoothstep(play.time,2.1,3.4);sight(lerp(-1.86,-2.02,f),lerp(.72,.6,f),lerp(bz,inside.side[1],f),.02)}},
   {...talk([ve,'Tancovat neumíme. Ale cestovat budeme.',.8,['lines-verunka',25.16,28.22,4]]),begin(){girl.watch(volume.position)},view:toHer,finish(){girl.watch(null);book('zavrena');quiet=astray=false;save('zalozka');settle(-1.35,-.45)}}
  ]
  let rung=0
@@ -358,7 +371,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  scenes.rano=farewell()
 
  // ---- The winter, played on the same stage.
- const stage={play,summer,yard,touch,audio,done,save,ended,refresh,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,hint,area,settle,enter,outside,inner,seated,sit,book,fetching,mark,reach,
+ const stage={play,summer,yard,touch,audio,done,save,ended,refresh,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,hint,area,settle,enter,outside,inner,seated,sit,book,fetching,shelve,shelved,shelving,mark,reach,
   // Her mother goes for wood or comes back to her seat by `sit()`.
   alone(){pilna.show(false);chores.hide()},pages:()=>open.position,toMother,toHer,near,both,side:beside,
   get year(){return year},set year(y){year=y},set astray(v){astray=v},set quiet(v){quiet=v}}

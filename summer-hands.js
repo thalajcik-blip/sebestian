@@ -131,8 +131,9 @@ function build(s,pose,skin){
 export const glove=(s,name,color,material)=>new T.Mesh(build(s,poses[name],color),material??new T.MeshStandardMaterial({color,roughness:.85}))
 
 // Replaces both hands. hold(name) picks a pose, turn() leads a wrist.
-// Below rolled sleeves the arm stays bare, without a cuff.
-export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=false}={}){
+// Below rolled sleeves the arm stays bare, without a cuff. bent is for wrists that
+// bend a lot, every hand then starts right at the joint.
+export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=false,bent=false}={}){
  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.72})
  const linen=new T.MeshStandardMaterial({color:0xefe4cb,roughness:.95,side:T.DoubleSide})
  const list=[-1,1].map(s=>{
@@ -143,7 +144,7 @@ export function hands(root,skin=0xe6b294,{kinds=['loose','rope','bowl'],bare=fal
   const wrist=new T.Group()
   wrist.position.copy(wristAt(s));elbow.add(wrist)
   const shapes=Object.fromEntries(Object.entries(poses).filter(([name])=>kinds.includes(name)&&(s===1||name==='loose'||name==='rope'||name==='pinch'||name==='card'||name==='pray')).map(([name,pose])=>{
-   const m=new T.Mesh(build(s,pose,skin),material)
+   const m=new T.Mesh(build(s,bent?{...pose,bent}:pose,skin),material)
    m.castShadow=m.receiveShadow=true;m.visible=name==='loose'
    wrist.add(m)
    return [name,m]

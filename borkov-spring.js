@@ -148,12 +148,13 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  ]
  // ---- Paní Pilná in the gate.
  const here=[.23,1.82],toHim=()=>shot([.62,1.62,.5],[here[0]-.04,1.5,here[1]],0,1.2),toLady=()=>shot([-.46,1.6,1.72],[gate[0]+.02,1.44,gate[1]],0,1.25),aside=()=>shot([2.8,1.5,2.5],[.1,1.2,.8],.008*play.time,1.25)
- const makesWay=path(gate,[-1.05,-1.0],0,1.35,.5,2.35)
+ // Where she waits beside the wicket. Whoever skips her way there must find the gate free.
+ const aside2=[-1.05,-1.0,1.35],makesWay=path(gate,aside2.slice(0,2),0,aside2[2],.5,2.35)
  scenes.pozde=[
   {...talk([mother,'Jdete pozdě, pane Kubínku.',.3,['late',.55,2.95,4.9]],[me,'Vím. Slíbil jsem Vánoce. Stonal jsem a nedal jsem vědět. To je moje vina.',.4,['late',3.38,10.5,3]],[mother,'Čekala na vás do Vánoc. Pak přestala.',.6,['late',10.75,13.95,1.8]],[me,'Přestala čekat?',.3,['late',14.16,15.6,3.6]]),
    begin(){put(...here,PI);d.x=.98;d.z=1.75;d.yaw=-PI/2-.4;dog.pose('sit',false);lady.stand(...gate,0)},view:(who,t,first)=>first&&t<1.6?aside():who===mother?toLady():toHim()},
   {...talk([mother,'Přestala vás potřebovat.',.7,['late',15.98,17.85,4.6]],[mother,'Běžte se podívat.',1.3,['late',18.42,19.85,9.2],{sign:'afar',hold:1}]),act(dt,t){smile=smoothstep(t,2.3,3.6)},view:()=>shot([.5,1.58,1.42],[gate[0],1.46,gate[1]],.02*play.time,1.25)},
-  {end:3,view:aside,act(dt,t){makesWay(lady,t)},finish(){lady.stroll(null);play.land(...here,PI);save('pozde')}}
+  {end:3,view:aside,act(dt,t){makesWay(lady,t)},finish(){lady.stroll(null);lady.stand(...aside2);play.land(...here,PI);save('pozde')}}
  ]
  spots.push({near:()=>on&&done.has('pozde')&&!done.has('plno')&&!summer.inside&&close(at.window[0],at.window[1]+.8,1.9),prompt:()=>'Nahlédnout do okna',act(){play.begin('plno')}},
   {near:()=>on&&done.has('pozde')&&!done.has('plno')&&!summer.inside&&close(at.door[0],at.door[1]+.5,1.5),prompt:()=>'Vejít do světnice',act(){play.begin('plno')}})
@@ -323,7 +324,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   begin(){
    on=true;before??=play.remarks.away;kept.add(flower.root);kept.add(beads);late.cold.stay();play.remarks.away=['Dneska ne. Už jednou jsem přišel pozdě.',['lines-sebestian',17.43,20.5,-.1]];play.remarks.run=['Kam ten spěch? Chalupa neuteče.',['lines-sebestian',20.76,23.6,2]];const next=order.find(id=>!done.has(id));load.visible=false
    if(next==='pozde'||next==='plno'){
-    outdoors('jaro');d.state='heel';lady.stand(...next==='pozde'?[...gate,0]:[-1.05,-1.0,1.35])
+    outdoors('jaro');d.state='heel';lady.stand(...next==='pozde'?[...gate,0]:aside2)
     const p=next==='pozde'?[...way(to),PI/2]:[.1,-1.9,PI];d.x=p[0]+.8;d.z=p[1]+.4;return p
    }
    // Nothing else has to happen, so he stands by her and may look around.

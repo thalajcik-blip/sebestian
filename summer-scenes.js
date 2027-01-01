@@ -76,8 +76,9 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   return a
  }
  // The sister leans on her stick, other women keep one hand on the belt.
+ // look.wrists ends her forearms there and the caller adds the hands.
  function woman(name,look,sister=false){
-  const v=villager(scene,template,0,true,sister,{standing:true,z:0,yaw:0,look:{name,...look}})
+  const v=villager(scene,template,0,true,sister,{standing:true,z:0,yaw:0,wrists:look.wrists,look:{name,...look}})
   let work=null,led=false
   const a=actor(name,v.root,(dt,time,talking,mouth,bow)=>{
    work?.release()
