@@ -148,8 +148,9 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  ]
  // ---- Paní Pilná in the gate.
  const here=[.23,1.82],toHim=()=>shot([.62,1.62,.5],[here[0]-.04,1.5,here[1]],0,1.2),toLady=()=>shot([-.46,1.6,1.72],[gate[0]+.02,1.44,gate[1]],0,1.25),aside=()=>shot([2.8,1.5,2.5],[.1,1.2,.8],.008*play.time,1.25)
- // Where she waits beside the wicket. Whoever skips her way there must find the gate free.
- const aside2=[-1.05,-1.0,1.35],makesWay=path(gate,aside2.slice(0,2),0,aside2[2],.5,2.35)
+ // Where she waits, out on the road beside the post: the open wicket bars the way into
+ // the yard on that side. Whoever skips her way there must find the gate free.
+ const aside2=[-.9,.7,1.0],makesWay=path(gate,aside2.slice(0,2),0,aside2[2],.5,2.35)
  scenes.pozde=[
   {...talk([mother,'Jdete pozdě, pane Kubínku.',.3,['late',.55,2.95,4.9]],[me,'Vím. Slíbil jsem Vánoce. Stonal jsem a nedal jsem vědět. To je moje vina.',.4,['late',3.38,10.5,3]],[mother,'Čekala na vás do Vánoc. Pak přestala.',.6,['late',10.75,13.95,1.8]],[me,'Přestala čekat?',.3,['late',14.16,15.6,3.6]]),
    begin(){put(...here,PI);d.x=.98;d.z=1.75;d.yaw=-PI/2-.4;dog.pose('sit',false);lady.stand(...gate,0)},view:(who,t,first)=>first&&t<1.6?aside():who===mother?toLady():toHim()},
@@ -265,7 +266,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  }
  const hush=()=>{for(const [one] of sung)one(1.6);sung=[];since=-1;round=0}
  const sings=name=>since>=0&&since<verse*2.9&&since>(voicesOf[name]??99)
- const trail=new T.CatmullRomCurve3([[at.door[0]-.1,at.door[1]+.8],[1.3,-8],[.3,-4],[.06,-1],[-.05,1.4],[-1.5,3.1],[-5,road(-5)],[-9,road(-9)],[-14,road(-14)]].map(([x,z])=>new V(x,0,z)),false,'centripetal'),long=trail.getLength(),spot=new V(),stride=1.18
+ const trail=new T.CatmullRomCurve3([[at.door[0]-.1,at.door[1]+.8],[1.3,-8],[.3,-4],[.24,-1.1],[.1,.3],[-.05,1.4],[-1.5,3.1],[-5,road(-5)],[-9,road(-9)],[-14,road(-14)]].map(([x,z])=>new V(x,0,z)),false,'centripetal'),long=trail.getLength(),spot=new V(),stride=1.18
  let gone=0,ahead=false
  function outside(){
   outdoors('navecer');gone=0;hush();ebb=1;trail.getPointAt(0,spot);put(spot.x,spot.z,0);d.state='wait';d.x=.98;d.z=-1.2;d.yaw=.2;dog.pose('sit',false);lady.stand(-1.05,-1.0,1.0);load.visible=false
