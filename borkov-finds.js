@@ -12,6 +12,8 @@ import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
 import {calendar,may,seven} from './borkov-keepsakes.js'
 import {mugAt} from './borkov-beads.js'
+import {leaves} from './borkov-saints.js'
+import {pictureMap} from './pictures.js'
 import {crutchModel,height} from './borkov-crutch.js'
 import {at} from './pastouska.js'
 import {talk} from './borkov-summer.js'
@@ -35,7 +37,7 @@ const spoken=entries.map(([,,story],i)=>i===2?'Dvanáctého května: „Dnes pr�
  ['finds-sebestian',12.42,16.95,-1.3],['finds-verunka',10.9,15.15,4.4],['finds-verunka',15.2,19.6,3.8],['finds-sebestian',17.15,27,1.7]
 ]
 
-export function finds({play,summer,late,last,audio,done,changed}){
+export function finds({play,summer,late,last,audio,done,changed,pictures}){
  const {scene,cam,pos,player,scenes,spots,close,shot,put}=play,{room,girl,voice}=summer,{view}=summer.stage,{stage}=late,{sight,settle}=stage
  const book=journal(audio,'',entries,'Borkov'),found=book.found,gold=glint(),bz=inside.bed[1]
  const has=i=>found.has(i),record=i=>{if(!has(i)){book.record(i);changed()}}
@@ -113,15 +115,27 @@ export function finds({play,summer,late,last,audio,done,changed}){
  // From her eyes down to the twelfth of May, straight above the page so that
  // its lines stay level.
  const from=new V(),aimed=new V(),off=new V()
- const overDay=(f,push=0)=>{
-  sight(...page);from.copy(cam.position);const d=almanac.day(12),far=max(1,.64/cam.aspect)
-  aimed.set(page[0],level+page[1],page[2]).lerp(d,f);off.set(0,1,0).applyQuaternion(almanac.root.quaternion).multiplyScalar(.18*far-push).add(d)
+ const overDay=(f,push=0,leaf=almanac,day=12)=>{
+  sight(...page);from.copy(cam.position);const d=leaf.day(day),far=max(1,.64/cam.aspect)
+  aimed.set(page[0],level+page[1],page[2]).lerp(d,f);off.set(0,1,0).applyQuaternion(leaf.root.quaternion).multiplyScalar(.18*far-push).add(d)
   cam.position.lerpVectors(from,off,f);cam.lookAt(aimed)
  }
  scenes.nalez2=[
   {end:1.9,begin(){girl.hold('book');stage.book('');audio.packSound('page');almanac.show([page[0],level+page[1],page[2]])},view:()=>overDay(smoothstep(play.time,.3,1.8))},
-  {...line(2,1),view:()=>overDay(1,.004*play.time),finish(){almanac.show(null);stage.book('zavrena');audio.packSound('close');record(2);settle(-1.6,-.35)}}
+  {...line(2,1),view:()=>overDay(1,.004*play.time),finish(){almanac.show(null);stage.book('zavrena');audio.packSound('close');record(2);if(!pictures.stage)toCalendar();else settle(-1.6,-.35)}}
  ]
+ // Once found, the calendar opens again at the day that is asked next.
+ // One of them peeps out, and after the find she keeps her eyes on it.
+ const toCalendar=()=>{girl.hold('rest');settle(-.3,-.94)}
+ // A page is made when it is the next one to be opened, most of them never are.
+ const pages=[],nextPage=()=>pages[pictures.leaf]??=(o=>{girl.leaf(o.root,.116,.082,.003);return o})(calendar(scene,leaves[pictures.leaf]));let leafed=null,day=19
+ const loose=new T.Mesh(new T.PlaneGeometry(.082,.123),new T.MeshStandardMaterial({map:pictureMap('journal-art/saint-martin.webp',4),roughness:.9,side:T.DoubleSide}));loose.rotation.set(-PI/2,0,-.35);loose.position.set(.075,.0035,.045);closed.add(loose)
+ scenes.obrazky=[
+  {end:1.7,begin(){leafed=nextPage();day=pictures.day;girl.hold('book');stage.book('');audio.packSound('page');leafed.show([page[0],level+page[1],page[2]])},view:()=>overDay(smoothstep(play.time,.2,1.6),0,leafed,day),},
+  {game:{get open(){return pictures.open},show(){pictures.ask(changed,()=>play.next())}},view:()=>overDay(1,0,leafed,day)},
+  {end:.1,view:()=>overDay(1,0,leafed,day),finish(){leafed.show(null);stage.book('zavrena');settle(-1.6,-.35)}}
+ ]
+ late.offer('obrazky',{at:list[2].thing.at,r:.4,get prompt(){return autumn()&&has(2)?['Prohlédnout obrázky','Prohlédnout další obrázky'][pictures.stage]??'Prohlédnout obrázky':''},act(){play.begin('obrazky')}})
  const into=()=>{const [x,y,z]=mugAt,far=max(1,.86/cam.aspect);girl.eyes(false);cam.position.set(x-.1*far,level+y+.27*far,z-.03);cam.up.set(0,1,0);cam.lookAt(x,level+y+.02,z)}
  scenes.nalez3=[
   {end:.5,cut:'out',view:()=>sight(inside.table[0]+.22,.8,inside.table[1]-.18,1.6*smoothstep(play.time,0,.5)),finish(){late.rosary.money(mugAt);voice.coin(.9)}},
@@ -139,10 +153,11 @@ export function finds({play,summer,late,last,audio,done,changed}){
 
  let writer=''
  play.extras.push((dt,t)=>{
+  if(late.on&&has(2)&&!pictures.open)nextPage()
   const his=!late.on;if(writer!==String(his)){writer=String(his);book.own(his?'Šebestiánův deník':'Verunčin deník',his?'his':'hers')}
   // In summer the bell is still on the cow, in autumn it goes with her.
-  bell.visible=last.on&&!summer.inside;names.visible=last.on&&summer.inside&&last.free;closed.visible=late.on&&!late.outside&&!almanac.root.visible&&!summer.almanac.root.visible;girl.under(beside[0],beside[1]-.001,beside[2],+closed.visible,1)
+  bell.visible=last.on&&!summer.inside;names.visible=last.on&&summer.inside&&last.free;loose.visible=has(2)&&pictures.stage<2;closed.visible=late.on&&!late.outside&&!almanac.root.visible&&!leafed?.root.visible&&!summer.almanac.root.visible;girl.under(beside[0],beside[1]-.001,beside[2],+closed.visible,1)
   for(const s of list){const on=here(s)&&!play.busy;s.star.visible=on;if(on)s.star.scale.setScalar((s.id===4?.24:s.id===6||s.id===3?.22:.15)*(1+.13*sin(t*3.1+s.id)))}
  })
- return {book,entries,list:()=>[...found],restore(ids){for(const i of ids??[])if(entries[i])found.add(i);book.count()}}
+ return {book,entries,toCalendar,list:()=>[...found],restore(ids){for(const i of ids??[])if(entries[i])found.add(i);book.count()}}
 }

@@ -63,12 +63,12 @@ export const certificate=()=>sheet(.25,.32,(x,w,h)=>{
 },.35)
 
 // ---- The calendar, open at December or at another month. It lies with the top of
-// its page to -z. A month may bring one note that can be read, as [day, text].
+// its page to -z. A month may bring one note that can be read, as [day, text, font], or several in `notes`.
 const half=[.112,.158],rows=16,days={4:'Barbory',6:'Mikuláše',8:'Početí P. Marie',13:'Lucie',21:'Tomáše ap.',24:'Adama a Evy',25:'Narození Páně',26:'Štěpána',27:'Jana ev.',28:'Mláďátek',31:'Silvestra'}
 const december={title:'Prosinec',days,red:25,ring:true}
 export const may={title:'Květen',days:{1:'Filipa a Jakuba',3:'Nalezení sv. Kříže',4:'Floriána',13:'Serváce',14:'Bonifáce',16:'Jana Nepomuckého',25:'Urbana',30:'Ferdinanda'},note:[12,'Dnes pršelo a já to slyšela první.']}
 const spotOf=day=>{const right=day>rows,i=(day-1)%rows;return [right?.037:-.075,-.0525+i*.0079,right]}
-export function calendar(scene,{title,days,red,ring:ringed,note}=december){
+export function calendar(scene,{title,days,count=31,red,ring:ringed,note,notes=note?[note]:[]}=december){
  const root=new T.Group();root.visible=false;root.rotation.order='YXZ';scene.add(root)
  const W=1024,H=Math.round(W*half[1]/(2*half[0])),c=document.createElement('canvas');c.width=W;c.height=H
  {
@@ -76,11 +76,11 @@ export function calendar(scene,{title,days,red,ring:ringed,note}=december){
   // Thumbed corners, for she knows it by heart.
   for(const a of [0,W]){const g=x.createRadialGradient(a,H,10,a,H,250);g.addColorStop(0,'#8b6b3e90');g.addColorStop(1,'#8b6b3e00');x.fillStyle=g;x.fillRect(0,0,W,H)}
   const g=x.createLinearGradient(W/2-70,0,W/2+70,0);g.addColorStop(0,'#6b512e00');g.addColorStop(.5,'#5a4326a0');g.addColorStop(1,'#6b512e00');x.fillStyle=g;x.fillRect(W/2-70,0,140,H)
-  x.fillStyle='#33271d';x.textAlign='center';x.font='600 50px Georgia,serif';x.fillText(title,W/4+6,66);x.font='italic 25px Georgia,serif';x.fillText('má 31 dní',W*3/4,60);x.fillRect(54,86,W/2-108,2);x.fillRect(W/2+54,86,W/2-108,2)
+  x.fillStyle='#33271d';x.textAlign='center';x.font='600 50px Georgia,serif';x.fillText(title,W/4+6,66);x.font='italic 25px Georgia,serif';x.fillText(`má ${count} dní`,W*3/4,60);x.fillRect(54,86,W/2-108,2);x.fillRect(W/2+54,86,W/2-108,2)
   x.textAlign='left'
-  for(let d=1;d<=31;d++){
+  for(let d=1;d<=count;d++){
    const [mx,mz,right]=spotOf(d),X=(right?W/2:0)+50,Y=py(mz)+9,feast=days[d];x.globalAlpha=1;x.font=(feast?'600 ':'')+'26px Georgia,serif';x.fillStyle=d===red?'#9a3428':'#33271d';x.fillText(d+'.',X,Y)
-   if(note?.[0]===d){x.save();x.fillStyle='#1d2a3c';x.font=`700 29px ${script}`;x.fillText(note[1],X+42,Y+1,W/2-X-60);x.restore();continue}
+   const own=notes.find(n=>n[0]===d);if(own){x.save();x.fillStyle='#1d2a3c';x.font=own[2]??`700 29px ${script}`;x.fillText(own[1],X+42,Y+1,W/2-110);x.restore();continue}
    if(feast)x.fillText(feast,X+56,Y);else{x.globalAlpha=.5;x.fillRect(X+56,Y-9,60+90*rand(),7)}
    // Something she has added to the day, in pencil.
    if(rand()<.62&&!(ringed?d>22&&d<28:d===11||(feast?.length??0)>14)){x.globalAlpha=.55;x.strokeStyle='#4d5560';x.lineWidth=1.8;x.beginPath();let u=X+262,l=40+110*rand();x.moveTo(u,Y-6);while(l>0){const s=5+7*rand();x.quadraticCurveTo(u+s*.5,Y-6-11*rand(),u+s,Y-6+3*rand());u+=s+(rand()<.16?8:0);l-=s}x.stroke()}

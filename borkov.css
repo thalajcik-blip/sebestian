@@ -96,3 +96,101 @@ html[data-chapter="5"]:not(.touch) body.singing article:not(:empty){bottom:max(1
 #whistle .again[hidden]{display:none}
 #whistle .count{color:#f3ce88;font-size:13px;font-variant-numeric:tabular-nums}
 #sackTarget{position:absolute;translate:-50% -110%;border-radius:16px;background:#281a10d9;color:#ffe4ab;padding:5px 10px;white-space:nowrap;pointer-events:none;font:600 14px system-ui}
+
+/* Pictures in the calendar: one sheet of paper with the day, three pictures under
+   it. One typeface throughout, and blue italics are always Verunka's own words. */
+#saints{--ink:#33271d;--hers:#2f4a6d;--light:#fff0cf;user-select:none;-webkit-user-select:none;box-sizing:border-box;width:min(760px,94vw);max-width:none;max-height:100dvh;padding:10px 0;overflow:visible;border:0;background:none;color:var(--light);font-family:Georgia,serif;text-align:center}
+#saints:not([open]),#saints [hidden]{display:none!important}
+#saints::backdrop{background:#160c06d9}
+#saints h2{margin:0;outline:0;font:600 clamp(23px,4dvh,31px)/1.2 Georgia,serif;letter-spacing:0;text-transform:none;color:inherit}
+#saints header p{margin:4px 0 clamp(8px,1.8dvh,16px);min-height:1.4em;font:clamp(17px,2.5dvh,20px)/1.4 Georgia,serif;color:inherit}
+#saints button{margin:0;letter-spacing:0;text-transform:none;font-family:inherit;font-weight:400;color:inherit;cursor:pointer}
+#saints button:focus-visible{outline:3px solid #e0a33c;outline-offset:3px}
+#saints .sheet{display:grid;grid-template-columns:auto 1fr;gap:clamp(18px,4vw,34px);align-items:center;box-sizing:border-box;min-height:clamp(190px,33dvh,270px);padding:clamp(12px,2.2dvh,20px) clamp(18px,4vw,34px);border-radius:3px;color:var(--ink);background:#f4ead0;box-shadow:0 10px 34px #0009;text-align:left}
+#saints .frame{box-sizing:border-box;width:clamp(104px,18.5dvh,152px);aspect-ratio:2/3;border:2px dashed #6b512e70;border-radius:6px;background:#6b512e14}
+#saints .frame:has(.picture){border:0;background:none}
+#saints .words p{margin:0;font:clamp(19px,2.9dvh,23px)/1.4 Georgia,serif;color:inherit;text-wrap:balance}
+#saints .words .date{font-size:clamp(17px,2.4dvh,19px);color:#9a3428}
+#saints h3{position:relative;margin:1px 0 8px;font:600 clamp(26px,4.4dvh,34px)/1.2 Georgia,serif;letter-spacing:0;text-transform:none;color:inherit}
+#saints h3 i{display:block;width:166px;height:32px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 20' fill='none' stroke='%234d5560' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='1.7' d='M3 13 11 5l-2 11L20 4l-3 13L29 4l-4 12L38 5l-4 12L47 3l-4 14L56 5l-3 11L66 4l-4 13L75 4l-3 13L84 5l-3 11L94 4l-3 12 9-9'/%3E%3Cpath stroke-width='1.3' d='M2 8c18 5 30-3 48 2s34-4 52 0M4 14c22-5 38 3 56-2s28 3 40-1'/%3E%3C/svg%3E") 0 50%/contain no-repeat}
+#saints .words .hers{visibility:hidden;margin-top:10px;font-style:italic;color:var(--hers)}
+#saints[data-view=told] .hers{visibility:visible}
+#saints .tray{position:relative;margin-top:clamp(12px,2.4dvh,22px)}
+#saints .tray:has(.choices:empty){min-height:60px}
+#saints .choices{display:flex;justify-content:center;gap:clamp(12px,3vw,28px)}
+#saints .choices button{width:clamp(96px,23dvh,172px);padding:0;border:0;border-radius:6px;background:none;transition:translate .15s,opacity .25s}
+#saints .choices button:hover{translate:0 -5px}
+#saints .choices .no{opacity:.28;cursor:default;translate:none;animation:sway .32s}
+#saints[data-view=told] .choices button{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+#saints .choices.names{flex-wrap:wrap}
+#saints .choices.names button{width:auto;min-width:200px;min-height:62px;padding:10px 20px;color:var(--ink);background:#f4ead0;font-size:21px;box-shadow:0 2px 7px #0006}
+#saints .next{position:absolute;inset:0;width:max-content;min-width:210px;height:60px;margin:auto!important;padding:0 30px;border:0;border-radius:8px;color:#40230d;background:#ffdf9a;font-size:21px;font-weight:600}
+#saints .next:hover{background:#ffe9b8}
+#saints footer{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:clamp(10px,2dvh,18px)}
+#saints .steps{display:flex;gap:9px}
+#saints .steps:empty{display:none}
+#saints .steps i{box-sizing:border-box;width:11px;height:11px;border:1.5px solid #fff0cf90;border-radius:50%}
+#saints .steps .on{background:#ffdf9a;border-color:#ffdf9a}
+#saints .steps .now{box-shadow:0 0 0 3px #ffdf9a60;border-color:#ffdf9a}
+#saints footer button{min-height:44px;padding:8px 20px;border:1px solid #fff0cf70;border-radius:6px;background:none;font-size:16px;line-height:1.2}
+#saints footer button:hover{background:#fff0cf1c}
+#saints footer .ready,#saints footer .ready:hover{color:#40230d;background:#ffdf9a;border-color:#ffdf9a;font-weight:600}
+#saints .all{display:none}
+#saints[data-view=all]{width:min(980px,94vw)}
+/* Six pictures in a row, four where the screen is tall. */
+#saints .all{--n:6;--w:clamp(88px,17dvh,126px);--gap:20px}
+#saints[data-view=all] .all{display:flex;flex-wrap:wrap;justify-content:center;gap:12px var(--gap);max-width:calc(var(--n)*(var(--w) + var(--gap)));margin:auto}
+#saints[data-view=all] :is(.sheet,.tray){display:none}
+#saints .all button{width:var(--w);padding:0;border:0;border-radius:6px;background:none}
+#saints .all span{display:block;margin-top:5px;font-size:16px;line-height:1.25}
+/* Her drawing in green pencil beside his name. */
+#saints .almara{width:38px;height:43px;margin:-12px 0 -8px 14px;vertical-align:middle;overflow:visible;fill:none;stroke:#4f7a4a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#saints .almara.drawn path{stroke-dasharray:1;animation:saint-draw .45s both}
+#saints .almara.drawn path:nth-child(2){animation-delay:.5s}
+#saints .almara.drawn path:nth-child(3){animation-delay:.95s}
+#saints .almara.drawn path:nth-child(4){animation-delay:1.4s}
+#saints .almara.drawn path:nth-child(5){animation-delay:1.85s}
+@keyframes saint-draw{from{stroke-dashoffset:1;opacity:0}1%{opacity:1}to{stroke-dashoffset:0}}
+/* One picture, painted or still waiting for its painting. */
+#saints .picture{position:relative;display:block;width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:4%/2.7%;background:#f6ecd2;box-shadow:0 2px 7px #0006}
+#saints .picture>img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+@media(orientation:portrait){#saints .all{--n:4;--w:min(20vw,14dvh)}}
+@media(max-width:620px){
+ #saints h2{font-size:min(6.6vw,27px)}
+ #saints .sheet{gap:14px;padding:14px 12px 14px 14px;min-height:236px}
+ #saints .frame{width:min(27vw,112px)}
+ #saints h3{font-size:25px}
+ #saints .words p{font-size:18px}
+ #saints .choices{gap:3vw}
+ #saints .choices button{width:min(29vw,20dvh)}
+ #saints .choices.names{flex-direction:column;gap:10px}
+ #saints .choices.names button{width:100%;min-height:56px}
+ #saints .all{--gap:10px}
+ #saints .steps{gap:5px}
+ #saints footer{gap:16px}
+ #saints .sheet{position:relative}
+ #saints h3{position:static}
+ #saints .almara{position:absolute;right:16px;bottom:16px;margin:0}
+}
+/* A phone held sideways or a low window: the day on the left, the choice beside it. */
+@media(max-height:560px) and (orientation:landscape){
+ #saints{width:min(1040px,96vw);padding:4px 0}
+ #saints[data-view=ask],#saints[data-view=told]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:22px;align-items:center}
+ #saints header,#saints footer{grid-column:1/3}
+ #saints h2{font-size:22px}
+ #saints header p{margin:0 0 6px;font-size:17px}
+ #saints .sheet{gap:14px;min-height:206px;padding:10px 14px}
+ #saints .frame{width:clamp(84px,24dvh,124px)}
+ #saints h3{font-size:24px;margin-bottom:4px}
+ #saints .words p{font-size:17px}
+ #saints .words .hers{margin-top:6px}
+ #saints .tray{margin:0}
+ #saints .choices{gap:12px}
+ #saints .choices button{width:min(15vw,34dvh)}
+ #saints .choices.names{flex-direction:column;gap:10px}
+ #saints .choices.names button{width:100%;min-height:54px}
+ #saints .all{--w:min(13vw,19dvh);--gap:16px;row-gap:6px!important}
+ #saints .all span{margin-top:2px;font-size:14px}
+ #saints footer{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){#saints .choices .no,#saints .almara.drawn path{animation:none}#saints .choices button{transition:none}}

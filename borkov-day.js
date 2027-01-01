@@ -19,6 +19,7 @@ import {byre} from './cow.js'
 import {pen} from './goat.js'
 import {finds} from './borkov-finds.js'
 import {pastimes,marks,timber} from './borkov-joy.js'
+import {pictures as saints} from './borkov-saints.js'
 
 // steps finish a task, guests is how many people have come to sit by her then.
 const tasks=[
@@ -50,6 +51,8 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   if(done.has('branka'))done.add('slib')
   if(invited.some(id=>done.has(id)))done.add('kroky')
  }
+ // The pictures of saints in the calendar. ?kalendar on a trial goes straight to them.
+ const pictures=saints(touch,audio),leafing=new URLSearchParams(location.search).get('kalendar')
  const resumed=done.size>0,has=ids=>!!ids&&ids.every(id=>done.has(id))
  const [template]=await Promise.all([roadman(scene),kennel(),byre(),pen(),timber()])
  scene.remove(template.root);articulation(template.root,false)(0)
@@ -63,7 +66,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const rows=tasks.map(()=>{const li=document.createElement('li');li.append(document.createElement('i'),'');ul.append(li);return li})
  const pastime=document.createElement('small');pastime.innerHTML='Pro radost <span id="extraCount"></span>'
  const joys=document.createElement('ul');joys.className='extras';joys.setAttribute('aria-label','Pro radost')
- const extras=marks.map(mark=>{const li=document.createElement('li');li.innerHTML='<i></i><span></span><span></span>';li.dataset.mark=mark;joys.append(li);return li})
+ const extras=[...marks,'G'].map(mark=>{const li=document.createElement('li');li.innerHTML='<i></i><span></span><span></span>';li.dataset.mark=mark;joys.append(li);return li})
  const clock=document.createElement('small');list.append(pastime,joys,clock)
  const expand=open=>{list.hidden=!open;button.setAttribute('aria-expanded',String(open))}
  button.onclick=()=>expand(list.hidden)
@@ -98,7 +101,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
    const [icon,label,detail]=extras[i].children
    icon.textContent=finished?'✓':extras[i].dataset.mark;label.textContent=name;detail.textContent=finished?'':place;extras[i].className=finished?'checked':''
   })
-  $('#extraCount').textContent=pleased.filter(r=>r[1]).length+' / 6'
+  $('#extraCount').textContent=pleased.filter(r=>r[1]).length+' / '+pleased.length
   clock.textContent=late.on?late.name:part===last?last.name:light.name;if(visiting)clock.textContent=seasons[visiting]
   badge.querySelector('output').textContent=[...Array(earlier+pages.length).keys()].filter(seen).length+' / '+(earlier+pages.length)
   rows.forEach((row,i)=>{
@@ -109,7 +112,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
    row.lastChild.textContent=text+(when&&!open&&!finished?' · '+when:'')
   })
  }
- function store(){if(!trial)saveProgress({done:[...done],finds:search.list(),joy:fun.list()});refresh()}
+ function store(){if(!trial)saveProgress({done:[...done],finds:search.list(),joy:fun.list(),saints:pictures.list()});refresh()}
  const scenes=director({scene,template:template.root,cam,pos,player,obstacles,audio,sheet:{sign(){}},complete(){},refresh,say,melt})
  const dialog=$('#ending')
  dialog.querySelector('small').textContent='Konec kapitoly V　◆　Borkov'
@@ -127,11 +130,14 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const warm=summer({play:scenes,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){turning=late}})
  for(const s of scenes.spots){const near=s.near;s.near=(...a)=>part===warm&&near(...a)}
  const late=autumn({play:scenes,summer:warm,yard:season,light,touch,audio,done,store,refresh,template:template.root,ended(){late.end();turning=last}})
- const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended(){refresh();stay.hidden=search.list().length===8&&fun.rows.every(r=>r[1]);dialog.showModal();document.exitPointerLock?.()}})
+ const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,pictures,ended(){refresh();stay.hidden=search.list().length===8&&fun.rows.every(r=>r[1]);dialog.showModal();document.exitPointerLock?.()}})
  part=done.has('slova')?last:done.has('branka')?late:warm
- fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store,ended(){turning=late}})
- search=finds({play:scenes,summer:warm,late,last,audio,done,changed:store})
- if(!trial&&!told){fun.restore(saved?.joy);search.restore(saved?.finds)}
+ fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store,pictures,ended(){turning=late}})
+ search=finds({play:scenes,summer:warm,late,last,audio,done,changed:store,pictures})
+ pictures.won=()=>fun.win('G');pictures.onclose=()=>story.onclose()
+ // A trial that starts in spring has the eleven of autumn laid, ?kalendar=prosinec those before December.
+ if(trial)pictures.restore(pictures.autumn.slice(0,done.has('slova')?11:leafing==='prosinec'?8:0))
+ if(!trial&&!told){fun.restore(saved?.joy?.filter(id=>id!=='G'||saved.saints?.includes('sebestian')));search.restore(saved?.finds);pictures.restore(saved?.saints)}
  cards=facts({play:scenes,done,warm,late,dialog,onclose:()=>{if(!dialog.open)story.onclose()}})
  const notebook=search.book.launch;notebook.onclick=()=>openJournal()
  if(!dock(notebook,badge,launch)){const keepsakes=document.createElement('div');keepsakes.id='keepsakes';keepsakes.append(launch,notebook,badge);panel.append(keepsakes)}
@@ -169,7 +175,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const wide={'evening-field':1},dim={'evening-field':.22}
  const story={
   resumed,interact,openCase,openAlbum,openJournal,openCard(){if(free()){expand(false);cards.open()}},onclose(){},
-  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open||search.book.visible||cards.visible},get covered(){return false},get away(){return part===warm&&warm.away},
+  get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open||search.book.visible||cards.visible||pictures.open},get covered(){return false},get away(){return part===warm&&warm.away},
   // In autumn the player lies in bed, looks around and never walks.
   get lying(){return late.lying},get wary(){return part===warm&&warm.wary},get autumn(){return late.on},// What the air is full of, each loop with its loudness.
   get air(){return part===late?late.air:part===last?last.air:warm.inside?dim:wide},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
@@ -191,7 +197,11 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  Object.assign(scenes.remarks,{away:['Ten hlas jde od chalupy.',['lines-sebestian',12.23,13.95,7.9]],run:['Kam ten spěch? Písnička neuteče.',['lines-sebestian',14.06,17.3,.3]]})
  warm.shelf.onclose=()=>story.onclose()
  refresh()
- if(part===late)late.begin()
+ if(part===late){
+  late.begin()
+  // ?ukol=5&kalendar starts with her eyes on the calendar, already leafed through.
+  if(trial&&leafing!==null&&done.has('mapa')&&!done.has('zapis')){search.restore([2]);search.toCalendar()}
+ }
  else if(part===last)story.start=last.begin()
  else if(!resumed)scenes.begin('uvod')
  refresh()

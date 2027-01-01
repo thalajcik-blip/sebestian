@@ -26,9 +26,9 @@ let planks=null
 export async function timber(){planks=await new T.TextureLoader().loadAsync('journal-art/wood-planks.jpg');planks.colorSpace=T.SRGBColorSpace;planks.wrapS=planks.wrapT=T.MirroredRepeatWrapping;planks.anisotropy=8}
 export const marks=['A','B','C','D','E','F']
 
-export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles,done,changed,ended}){
+export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles,done,changed,ended,pictures}){
  const {scene,cam,pos,player,scenes,spots,close,shot,put}=play,{room,girl,voice,lady}=summer,{view,views,caseUp}=summer.stage,{stage,cold,area}=late
- const did=new Set(),win=id=>{if(!did.has(id)){did.add(id);audio.discovery(did.size===5&&done.has('kvet'));changed()}}
+ const did=new Set(),win=id=>{if(!did.has(id)){did.add(id);audio.discovery(did.size===6&&done.has('kvet'));changed()}}
  const plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
  // He kneels or stands with both hands at two points of his own frame.
  const held={},busyHands=(right,left,{kneel=0,bow=0,phase=0,join=0,rest=1}={})=>Object.assign(held,{prayer:true,heading:player.root.rotation.y,phase,glance:0,kneel,floor:0,place:1,release:1,lean:0,sign:99,join,bow,hands:[right,left],rest,wrists:null,fingers:null,case:null,instrument:null})
@@ -380,8 +380,8 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   if(did.has('C')&&last.on&&last.free&&!play.busy&&(quietFor-=dt)<0){quietFor=24+10*random();room.sing(voice.repeat(refrain,.9)??2)}
  })
  return {
-  did,restore(ids){for(const id of ids??[])if(marks.includes(id))did.add(id)},list:()=>[...did],
+  did,win,restore(ids){for(const id of ids??[])if(marks.includes(id)||id==='G')did.add(id)},list:()=>[...did],
   // Each pastime with its place, for the panel.
-  get rows(){return [['Podojit kozu Lízu',did.has('A'),'Jaro · dvorek'],['Květ na jeden den',done.has('kvet'),'Jaro · světnice'],['Naučit čížka písničku',did.has('C'),'Podzim'],['Naštípat dříví',did.has('D'),'Léto · dvorek'],['Pomodlit se Anděl Páně',did.has('E'),'Léto · dvorek'],['Honit peří',did.has('F'),'Zima']]}
+  get rows(){return [['Podojit kozu Lízu',did.has('A'),'Jaro · dvorek'],['Květ na jeden den',done.has('kvet'),'Jaro · světnice'],['Naučit čížka písničku',did.has('C'),'Podzim'],['Naštípat dříví',did.has('D'),'Léto · dvorek'],['Pomodlit se Anděl Páně',did.has('E'),'Léto · dvorek'],['Honit peří',did.has('F'),'Zima'],['Obrázky v kalendáři',did.has('G'),pictures.stage<2?'Podzim':'Jaro · světnice']]}
  }
 }

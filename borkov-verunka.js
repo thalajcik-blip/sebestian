@@ -150,9 +150,10 @@ export function verunka(play){
  // Whatever can lie open in both hands: a book, the calendar or a sheet. `up` is
  // the axis to the top of the page, `half` half its width and `low` the distance
  // from its middle to the lower edge, where her fingers go behind it.
- const leaves=[]
+ // What hangs on the wall, as her certificate does, is not in her hands.
+ const leaves=[],inHands=()=>leaves.find(o=>o.thing.visible&&o.thing.position.x>-2.8)
  function grasp(i){
-  const o=leaves.find(o=>o.thing.visible);if(!o)return null
+  const o=inHands();if(!o)return null
   o.thing.updateWorldMatrix(true,false);const s=i?-1:1,{half,low,behind,flat}=o,e=o.thing.matrixWorld,X=o.x[i].setFromMatrixColumn(e,0).normalize(),U=o.u[i].setFromMatrixColumn(e,flat?2:1).normalize(),N=o.n[i].setFromMatrixColumn(e,flat?1:2).normalize()
   if(flat)U.negate()
   // Shown to somebody else, her palms are behind it and the thumbs in front.
@@ -236,7 +237,7 @@ export function verunka(play){
    mirth=damp(mirth,laugh,6,dt);glad=damp(glad,Math.max(laugh,fond),laugh?6:2,dt)
    // Her folded hands rise and sink with her breath, as her shoulders do.
    const sway=.008*sin(t*1.25);palmsAt.set(-2.07+.45*sway,level+.9+.5*sway,bz)
-   const open=(pose==='book'||pose==='above')&&leaves.some(o=>o.thing.visible)
+   const open=(pose==='book'||pose==='above')&&!!inHands()
    lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.24*low+lean+sway-.05*mirth+.022*mirth*sin(t*21),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
    const flat=pose==='map'?held:pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    for(const i of [0,1])hand.hold(i,own[i]??(open?both[i]:pose==='pray'?folded[i]:null),pose==='pray'?.8:.35)

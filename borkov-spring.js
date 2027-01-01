@@ -16,7 +16,9 @@ import {name as ve,face} from './borkov-verunka.js'
 import {masonry} from './brno-masonry.js'
 import {cottage} from './landscapes.js'
 import {kit} from './spring-props.js'
-import {seven,rosary} from './borkov-keepsakes.js'
+import {seven,rosary,calendar} from './borkov-keepsakes.js'
+import {january,lastCard} from './borkov-saints.js'
+import {pictureMap} from './pictures.js'
 import {names,places} from './borkov-guests.js'
 import {path} from './skirt-walk.js'
 import {passion,bloomAt} from './borkov-flower.js'
@@ -37,7 +39,7 @@ function village(hill){
  const tower=new T.Group();k.build(tower);tower.position.y=hill(-76,-5)+1.4;root.add(tower);root.traverse(o=>{o.castShadow=false});root.visible=false;return root
 }
 
-export function spring({play,summer,late,yard,season,light,touch,audio,done,store,refresh,obstacles,ended}){
+export function spring({play,summer,late,yard,season,light,touch,audio,done,store,refresh,obstacles,pictures,ended}){
  const {scene,cam,pos,player,shot,scenes,spots,close,tell}=play,{room,girl,voice,lady,load,d,dog}=summer
  const {view,views,standing,sitting,sits,facing,caseDown,caseUp,put,run,turnTo,bark,stand,toHer,kept,sill,twitter,tsooee}=summer.stage
  const {crowd}=late.cold,{all}=crowd,save=id=>{done.add(id);store()}
@@ -239,6 +241,28 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   {end:.5,cut:'out',pose:sits,view:()=>views.ona(),finish(){save('kvet');free()}}
  ]
  scenes.kvet=oneDay()
+ // ---- The last picture from her calendar. He finds his own name
+ // and she draws his case beside it.
+ const card=new T.Mesh(new T.PlaneGeometry(.082,.123),new T.MeshStandardMaterial({map:pictureMap(lastCard,4),roughness:.9,side:T.DoubleSide})),month=calendar(scene,january),page=[-1.9,.845,bz]
+ card.visible=false;scene.add(card);girl.leaf(month.root,.116,.082,.003);girl.leaf(card,.041,.05,.001,false)
+ const show=()=>{late.book('');girl.hold('book');audio.packSound('page');month.show([page[0],level+page[1],page[2]])},hide=()=>{month.show(null);late.book('zavrena');girl.hold('rest');audio.packSound('close')}
+ const open={game:{get open(){return pictures.open},show(){pictures.ask(()=>{store();if(pictures.stage===3)pictures.won()},()=>play.next(),true)}},pose:sits,view:()=>views.ona()}
+ const near=[{end:.4,cut:'out',view:()=>views.siroko(),finish(){seated()}}],leave={end:.5,cut:'out',pose:sits,view:()=>views.oba(),finish(){card.visible=false;hide();free()}}
+ // Her raised arm would fill a tall picture, so this look starts in front of it.
+ const past=()=>{views.on();if(cam.aspect<1)cam.translateZ(-.42)}
+ const answer=talk([ve,'Šebestián… Já jednoho takového znám.',.7,['saints-last',23.13,26.62,4.7]],[me,'A jaký je?',.6,['saints-last',26.74,27.86,5.1]],[ve,'Chodí pozdě. Ale chodí.',1.6,['saints-last',27.99,30.05,3.8]])
+ scenes.obrazek=[
+  ...near,
+  {...talk([ve,'Počkejte, strýčku. Jeden obrázek mi zbyl.',.4,['saints-last',.05,3.2,4]],[me,'A kdo to je?',.3,['saints-last',3.35,4.52,6.4]],[ve,'Hádejte. Jméno jsem začmárala.',.3,['saints-last',4.65,7.3,3.4]]),cut:'in',pose:sits,begin(){late.book('zavrena');girl.hold('give')},
+   act(dt,t){const f=smoothstep(t,.2,1);if(!card.visible){card.visible=true;girl.grip(1,'leaf',.3)}card.position.set(lerp(-1.95,-2,f),level+lerp(.72,.95,f),bz+lerp(-.06,-.25,f));card.lookAt(pos.x,level+1.28,pos.z)},view:who=>who===me?past():views.ona(),finish(){card.visible=false;girl.grip(1,null);show()}},
+  open,
+  // Nothing is said when he closes the calendar with the picture still loose.
+  {get end(){return pictures.stage===3?answer.end:.05},get lines(){return pictures.stage===3?answer.lines:null},pose:sits,begin(){girl.watch(eyes.set(pos.x,level+1.3,pos.z).clone())},act(dt,t){if(t>answer.lines[2][0])girl.smile(1)},view:who=>who===me?past():views.ona(),finish(){girl.smile(0);girl.watch(null)}},
+  leave
+ ]
+ scenes.listovat=[...near,{end:.6,cut:'in',pose:sits,begin:show,view:()=>views.ona()},open,leave]
+ // Before the case, which waits close by.
+ spots.unshift({inside:true,near:()=>idle()&&pictures.stage>1&&close(...inside.floor,pictures.stage>2?.5:.64),prompt:()=>pictures.stage>2?'Prohlédnout s Verunkou obrázky':'Podívat se s Verunkou do kalendáře',act(){play.begin(pictures.stage>2?'listovat':'obrazek')}})
  // ---- He takes the case without haste. He has known about it for some time.
  const ready=()=>{put(...stand,toHer,level);caseUp();girl.hold('rest',false)}
  const parting=()=>[
