@@ -45,7 +45,7 @@ const order=['kostel',...buyers,'kvet','zpev','satlava','ruzenec','stiny','roch'
 // after which each has been told.
 const pages=[{...prague,id:'uvod'},{...villages,id:'zpev'},{...haystack,id:'ruzenec'},{...hearing,id:'zaver'}],earlier=5
 
-export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,audio,light}){
+export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,audio,grove,light}){
  const {savedProgress,saveProgress,saveFinished}=slot(4)
  // ?ukol=2 starts with the first two tasks done and leaves the save alone,
  // 8 also with the hat, so only the way out of the town is left.
@@ -142,9 +142,9 @@ export async function townDay({scene,cam,pos,player,obstacles,folk,flock,touch,a
  dark=night({play:scenes,touch,audio,light,done,has,refresh,store,early,day:late})
  const allowed=()=>running&&!scenes.busy&&!due&&!late.following
  fun=joy({play:scenes,folk,flock,touch,audio,done,dark,light:sun,allowed,refresh,store})
- search=finds({play:scenes,cell:dark.cell,done,audio,inside:()=>dark.inside,allowed,store})
+ search=finds({play:scenes,cell:dark.cell,done,audio,inside:()=>dark.inside,away:()=>film.away,allowed,store})
  scenes.spots.unshift(...dark.objections)
- const film=films({play:scenes,light,touch,audio,done,finished(){ended=true;if(!trial)saveFinished()}})
+ const film=films({play:scenes,light,touch,audio,grove,done,finished(){ended=true;if(!trial)saveFinished()}})
  scenes.spots.push({near:()=>done.has('klobouk')&&scenes.close(25.3,-1.1,2.7),prompt:()=>'Vyrazit z města a ukončit kapitolu',act(){quiet?.stop(.5);quiet=null;scenes.begin('zaver')}})
  // In the morning he may play by the statue once more, only softly.
  let quiet=null

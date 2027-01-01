@@ -202,5 +202,5 @@ export function borkov(scene,leaves){
   if(spring){leaves?.color.multiply(tint.setRGB(.82,1.3,.7));ground.color.multiply(tint.setRGB(.6,.92,.55));grass.material.color.multiply(tint.setRGB(.74,1.02,.6))}
  }
  const smoke=chimneys(root,[home.chimney,...smokes.slice(0,2)],0xf0dcc8)
- return {root,home,season,footprint,update(dt,t){settleSnow(dt);smoke(dt,t);time.value=home.glass.uniforms.time.value=t;flurry.update(t)}}
+ return {root,home,season,footprint,update(dt,t){settleSnow(dt);smoke(t);time.value=home.glass.uniforms.time.value=t;flurry.update(t)}}
 }

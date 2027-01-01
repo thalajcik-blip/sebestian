@@ -157,8 +157,8 @@ function storeroom(scene){
  return root
 }
 
-// inside() tells whether he is in the cell, allowed() that nothing else goes on.
-export function finds({play,cell,done,audio,inside,allowed,store}){
+// inside() tells whether he is in the cell, away() that the chapter ends in Borkov, allowed() that nothing else goes on.
+export function finds({play,cell,done,audio,inside,away,allowed,store}){
  const {scene,cam,pos,player,spots,scenes,close,shot}=play
  const book=journal(audio,'1850',entries,'Brno'),gold=glint(),[cx,cz]=columnAt,[fx,fz]=fountainAt
  const put=(o,x,y,z,turn=0,parent=scene)=>{o.position.set(x,y,z);o.rotation.y=turn;parent.add(o);return o}
@@ -231,7 +231,7 @@ export function finds({play,cell,done,audio,inside,allowed,store}){
    if(!t.s.visible)continue
    t.s.position.set(t.p[0]-(t.id===2||t.id===0?.16:0),t.p[1]+t.star+.042*sin(time*3+t.id),t.p[2]);t.s.scale.setScalar((t.big??(t.cell?.17:.25))*(.84+.27*cos(time*3+t.id)))
   }
-  if(inside())return
+  if(inside()||away())return
   // One of the birds is always on the wing, the others only seen near by.
   const near=play.step||hypot(pos.x+5,pos.z)<26;daws[2].visible=near
   if(!near)return

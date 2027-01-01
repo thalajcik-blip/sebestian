@@ -1,5 +1,5 @@
 // The opening of chapter IV on the map and its end: Vyškov on the map and in the
-// album, the evening road and the last card.
+// album, the evening road to Borkov and the last card.
 import * as T from 'three'
 import {journeyMap} from './brno-map.js'
 import {eveningRoad} from './brno-evening.js'
@@ -47,9 +47,9 @@ export const trial={
 // A quiet tune of our own: tone, beats and vowel.
 const lonely=[[0,2,'a'],[2,1,'e'],[3,3,'a'],[2,1,'i'],[0,2,'o'],[-3,3,'u'],[0,2,'a'],[2,1,'e'],[3,2,'i'],[5,2,'a'],[3,1,'e'],[2,4,'a']]
 
-export function films({play,light,touch,audio,done,finished}){
+export function films({play,light,touch,audio,grove,done,finished}){
  const {scene,cam,pos,player,scenes,shot}=play,$=q=>document.querySelector(q)
- const map=journeyMap(audio,touch),road=eveningRoad(scene)
+ const map=journeyMap(audio,touch),road=eveningRoad(scene,grove)
  const film=$('#film'),header=film.querySelector('header')
  film.querySelector('div').style.opacity=0
  header.querySelector('small').textContent='Kapitola IV　◆　Léto 1850';header.querySelector('h2').textContent='Nač tu sochu máte?'
@@ -66,15 +66,13 @@ export function films({play,light,touch,audio,done,finished}){
   ...scenes.prichod
  ]
 
- // ---- The end. The evening road hides the square as the jail does.
+ // ---- The end. The road to Borkov hides the square as the jail does.
  let hidden=[],sung=0,note=0,song=null
  let away=false,heardAt=0
- const walkTo=new T.Vector3(),keep=new Set([player.root,road.root])
+ const keep=new Set([player.root,road.root,scene.getObjectByName('sky')])
  function enter(){
   hidden=scene.children.filter(o=>o.visible&&!o.isLight&&!keep.has(o));for(const o of hidden)o.visible=false
-  light.set('odpoledne');light.sun.color.setHex(0xffb070);light.sun.intensity=3;light.sky.intensity=.95;light.sky.color.setHex(0xc9cdea);light.sky.groundColor.setHex(0xb08a62)
-  scene.fog.color.setHex(0xe9bd92);scene.fog.density=.011;light.sun.userData.air=0;light.sun.userData.shafts=0
-  light.visit(road.centre,road.seen,248,20)
+  light.visit(new T.Vector3(0,0,-6),road.seen,road.light)
   away=true;road.root.visible=true;field=audio.voices?.effects.start('evening-field',2.5);audio.outdoors(field?.2:.5);sung=note=0
  }
  function leave(){
@@ -82,16 +80,14 @@ export function films({play,light,touch,audio,done,finished}){
   road.root.visible=false;for(const o of hidden)o.visible=true
   hidden=[];light.set('rano');audio.outdoors(1);play.land(24.6,-1.2,-PI/2)
  }
- const V=a=>road.toWorld(a),wide=()=>max(1,1.15/cam.aspect)
- const see=(from,to,push=0)=>{cam.position.set(...V(from));cam.lookAt(...V(to))}
- // The same from the middle of the gate, looking into the yard.
- const yard=(from,to)=>{const at=([a,y,b])=>{const [x,z]=road.out(a,b);return [x,y,z]};see(at(from),at(to))}
- const stop=.8,path=t=>{
-  // Along the road, a stop to listen, then over the footpath to the gate.
-  if(t<14.4){const z=lerp(6.4,stop,min(1,t/4.7));return road.road(z)}
+ const wide=()=>max(1,1.15/cam.aspect)
+ const see=(from,to)=>{cam.position.set(...from);cam.lookAt(...to)}
+ const path=t=>{
+  // Along the road, a stop to listen, then on to the gate.
+  if(t<14.4)return road.road(road.halt-5.6*(1-min(1,t/4.7)))
   // Even steps between a gentle start and end.
-  const f=min(1,(t-14.4)/6.8),a=.09,k=1/(2*a*(1-a))
-  return road.way(road.halt*(f<a?f*f*k:f>1-a?1-(1-f)**2*k:(f-a/2)/(1-a)))
+  const f=min(1,(t-14.4)/7.2),a=.09,k=1/(2*a*(1-a))
+  return road.way(f<a?f*f*k:f>1-a?1-(1-f)**2*k:(f-a/2)/(1-a))
  }
  function sing(t,dt){
   if(t<1.2)return
@@ -119,17 +115,18 @@ export function films({play,light,touch,audio,done,finished}){
   {end:2.6,cut:'out',begin(){play.put(23.6,-1.1,PI/2)},view:()=>shot([20.2,1.8,.5],[25.4,1.4,-1.1],0,1.2),walk(dt,delta){const x=min(26.8,pos.x+1.25*dt);delta.set(x-pos.x,0,0);pos.x=x}},
   onMap({lines:onward,...heard('ending-1',8.43,10.2,1.4),cut:'in',skip:'Přeskočit vyprávění',begin(){map.start('vyskov')}}),
   onMap({memory:trial,end:verdict+3.8,live:()=>pronounced.findLast(([at])=>play.time>=at),begin(){ticked=0},act(dt){map.update(dt);const t=play.time;if(chimes(t))return;if(t>opens&&t<verdict&&t>ticked){ticked=Math.floor(t)+1;audio.packSound('tick')}},finish(){clock?.(.2);clock=null;map.hide()}}),
-  {lines:[[5.5,me,'Slyšíš, harmoniko? Tady někdo zpívá sám.',['ending-2',0,3.75,6.3]],[9.4,me,'Tak se půjdeme zastavit.',['ending-2',3.85,5.48,-2.2]]],end:21.8,cut:'in out',skip:'Přeskočit závěr',
+  {lines:[[5.5,me,'Slyšíš, harmoniko? Tady někdo zpívá sám.',['ending-2',0,3.75,6.3]],[9.4,me,'Tak se půjdeme zastavit.',['ending-2',3.85,5.48,-2.2]]],end:24,cut:'in out',skip:'Přeskočit závěr',
    live(){const t=play.time;return t>5.5&&t<9.25?this.lines[0]:t>9.4&&t<11.2?this.lines[1]:undefined},
-   begin(){enter();const [x,y,z]=V(path(0));pos.set(x,y,z);player.root.rotation.y=PI},
-   walk(dt,delta){const p=path(play.time);walkTo.set(...V(p));delta.set(walkTo.x-pos.x,0,walkTo.z-pos.z);pos.copy(walkTo)},
-   act(dt,t){road.update(t);sing(t,dt)},
+   begin(){enter();pos.set(...path(0));player.root.rotation.y=PI/2},
+   walk(dt,delta){const [x,,z]=path(play.time);delta.set(x-pos.x,0,z-pos.z);pos.set(x,0,z)},
+   act(dt,t){road.update(dt,t);sing(t,dt)},
    view(who,t){
-    const [x,y,z]=path(t),k=wide()
-    if(t<5.3)see([-5.6-1.2*(k-1),1.55,6.6+1.4*(k-1)-.12*t],[x+.9,1.25,z-1.2])
-    else if(t<11.1)see([x-1.15-.35*(k-1),1.5,z-1.75-.5*(k-1)+.02*t],[x+.12,1.42,z])
-    else if(t<14.4){const f=(t-11.1)/3.3;road.cottage?yard([lerp(-1.5,-1.75,f),1.62,lerp(-6.6,-7.8,f)+1.2*(k-1)],[-2.45,1.5,-12]):yard([lerp(-.95,-.45,f),1.68,lerp(3,1.9,f)+1.6*(k-1)],[1.35+.7*min(1,k-1),1.72,-4.2])}
-    else{const f=smoothstep(t,14.4,21.8);road.cottage?yard([lerp(-4.8,-1.7,f),lerp(1.7,2.3,f),lerp(11.4,6,f)+3.2*(k-1)],[lerp(-1.3,.3,f),lerp(1.35,1.7,f),lerp(3,-6,f)]):yard([lerp(-4.8,-1.9,f),lerp(1.7,2.45,f),lerp(11.4,7.6,f)+3.2*(k-1)],[lerp(-1.3,.5,f),lerp(1.35,1.75,f),lerp(3,-2.5,f)])}
+    const [x,,z]=path(t),k=wide(),tall=min(1,2.2*(k-1))
+    if(t<5.3)see([-9.4+.1*t,2.1,9.4+1.2*(k-1)],[lerp(-5.2+.1*t,x+1.3,tall),1.75,lerp(-3,z,tall)])
+    else if(t<11.1)see([x+1.5+.3*(k-1),1.5,z+1.35+.6*(k-1)-.012*t],[x+.05,1.42,z])
+    else if(t<14.4){const f=(t-11.1)/3.3;see([lerp(-1.5,-1.75,f),1.62,lerp(-6.6,-7.8,f)+1.2*(k-1)],[-2.45,1.5,-12])}
+    // A tall screen starts nearer to the gate, in front of the sheaves, and follows him.
+    else{const f=smoothstep(t,14.4,23.4);see([lerp(lerp(-7.2,-3.6,tall),-2.2,f),lerp(1.8,2.3,f),lerp(8.4,6+3.2*(k-1),f)],[lerp(lerp(-2,1,f),lerp(x+.5,-.4,f),tall),lerp(1.4,1.7,f),lerp(lerp(0,z,tall),-6,f)])}
    },
    finish(){leave();done.add('zaver');finished();card.open()}}
  ]

@@ -248,7 +248,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   const x=pos.x+side*lateral*Math.cos(angle)+forward*Math.sin(angle)
   const z=pos.z-side*lateral*Math.sin(angle)+forward*Math.cos(angle)
   // Rooms lie high above the village and all have a plank floor. In Brno the
-  // cell at 50 m is paved like the square, the field road at 70 m is not.
+  // cell at 50 m is paved like the square.
   const indoors=pos.y>1&&!town,room=town&&pos.y>1&&pos.y<60?echo():null
   const paved=town&&pos.y<60&&!surface&&recorded['steps-paving']
   const grass=!indoors&&!town&&Math.hypot(x-2,z+8)>1.65?clamp((grassMargin(x,z)+.25)/.53):0

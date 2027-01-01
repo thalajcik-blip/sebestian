@@ -34,13 +34,17 @@ const day=daylight(scene)
 await carve()
 const fountain=square(scene)
 loading(35)
-const player=await walker(scene,audio.contact,e=>{if(e.total>0)loading(35+32*e.loaded/e.total)},false,linen)
+// The road in the epilogue is not paved.
+let story=null
+const tread=(...step)=>audio.contact(...step,story?.away?'steps-dirt':undefined)
+const player=await walker(scene,tread,e=>{if(e.total>0)loading(35+32*e.loaded/e.total)},false,linen)
 loading(68)
 const view=views(scene,cam,[],[],reach)
 function add(g,m,x,y,z){
  const o=new T.Mesh(g,m);o.position.set(x,y,z);windShadows(o);o.receiveShadow=o.castShadow=true;scene.add(o);return o
 }
 orchard(limes,bark,add,view.overview,null,null,day.dusk,oakBark())
+const grove=(places,root)=>orchard(places,bark,(...tree)=>{const o=add(...tree);root.add(o);return o},view.overview,null,null,day.dusk,oakBark())
 const folk=await townsfolk(scene),flock=pigeons(scene,d=>audio.flutter?.(d))
 loading(83)
 // The dust in the air is lit evenly. The village has a baked volume here.
@@ -61,7 +65,7 @@ light()
 // The story moves the day, ?cas= overrules where it starts.
 const sunlight={sun:day.sun,sky:day.sky,shut:day.shut,visit:day.visit,get name(){return day.part.name},set(key,first){if(first&&parts[fixed])return;part=key;light()}}
 const obstacles=[]
-const story=await townDay({scene,cam,pos,player,obstacles,folk,flock,touch:touchDevice,audio,light:sunlight})
+story=await townDay({scene,cam,pos,player,obstacles,folk,flock,touch:touchDevice,audio,grove,light:sunlight})
 fetchPictures()
 // Only the prologue needs its voice at once.
 if(!story.resumed)await recordings?.ready
