@@ -41,7 +41,8 @@ export function knitted(bust,material,[main,edge,deep]=[0x8c5a4c,0xc79a7a,0x6a42
   return {shawl:parts[0],ends}
 }
 export function verunka(play){
- const girl=play.kid(name,true,look),frame=girl.root,body=frame.children[0],[hips,standing,lap]=body.children
+ let glad=0
+ const girl=play.kid(name,true,{...look,smile:()=>glad}),frame=girl.root,body=frame.children[0],[hips,standing,lap]=body.children
  standing.visible=lap.visible=false
  const bust=hips.children[0],neck=bust.children.find(o=>o.position.y===113),head=neck.children[0]
  girl.stand(seat[0],bz,PI/2,true,level+seat[1]-66*look.scale)
@@ -173,7 +174,7 @@ export function verunka(play){
   const grip={shape:'pray',at:palmsAt,along:new V(),back:new V(),touch:touch.palms}
   return ()=>{const a=hips.rotation.y;grip.along.set(.3*cos(a),1,-.3*sin(a));grip.back.set(s*sin(a),0,s*cos(a));return grip}
  })
- let pose='rest',down=0,low=0,lean=0,laugh=0,glad=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,held=[[0,1,.1],[0,1,.1]]
+ let pose='rest',down=0,low=0,lean=0,laugh=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,held=[[0,1,.1],[0,1,.1]]
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  // Whatever her arms cannot reach she leans over to, `over` says how far her
  // shoulders go in the room. Her face looks along x.

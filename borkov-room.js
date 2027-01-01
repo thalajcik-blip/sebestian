@@ -238,6 +238,18 @@ export function parlour(scene){
   b.turned('stone',0xa8833f,0,-.47,0,[[.042,0],[.044,.006],[.03,.03],[.024,.058],[.012,.074],[0,.078]],20);b.turned('stone',0x6b5226,0,-.47,0,[[0,.07],[.022,.055],[.038,.002]],20);b.ball('stone',0x5a4a34,0,-.475,0,.009)
   b.build(bell,false)
  }
+ const rope=new T.MeshStandardMaterial({color:0x9a6034})
+ const cord=new T.Mesh(new T.CylinderGeometry(.003,.003,1,7),rope)
+ const handle=new T.Mesh(new T.SphereGeometry(.014,12,8),rope)
+ handle.scale.y=1.5;bell.add(cord,handle)
+ const startCord=new T.Vector3(0,-.48,0),hanging=new T.Vector3(-.125,-.61,.045),vertical=new T.Vector3(0,1,0)
+ function pullCord(contact,f){
+  const end=handle.position.copy(hanging)
+  if(f>0)end.lerp(bell.worldToLocal(anchor.copy(contact)),f)
+  cord.position.lerpVectors(startCord,end,.5)
+  cord.scale.y=anchor.subVectors(end,startCord).length()
+  cord.quaternion.setFromUnitVectors(vertical,anchor.normalize())
+ }
  const bird=new T.Group();bird.position.set(cage[0]+.01,cage[1]+.085,cage[2]);root.add(bird);const crown=new T.Group();crown.position.set(0,.052,.012);bird.add(crown)
  {
   const b=masonry(),h=masonry(),olive=0x8f9440,yellow=0xc9c247,black=0x23231c
@@ -314,7 +326,8 @@ export function parlour(scene){
   now={all:lerp(now.all,goal.all,f),win:lerp(now.win,goal.win,f),lamp:lerp(now.lamp,goal.lamp,f),sun:lerp(now.sun,goal.sun,f),rain:lerp(now.rain,goal.rain,f),oven:lerp(now.oven,goal.oven,f),frost:lerp(now.frost,goal.frost,f),fire:lerp(now.fire,goal.fire,f),wick:lerp(now.wick,goal.wick,f),tint:mix(now.tint,goal.tint),warm:mix(now.warm,goal.warm),pane:now.pane.map((v,i)=>lerp(v,goal.pane[i],f))}
  }
  // The siskin turns his head all the time and hops when he sings.
- let song=0,rung=0
+ const anchor=new T.Vector3();pullCord(null,0)
+ let song=0,rung=0,tug=0
  const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),bounce=new V(-.35,1.55,-.2),noon=new T.Color(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
  const solid=[[-3,-.78,1.36,2.5],[-2.1,-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
@@ -330,7 +343,7 @@ export function parlour(scene){
    this.yellow(autumn?f:0);if(!autumn)stool.position.set(.02,0,-1.2)
   },
   yellow(f){yellow=turn.value=f},
-  ring(){rung=1.6},
+  pullCord,ring(){rung=2.4},tug(f){tug=f},
   sing(seconds){song=seconds},
   get singing(){return song>0},
   shades(list){under.forEach((m,i)=>{const s=list[i];m.visible=!!s;if(s){m.position.x=s[0];m.position.z=s[1];m.scale.set(s[2]??1,1,s[3]??s[2]??1)}})},
@@ -366,7 +379,12 @@ export function parlour(scene){
    // At night the only warmth comes from the mouth of the oven.
    bulbs[1].position.lerpVectors(bounce,taper,now.wick).lerp(hearth,now.oven);bulbs[0].position.lerpVectors(pale,blaze,now.fire)
    if(shut.visible){const u=glass.uniforms,[r,g,b]=now.pane;u.time.value=t;u.rain.value=now.rain;u.frost.value=now.frost;u.bright.value.setRGB(r*1.05+.03,g*1.05+.03,b*1.05+.03);u.dark.value.setRGB(r*.2,g*.2,b*.19)}
-   rung=max(0,rung-dt);bell.rotation.z=.32*rung*sin(t*11);bell.rotation.x=.12*rung*sin(t*9)
+   rung=max(0,rung-dt)
+   const elapsed=2.4-rung,swing=.26*Math.exp(-1.7*elapsed)*smoothstep(rung,0,.4)
+   bell.rotation.z=swing*sin(elapsed*11);bell.rotation.x=.36*swing*sin(elapsed*11.5)
+   // Keep the upper end of the cord fixed to the beam.
+   bell.position.set(-1.6,2.2,1.6).sub(anchor.set(0,.42,0).applyQuaternion(bell.quaternion))
+   bell.position.y-=.035*tug;bell.scale.y=1+.035*tug/.42
    smoke(t,.085*(now.fire+now.oven),.09)
    view.material.color.setRGB(...now.pane);beam.position.x=.55+(now.sun-.85)*.8;beam.rotation.z=.06+.09*now.sun;beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun)
    stains.material.color.setScalar(min(1,now.all/.72)**1.4*(1-.5*now.rain))

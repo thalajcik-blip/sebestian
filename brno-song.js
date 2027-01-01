@@ -22,7 +22,7 @@ const whole=7.85,all=phrases.flat()
 
 // voices: the recording of each singer, how loud and on which side it sounds,
 // and how the voice is made without it.
-export function song({touch,audio,me,voices,crowd=[]}){
+export function song({touch,audio,me,voices,crowd=[],practice=null}){
  const ui=document.createElement('section')
  ui.id='tones';ui.className='steering';ui.hidden=true
  ui.setAttribute('aria-label','Písnička s harmonikou')
@@ -30,6 +30,13 @@ export function song({touch,audio,me,voices,crowd=[]}){
  <nav>${tones.map((_,i)=>`<button style="--tone:${colors[i]}" aria-label="${named[i]} tón odspodu">${touch?'':`<kbd>${i+1}</kbd>`}<i></i></button>`).join('')}</nav>`
  document.body.append(ui)
  const status=ui.querySelector('p'),line=ui.querySelector('.words'),output=ui.querySelector('output'),buttons=[...ui.querySelectorAll('button')]
+ let resume=0,air=.02,direction=1,duration=.4
+ const replay=document.createElement('button')
+ if(practice){
+  replay.className='repeatPhrase';replay.textContent='Poslechnout znovu';replay.hidden=true
+  replay.onclick=()=>{if(mode==='play'&&step<target().length){resume=step;next()}}
+  status.parentNode.append(replay)
+ }
  // mode: listen, play, free or last. During listen the first of beats runs.
  let mode='',round=0,beats=[],at=0,step=0,idle=0,shown=true,rounds=[],joined=[],played=0,choir=null,rest=0,missed=false,shownPhrase=-1
  let sounding=[],sung=0
@@ -38,7 +45,13 @@ export function song({touch,audio,me,voices,crowd=[]}){
  // What the body of the player follows.
  const body={key:4,press:0,extension:0,low:0,high:0,since:9,open:false}
  const hush=(release=.12)=>{for(const stop of sounding)stop(release);sounding=[]}
- function sound(i){
+ function sound(i,note){
+  if(practice){
+   duration=note?note[3]-note[2]:.36
+   if(air>.108)direction=-1
+   if(air<.035)direction=1
+   air=T.MathUtils.clamp(air+direction*.078*duration,.012,.135)
+  }
   audio.reed(tones[i]);body.key=levers[i];body.since=0;body.open=!body.open;body.low=i<2?.8:0;body.high=i>5?.8:0
   buttons[i].classList.add('held');setTimeout(()=>buttons[i].classList.remove('held'),260)
  }
@@ -66,6 +79,8 @@ export function song({touch,audio,me,voices,crowd=[]}){
  function lit(n){[...line.querySelectorAll('span')].forEach((s,i)=>s.className=i<n-1?'sung':i===n-1?'now':'')}
  function want(i=-1){buttons.forEach((b,k)=>b.classList.toggle('wanted',k===i))}
  function paint(){
+  if(practice)status.parentNode.hidden=!!beats[0]?.said
+  if(practice)replay.hidden=mode!=='play'||step>=target().length
   ui.classList.toggle('listening',mode==='listen')
   output.textContent=choir?`Hlasy ${joined.length}/${choir.length}`:`Hlasy ${joined.length}/7`
   output.parentNode.hidden=mode==='last'||mode==='free'||choir?.length<3
@@ -94,7 +109,7 @@ export function song({touch,audio,me,voices,crowd=[]}){
   hush();mode='play';step=0;idle=0;missed=false;beats=[]
   if(who&&!joined.includes(who))joined.push(who)
   status.textContent=who?`Teď ty, stejné tóny. ${who} zpívá s tebou.`:choir?'Teď ty, stejné tóny.':'Teď ty, stejné tóny. Zpívají všichni.'
-  text(phrase);paint()
+  text(phrase);step=resume;resume=0;lit(step);paint()
  }
  function remarks(){
   const {after}=rounds[round];round++
@@ -110,15 +125,17 @@ export function song({touch,audio,me,voices,crowd=[]}){
   if(!shown||ui.hidden||!(together||['play','free','last'].includes(mode)))return
   const list=target()
   if(list&&step>=list.length)return
-  sound(i);played++;idle=0;recent.push(tones[i]);if(recent.length>3)recent.shift()
-  if(!list)return
+  sound(i,list?.[step]);played++;idle=0;recent.push(tones[i]);if(recent.length>3)recent.shift()
+  if(!list){practice?.(0);return}
   const one=list[step]
   // A wrong tone costs nothing, the right button only lights up.
   if(i!==one[1]){missed=true;want(one[1]);return}
   hush();missed=false;want()
   const singers=mode==='last'?[me]:choir?joined:[me,...joined]
-  for(const who of singers)if(!voice(who,one[2],one[3],softer()))made(who,one,softer())
-  sung=min(1.3,one[3]-one[2]);rest=0;step++;lit(step)
+  const progress=(step+1)/list.length,volume=softer()*(practice ? .35+.65*progress : 1)
+  for(const who of singers)if(!voice(who,one[2],one[3],volume))made(who,one,volume)
+  practice?.(progress)
+  sung=min(1.3,one[3]-one[2]);rest=0;step++;lit(step);if(practice)paint()
   if(mode==='last'&&step===list.length)status.textContent=''
  }
  buttons.forEach((b,i)=>{
@@ -139,7 +156,7 @@ export function song({touch,audio,me,voices,crowd=[]}){
   // whole song from him, after them {together:true}, with crowd the whole square.
   // who joins with the player's tones, lead sings the phrase first. choir: the
   // men in the cell, who join as they lead.
-  start(list,all=null){choir=all;rounds=list;round=0;joined=[];Object.assign(body,{press:0,extension:0,low:0,high:0,since:9});next();ui.hidden=!shown},
+  start(list,all=null){air=.02;direction=1;resume=0;choir=all;rounds=list;round=0;joined=[];Object.assign(body,{press:0,extension:0,low:0,high:0,since:9});next();ui.hidden=!shown},
   stop(){hush(.4);mode='';want();ui.hidden=true},
   visible(on){shown=on;ui.hidden=!on||!mode},
   // E moves on: out of the listening into the playing, out of that to the end.
@@ -164,7 +181,7 @@ export function song({touch,audio,me,voices,crowd=[]}){
     if(one.notes&&k!==one.last){
      one.last=k
      if(k>=0){
-      const note=one.notes[k];lit(k+1);sound(note[1])
+      const note=one.notes[k];lit(k+1);sound(note[1],note)
       for(const who of one.made)made(who,note,.7)
      }
     }
@@ -179,8 +196,8 @@ export function song({touch,audio,me,voices,crowd=[]}){
     if(step<list.length){if(idle>2.4)want(list[step][1])}
     else if(rest>min(1.7,sung+.35))remarks()
    }else if(mode==='last'&&step<phrases[3].length&&idle>.6)want(phrases[3][step][1])
-   body.press=max(0,1-body.since/.42)
-   body.extension=damp(body.extension,body.open?.125:.02,3.2,dt)
+   body.press=practice?1-T.MathUtils.smoothstep(body.since,duration*.55,duration):max(0,1-body.since/.42)
+   body.extension=damp(body.extension,practice?air:body.open?.125:.02,practice?7:3.2,dt)
    for(const k of ['low','high'])body[k]=damp(body[k],0,1.5,dt)
   },
   cue(){return now()?.cue},

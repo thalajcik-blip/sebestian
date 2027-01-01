@@ -35,6 +35,11 @@
 #familyAlbum .ways button:hover{background:#f3dfae}
 #familyAlbum .ways button[aria-current]{background:#475337;border-color:#475337;color:#fff4d7;cursor:default;opacity:1}
 /* Milk in the pail and the whistle of three tones. */
+#milking{inset:max(12px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));translate:none;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#milking>div{position:absolute;top:0;left:50%;translate:-50% 0;width:max-content;box-sizing:border-box}
+#milking button{pointer-events:auto;position:relative}
+#milking button::before{content:"";position:absolute;inset:-6px;border:2px solid #ffdc80;border-radius:20px;opacity:var(--pulse,0);transform:scale(calc(1.16 - .16 * var(--pulse,0)))}
+#milking button.wanted{background:#ffdfa0;color:#3d2611}
 #milking .meter{height:8px;margin:6px auto 0;max-width:220px;border-radius:5px;background:#0000002e;overflow:hidden}
 #milking .meter i{display:block;width:0;height:100%;border-radius:5px;background:#fffaf0;transition:width .2s}
 #milking>div,#whistle>div{max-width:min(360px,56vw);text-align:center}
@@ -44,8 +49,8 @@
 #ending #stay[hidden]{display:none}
 #whistle button i{flex:none}
 @media(max-aspect-ratio:1/1){
- #milking{flex-wrap:wrap;justify-content:center;width:min(92vw,420px)}
- #milking>div{order:-1;box-sizing:border-box;width:100%;max-width:none}
+
+ #milking>div{max-width:65vw}
  #whistle{flex-direction:column}
  #whistle>div{max-width:80vw}
 }
@@ -69,3 +74,20 @@ body .choice.row[aria-label="Verunka"]:is(.choice,#answers){
 @media (max-width: 460px) {
  body .choice.row[aria-label="Verunka"]:is(.choice,#answers) button {padding: 9px 5px; gap: 4px; text-align: center}
 }
+
+#tones .repeatPhrase{display:inline-flex;width:auto;height:auto;min-height:34px;padding:5px 13px;margin-top:6px;border:1px solid #e6bc76;border-radius:20px;background:#412910;color:#fff4dc;font:600 14px system-ui;letter-spacing:0;text-transform:none}
+#tones .repeatPhrase[hidden]{display:none}
+#bookcase.asking .book:is(:hover,:focus-visible,:active):enabled>svg{transform:translateY(-10px) scale(1.09) rotate(-2deg);filter:drop-shadow(3px 10px 6px #21110090)}
+#bookcase.asking .book.back>svg{animation:reshelve .48s ease-out}
+@keyframes reshelve{from{transform:translateY(-10px) scale(1.09) rotate(-2deg)}to{transform:none}}
+#findDetail{pointer-events:none;position:fixed;z-index:2;left:50%;top:29%;width:min(54vw,40dvh,350px);translate:-50% -50%;filter:drop-shadow(0 8px 14px #2314027a)}
+#visitors{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none}
+#visitors[hidden]{display:none}
+#visitors svg{width:clamp(34px,9vw,54px);filter:drop-shadow(0 2px 3px #20130080)}
+#tones{bottom:max(83px,calc(env(safe-area-inset-bottom) + 71px))}
+@media(min-height:461px){
+ #tones>div{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+ #tones{translate:none;transform:none;left:0;right:0;align-items:center;pointer-events:none}
+ #tones button{pointer-events:auto}
+}
+html[data-chapter="5"]:not(.touch) body.singing article:not(:empty){bottom:max(10px,env(safe-area-inset-bottom))}

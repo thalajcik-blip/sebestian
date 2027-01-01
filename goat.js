@@ -113,7 +113,7 @@ export function goat(scene){
   const u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]]
   return {fore:end==='f',names,pivot:[a[0]-home[1],a[1]-home[2]],u,v,U:hypot(...u),V:hypot(...v),side:Math.sign(u[0]*v[1]-u[1]*v[0]),foot:c,beat:(end==='h'?0:.25)+(s>0?0:.5)}
  })
- let phase=0,going=0,speed=0,clock=0,eyes=null,looks=[0,0,0,0],bites=0,deep=0,tail=0
+ let phase=0,going=0,speed=0,clock=0,eyes=null,looks=[0,0,0,0],bites=0,deep=0,tail=0,shuffle=0
  const w=new T.Vector3(),stride=.7
  return {
   root,
@@ -126,15 +126,19 @@ export function goat(scene){
   nibble(f,low=0){bites=f;deep=f*low},
   // A quick wag, as after a drop of milk or a good song.
   wag(){tail=1},
+  shuffle(){shuffle=1},
   mouth(out){bones.head.updateWorldMatrix(true,false);return bones.head.localToWorld(out.set(0,-.07,.21))},
   update(dt){
    clock+=dt;tail=max(0,tail-dt*.8);going=damp(going,smoothstep(speed,.03,.4),8,dt);speed=0
+   shuffle=max(0,shuffle-dt*1.6)
+   const stamp=sin(PI*shuffle)**2
    const at=[home[1]-.006*going+.005*going*cos(2*phase)+.003*sin(clock*1.6),home[2]],reach=stride*.62
    bones.body.position.set(0,at[0],at[1]);bones.body.rotation.set(.008*sin(2*phase)*going,.02*sin(phase)*going,.022*sin(phase)*going)
    for(const leg of chains){
     const f=((phase/(2*PI)-leg.beat)%1+1)%1;let [y,z]=leg.foot,lift=0
     if(f<.62){z+=reach*(.5-f/.62)*going;lift=.35*smoothstep(f/.62,.8,1)*going}
     else{const t=(f-.62)/.38,h=t*t*(3-2*t);z+=reach*(h-.5)*going;y+=.045*sin(PI*t)*going;lift=.8*sin(PI*min(1,t*1.1+.1))*(1-t)*going}
+    if(leg.fore&&leg.names[0]==='fl0'){lift+=1.65*stamp;z+=.055*stamp}
     const dy=y+.03*lift-at[0]-leg.pivot[0],dz=z-at[1]-leg.pivot[1],d=clamp(hypot(dy,dz),abs(leg.U-leg.V)+.01,leg.U+leg.V-.002),way=atan2(dz,dy)
     const turn=way-leg.side*acos(clamp((leg.U**2+d*d-leg.V**2)/(2*leg.U*d),-1,1)),ky=leg.U*cos(turn),kz=leg.U*sin(turn),l=d/hypot(dy,dz||1e-6),lower=atan2(dz*l-kz,dy*l-ky)
     const a=wrap(turn-atan2(leg.u[1],leg.u[0])),b=wrap(lower-atan2(leg.v[1],leg.v[0])-a)

@@ -140,10 +140,21 @@ export function child(scene,girl,look={}){
  // f from 0 to 1 opens the jaw. The upper lip stays, so the mouth grows down
  // from it and gets narrower. It comes forward to stay in front of the chin.
  const {x:middle,y:seam,z:shut}=lips.position
+ // A smile lifts the corners independently of the jaw opening.
+ const lipShape=look.smile?lips.geometry.attributes.position:null,restLip=lipShape?.clone()
+ let previousSmile=0
  function mouth(f){
   chin(f)
   lips.scale.set(1-.2*f,.1+.62*f,1)
   lips.position.set(middle,seam-.5*jawDrop*f,shut+.5*f*(2-f))
+  if(lipShape){
+   const smile=look.smile()/lips.scale.y
+   if(Math.abs(smile-previousSmile)>.001){
+    previousSmile=smile
+    for(let i=0;i<lipShape.count;i++)lipShape.setY(i,restLip.getY(i)+.11*smile*restLip.getX(i)**2)
+    lipShape.needsUpdate=true
+   }
+  }
  }
  // Lips have weight: they follow the voice in two soft steps and never jump.
  let lead=0,open=0,last=0

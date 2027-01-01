@@ -127,12 +127,29 @@ export function finds({play,summer,late,last,audio,done,changed}){
  let breath=0
  scenes.nalez5=[
   {end:.45,cut:'out',view:()=>sight(-1.62,1.55,2.6,.3*smoothstep(play.time,0,.45)),finish(){breath=0;const night=!done.has('cetba');stage.outside(night?'podvecer':'mraz');late.cold.melt(0)}},
-  {...line(5,1.2,1.9),cut:'inout',begin(){voice.breathe(1)},act(dt,t){breath=t;late.cold.melt(.62*smoothstep(t,.25,1.9))},view:()=>stage.seenOut(-1.2,-.4,.5+.004*play.time),
-   finish(){late.visiting?late.cold.visit():late.cold.wake();settle(-1.95,.02);record(5)}}
+  {...line(5,1.2,1.9),mouse:true,visible(v){late.reach(v)},cut:'inout',begin(){voice.breathe(1);late.cold.cloth(true)},act(dt,t){breath=t;late.cold.melt(.62*smoothstep(t,.25,1.9))},view:()=>stage.seenOut(-1.2,-.4,.5+.004*play.time),
+   finish(){late.cold.cloth(false);late.visiting?late.cold.visit():late.cold.wake();settle(-1.95,.02);record(5)}}
  ]
  scenes.nalez6=[{...line(6),begin(){girl.eyes(true)},view:()=>sight(2.86,1.24,-.18,lerp(1.2,3.7,smoothstep(play.time,0,1.6))),finish(){record(6);settle(-1.2,-.05)}}]
  scenes.nalez7=[alone({...line(7),begin(){audio.packSound('page')},view(){const far=max(1,.86/cam.aspect),f=smoothstep(play.time,0,1.6);cam.position.set(paperAt.x+.02,paperAt.y+lerp(.62,.33,f)*far,paperAt.z+lerp(.4,.12,f)*far);cam.up.set(0,1,0);cam.lookAt(paperAt.x,paperAt.y,paperAt.z)},finish(){record(7)}})]
 
+ // The illustration comes into focus before it is pasted into the journal.
+ const detail=document.createElement('img');detail.id='findDetail';detail.hidden=true;document.body.append(detail)
+ entries.forEach(([name,,,art],id)=>{
+  const last=scenes['nalez'+id].at(-1),{begin,act,finish,visible}=last
+  let showing=false
+  last.begin=()=>{showing=false;detail.src='journal-art/'+art+'.webp';detail.alt=name;begin?.()}
+  last.act=(dt,t)=>{
+   act?.(dt,t)
+   const left=last.end-t
+   if(left>2.2)return
+   showing=true;detail.hidden=false
+   const f=smoothstep(left,.04,.42)*smoothstep(2.2-left,0,.4)
+   detail.style.opacity=f;detail.style.scale=.83+.17*f
+  }
+  last.visible=v=>{visible?.(v);detail.hidden=!v||!showing}
+  last.finish=()=>{showing=false;detail.hidden=true;finish()}
+ })
  let writer=''
  play.extras.push((dt,t)=>{
   const his=!late.on;if(writer!==String(his)){writer=String(his);book.own(his?'Šebestiánův deník':'Verunčin deník',his?'his':'hers')}

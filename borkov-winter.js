@@ -140,7 +140,35 @@ export function winter(stage){
   }
  }
  const lane1=()=>seenOut(clamp(x,-5.5,6)*.86,.6,.55)
- let breath=0
+ // Paint only where the finger hits the actual pane, even while leaning.
+ const pane=yard.home.glass,mask=document.createElement('canvas'),pen=mask.getContext('2d')
+ mask.width=mask.height=256
+ const wiped=new T.CanvasTexture(mask),ray=new T.Raycaster(),cursor=new T.Vector2()
+ let finger=null,wiping=false,lastUV=null,breath=0
+ function wipe(e){
+  if(!wiping||e.pointerId!==finger)return
+  const r=stage.area.getBoundingClientRect()
+  cursor.set(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height)
+  ray.setFromCamera(cursor,cam)
+  const uv=ray.intersectObject(pane,false)[0]?.uv
+  if(!uv){lastUV=null;return}
+  uv.set(1-uv.x,1-uv.y).multiplyScalar(mask.width)
+  pen.lineWidth=28;pen.lineCap='round';pen.beginPath();pen.moveTo(...(lastUV??uv).toArray());pen.lineTo(uv.x,uv.y);pen.stroke()
+  lastUV=uv;wiped.needsUpdate=true
+ }
+ stage.area.addEventListener('pointerdown',e=>{
+  if(!wiping)return
+  stage.area.setPointerCapture(e.pointerId);finger=e.pointerId;lastUV=null;wipe(e)
+ })
+ stage.area.addEventListener('pointermove',wipe)
+ stage.area.addEventListener('lostpointercapture',()=>{finger=null})
+ function cloth(on){
+  wiping=on;finger=null;stage.reach(on);hint(on?'Otři sklo prstem nebo myší.':'')
+  if(!on)return
+  pen.clearRect(0,0,256,256);wiped.needsUpdate=true
+  pane.uniforms.wipe.value=wiped;pane.uniforms.wiping.value=1
+ }
+
  const steps=()=>[
   {end:4,cut:'in',silent:true,begin(){stage.enter('podvecer');stage.sit('pec','latani');stage.quiet=true;dated()},view:()=>{const m=almanac.middle();sight(m.x,m.y-level,m.z,.05+.018*play.time)}},
   // Somebody walks in the snow outside.
@@ -148,9 +176,9 @@ export function winter(stage){
   // The ribbon from the fair goes into the book.
   {end:3.2,begin(){almanac.show(null);stage.book('otevrena');girl.hold('work');girl.point([-1.92,.9,bz+.02]);girl.grip(1,'leaf');stage.mark();audio.packSound('page')},act(dt,t){if(t>1.7&&t-dt<=1.7){stage.book('klin');girl.hold('rest');audio.packSound('close')}},view:()=>view([-1.3,1.2,1.1],[-1.93,.84,1.82],.01*play.time,1.3)},
   {end:.5,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){stage.astray=false;stage.outside('podvecer');x=-7.6;gone=0;breath=0;melt(0)}},
-  {end:Infinity,cut:'in',get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.breathe(1)}},act(dt){if(breath){breath=min(1,breath+dt/1.6);melt(smoothstep(breath,0,1));if(breath>=1)play.next()}},view:()=>seenOut(-3.4,.6,.55)},
-  {end:21,skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},act(dt){passing(dt)},view:lane1},
-  {end:.5,cut:'out',view:lane1,finish(){stranger.stroll(null);stranger.work(null);stranger.away();vapor.visible=lantern.visible=false;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
+  {end:Infinity,mouse:true,cut:'in',visible(v){if(breath)stage.reach(v)},get offer(){return breath?'':'Dýchnout na sklo'},press(){if(!breath){breath=.001;voice.breathe(1);cloth(true)}},act(dt){if(breath){breath+=dt;melt(smoothstep(breath,0,1.6));if(breath>=3.2)play.next()}},view:()=>seenOut(-3.4,.6,.55)},
+  {end:21,mouse:true,visible(v){stage.reach(v)},skip:'Přeskočit',lines:[[1.6,ve,'Mami, někdo jde!',['steps',.03,1.6,4.4]]],live(){return play.time>1.6&&play.time<3.6?this.lines[0]:undefined},act(dt){passing(dt);if(play.time>1.8&&play.time-dt<=1.8)hint('')},finish(){cloth(false)},view:lane1},
+  {end:.5,cut:'out',view:lane1,finish(){pane.uniforms.wiping.value=0;stranger.stroll(null);stranger.work(null);stranger.away();vapor.visible=lantern.visible=false;stage.enter('podvecer');stage.sit('stolicka','klid');dated()}},
   {...talk([ve,'To nebyl on.',.5,['steps',2.12,3.4,8]],[mother,'Nebyl.',.7,['steps',3.6,4.75,8.5]],[ve,'Říkal, že by dal vědět.',.9,['steps',4.98,6.75,9.5]]),cut:'in',view:who=>who===mother?stage.toMother():stage.toHer()},
   // She strokes her hand and goes for wood.
   {end:.5,cut:'out',view:()=>stage.toHer(),finish(){stage.sit('postel','ruka')}},
@@ -210,29 +238,70 @@ export function winter(stage){
  }
  function says(who,[text,voice],then,rest=.3){line={who,text,voice,end:voice[2]-voice[1]+rest,then};t=0;phase='line'}
  function offer(){
-  phase='ask';t=0;const q=talks[id],flip=invited.indexOf(id)%2,leave=()=>{phase='leave';t=0;save(id)}
+  phase='ask';t=0;const q=talks[id],flip=invited.indexOf(id)%2,leave=()=>{phase='leave';t=0;save(id);portraits()}
   ask.ask(`${names[id]}: „${q.says[0]}“`,flip?[q.idea[0],q.feel[0]]:[q.feel[0],q.idea[0]],i=>{
    ask.hide();const heart=i===(flip?1:0)
    says(ve,heart?q.feel:q.idea,()=>says(names[id],heart?q.felt:q.taken,()=>q.last?says(ve,q.last,leave,.4):leave(),.5),.2)
   },false)
  }
- function ring(){room.ring();voice.ring('cord',1,-.2);phase='turn';t=0}
+ const misses={},visitors=document.createElement('div')
+ visitors.id='visitors';visitors.hidden=true;visitors.setAttribute('aria-label','Pozvaní sousedé');document.body.append(visitors)
+ function portraits(){
+  visitors.innerHTML=invited.filter(key=>done.has(key)).map(key=>{
+   const [cloth,hair]=({rezka:['#976039','#612f1c'],tonca:['#893344','#462c22'],barusa:['#565365','#d7cabc'],fanynka:['#4c715f','#bd7333'],havelka:['#444139','#655044']})[key]
+   const man=key==='havelka',child=key==='tonca'||key==='fanynka'
+   return `<svg role="img" aria-label="${names[key]}" viewBox="0 0 52 52"><title>${names[key]}</title>
+    <circle cx="26" cy="26" r="24" fill="#ecd7ad" stroke="#674023" stroke-width="2"/>
+    <path d="M10 41 Q6 11 26 7 Q46 11 42 41 Q26 55 10 41" fill="${cloth}"/>
+    <ellipse cx="26" cy="26" rx="${child?13:12}" ry="${child?12:15}" fill="#f3bf8a"/>
+    <path d="M13 25 Q10 9 26 10 Q41 9 39 24 Q28 20 24 15 Q20 23 13 25" fill="${hair}"/>
+    ${man?'<path fill="#38281b" d="M6 20 L14 16 L16 6 H36 L38 16 L46 20Z M17 33 Q26 25 35 33 L26 32Z"/>':''}
+    <path d="M21 25v1m10-1v1" stroke="#362419" stroke-width="3" stroke-linecap="round"/>
+    <path d="M22 33q4 4 8 0" fill="none" stroke="#a2553d" stroke-width="1.5"/>
+    <circle cx="26" cy="26" r="22.5" fill="none" stroke="#ffdf92" stroke-width="2"/></svg>`
+  }).join('')
+ }
+ let grasp=0
+ play.extras.push(()=>{if(grasp>0)room.pullCord(cordGrip.contact,grasp)})
+ const cordGrip={contact:new V(),shape:'quill',touch:spotOn.quill,at:new V(),along:new V(1,.3,0),back:new V(0,0,-1)}
+ function reachBell(){
+  girl.hold('work');girl.watch(target.set(-1.6,level+1.36,1.6))
+  cordGrip.at.set(-1.725,level+1.17,1.645);girl.grip(1,cordGrip,.32)
+  girl.point([-2.03,.76,bz+.08],[-1.75,1.17,1.645])
+ }
+ function pullBell(dt,time){
+  const f=smoothstep(time,.32,.55)*(1-smoothstep(time,.55,.72))
+  room.tug(f);grasp=smoothstep(time,.22,.33)*(1-smoothstep(time,.55,.72))
+  if(!grasp)room.pullCord(null,0)
+  if(time>=.55&&time-dt<.55){room.ring();voice.ring('cord',1,-.3)}
+  cordGrip.at.y=level+1.17-.086*f
+  if(time>=.55)girl.grip(1,null,.32)
+  const back=smoothstep(time,.56,1.07)
+  girl.point([-2.03,.76,bz+.08],[lerp(-1.75,-2.05,back),lerp(1.17-.086*f,.76,back),1.645])
+ }
+ function releaseBell(){grasp=0;room.pullCord(null,0);room.tug(0);girl.hold('rest');girl.watch(null)}
+ function ring(){phase='pull';t=0;vapor.visible=false;stage.enter('zima');reachBell()}
  const step={
   mouse:true,end:Infinity,
   get offer(){return phase==='walk'&&abs(x)<7.2?'Zazvonit':phase==='line'?'Přeskočit':''},get skip(){return 'Počkej, někdo jde…'},
   press(){if(phase==='walk'&&abs(x)<7.2)ring();else if(phase==='line'){audio.voices?.stop();t=line.end}},
   live:()=>phase==='line'?[0,line.who,line.text,line.voice]:undefined,
-  begin(){queue=invited.filter(o=>!done.has(o));coming(queue.shift())},
-  visible(v){ask.visible(v)},
-  finish(){vapor.visible=false;ask.hide();crowd.out()},
+  begin(){portraits();visitors.hidden=false;queue=invited.filter(o=>!done.has(o));coming(queue.shift())},
+  visible(v){ask.visible(v);visitors.hidden=!v},
+  finish(){visitors.hidden=true;vapor.visible=false;ask.hide();crowd.out()},
   act(dt){
    t+=dt;let speed=0,yaw=way*PI/2
+   if(phase==='pull'){
+    pullBell(dt,t)
+    if(t<1.12)return
+    releaseBell();stage.outside('zima');phase='turn';t=0
+   }
    if(phase==='walk'||phase==='leave'){
-    speed=pace[id]*(phase==='leave'?1.15*smoothstep(t,.1,.7):1);x+=way*speed*dt
+    speed=pace[id]*(phase==='leave'?1.15*smoothstep(t,.1,.7):max(.55,1-.16*(misses[id]??0)));x+=way*speed*dt
     const goal=lane(x);z=phase==='leave'?damp(z,goal,1.3,dt):goal
     yaw=way*PI/2-(phase==='leave'?.7*way*smoothstep(z-goal,-.2,-2.4)*-1:0)*-1
     // Whoever has gone by without an answer comes again after the others.
-    if(phase==='walk'&&way*x>7.8){queue.push(id);return onward()}
+    if(phase==='walk'&&way*x>7.8){misses[id]=(misses[id]??0)+1;queue.push(id);return onward()}
     if(phase==='leave'&&(way*x>5.6||t>5))return onward()
    }else if(phase==='turn'){
     // Hears the bell, looks round and comes to the gate.
@@ -246,14 +315,21 @@ export function winter(stage){
    if(speed&&floor(gone/.62)!==floor((gone-speed*dt)/.62))yard.footprint(x,z,lead,gone%1.24<.62?1:-1)
    if(speed&&floor(gone/.62)!==floor((gone-speed*dt)/.62))stamp(-2.4,-6,gone%1.24<.62?1:-1)
    const a=all[id],eyes=window2
+   const response=phase==='turn'?sin(PI*min(1,t/.68)):0
+   if(id==='fanynka')a.root.position.y+=.045*response
+   if(id==='tonca')a.root.rotation.z=.13*response
+   if(id==='barusa')a.root.rotation.x=.16*response
    if(id==='tonca'||id==='fanynka')a.gaze(phase==='walk'||phase==='leave'?null:eyes,1)
-   else if(id==='havelka')a.work(speed?null:{hands:[side(a,-.16,.98,.2),side(a,.16,.98,.2)],at:eyes,heed:.9,only:'arms'})
-   else a.work(speed?{hands:[side(a,-.13,.96,.2),side(a,.13,.96,.2)],at:null,walks:true}:{hands:[side(a,-.1,1.0,.24),side(a,.1,1.0,.24)],at:eyes,heed:.8})
+   else if(id==='havelka')a.work(speed?null:{hands:[side(a,-.16,.98+.4*response,.2),side(a,.16,.98,.2)],at:eyes,heed:.9,only:'arms'})
+   else a.work(speed?{hands:[side(a,-.13,.96,.2),side(a,.13,.96,.2)],at:null,walks:true}:{hands:[side(a,-.1,1.0,.24),side(a,.1,1.0+(id==='rezka'?.32*response:0),.24)],at:eyes,heed:.8})
   },
   // Wide through the panes, then close to whoever stopped at the gate.
   view(){
+   if(phase==='pull'){sight(-1.66,1.25,1.62,-.09);return}
    const small=id==='fanynka',h=small?1.42:tall[id]
-   if(phase==='walk'||phase==='leave'){seenOut(clamp(x,-6,6)*.86,.6,.55);return}
+   if(phase==='walk'||phase==='leave'){const approach=smoothstep(abs(x),2,7)
+    pane.uniforms.frost.value=.55+.35*approach;pane.uniforms.edge.value=1-.56*approach
+    seenOut(clamp(x,-6,6)*.86,.6,.55-.21*approach);return}
    if(phase==='turn'&&t<1.1){seenOut(clamp(x,-6,6)*.86,.6,.55+.05*t);return}
    play.shot(small?[-.3,1.72,-1.5]:[-.62,h+.1,-1.62],[gate[0]-.04,small?.84:h-.3,gate[1]],.012*min(t,8),1.45)
   }
@@ -263,7 +339,7 @@ export function winter(stage){
  function onward(){if(queue.length)coming(queue.shift());else play.next()}
  const inviting=()=>[
   {...talk([ve,'Tak dobře. Když nikdo nejde, zazvoním já.',.3,['steps',7.5,10.6,3.1]]),begin(){girl.hold('rest')},view:()=>stage.toHer()},
-  {end:1.3,begin(){room.ring();voice.ring('cord',1,-.4)},view:()=>sight(-1.6,1.33,1.6)},
+  {end:1.6,begin:reachBell,act:pullBell,finish:releaseBell,view:()=>sight(-1.66,1.25,1.62,-.09)},
   {end:.45,cut:'out',view:()=>sight(-1.42,1.42,2.6,.12*play.time),finish(){almanac.show(null);stage.outside('zima')}},
   step,
   {end:1.6,cut:'out',view:()=>seenOut(.4-.1*play.time,-.4),finish(){save('pozvani')}}
@@ -460,7 +536,7 @@ export function winter(stage){
  }
  const lines={cizek:[['Tebe zima netrápí. Ty máš peří na sobě.',['lines-verunka',48.13,51.08,4.4]],['Zpívej nahlas. Třeba se zase někdo zastaví.',['lines-verunka',51.13,54.25,3.8]]],mucenka:[['Spí. Nebudu tě budit.',['lines-verunka',54.27,56.2,10]],['Koukej, listy ještě držíš.',['lines-verunka',56.4,58.72,4]]]}
  return {
-  opening,things,lines,crowd,storm,held,melt,mood:together,sat:sitDown,
+  opening,things,lines,crowd,storm,held,melt,cloth,mood:together,sat:sitDown,
   // Everybody is at the table and stays there. Rézka has hung up her shawl.
   visit(){
    hung();stage.enter('beseda');stage.sit('drani','peri');stage.quiet=false;room.table.visible=false;crowd.heap(true);crowd.sink(0);sitDown();nearer=3;all.havelka.stand(...stood[3],-1.25,false,level);left.visible=true;settle(-.62,-.1)

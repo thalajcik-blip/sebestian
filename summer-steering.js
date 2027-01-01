@@ -1,6 +1,6 @@
 // Two buttons to hold, left and right, with something to watch between them.
 // The keys A, D and the arrows do the same.
-export function steering(touch,id,label,[left,right],middle){
+export function steering(touch,id,label,[left,right],middle,onPress){
  const ui=document.createElement('section')
  ui.id=id;ui.className='steering';ui.hidden=true
  ui.setAttribute('aria-label',label)
@@ -12,6 +12,7 @@ export function steering(touch,id,label,[left,right],middle){
  const held=[new Set(),new Set()],keys={KeyA:0,ArrowLeft:0,KeyD:1,ArrowRight:1}
  const release=()=>held.forEach((h,i)=>{h.clear();buttons[i].classList.remove('held')})
  function press(i,key,on){
+  if(on&&!held[i].has(key))onPress?.(i)
   if(on)held[i].add(key)
   else held[i].delete(key)
   buttons[i].classList.toggle('held',held[i].size>0)

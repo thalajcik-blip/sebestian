@@ -137,7 +137,11 @@ export function accordion(add,bench){
   strap.rotation.z=-.66*pose.lift
   strap.position.x=-.11*pose.lift
   strap.position.y=-.062*pose.lift
-  keys.forEach((g,i)=>g.position.z=i===pose.key?-.006*pose.press:0)
+  keys.forEach((g,i)=>{
+   const depth=i===pose.key?pose.press:0
+   g.position.z=-.006*depth
+   if(pose.highlight)for(const mesh of g.children)mesh.material.emissive.setRGB(.58*depth,.26*depth,.045*depth)
+  })
   root.updateMatrixWorld()
  }
  return {root,move}

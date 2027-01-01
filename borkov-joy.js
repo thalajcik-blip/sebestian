@@ -15,6 +15,7 @@ import {chopping} from './chopping.js?voice'
 import {woodpile} from './woodpile.js?axe'
 import {snowed} from './borkov-snow.js'
 import {talk} from './borkov-summer.js'
+import {phrases} from './brno-song.js'
 import {path} from './skirt-walk.js'
 import {lead as wristTo,touch as spotOn} from './soft-hands.js'
 
@@ -29,7 +30,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const did=new Set(),win=id=>{if(!did.has(id)){did.add(id);audio.discovery(did.size===5&&done.has('kvet'));changed()}}
  const plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
  // He kneels or stands with both hands at two points of his own frame.
- const held={},busyHands=(right,left,{kneel=0,bow=0,phase=0,join=0,rest=1}={})=>Object.assign(held,{prayer:true,heading:player.root.rotation.y,phase,glance:0,kneel,floor:0,place:1,release:1,lean:0,sign:99,join,bow,hands:[right,left],rest,case:null,instrument:null})
+ const held={},busyHands=(right,left,{kneel=0,bow=0,phase=0,join=0,rest=1}={})=>Object.assign(held,{prayer:true,heading:player.root.rotation.y,phase,glance:0,kneel,floor:0,place:1,release:1,lean:0,sign:99,join,bow,hands:[right,left],rest,wrists:null,fingers:null,case:null,instrument:null})
 
  // ---- A: Líza stands still only while somebody sings to her.
  const liza=goat(scene),home=[6.35,-10.3,-PI/2],seat=[6.57,-9.78,PI],pail=new T.Group(),milk=new T.Mesh(new T.CircleGeometry(.125,28).rotateX(-PI/2),new T.MeshStandardMaterial({color:0xfaf6ea,roughness:.4})),jet=new T.Mesh(new T.CylinderGeometry(.0035,.002,1,6),new T.MeshStandardMaterial({color:0xffffff,roughness:.4}))
@@ -38,15 +39,57 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   k.turned('wood',0xb08a58,0,0,0,[[.105,.01],[.11,0],[.14,.24],[.128,.24],[.1,.02],[0,.02]],20);for(const [y,r] of [[.05,.1175],[.19,.1355]])k.put('stone',new T.TorusGeometry(r,.0045,6,28).rotateX(PI/2).translate(0,y,0),0x55504a)
   k.put('stone',new T.TorusGeometry(.135,.004,6,20,PI).rotateY(.5).rotateX(1.2).translate(0,.23,0),0x55504a);k.build(pail);pail.add(milk);pail.scale.y=.8;scene.add(pail,jet);pail.visible=jet.visible=false
  }
- const rhythm=steering(touch,'milking','Dojení kozy',['Levá ruka','Pravá ruka'],'<p role="status"></p><div class="meter"><i></i></div>'),told=rhythm.ui.querySelector('p'),meter=rhythm.ui.querySelector('.meter i'),sides=[...rhythm.ui.querySelectorAll('button')]
- const enough=18,beat=.66
- let streams=0,turn=0,since=0,idle=0,pulled=0,squeeze=[0,0],voiceOf=null,sung=0,singing=false,won=false,bitten=0
- function hush(){voiceOf?.(.35);voiceOf=null;singing=false}
- function verse(dt){
-  if(!singing)return
-  if((sung-=dt)<=0){sung=7.95;voiceOf=audio.voices?.effects.start('sing-sebestian',.05,[0,7.85],.9,1,-.1)??null}
+ const rhythm=steering(touch,'milking','Dojení kozy',['Levá ruka','Pravá ruka'],'<p role="status"></p><div class="meter"><i></i></div>',i=>{pressed=i}),told=rhythm.ui.querySelector('p'),meter=rhythm.ui.querySelector('.meter i'),sides=[...rhythm.ui.querySelectorAll('button')]
+ // Three accents per phrase. Follow the actual playback head through pauses.
+ const beats=phrases.flatMap(line=>[line[0][2],line[2][2],line.at(-1)[2]])
+ const enough=18,period=7.95
+ let streams=0,turn=0,pressed=-1,idle=0,squeeze=[0,0],voiceOf=null,sung=0,singing=false,won=false,bitten=0
+ let beat=0,stumble=0,full=0,impact=1,side=0
+ function hush(){voiceOf?.(.25);voiceOf=null;singing=false}
+ function verse(){
+  sung=0
+  voiceOf=audio.voices?.effects.start('sing-sebestian',.05,[0,7.85],.9,1,-.1)??null
  }
- function wantSide(){sides.forEach((b,i)=>b.classList.toggle('wanted',i===turn&&since>beat*.45))}
+ function wantSide(dt){
+  let until=0
+  if(singing){
+   sung=voiceOf?.at()||sung+dt
+   if(sung>=period){verse();beat=max(0,beat-beats.length)}
+   while(beat<beats.length&&sung>beats[beat]+.27)beat++
+   until=(beats[beat]??period+beats[beat-beats.length])-sung
+  }
+  sides.forEach((b,i)=>{
+   b.classList.toggle('wanted',i===turn&&until<=.21)
+   b.style.setProperty('--pulse',i===turn?1-smoothstep(abs(until),0,.38):0)
+  })
+  return until<=.21
+ }
+ // The stream ends at the moving surface. A ring spreads beneath the drops.
+ const ripple=new T.Mesh(new T.RingGeometry(.9,1,32).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xbda991,transparent:true,depthWrite:false}))
+ const drops=new T.InstancedMesh(new T.SphereGeometry(.003,6,4),milk.material,7),drop=new T.Object3D()
+ drops.frustumCulled=false;pail.add(ripple,drops)
+ function pour(dt){
+  impact+=dt
+  full=damp(full,streams/enough,12,dt)
+  milk.visible=streams>0
+  milk.position.y=.025+.184*full;milk.scale.setScalar(.81+.19*full)
+  const q=sin(PI*squeeze[side]),top=.269-.022*q,bottom=.8*milk.position.y,z=side?.036:-.036
+  jet.visible=q>0
+  jet.position.set(home[0]+.214,(bottom+top)/2,home[1]+z);jet.scale.set(q,top-bottom,q)
+  ripple.visible=impact<.54;drops.visible=impact<.28
+  if(ripple.visible){
+   ripple.position.set(-.026,milk.position.y+.002,z)
+   ripple.scale.setScalar(.006+.102*impact);ripple.material.opacity=.67*(1-impact/.54)
+  }
+  if(drops.visible){
+   for(let i=0;i<drops.count;i++){
+    const f=clamp((impact-.012*i)/.2,0,1),r=.045*f
+    drop.position.set(-.026+r*cos(2.4*i),milk.position.y+(.05+.01*(i%3))*4*f*(1-f),z+r*sin(2.4*i))
+    drop.scale.setScalar(sin(PI*f));drop.updateMatrix();drops.setMatrixAt(i,drop.matrix)
+   }
+   drops.instanceMatrix.needsUpdate=true
+  }
+ }
  const speakTo=text=>{if(told.textContent!==text)told.textContent=text}
  const milking=t=>{
   // Each hand around its teat under the belly, the left one takes the far one.
@@ -62,7 +105,10 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const teats={hands:[[0,0,0],[0,0,0]],turns:[new T.Quaternion(),new T.Quaternion()],fingers:[[0,1],[0,1]]},teat={at:new V(),along:new V(),index:new V(0,1,0),spot:spotOn.fist}
  // The dog knows her horns and keeps his distance.
  const dogAside=()=>{const d=summer.d;d.x=3.0;d.z=-11.1;d.yaw=PI/2}
- const atGoat=()=>{const far=max(1,1.05/cam.aspect);shot([home[0]-1.75*far,1.1+.25*(far-1),home[1]+1.05*far],[home[0]+.08,.58,home[1]+.18],0,1.15)}
+ const atGoat=()=>{
+  const far=max(1,.93/cam.aspect)
+  shot([home[0]-1.28*far,.34+.21*far,home[1]+.63*far],[home[0]+.08,.56,home[1]+.12],0,1)
+ }
  function settleGoat(){liza.stand(...home);liza.watch(null);liza.nibble(0)}
  // By the shed from the first spring day, not only once she has been milked.
  settleGoat()
@@ -70,28 +116,36 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const body=[home[0]-.09,0,home[1],1.16,1,.4],solid=on=>{const i=obstacles.indexOf(body);if(on&&i<0)obstacles.push(body);if(!on&&i>=0)obstacles.splice(i,1)}
  scenes.liza=[
   {end:.5,cut:'out',view:()=>shot([4.6,1.5,-7.9],[home[0],.7,home[1]],.1*play.time,1.2),finish(){
-   caseUp();player.root.userData.booksPacked=false;put(...seat);dogAside();settleGoat();pail.visible=true;pail.position.set(seat[0]+.02,0,seat[1]-.52);streams=turn=pulled=since=idle=0;won=false;milk.visible=false}},
+   caseUp();player.root.userData.booksPacked=false;put(...seat);dogAside();settleGoat();pail.visible=true;pail.position.set(seat[0]+.02,0,seat[1]-.52);streams=turn=idle=full=stumble=0;impact=1;squeeze.fill(0);pressed=-1;won=false;milk.visible=false}},
   {end:Infinity,cut:'in',mouse:true,get skip(){return play.time>14?'Nechat Lízu být':''},pose:milking,singing:name=>name===me&&singing,live:()=>undefined,view:atGoat,
-   begin(){rhythm.show(true);speakTo('Líza postojí, jen když jí zpíváš a dojíš do rytmu. Tiskni rozsvícenou ruku.');meter.style.width='0';voice.bleat?.(.7,.3)},visible(v){rhythm.show(v)},
+   begin(){rhythm.show(true);speakTo('Střídej ruce podle světla a zpívej Líze.');meter.style.width='0';voice.bleat?.(.7,.3)},visible(v){rhythm.show(v);pressed=-1},
    act(dt){
-    since+=dt;idle+=dt;verse(dt);squeeze=squeeze.map(q=>q?min(1,q+dt/.34)%1:0)
-    const p=rhythm.pull();if(p&&p!==pulled){
-     const hand=p<0?0:1
-     if(hand===turn&&since>beat*.4){
-      streams++;turn=1-turn;since=0;idle=0;squeeze[hand]=.01;voice.milk?.(.5+.5*min(1,streams/enough),hand?.12:-.12)
-      if(!singing){singing=true;sung=0;speakTo('Zpívej dál. Levá, pravá…')}
-      meter.style.width=100*streams/enough+'%';milk.visible=true;milk.position.y=.025+.15*streams/enough;milk.scale.setScalar(.82+.2*streams/enough)
-      if(streams===enough){won=true;return play.next()}
-     }else idle=max(idle,beat*1.6)
+    idle+=dt;stumble=max(0,stumble-dt)
+    const ready=streams<enough&&wantSide(dt)
+    for(let i=0;i<2;i++)squeeze[i]=max(0,squeeze[i]-dt/.34)
+    if(streams<enough&&pressed>=0){
+     if(pressed===turn&&ready){
+      if(!singing){singing=true;beat=0;verse()}
+      beat++;side=turn;turn=1-turn;idle=impact=stumble=0;streams++;squeeze[side]=1
+      voice.milk?.(.5+.5*streams/enough,side?.12:-.12)
+      if(streams%3===0)liza.wag()
+      if(streams===enough){
+       sides.forEach(b=>{b.classList.remove('wanted');b.style.removeProperty('--pulse')})
+       speakTo('Vědro je plné.')
+      }else speakTo('Levá, pravá…')
+      meter.style.width=100*streams/enough+'%'
+     }else if(!stumble){
+      stumble=.58;liza.shuffle();voice.bleat?.(.4,.25)
+      speakTo(pressed===turn?'Počkej na světlo.':'Teď druhou rukou.')
+     }
+     pressed=-1
     }
-    pulled=p
-    if(singing&&idle>beat*3.2){hush();speakTo('Přestal jsi zpívat a Líza se ohlíží po klobouku. Zkus to znovu.');voice.bleat?.(.8,.3)}
-    // Without a song she looks round for something to eat.
-    if(singing)liza.watch(null);else liza.watch(crownOf)
-    const q=squeeze.findIndex(q=>q>0);jet.visible=q>=0;if(q>=0){jet.position.set(home[0]+.214,.165,home[1]+(q?.036:-.036));jet.scale.set(1,.13,1)}
-    wantSide()
+    if(singing&&idle>2.25){hush();speakTo('Líza se ohlíží po klobouku. Zazpívej jí dál.')}
+    liza.watch(singing&&!stumble?null:crownOf);liza.nibble(singing&&!stumble?.63:0)
+    pour(dt)
+    if(streams===enough&&impact>.4){won=true;return play.next()}
    },
-   finish(){hush();rhythm.show(false);jet.visible=false;sides.forEach(b=>b.classList.remove('wanted'))}},
+   finish(){hush();rhythm.show(false);jet.visible=drops.visible=ripple.visible=false;liza.nibble(0);sides.forEach(b=>b.classList.remove('wanted'))}},
   // The song is over, and so is her patience.
   {end:2.7,cut:'in',pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),begin(){hatAt();bitten=0;voice.bleat?.(.6,-.2)},act(dt,t){liza.nibble(smoothstep(t,.3,1),1);if(t>1.2&&bitten<1||t>1.9&&bitten<2){bitten++;audio.packSound('cloth')}},view:()=>nearHat(.02*play.time)},
   {...talk([me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1,['joy-sebestian',0,3.8,1.3]]),pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),act(){liza.nibble(1,1)},view:()=>nearHat(.03)},
@@ -195,10 +249,10 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const praying=(t,end=99)=>{const f=min(1,t/1.8,max(0,end-t)/1.4),s=smoothstep(f,0,1);return Object.assign(held,{prayer:true,heading:toWindow,phase:3.12*s,glance:0,kneel:s,floor:0,place:s,release:s,lean:0,sign:99,join:s,bow:.16*s,hands:null,rest:0,case:null,instrument:null})}
  const kneels2=()=>praying(9),evening=()=>shot([kneeling[0]+2.0,1.25,kneeling[1]+1.7],[kneeling[0]-.55,1.0,kneeling[1]-.9],.012*play.time,1.2),glowing=()=>shot([kneeling[0]+.35,1.4,kneeling[1]-.35],[at.window[0],1.4,at.window[1]],.02*play.time,1.15)
  scenes.andel=[
-  {end:4.4,cut:'inout',silent:true,begin(){player.root.userData.booksPacked=false;put(...kneeling,toWindow);far2=audio.voices?.effects.start('noon-bells',1.4,[0,17],.16,1,-.55)},view:()=>shot([kneeling[0]+.9,1.6,kneeling[1]+3.1],[-9,2.6,9],0,1.1)},
-  {end:2.2,cut:'in',silent:true,pose:t=>praying(t),begin(){put(...kneeling,toWindow)},view:evening},
-  {...talk([me,'Anděl Páně zvěstoval Panně Marii.',.7,['joy-sebestian',7.65,10.5,1.6]],[ve,'A ona počala z Ducha svatého.',.8,['joy-verunka',4.5,6.8,5.5]]),silent:true,pose:kneels2,view:who=>who===ve?glowing():evening()},
-  {end:5.4,silent:true,skip:'Vstát',pose:t=>praying(5.4-t<1.6?t+9:9,5.4+9),view:evening},
+  {end:4.4,cut:'inout',silent:true,begin(){yard.glow(.14);player.root.userData.booksPacked=false;put(...kneeling,toWindow);far2=audio.voices?.effects.start('noon-bells',1.4,[0,17],.16,1,-.55)},view:()=>shot([kneeling[0]+.9,1.6,kneeling[1]+3.1],[-9,2.6,9],0,1.1)},
+  {end:2.2,cut:'in',silent:true,act(dt,t){yard.glow(lerp(.14,.36,smoothstep(t,0,2.2)))},pose:t=>praying(t),begin(){put(...kneeling,toWindow)},view:evening},
+  {...talk([me,'Anděl Páně zvěstoval Panně Marii.',.7,['joy-sebestian',7.65,10.5,1.6]],[ve,'A ona počala z Ducha svatého.',.8,['joy-verunka',4.5,6.8,5.5]]),silent:true,act(dt,t){yard.glow(lerp(.36,1,smoothstep(t,1.7,4.7)))},finish(){yard.glow(1)},pose:kneels2,view:who=>who===ve?glowing():evening()},
+  {end:5.4,silent:true,skip:'Vstát',pose:t=>praying(t+9,5.4+9),view:evening},
   {...talk([ve,'Ten zvon slyším třikrát za den. To je moje jediná návštěva, co chodí přesně.',1,['joy-verunka',6.88,11.95,3.4]]),silent:true,view:()=>glowing(),finish(){far2?.(1.5);far2=null;player.root.userData.booksPacked=true;play.land(...kneeling,toWindow);win('E')}}
  ]
 

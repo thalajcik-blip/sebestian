@@ -110,12 +110,16 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  const sits=()=>sitting(1)
 
  // ---- Kneeling, first with empty hands, then with the accordion.
- const tune=song({touch,audio,me,voices:{[me]:{file:'sebestian',size:.94},[ve]:{file:'verunka',octave:1,size:1.24,loud:.6,side:-.2}}})
+ const tune=song({touch,audio,me,practice(f){
+  girl.laugh(.74*f)
+  if(f===1&&tune.round%2===0)room.sing(voice.chirp(.34)??.4)
+  else room.sing(.26)
+ },voices:{[me]:{file:'sebestian',size:.94},[ve]:{file:'verunka',octave:1,size:1.24,loud:.6,side:-.2}}})
  const kneeling={prayer:true},euler=new T.Euler(),turn=new T.Quaternion(),place=new V(),beside=new V(-.72,.41,-.5),way=look(inside.kneel,[face[0],face[2]])
  let clock=0
  function playing(rest=false){
   const {key,press,extension,low,high}=tune.body,sway=rest?0:sin(clock*1.7)
-  Object.assign(kneeling,{phase:3.12,heading:way,glance:0,kneel:1,place:1,release:1,lean:0,sign:99,join:1,case:null,instrument:instrument.root,lift:1,key,press,extension,position:place,rotation:turn,bow:.16+.08*sway+.3*low-.2*high})
+  Object.assign(kneeling,{highlight:true,phase:3.12,heading:way,glance:0,kneel:1,place:1,release:1,lean:0,sign:99,join:1,case:null,instrument:instrument.root,lift:1,key,press,extension,position:place,rotation:turn,bow:.16+.08*sway+.3*low-.2*high})
   kneeling.handKey=(kneeling.handKey??key)+(key-(kneeling.handKey??key))*.3
   const s=sin(way),c=cos(way),aside=-.05-.17*extension
   place.set(pos.x+s*.4+c*aside,pos.y+.6+.006*sway-.03*low+.03*high,pos.z+c*.4-s*aside)
@@ -182,6 +186,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   }
   if(d.state!=='guard')return
   d.left-=dt;if(d.left<0)phase(!d.barks)
+  pozor.alert(d.barks?0:1-smoothstep(d.left,0,.68))
   if(d.barks){
    if((d.next-=dt)<0){bark();d.next=.32+.4*random()}
    d.strict-=dt;turnTo(pos.x,pos.z,dt)
@@ -208,7 +213,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   if(!pozor.root.visible)return
   if(d.state==='heel'&&!play.busy)heel(dt)
   eyes.copy(pos).setY(d.state==='drag'?.6:1.45);pozor.watch(d.state==='kennel'||d.state==='rush'?eyes:play.busy&&d.look||eyes)
-  pozor.stand(d.x,d.z,d.yaw);pozor.update(dt)
+  pozor.stand(d.x,d.z,d.yaw);if(d.state!=='guard')pozor.alert(0)
+  pozor.update(dt)
  })
  // A piece of bread between the fingers.
  const bread=new T.Mesh(new T.IcosahedronGeometry(.034,1).scale(1.25,.7,1),new T.MeshStandardMaterial({color:0x9b6a3a,roughness:.95}));bread.visible=false;scene.add(bread)
@@ -509,15 +515,18 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // ---- The prayer. The siskin repeats the last three tones of the player.
  const answered=tones=>room.sing(voice.repeat(tones,1)??0)
  const rounds=[{phrase:0,lead:ve},{phrase:1,lead:ve,after:[['Čížek','Tí, tí, tíí!','cizek',undefined,answered]]},{phrase:2,lead:ve},{phrase:3,lead:ve,after:[['Čížek','Tí, tí, tíí!','cizek',undefined,answered]]},{together:true,view:['modlitba',ve,'modlitba']}]
- const songViews={hra:()=>view([-1.95,1.4,-.7],[-1.72,.62,1.4],0,1.25),modlitba:()=>view([.5,1.4,-.35],[-1.7,.68,1.35],0,1.3),[ve]:()=>view([-1.2,1.1,1.05],[her[0],.92,her[2]],0,1.3),[me]:()=>view([-2.1,1.3,1.75],[-1.25,.72,.7],0,1.25),cizek:()=>views.cizek()}
+ const songViews={hra:()=>view([-2.09,.93,1.46],[-1.57,.625,1.03],0,1.25),modlitba:()=>view([.5,1.4,-.35],[-1.7,.68,1.35],0,1.3),[ve]:()=>view([-1.2,1.1,1.05],[her[0],.92,her[2]],0,1.3),[me]:()=>view([-2.1,1.3,1.75],[-1.25,.72,.7],0,1.25),cizek:()=>views.cizek()}
  function prayer(){return [
   {end:Infinity,offer:'Pomodlit se spolu',pose:sits,view:()=>views.oba()},
   {end:.45,cut:'out',pose:sits,view:()=>views.oba(),finish(){player.root.userData.floor=false}},
-  {end:2.4,cut:'in',begin(){room.pushed([-.62,.36]);put(...inside.kneel,way,level);girl.hold('pray')},pose:()=>playing(true),view:()=>songViews.modlitba()},
+  {end:2.4,cut:'in',begin(){player.root.userData.booksPacked=false;room.pushed([-.62,.36]);put(...inside.kneel,way,level);girl.hold('pray')},pose:()=>playing(true),view:()=>songViews.modlitba()},
   {mouse:true,end:Infinity,silent:true,singing:tune.singing,live:()=>tune.cue(),pose:()=>playing(),
-   begin(){document.body.classList.add('singing');tune.start(rounds,[ve])},finish(){document.body.classList.remove('singing');tune.stop();store()},visible:v=>tune.visible(v),
+   begin(){document.body.classList.add('singing');tune.start(rounds,[ve])},finish(){document.body.classList.remove('singing');tune.stop();girl.laugh(false);store()},visible:v=>tune.visible(v),
    get skip(){return tune.mode==='listen'?'Dál':tune.free?'Přestat hrát':'Přeskočit písničku'},press(){if(tune.free)play.next();else tune.skip()},
-   walk(dt){tune.update(dt)},act(){if(tune.free&&tune.idle>5)play.next()},view:()=>(songViews[tune.view]??songViews.hra)()},
+   walk(dt){tune.update(dt)},view:()=>{
+    const shot=tune.mode==='listen'&&tune.view==='hra'&&tune.round<4?ve:tune.view
+    ;(songViews[shot]??songViews.hra)()
+   }},
   {...talk([me,'Pane Bože, děkujeme, že jsem našel já ji a ona mě.',.2,['thanks',8,12.05,8.5]],[ve,'A ať se jednou setkáme v nebi. Tam budu já ta rychlejší.',.8,['thanks',12.12,16.14,4]]),silent:true,pose:()=>playing(true),view:who=>songViews[who]()},
   {end:.6,cut:'out',pose:()=>playing(true),view:()=>songViews.modlitba(),finish(){room.pushed();instrument.root.visible=false;done.add('modlitba');store()}},
   {end:2.4,cut:'in',begin(){caseUp();room.look('sero');girl.hold('rest',false);lay();put(...stand,toHer,level);audio.packSound('case-back')},view:()=>views.siroko()},

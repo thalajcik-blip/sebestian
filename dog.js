@@ -16,6 +16,7 @@ export const kennel=()=>model??=new GLTFLoader().setMeshoptDecoder(MeshoptDecode
 // Joints [parent, y, z, x] in the standing pose.
 const joints={body:[null,.44,-.02,0],n0:['body',.47,.21,0],n1:['n0',.56,.3,0],head:['n1',.645,.355,0],jaw:['head',.63,.4,0],
  t0:['body',.47,-.315,0],t1:['t0',.46,-.42,0],t2:['t1',.43,-.53,0]}
+for(const s of [-1,1])joints['ear'+s]=['head',.715,.35,.066*s]
 const legs=[]
 for(const [end,shape] of [['f',[[.42,.235],[.3,.165],[.1,.198]]],['h',[[.42,-.24],[.27,-.17],[.16,-.318]]]])for(const s of [-1,1]){
  const names=shape.map(([y,z],i)=>{const side=end+(s>0?'l':'r'),name=side+i;joints[name]=[i?side+(i-1):'body',y,z,s*.075];return name})
@@ -32,7 +33,9 @@ function weigh(x,y,z){
   const f=((y-.44)*.8+(z-.2)*.6)/.27,rise=smoothstep(y-.35*(.33-z),.4,.5)
   const skull=smoothstep(f+.25*smoothstep(z,.36,.44)*smoothstep(y,.55,.6),.78,1.02),a=max(skull,smoothstep(f,.02,.45)*rise),b=max(skull,smoothstep(f,.4,.85)*rise)
   const chin=skull*(1-smoothstep(y,.6215,.6235))*smoothstep(z,.415,.445)*smoothstep(y,.57,.59)
-  chain(['n0','n1','head','jaw'],[a,min(a,b),skull,chin])
+  const ear=smoothstep(abs(x),.068,.081)*smoothstep(y,.608,.643)*(1-smoothstep(z,.39,.42))*(1-smoothstep(y,.695,.72))
+  if(ear)out.push(['ear'+Math.sign(x),ear])
+  chain(['n0','n1','head','jaw'],[a,min(a,b),skull,chin],1-ear)
   trunk=1-a
   if(trunk<.002)return out
  }
@@ -180,6 +183,7 @@ export function dog(scene,look={coat:0x846448,back:0x2a221e,light:0xe2d6c0}){
   bones[leg.names[0]].rotation.x=a;bones[leg.names[1]].rotation.x=b;bones[leg.names[2]].rotation.x=wrap(tilt-pitch-a-b)
  }
  // sit and lie from 0 to 1, going is the strength of the gait, fast the gallop.
+ let alert=0,attention=0
  const now={sit:0,lie:0,going:0,fast:0,wag:.4,bark:0,look:[0,0],gaze:0,pull:0},goal={sit:0,lie:0,wag:.4,pull:0}
  let clock=0,phase=0,since=9,eyes=null
  const v=new T.Vector3()
@@ -194,6 +198,7 @@ export function dog(scene,look={coat:0x846448,back:0x2a221e,light:0xe2d6c0}){
    phase+=metres/stride*2*PI;api.going=speed
   },
   going:0,
+  alert(f){attention=f},
   bark(){since=0},
   wag(f){goal.wag=f},
   // Teeth in the trousers: head low and the weight behind.
@@ -208,7 +213,9 @@ export function dog(scene,look={coat:0x846448,back:0x2a221e,light:0xe2d6c0}){
    api.going=0
    const {sit,lie,going,fast,pull}=now,still=1-going
    // The rear drops when he sits, everything when he lies.
-   const pitch=-.6*sit*(1-lie)+.05*fast*sin(phase+.4)*going+.12*pull,yelp=since<.34?sin(PI*min(1,since/.24))*(since<.24?1:0):0
+   alert=damp(alert,attention,14,dt)
+   for(const s of [-1,1])bones['ear'+s].rotation.set(-.42*alert,0,s*.97*alert)
+   const pitch=-.085*alert-.6*sit*(1-lie)+.05*fast*sin(phase+.4)*going+.12*pull,yelp=since<.34?sin(PI*min(1,since/.24))*(since<.24?1:0):0
    const at=[home[1]-.105*sit*(1-lie)-.3*lie+going*(-.012+.009*cos(2*phase)+.03*fast*sin(phase))-.05*pull+.0025*sin(clock*2.4)*still-.012*yelp,home[2]-.015*sit*(1-lie)-.05*pull-.03*yelp]
    bones.body.position.set(0,at[0],at[1]);bones.body.rotation.set(pitch,.03*sin(phase)*going*(1-fast),.02*sin(phase)*going)
    const long=lerp(.62,1.15,fast),duty=lerp(.6,.4,fast)

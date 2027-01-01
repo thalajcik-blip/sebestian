@@ -135,7 +135,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   // How wet or icy the panes are. On the evening before Christmas nobody sees
   // through them until she has breathed a hole.
   const icy=name==='podvecer',[r,g,b]=icy?[.3,.36,.62]:name==='dest'?[.72,.78,.86]:[.95,1,1.08]
-  glass.rain.value=name==='dest'?1:name==='podzim'?.12:name==='rano'?.18:0;glass.frost.value=icy?.98:year==='zima'?.7:0;glass.edge.value=icy?0:1;glass.hole.value=0
+  glass.rain.value=name==='dest'?1:name==='podzim'?.12:name==='rano'?.18:0;glass.frost.value=icy?.98:year==='zima'?.7:0;glass.edge.value=icy?0:1;glass.hole.value=0;glass.wiping.value=0
   glass.bright.value.setRGB(r,g,b);glass.dark.value.setRGB(r*.2,g*.2,b*.19)
  }
  function inner(name){enter(name);seated()}
@@ -274,17 +274,22 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
    live:()=>fetched>=0?fetched<2.2?undefined:fetched<4?[2.2,ve,'Pozore! Dej.',give]:[4,ve,'No vidíš. Děkuju.',good]:undefined,
    begin(){fetched=-1;reach(true);astray=true;girl.watch(lap);rosary.start(()=>play.next())},visible(v){reach(v)},
    act(dt){
-    if(rosary.phase==='lost'&&fetched<0&&rosary.since>1.2){fetched=gone2=0;girl.hold('rest');dog.root.visible=true;dog.root.position.y=level;dog.pose('stand',false);dog.wag(.9)}
+    if(rosary.phase==='lost'&&fetched<0&&rosary.since>1.2){fetched=gone2=0;hint('');girl.hold('rest');dog.root.visible=true;dog.root.position.y=level;dog.pose('stand',false);dog.wag(.9)}
     if(fetched>=0){fetched+=dt;bring(dt);if(fetched>5.8){fetched=-1;girl.hold('work');rosary.returned();dog.root.visible=false}}
+    const previous=rosary.round
     rosary.update(dt)
-   },view(){if(fetched>=0)view([-2.5,1.12,.25],[-1.68,.8,1.35],.02*fetched,1.25);else{above();rosary.view()}},finish(){reach(false);astray=false;dog.root.visible=false}},
+    if(previous!==rosary.round&&rosary.round<3)room.look(hour=rosary.round===1?'dest':'svicka',1.2)
+   },view(){if(fetched>=0){
+    const f=smoothstep(fetched,.5,2.4)
+    view([lerp(-2.5,-2.16,f),lerp(1.12,.91,f),lerp(.25,1.56,f)],[lerp(-.6,mouth.x,f),lerp(.58,mouth.y-level+.04,f),lerp(.5,mouth.z,f)],0,1.25)
+   }else{above();rosary.view()}},finish(){reach(false);astray=false;dog.root.visible=false}},
   {end:.5,cut:'out',view:()=>rosary.view(),finish(){rosary.show(false);girl.hold('rest',false);save('ruzence')}},
   {...talk([narrator,'Uskrovňovaly se. Skládaly krejcar ke krejcaru. A pořád to bylo málo.',.6,['cow-1',0,5.88,3.2]]),cut:'in',skip:'Přeskočit vyprávění',begin(){table();voice.coin(.5)},act(dt,t){if(t>2.6&&t-dt<=2.6||t>4.2&&t-dt<=4.2)voice.coin(.35)},view:()=>purse()}
  ]
  // He trots to the bed with the bead in his teeth and puts his chin on it.
  let fetched=-1
  const give=['farewell',6.04,7.5,5.2]
- const mouth=new V(),pearl=new T.Mesh(new T.SphereGeometry(.0125,12,9),new T.MeshStandardMaterial({color:0x9a6238,roughness:.3}));pearl.visible=false;scene.add(pearl)
+ const mouth=new V(),pearl=new T.Mesh(new T.SphereGeometry(.0125,12,9),new T.MeshStandardMaterial({color:0x673a23,roughness:.3}));pearl.visible=false;scene.add(pearl)
  const trot=new T.CatmullRomCurve3([[1.15,-.5],[.3,-.28],[-.7,.1],[-1.3,.62],[-1.44,1.06]].map(([x,z])=>new V(x,0,z))),whole2=trot.getLength();let gone2=0
  function bring(dt){
   // From the oven round the stool. Every half turn of his legs two paws meet the boards.
@@ -354,7 +359,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  scenes.rano=farewell()
 
  // ---- The winter, played on the same stage.
- const stage={play,summer,yard,touch,audio,done,save,ended,refresh,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,hint,settle,enter,outside,inner,seated,sit,book,fetching,mark,reach,
+ const stage={play,summer,yard,touch,audio,done,save,ended,refresh,havelka,voice,room,girl,dog,sight,view,eye,window1,seenOut,hint,area,settle,enter,outside,inner,seated,sit,book,fetching,mark,reach,
   // Her mother goes for wood or comes back to her seat by `sit()`.
   alone(){pilna.show(false);chores.hide()},toMother,toHer,near,both,side:beside,
   get year(){return year},set year(y){year=y},set astray(v){astray=v},set quiet(v){quiet=v}}

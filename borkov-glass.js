@@ -26,10 +26,10 @@ function ice(rand){
 }
 // w and h in metres, seen from the inside with +z behind the glass.
 export function glazing(w,h,rand){
- const uniforms={size:{value:new T.Vector2(w,h)},time:{value:0},rain:{value:0},frost:{value:0},hole:{value:0},edge:{value:1},spot:{value:new T.Vector2(.5,.5)},bright:{value:new T.Color(1,1,1)},dark:{value:new T.Color(.2,.22,.22)},shine:{value:.05},ferns:{value:ice(rand)}}
+ const uniforms={wipe:{value:null},wiping:{value:0},size:{value:new T.Vector2(w,h)},time:{value:0},rain:{value:0},frost:{value:0},hole:{value:0},edge:{value:1},spot:{value:new T.Vector2(.5,.5)},bright:{value:new T.Color(1,1,1)},dark:{value:new T.Color(.2,.22,.22)},shine:{value:.05},ferns:{value:ice(rand)}}
  const material=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,
   vertexShader:'varying vec2 vUv;varying vec3 vEye;void main(){vUv=vec2(1.-uv.x,uv.y);vec4 p=modelViewMatrix*vec4(position,1.);vEye=p.xyz;gl_Position=projectionMatrix*p;}',
-  fragmentShader:`varying vec2 vUv;varying vec3 vEye;uniform vec2 size,spot;uniform float time,rain,frost,hole,edge,shine;uniform vec3 bright,dark;uniform sampler2D ferns;
+  fragmentShader:`varying vec2 vUv;varying vec3 vEye;uniform vec2 size,spot;uniform float time,rain,frost,hole,edge,shine;uniform vec3 bright,dark;uniform sampler2D ferns,wipe;uniform float wiping;
   float r1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4373.7);}
   vec3 r3(vec2 p){return vec3(r1(p),r1(p+17.3),r1(p+51.9));}
   // xy leans the light inside a drop, z says how much of it is there.
@@ -71,6 +71,7 @@ export function glazing(w,h,rand){
    if(frost>0.){
     vec4 f=texture2D(ferns,vUv);vec2 q=vUv-.5;float rim=smoothstep(.12,.62,length(q*vec2(1.,.95)));
     float open=1.-smoothstep(.62,1.,length((vUv-spot)*size)/max(.0001,hole)),k=frost*mix(1.,rim*(.16+.84*smoothstep(.29,.81,f.b)),edge)*(1.-open*step(.0001,hole));
+    if(wiping>0.)k*=1.-texture2D(wipe,vUv).a;
     c=mix(c,vec4(f.rgb*bright,1.),clamp(k,0.,1.));
    }
    float mist=smoothstep(.39,.5,max(abs(vUv.x-.5),abs(vUv.y-.5)));

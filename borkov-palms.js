@@ -79,6 +79,7 @@ export function palms(scene,bust,material,skin){
     }
     o.elbow.parent.getWorldPosition(e);o.toward.subVectors(o.at,e)
     o.short=g?o.toward.length()-(o.elbow.position.length()+24.1)*.0113:-1;o.toward.setY(0).normalize()
+    if(g?.contact)g.contact.copy(o.root.position).add(local(o,g.touch,e).multiplyScalar(size).applyQuaternion(o.turn))
     o.root.position.sub(scene.position);o.root.quaternion.copy(o.turn)
    })
   }
