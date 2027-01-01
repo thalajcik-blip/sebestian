@@ -324,7 +324,7 @@ export function parlour(scene){
  }
  // The siskin turns his head all the time and hops when he sings.
  const anchor=new T.Vector3();pullCord(null,0)
- let song=0,rung=0,tug=0
+ let song=0,rung=0,tug=0,lesson=false,tiltFor=0,hopFor=0
  const ember=new T.Color(0xff7a30),taper=bulbs[1].position.clone(),bounce=new V(-.35,1.55,-.2),noon=new T.Color(),hearth=new V(ox-1.08,.86,oz+.25),pale=bulbs[0].position.clone(),blaze=new V(ox-1.02,1.05,oz+.6)
  const solid=[[-3,-.78,1.36,2.5],[ends[0],-.6,-2,-1.1],[-2.6,0,-2.5,-2],[1.25,3,-2.5,-.5],[1.4,2.5,1.9,2.5]]
  return {
@@ -342,6 +342,12 @@ export function parlour(scene){
   yellow(f){yellow=turn.value=f},
   pullCord,ring(){rung=2.4},tug(f){tug=f},
   sing(seconds){song=seconds},
+  react(action){
+   lesson=action!=='rest';small.focus(lesson)
+   if(!lesson){song=tiltFor=hopFor=0}
+   if(action==='tilt')tiltFor=.72
+   if(action==='hop')hopFor=.42
+  },
   get singing(){return song>0},
   shades(list){under.forEach((m,i)=>{const s=list[i];m.visible=!!s;if(s){m.position.x=s[0];m.position.z=s[1];m.scale.set(s[2]??1,1,s[3]??s[2]??1)}})},
   passable(x,z){
@@ -390,8 +396,14 @@ export function parlour(scene){
    bird.scale.y=1+.025*sin(t*4)+.065*max(0,sin(t*1.6))**18
    song=max(0,song-dt)
    const n=Math.floor(t*1.3),q=((sin(n*91.7)*4375.5)%1+1)%1
-   crown.rotation.y=T.MathUtils.damp(crown.rotation.y,1.7*(q-.5),14,dt);crown.rotation.x=song?-.35+.12*sin(t*31):.05;small.sing(song?.45+.55*sin(t*23):0)
-   bird.position.y=cage[1]+.085+(song?.004*abs(sin(t*13)):0);bird.rotation.y=2.4+.5*sin(n*3.1)
+   tiltFor=max(0,tiltFor-dt);hopFor=max(0,hopFor-dt)
+   const jump=hopFor/.42
+   crown.rotation.z=.58*sin(PI*tiltFor/.72)
+   crown.rotation.y=T.MathUtils.damp(crown.rotation.y,(lesson?.68:1.7)*(q-.5),14,dt)
+   crown.rotation.x=song?-.35+.12*sin(t*31):.05;small.sing(song?.45+.55*sin(t*23):0)
+   small.flutter(sin(PI*jump)*abs(sin(PI*jump*3)))
+   bird.position.y=cage[1]+.085+.03*4*jump*(1-jump)+(song?.004*abs(sin(t*13)):0)
+   bird.rotation.y=lesson?2.36+.07*sin(t*2):2.4+.5*sin(n*3.1)
   }
  }
  var extra

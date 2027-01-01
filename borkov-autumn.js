@@ -238,7 +238,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const say=(id,...lines)=>{if(year==='zima')lines=cold.lines[id];const i=lately[id]??=0;lately[id]=(i+1)%lines.length;tell(ve,...lines[i]);const [,from,to]=lines[i][1];return to-from}
  const things={
   okno:{at:[-1.42,1.42,2.62],r:.3,prompt:'Podívat se z okna',act:lookOut},
-  cizek:{at:[room.cage[0],1.62,room.cage[2]],r:.17,get prompt(){return lately.cizek!==undefined&&taught?.()||'Promluvit na čížka'},act(){if(lately.cizek!==undefined&&taught?.())return play.begin('pisnicka');const long=say('cizek',['Ty jsi taky zavřený. Ale zpíváš, jako bys to nevěděl.',['lines-verunka',28.29,32.02,5.1]],['No co. Dneska prší i tobě.',['lines-verunka',32.06,34.32,5.6]]);setTimeout(()=>{if(on&&!out)room.sing(voice.chirp(1)??0)},1000*long+250)}},
+  cizek:{at:[room.cage[0],1.62,room.cage[2]],r:.17,get prompt(){return lately.cizek!==undefined&&taught?.()||'Promluvit na čížka'},act(){if(lately.cizek!==undefined&&taught?.())return play.begin('pisnicka');const long=say('cizek',['Ty jsi taky zavřený. Ale zpíváš, jako bys to nevěděl.',['lines-verunka',28.29,32.02,5.1]],['No co. Dneska prší i tobě.',['lines-verunka',32.06,34.32,5.6]]);setTimeout(()=>{if(on&&!out&&!play.busy)room.sing(voice.chirp(1)??0)},1000*long+250)}},
   // Only on the evening before Christmas, see the winter.
   kalendar:{at:[-1.9,.85,bz],r:.2,prompt:'',act(){}},
   mucenka:{at:[-1.14,1.08,2.54],r:.2,prompt:'Podívat se na mučenku',act(){say('mucenka',['Roste. Pomalu. To znám.',['lines-verunka',34.38,37.05,5.5]],['Listy ti žloutnou. Ale zelená jsi pořád dost.',['lines-verunka',37.09,40.5,4]])}},

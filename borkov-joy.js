@@ -195,118 +195,146 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  const withPiece=push=>shot([hatSpot.x+.08,.95,hatSpot.z+1.22*wide()],[hatSpot.x+.3,.48,hatSpot.z],push,1.2)
  const withHat=push=>shot([kneels[0]+1.2*wide(1.12),1.28,kneels[1]+1.05*wide(1.12)],[kneels[0]+.42,.7,kneels[1]+.02],push,1.2)
 
- // ---- C: the end of the song for the siskin, in three rounds with a task each: he is
- // shown the three tones, then she finds the one he got wrong, and at last they take
- // turns. Nothing can be lost, a mistake only brings a hint. The braces keep its short
- // names apart from those of the other pastimes.
+ // ---- C: one, two, then three notes. The keys never change pitch or place.
+ const tones=[261.63,293.66,329.63],tune=[2,1,0],whole=[2,...tune],refrain=whole.map(i=>tones[i])
  {
- const tones=[261.63,293.66,329.63],tune=[2,1,0],whole=[2,2,1,0],flute=document.createElement('section'),keys=[]
- // Where he slips it is by far, so that a child hears it: how high for each of his tones.
- const slip=[196,440,440],tasks=['Předveď mu to','Kde se spletl?','Střídejte se']
- flute.id='whistle';flute.className='steering';flute.hidden=true;flute.setAttribute('aria-label','Písnička pro čížka')
- flute.innerHTML='<div><p class="count"></p><p role="status"></p><div class="tune" aria-hidden="true"></div></div><nav>'+[0,1,2].map(i=>`<button>${touch?'':`<kbd>${i+1}</kbd>`}<i></i></button>`).join('')+'<button class="again" aria-label="Přehrát znovu" hidden><span aria-hidden="true">↻</span>Znovu</button></nav>';document.body.append(flute)
- const [count,flutter]=flute.querySelectorAll('p'),row=flute.querySelector('.tune'),again=flute.querySelector('.again');keys.push(...flute.querySelectorAll('nav button:not(.again)'))
- // `mode` says what a button means now: a tone ('play', 'duet'), his first, second or
- // last tone ('pick') or nothing. `queue` holds what is still to sound.
- let mode='',clock=0,queue=[],note=0,idle=0,missed=0,slipped=[],his=0,repeat=null
- // Verunka says each task aloud, for those who cannot read yet.
- const aloud={ends:[.06,2.55,2.2],you:[2.93,5.15,1],almost:[5.42,7.65,1.8],his:[7.85,10.25,4],tries:[10.78,13.05,2.8],which:[13.58,15.38,3.9],right:[15.82,18.45,2.4],slipped:[18.97,21.76,1.3],again:[22.17,23.12,2.5],done:[23.34,26.35,.6],turns:[26.66,28.99,3.8],waits:[29.6,31.52,3.8],patient:[31.9,34.7,2.6],begins:[35.05,37.18,3.3],both:[37.56,39.52,.4]}
- for(const k in aloud)aloud[k].unshift('siskin-lesson')
- // Says a line and returns how long the tones have to wait for it.
- const speak=id=>{audio.voices?.say(...aloud[id]);return audio.voices?.length(aloud[id],.9,.15)??.9}
- // A tap ends what she is saying, and what she was just about to say.
- const silence=()=>{audio.voices?.stop();queue=queue.filter(q=>!q[2])},soon=(s,id)=>queue.push([clock+s,()=>speak(id),true])
- const say=text=>{if(flutter.textContent!==text)flutter.textContent=text},wish=i=>keys.forEach((b,k)=>b.classList.toggle('wanted',k===i))
- const after=(s,f)=>queue.push([clock+s,f]),flash=b=>{b.classList.add('held');setTimeout(()=>b.classList.remove('held'),300)}
- const blow=i=>{voice.whistle?.(tones[i]*2,.42);flash(keys[i])},chirps=(...f)=>room.sing(voice.repeat(f,1.1)??.7)
- function heights(list,labels){keys.forEach((b,i)=>{b.lastChild.style.setProperty('--up',list[i]);b.setAttribute('aria-label',labels[i]);b.classList.remove('off')})}
- function task(n){count.textContent=`${n+1} / 3  ·  ${tasks[n]}`;queue=[];wish(-1);again.hidden=true;row.replaceChildren();mode='';missed=0;flute.dataset.task=n}
- // The tune as dots, each as high as its tone. Those of the siskin are yellow.
- const dots=(list,bird=()=>false)=>row.replaceChildren(...list.map((h,i)=>{const o=document.createElement('i');o.style.setProperty('--up',h);o.className=bird(i)?'bird':'';return o}))
- const sung=i=>row.children[i]?.classList.add('on')
-
- // One: she hears the three tones and whistles them to him.
- function show(){
-  task(0);heights([0,1,2],['Hluboký tón','Střední tón','Vysoký tón']);dots(tune);say('Takhle písnička končí. Poslouchej.')
-  const s=speak('ends')
-  tune.forEach((h,i)=>after(s+.55*i,()=>{blow(h);sung(i)}))
-  after(s+2,()=>{mode='play';speak('you');note=idle=0;dots(tune);say('Teď ty. Zapískej to čížkovi.');wish(tune[0]);again.hidden=false;repeat=show})
+ const flute=document.createElement('section')
+ flute.id='whistle';flute.hidden=true;flute.setAttribute('aria-label','Písnička pro čížka')
+ flute.innerHTML='<p role="status"></p><nav></nav><div class="trills" aria-hidden="true"></div>'
+ const status=flute.firstChild,bar=flute.querySelector('nav'),trills=flute.lastChild
+ // The same colours mark the floating notes. Pitch and the number of bars also
+ // distinguish the keys without colour or sound.
+ const keys=['Hluboký','Střední','Vysoký'].map((name,i)=>{
+  const b=document.createElement('button')
+  b.dataset.pitch=i;b.setAttribute('aria-label',name+' tón, '+(i+1))
+  b.innerHTML='<span aria-hidden="true">'+('<i></i>'.repeat(i+1))+'</span>'+(touch?'':'<kbd>'+(i+1)+'</kbd>')
+  b.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();press(i)}}
+  b.onclick=e=>{if(!e.detail)press(i)}
+  bar.append(b);return b
+ })
+ document.body.append(flute)
+ const lines={
+  ends:['Takhle písnička končí. Poslouchej.',.06,2.55,2.2],
+  you:['Teď ty. Zapískej to čížkovi.',2.93,5.15,1],
+  his:['To byla jeho písnička, ne tvoje.',7.85,10.25,4],
+  again:['Ještě jednou.',22.17,23.12,2.5],
+  done:['Má to! Celý konec, a dobře.',23.34,26.35,.6],
+  waits:['Tenhle ne. Čížek počká, zkus rozsvícený.',29.6,31.52,3.8],
+  both:['A celé, oba dohromady!',37.56,39.52,.4]
  }
- // Two: he tries, and one of the three tones runs away from him. Twice, never the same.
- // `line` is what she says before it, hearing it once more needs no words.
- function listen(line){
-  if(line==='tries')task(1)
-  mode='';queue=[];again.hidden=true;wish(-1);heights(tune,['Jeho první tón','Jeho druhý tón','Jeho třetí tón']);keys.forEach(b=>b.classList.add('off'))
-  const wrong=slipped[his],shown=missed>1
-  say(his?'Zkouší to znovu. Nejdřív ty, potom on.':'Čížek to zkouší. Poslouchej oba.')
-  const s=line?speak(line):.5
-  tune.forEach((h,i)=>after(s+.5*i,()=>{voice.whistle?.(tones[h]*2,.4);flash(keys[i])}))
-  after(s+2,()=>say('A teď čížek…'))
-  tune.forEach((h,i)=>after(s+2.6+.62*i,()=>{
-   chirps(i===wrong?slip[h]:tones[h]);flash(keys[i])
-   // After two mistakes the dot itself jumps to where he sang it.
-   if(shown&&i===wrong)keys[i].lastChild.style.setProperty('--up',h?3:-1)
-  }))
-  after(s+4.8,()=>{mode='pick';speak('which');idle=0;keys.forEach(b=>b.classList.remove('off'));say('Který tón zazpíval jinak?');again.hidden=false;repeat=()=>listen()})
+ const say=text=>{status.textContent=text}
+ function speak(id){
+  const [text,...clip]=lines[id],line=['siskin-lesson',...clip]
+  say(text);audio.voices?.say(...line)
+  return audio.voices?.length(line,1.1,.15)??1.1
  }
- // Three: one tone she, one tone he. First she begins, then he does.
- function turns(second){
-  task(2);heights([0,1,2],['Hluboký tón','Střední tón','Vysoký tón']);his=second?0:1;note=0
-  dots(whole,i=>i%2===his);say(second?'Ještě jednou. Teď začne čížek.':'Každý jeden tón. Začínáš ty.')
-  after(speak(second?'begins':'turns')+.1,turn)
+ let mode='',round=0,note=0,clock=0,echo=[],until=0,help=0,hint=0
+ const queue=[],after=(delay,action)=>queue.push({at:clock+delay,action})
+ function wish(i){
+  hint=i<0?0:clock+3
+  keys.forEach((b,k)=>{
+   b.classList.toggle('wanted',k===i)
+   if(k===i)b.setAttribute('aria-current','true')
+   else b.removeAttribute('aria-current')
+  })
  }
- function turn(){
-  if(note===whole.length){
-   mode='';wish(-1);if(!his)return together()
-   say('Ano! Umí čekat, až na něj přijde řada.');return after(speak('patient')+.2,()=>turns(true))
-  }
-  if(note%2===his){mode='';wish(-1);if(note)say('Teď čížek.');after(.12,()=>{chirps(tones[whole[note]]);sung(note);note++});after(.72,turn)}
-  else{mode='duet';idle=0;if(his&&!note)wish(whole[0]);say(note?'Teď ty.':'Začni vysokým tónem.')}
+ function phase(next){
+  mode=next;bar.inert=next==='listen'
+  wish(next==='play'?tune[note]:-1)
  }
- function together(){
-  say('A celé, oba dohromady!');dots(whole)
-  const s=speak('both')+.1
-  whole.forEach((h,i)=>after(s+.5*i,()=>{blow(h);chirps(tones[h]);sung(i)}))
-  after(s+2.8,()=>{won=true;play.next()})
+ function sound(i,bird=false,both=false){
+  if(!bird||both)voice.whistle?.(tones[i]*2,.42)
+  if(bird)room.sing(voice.repeat([tones[i]],1.1)??.6)
+  const b=keys[i]
+  b.animate([{transform:'scale(.92)',filter:'brightness(1.55)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:280})
+  const mark=document.createElement('b')
+  mark.textContent=bird?'♫':'♪';mark.dataset.pitch=i
+  trills.append(mark)
+  after(.95,()=>mark.remove())
+ }
+ function melody(notes,bird,finished,both=false){
+  phase('listen')
+  notes.forEach((i,n)=>after(n*.5,()=>sound(i,bird,both)))
+  after(notes.length*.5+.32,finished)
+ }
+ function invite(){
+  // Each lesson adds one note before the ending he already knows.
+  note=2-round;help=0;phase('play')
+  if(!round)speak('you')
+  else if(round===1)speak('again')
+  else say('Teď celou písničku!')
+ }
+ function answer(){
+  phase('listen');say('Teď čížek…')
+  if(round===0){
+   const length=voice.chirp(1)??1.6
+   room.sing(length)
+   after(length+.15,()=>{round++;after(speak('his'),invite)})
+  }else if(round===1){
+   sound(1,true)
+   after(.55,()=>{room.react('tilt');say('Ještě kousek!')})
+   round++;after(1.55,invite)
+  }else melody(tune,true,()=>{
+   room.react('hop')
+   after(speak('done'),()=>after(speak('both'),()=>melody(whole,true,()=>play.next(),true)))
+  })
  }
  function press(i){
-  if(flute.hidden||!mode)return
-  idle=0;silence()
-  if(mode==='pick'){
-   flash(keys[i])
-   if(i!==slipped[his]){mode='';missed++;say('Ten byl dobře. Poslouchej ještě jednou.');again.hidden=true;return after(speak('right')+.1,()=>listen())}
-   mode='';again.hidden=true;missed=0;audio.packSound('card');wish(i);say('Ano, tady mu utekl. Ukážeš mu ho.');const s=speak('slipped');after(s,()=>{voice.whistle?.(tones[tune[i]]*2,.5);flash(keys[i])})
-   if(++his<2)return after(s+1.6,()=>listen('again'))
-   after(s+1.2,()=>{wish(-1);say('Poslouchej…')});tune.forEach((h,k)=>after(s+1.9+.5*k,()=>{chirps(tones[h]);flash(keys[k])}))
-   after(s+3.8,()=>{say('Má to! Celý konec, a dobře.');after(speak('done')+.2,()=>turns(false))});return
+  if(flute.hidden||bar.inert||!mode)return
+  audio.voices?.stop();help=0
+  sound(i)
+  if(mode==='free'){
+   echo.push(i);until=clock+(echo.length===6?.5:.95)
+   if(echo.length===6)phase('listen')
+   return
   }
-  blow(i)
-  if(mode==='duet'){
-   if(i!==whole[note]){wish(whole[note]);soon(.35,'waits');return say('Tenhle ne. Čížek počká, zkus rozsvícený.')}
-   sung(note++);mode='';wish(-1);return after(.55,turn)
+  if(i!==tune[note]){
+   room.react('tilt');say('Zkus rozsvícený tón.');help=clock+.5;hint=0
+   keys[tune[note]].animate([{scale:1.18},{scale:1}],{duration:420})
+   return
   }
-  if(i!==tune[note]){note=0;dots(tune);wish(tune[0]);soon(.35,'almost');return say('Skoro. Zkus to od začátku, rozsvícený tón ti napoví.')}
-  sung(note++);wish(-1)
-  if(note<3)return say('Správně, pokračuj.')
-  mode='';again.hidden=true;say('Teď je řada na čížkovi.')
-  after(.6,()=>room.sing(voice.chirp(1)??2));after(3,()=>{say('To byla jeho písnička, ne tvoje.');const s=speak('his')
-   after(s+.2,()=>{his=0;const first=random()*3|0;slipped=[first,(first+1+(random()*2|0))%3];listen('tries')})})
+  if(++note<tune.length){wish(tune[note]);say(note===2?'Ano! Ještě jeden.':'Správně, pokračuj.');return}
+  if(round===2)won=true
+  phase('listen');say('Poslouchej…');after(.54,answer)
  }
- again.onclick=()=>{if(mode){silence();repeat()}}
- keys.forEach((b,i)=>{b.onpointerdown=e=>{e.preventDefault();press(i)};b.onkeydown=e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();press(i)}}})
- addEventListener('keydown',e=>{const i=['Digit1','Digit2','Digit3'].indexOf(e.code);if(i>=0&&!e.repeat)press(i)})
- // He sits a little above the middle, so that the panel stays below him.
- const birdLook=()=>stage.sight(room.cage[0],1.5,room.cage[2],.38)
+ addEventListener('keydown',e=>{
+  if(flute.hidden||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+  const i=['Digit1','Digit2','Digit3'].indexOf(e.code)
+  if(i>=0)press(i)
+ })
+ function free(){phase('free');say('Zapískej, čížek to zopakuje.')}
+ function start(){
+  won=false;clock=help=until=round=0;flute.hidden=false;girl.hold('rest');stage.quiet=true
+  room.react('watch')
+  if(did.has('C'))return free()
+  phase('listen')
+  after(speak('ends'),()=>melody(tune,false,invite))
+ }
+ function update(dt){
+  clock+=dt
+  if(hint&&clock>=hint){hint=0;say('Stiskni svítící tlačítko.')}
+  if(help&&clock>=help){help=0;speak('waits')}
+  if(until&&clock>=until){
+   until=0;say('Teď čížek…');melody(echo,true,free);echo=[]
+  }
+  for(let i=0;i<queue.length;){
+   if(queue[i].at>clock){i++;continue}
+   const [event]=queue.splice(i,1);event.action()
+  }
+ }
+ // Look between the two front willow rods, just below the hoop.
+ function birdLook(){
+  const [x,y,z]=room.cage,d=.32*clamp(.65/cam.aspect,1,1.4)
+  stage.view([x+.014-.1*d,y+.108,z-d],[x+.014,y+.122-.12*d,z],0,1)
+  cam.fov=42;cam.updateProjectionMatrix()
+ }
  scenes.pisnicka=[
-  {end:Infinity,mouse:true,silent:true,get skip(){return play.time>20?'Nechat čížka být':''},begin(){won=false;clock=0;flute.hidden=false;girl.hold('rest');stage.quiet=true;show()},visible(v){flute.hidden=!v},view:birdLook,
-   act(dt){
-    clock+=dt;idle+=dt
-    for(const one of queue.filter(q=>q[0]<=clock))if(queue.includes(one)){queue.splice(queue.indexOf(one),1);one[1]()}
-    if(idle>3&&mode==='play')wish(tune[note]);if(idle>2.5&&mode==='duet')wish(whole[note])
-   },finish(){flute.hidden=true;queue=[];mode='';audio.voices?.stop();stage.quiet=false}},
+  {end:Infinity,mouse:true,silent:true,get skip(){return did.has('C')?'Přestat pískat':!won&&play.time>20?'Nechat čížka být':''},
+   begin:start,visible(v){flute.hidden=!v},view:birdLook,act:update,
+   finish(){flute.hidden=true;queue.length=0;echo=[];mode='';trills.replaceChildren();room.react('rest');audio.voices?.stop();stage.quiet=false}},
   {...talk([ve,'Dobře. Teď jsi jediný pták v našich zemích, co umí litanie.',.8,['joy-verunka',0,4.2,4.1]]),begin(){if(!won)return play.next();girl.watch(new V(room.cage[0],level+1.6,room.cage[2]))},view:birdLook,finish(){if(won)win('C');stage.settle(-1.45,.05)}}
  ]
- late.teach(()=>late.year==='podzim'&&!did.has('C')&&done.has('postel')?'Naučit čížka písničku':'')
+ late.teach(()=>late.year==='podzim'&&done.has('postel')?(did.has('C')?'Zapískat si s čížkem':'Naučit čížka písničku'):'')
  }
 
  // ---- D: he chops the wood at dusk and tells nobody.
@@ -455,7 +483,6 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   {near:()=>dusk()&&!did.has('D')&&close(9.0,-10.2,1.7),prompt:()=>'Naštípat dříví',act(){play.begin('drivi')}},
   {near:()=>dusk()&&!did.has('E')&&close(at.window[0]+.4,at.window[1]+1.7,1.6),prompt:()=>'Pomodlit se Anděl Páně',act(){play.begin('andel')}})
  // The end of the song as he sings it by himself in the spring.
- const refrain=[329.63,329.63,293.66,261.63]
  let quietFor=8
  // The first time he does, Šebestián notices. Said while the player walks about.
  const noticed=[[me,'Vždyť to je naše písnička.',['siskin-spring',.12,2.25,2.5]],[ve,'Umí ji od podzimu. Jen nesnáší, když mu do ní někdo zpívá.',['siskin-spring',2.38,6.62,3.7]],[me,'Tak to mlčím.',['siskin-spring',6.82,8.97,4]]]
