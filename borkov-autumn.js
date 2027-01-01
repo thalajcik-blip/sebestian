@@ -245,7 +245,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   zvonek:{at:[-1.6,1.33,1.6],r:.17,prompt:'Zazvonit',act(){room.ring();voice.ring('cord',1,-.4);play.begin('zvonek')}},
   kniha:{get at(){return [room.side.position.x,sideHeight+.04,room.side.position.z]},r:.26,get prompt(){return done.has('ruzence')?'Otevřít knihu':done.has('mapa')?'Vzít si knihu':'Otevřít knihu'},act:()=>api.openBook()},
   stuzka:{at:[-.86,.74,1.465],r:.2,get prompt(){return year==='podzim'&&done.has('postel')&&!done.has('zalozka')?'Odvázat stužku':''},act(){play.begin('zalozka')}},
-  maminka:{get at(){const [x,z,,h]=seats[seat];return [x,h+.45,z]},r:.2,get prompt(){return done.has('mapa')&&!done.has('zapis')?'Říct mamince o Dědictví':''},act(){play.begin('zapis')}}
+  maminka:{get at(){const [x,z,,h]=seats[seat];return [x,h+.45,z]},r:.2,get prompt(){return done.has('mapa')&&!done.has('zapis')?'Říct mamince o Dědictví':year==='podzim'&&done.has('postel')&&pilna.on?'Promluvit na maminku':''},act(){play.begin(done.has('mapa')&&!done.has('zapis')?'zapis':'maminka')}}
  }
  // The ribbon leaves the post for the book. Whoever misses it in autumn sees her
  // do it before Christmas.
@@ -259,7 +259,12 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   {get lines(){return rang.lines},get end(){return rang.end},view:between,finish(){quiet=false;rung++;settle()}}]
  let rang=talk([mother,'Copak?',['lines-bell',0,.98,5.9]],[ve,'Nic. Jen jsem zkoušela, jestli zvoní.',['lines-bell',1,4.03,5.3]],[mother,'Zvoní.',.5,['lines-bell',4.05,5.2,6.4]])
  const later=[talk([mother,'Už jdu, už jdu.',['lines-bell',5.35,6.66,3.7]],[ve,'Mami, vždyť sedíte.',['lines-bell',6.7,9.2,4.5]],[mother,'To já jen ze zvyku.',.5,['lines-bell',9.22,11.2,4.6]])]
- scenes.zvonek[0].finish=()=>{rang=rung?later[0]:rang}
+ later.push(talk([mother,'Copak zas?',.1,['mother-talk',.08,1.28,3.3]],[ve,'Nic. Jen jestli tu jste.',.2,['mother-talk',1.44,3.5,5.5]],[mother,'A kde bych byla.',.5,['mother-talk',3.82,5.1,10]]))
+ scenes.zvonek[0].finish=()=>{rang=rung?later[(rung-1)%later.length]:rang}
+ // A word with her mother over the darning. Her needle does not stop for it.
+ const words=[talk([ve,'Mami, vy si zpíváte.',.1,['mother-talk',5.37,7.52,3.2]],[mother,'Nezpívám. To ten čížek.',.7,['mother-talk',7.55,9.8,3.6]]),talk([ve,'Co to látáte?',.1,['mother-talk',10.05,11.2,3.4]],[mother,'Díru. Kolem ní to ještě drží.',.7,['mother-talk',11.24,13.62,3.8]])]
+ let worded=0
+ scenes.maminka=[{get lines(){return words[worded%2].lines},get end(){return words[worded%2].end},view:between,finish(){worded++;settle(yaw,pitch)}}]
 
  // ---- "Cesta po přikrývce", with a break at the lake.
  const walking=(from,to,after)=>({mouse:true,end:Infinity,live:()=>road.cue(),get skip(){return 'Přeskočit'},press(){road.skip()},
@@ -280,16 +285,25 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
 
  // ---- Kreutzer after kreutzer.
  const good=['lines-verunka',23.28,25.15,5.4]
+ // What is said over the beads while her hands go on: before the first rosary, when
+ // it is finished and by the candle. The dog with the lost bead comes before that.
+ const strung=[talk([ve,'Nejdřív zrnka. A nakonec křížek.',['games-verunka',3.07,6.14,6.6]]),
+  talk([ve,'První. Kdo se na něj asi bude modlit?',.2,['beads-talk',.06,2.85,4.4]],[mother,'Někdo, koho neznáme. Tak ho udělej pořádně.',['beads-talk',3.27,6.75,4.8]]),
+  talk([mother,'Nech toho. Bolí tě ruce.',.3,['beads-talk',7.24,9.35,10.5]],[ve,'Bolí, i když nic nedělám. Takhle z toho aspoň něco je.',['beads-talk',9.73,13.55,4.2]])]
+ let chat=null,chatAt=0
  const threading=()=>[
   {end:.45,cut:'out',view:()=>toMother(),finish(){pilna.show(false);room.look(hour='podzim');rosary.show(true);book('zavrena')}},
   {mouse:true,end:Infinity,cut:'in',get skip(){return rosary.phase==='lost'?'':'Přeskočit'},press(){if(rosary.phase!=='lost')rosary.skip()},
-   live:()=>fetched>=0?fetched<2.2?undefined:fetched<4?[2.2,ve,'Pozore! Dej.',give]:[4,ve,'No vidíš. Děkuju.',good]:undefined,
-   begin(){fetched=-1;reach(true);astray=true;girl.watch(lap);rosary.start(()=>play.next())},visible(v){reach(v)},
+   live:()=>chat&&fetched<0?chat.lines.findLast(([t])=>chatAt>=t):fetched>=0?fetched<2.2?undefined:fetched<4?[2.2,ve,'Pozore! Dej.',give]:[4,ve,'No vidíš. Děkuju.',good]:undefined,
+   begin(){fetched=-1;chat=strung[0];chatAt=-.5;reach(true);astray=true;girl.watch(lap);rosary.start(()=>play.next())},visible(v){reach(v)},
    act(dt){
-    if(rosary.phase==='lost'&&fetched<0&&rosary.since>1.2){fetched=gone2=0;hint('');girl.hold('rest');dog.root.visible=true;dog.root.position.y=level;dog.pose('stand',false);dog.wag(.9)}
+    if(rosary.phase==='lost'&&fetched<0&&rosary.since>1.2){fetched=gone2=0;if(chat)audio.voices?.stop();chat=null;hint('');girl.hold('rest');dog.root.visible=true;dog.root.position.y=level;dog.pose('stand',false);dog.wag(.9)}
     if(fetched>=0){fetched+=dt;bring(dt);if(fetched>5.8){fetched=-1;girl.hold('work');rosary.returned();dog.root.visible=false}}
-    const previous=rosary.round
+    if(chat&&(chatAt+=dt)>chat.end)chat=null
+    const previous=rosary.round,was=rosary.phase
     rosary.update(dt)
+    if(was==='close'&&rosary.phase==='pay'&&!previous){chat=strung[1];chatAt=-.2}
+    if(previous===1&&rosary.round===2){chat=strung[2];chatAt=-1}
     if(previous!==rosary.round&&rosary.round<3)room.look(hour=rosary.round===1?'dest':'svicka',1.2)
    },view(){if(fetched>=0){
     const f=smoothstep(fetched,.5,2.4)

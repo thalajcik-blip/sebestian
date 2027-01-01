@@ -247,6 +247,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    const [u,v]=from?stops[from-1].by:start;at[0]=goal[0]=tip[0]=u;at[1]=goal[1]=tip[1]=v
    if(!from)trail.count=0
    seen.forEach((o,i)=>o.material.opacity=i<from?1:0);rings.forEach((o,i)=>o.visible=i===from)
+   if(!from)say('Povedu ji stéblem. Nejdřív do Nazareta.',['games-verunka',.07,2.8,1.8],.5)
    hint(from?destination():touch?'Veď ji prstem do Nazareta.':'Veď ji myší nebo šipkami do Nazareta.');wanted=1
   },
   stop(){phase='idle';keys.clear();hint('')},
@@ -286,7 +287,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
      }
      if(hypot(at[0]-stops[next].at[0],at[1]-stops[next].at[1])<.042)arrive()
      else if(!helped&&clock>9&&!next)hint('Stéblo jde napřed, ona jde za ním.')
-     if(spoken&&since>3.2)spoken=null
+     if(spoken&&since>lead+3.2)spoken=null
     }
    }else if(phase==='stop'){
     const s=stops[next],first=said(s)+.4,dx=s.by[0]-at[0],dy=s.by[1]-at[1],l=hypot(dx,dy)

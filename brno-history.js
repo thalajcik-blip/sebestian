@@ -43,7 +43,7 @@ const cards=[
   context:'Jančík vypráví, že Kubínka na cestě na schůzi Katolické jednoty poslala policie „postrkem“ do Blažovic. Schůze sotva začala, a on přiběhl celý zpocený. V Brně byl prý dřív než ten, kdo ho doprovázel.'},
  {id:'question',title:'Nač tu sochu máte?',source:bartkova,
   forKids:'Jedna otázka stačila a páni ve Vyškově už nevěděli, co říct. Co bys odpověděl ty?',
-  context:'Bártková uvádí, že Kubínka zatkli v Brně, ve Vyškově a v Dolních Kounicích. Brněnská policie mu nakonec veřejné pobožnosti zakázala. Sochy přitom na náměstích stály dávno před ním.'}
+  context:'Jana Bártková uvádí, že Kubínka zatkli v Brně, ve Vyškově a v Dolních Kounicích. Brněnská policie mu nakonec veřejné pobožnosti zakázala. Sochy přitom na náměstích stály dávno před ním.'}
 ].map(card=>({...card,triggerKey:card.id}))
 
 export function facts({play,done,inside,onclose}){

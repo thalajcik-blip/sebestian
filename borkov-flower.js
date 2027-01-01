@@ -147,7 +147,7 @@ export function passion({scene,cam,area,hint,audio,level,ve}){
   // One point of a part in the room.
   spot:id=>new V(...points[id].at(-1)).applyMatrix4(flower.matrixWorld),
   show(on){root.visible=on},
-  start(done){found.length=0;phase='find';since=idle=0;chosen=line=null;resolve=done;hint(count())},
+  start(done){found.length=0;phase='find';since=idle=0;chosen=null;line={text:'Je v ní schované celé umučení. Najdete ho?',voice:['games-verunka',6.53,9.8,5],from:.4,end:4};resolve=done;hint(count())},
   stop(){phase='';chosen=line=null;hint('')},
   // E points at what the arrows have chosen, otherwise it moves on.
   get prompt(){return phase==='find'&&chosen&&!found.includes(chosen)?'Ukázat':'Přeskočit'},

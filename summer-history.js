@@ -18,7 +18,7 @@ const icons={
 const cards=[
  {id:'carter',title:'Formanem za války',source:'Josef Jančík, Na toulkách Božích (Brno, 1941)',
   forKids:'Když bylo Šebestiánovi čtrnáct, jejich čeledín musel k vojsku. Šebestián ho nahradil a vozil obilí pro vojáky. Jezdil až do Čech, do Kolína!',
-  context:'Roku 1813 se bojovalo proti Napoleonovi u Lipska. Podle Kubínkových Dějí vozil Šebestián s potahem obilí pro vojsko do Mikulova, Jihlavy, Čáslavi a Kolína, „dnem i nocí v podzimní blátivé cestě“. V té době si koupil i dýmku.'},
+  context:'Roku 1813 se bojovalo proti Napoleonovi u Lipska. Podle Kubínkových Dějů vozil Šebestián s potahem obilí pro vojsko do Mikulova, Jihlavy, Čáslavi a Kolína, „dnem i nocí v podzimní blátivé cestě“. V té době si koupil i dýmku.'},
  {id:'dance',title:'Stárek a muzika',source:'Josef Jančík, Na toulkách Božích (Brno, 1941)',
   forKids:'Stárek vedl chasu na hodech. Staral se o muziku, začínal tanec a nosil klobouk se stuhami. Mladý Šebestián byl stárkem taky!',
   context:'Kosmák zapsal, že Kubínek byl „chasník jako struna, červený jako růže“ a „zpíval a tančíval u muziky až dost — ale vždycky v poctivosti a v pořádku“. Sám Kubínek ve stáří hodnotil své mládí mnohem přísněji.'},
@@ -36,10 +36,10 @@ const cards=[
   context:'Roku 1845 začali v Tvarožné kázat proti kořalce farář Ignác Mayer a kaplan Petr Kostrošic. Mnoho farníků slíbilo střídmost. V Blažovicích se přidala skoro celá obec, nejvíc v letech 1845 až 1847. Bratrstvo střídmosti v Tvarožné vzniklo až na Hromnice 1857, se 131 členy.'},
  {id:'crosses',title:'Podpis třemi křížky',source:'Jana Bártková, Šebestián Kubínek, apoštol modlitby a dobré knihy (Olomouc, 2016)',
   forKids:'Mnoho lidí tehdy neumělo psát. Místo jména udělali tři křížky a někdo, kdo psát uměl, k nim připsal jejich jméno.',
-  context:'Když Blažovice 20. července 1784 jako jedna z prvních obcí na Moravě podepsaly smlouvu o vyvázání z nevolnictví, podepsali ji úředníci i zástupci půllánů „třemi křížky“. Bártková to uvádí jako doklad tehdejší negramotnosti.'},
+  context:'Když Blažovice 20. července 1784 jako jedna z prvních obcí na Moravě podepsaly smlouvu o vyvázání z nevolnictví, podepsali ji úředníci i zástupci půllánů „třemi křížky“. Jana Bártková to uvádí jako doklad tehdejší negramotnosti.'},
  {id:'oak',title:'Tři dubové kříže',source:'Jana Bártková (2016) podle Kroniky obce Blažovice a zápisků A. Štěpánka',
   forKids:'Na památku slibu postavili Blažovičtí kolem obce tři dubové kříže. Kdo šel kolem, vzpomněl si, co slíbil.',
-  context:'Bártková píše podle Štěpánkových zápisků, že sliby se skládaly hlavně v letech 1845 až 1847 a „pro jejich připomínku byly v okolí obce umístěny tři dubové kříže“. Kde přesně stály, nevíme. Místa ve hře jsme zvolili sami.'},
+  context:'Jana Bártková píše podle Štěpánkových zápisků, že sliby se skládaly hlavně v letech 1845 až 1847 a „pro jejich připomínku byly v okolí obce umístěny tři dubové kříže“. Kde přesně stály, nevíme. Místa ve hře jsme zvolili sami.'},
  {id:'distillery',title:'Z palírny škola',source:'Jana Bártková (2016) podle Kroniky obce Blažovice a zápisků A. Štěpánka · Josef Jančík (1941)',
   forKids:'Když lidé přestali pít kořalku, palírna neměla komu prodávat a zavřela. Obec pak její budovu koupila a zřídila v ní školu.',
   context:'Podle blažovické kroniky palírna zanikla kolem roku 1860, a to vlivem Kubínkovým. Obec zkrachovalou palírnu koupila roku 1864 pro školu. Časopis katolického duchovenstva psal, že díky jedinému prostému muži „tři vinopalny zcela přestaly“.'}

@@ -392,6 +392,9 @@ export function winter(stage){
  // ---- "Čti, ať to vidí".
  // The subtitle is as loud as she is.
  const tone=i=>{document.body.classList.toggle('aloud',i===0);document.body.classList.toggle('softly',i===1)}
+ // She asks herself the first time, the question with its buttons has the same words.
+ const how=[0,ve,'',['games-verunka',10.18,11.75,5.5]]
+ let wonders=false
  // Every part goes through before, ask, read (or dull and ask again) and echo.
  let part=0,at2=0,phase2='',ruled=new Set(),chosen=0,spokeFor=0,heard=null
  const enter=(phase,told)=>{phase2=phase;at2=0;heard=told??null}
@@ -401,7 +404,7 @@ export function winter(stage){
   if(storm[part].before)enter('before',storm[part].before);else question()
  }
  function question(){
-  tone(-1);enter('ask')
+  tone(-1);enter('ask');wonders=!part&&!ruled.size
   if(part===0)crowd.feel('bored','rezka','barusa');if(part===1)crowd.feel('hug','fanynka')
   if(part===2)crowd.feel('listen','tonca','fanynka');if(part===3)crowd.feel('air');if(part===4)crowd.feel('listen')
   ask.ask(['Jak to Verunka přečte?',storm[part].text],ways,i=>{
@@ -420,7 +423,7 @@ export function winter(stage){
  const opened=()=>{stage.astray=true;girl.lie(true);stage.book('nad');girl.hold('above',false);girl.watch(seated2)}
  const reading={
   mouse:true,end:Infinity,get skip(){return phase2==='ask'?'':'Přeskočit'},press(){if(phase2!=='ask'){audio.voices?.stop();at2=99}},
-  live:()=>heard?at2<heard.end?heard.lines.findLast(([t])=>at2>=t):undefined:(phase2==='read'||phase2==='dull')&&at2<spokeFor?[0,ve,storm[part].text,voiceOf(part,chosen)]:undefined,
+  live:()=>phase2==='ask'&&wonders?at2>.3&&at2<2.1?how:undefined:heard?at2<heard.end?heard.lines.findLast(([t])=>at2>=t):undefined:(phase2==='read'||phase2==='dull')&&at2<spokeFor?[0,ve,storm[part].text,voiceOf(part,chosen)]:undefined,
   singing:n=>n===names.havelka&&yawn>.5&&yawn<2.2,
   begin(){part=0;waves=0;still=false;ruled=new Set();opened();stage.reach(true);opens()},
   visible(v){ask.visible(v);stage.reach(v)},finish(){ask.hide();hint('');stage.reach(false);tone(-1);stage.quiet=true;stage.astray=false},
