@@ -131,7 +131,7 @@ export function finds({play,summer,late,last,audio,done,changed,pictures}){
  const pages=[],nextPage=()=>pages[pictures.leaf]??=(o=>{girl.leaf(o.root,.116,.082,.003);return o})(calendar(scene,leaves[pictures.leaf]));let leafed=null,day=19
  const loose=new T.Mesh(new T.PlaneGeometry(.082,.123),new T.MeshStandardMaterial({map:pictureMap('journal-art/saint-martin.webp',4),roughness:.9,side:T.DoubleSide}));loose.rotation.set(-PI/2,0,-.35);loose.position.set(.075,.0035,.045);closed.add(loose)
  scenes.obrazky=[
-  {end:1.7,begin(){leafed=nextPage();day=pictures.day;girl.hold('book');stage.book('');audio.packSound('page');leafed.show([page[0],level+page[1],page[2]])},view:()=>overDay(smoothstep(play.time,.2,1.6),0,leafed,day),},
+  {get end(){return pictures.wait(1.7,play.time)},begin(){pictures.prepare();leafed=nextPage();day=pictures.day;girl.hold('book');stage.book('');audio.packSound('page');leafed.show([page[0],level+page[1],page[2]])},view:()=>overDay(smoothstep(play.time,.2,1.6),0,leafed,day)},
   {game:{get open(){return pictures.open},show(){pictures.ask(changed,()=>play.next())}},view:()=>overDay(1,0,leafed,day)},
   {end:.1,view:()=>overDay(1,0,leafed,day),finish(){leafed.show(null);stage.book('zavrena');settle(-1.6,-.35)}}
  ]

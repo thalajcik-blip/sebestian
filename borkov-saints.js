@@ -5,7 +5,7 @@
 // Children who tried the first version, with pages to turn and notes to match,
 // did not know what to do. So there is always only one question, one tap answers
 // it, and a wrong picture goes away and says what to look for.
-import {ahead} from './pictures.js'
+import {ahead,soon,still as kept} from './pictures.js'
 
 // What is printed in the calendar she holds, and the days with her own notes.
 const months=[
@@ -73,7 +73,7 @@ const clueOf=id=>id===own?riddle:['saints-clues',...voiced[id].clue],remark=id=>
 // The case he carries, in green pencil beside his day.
 const almara='<svg class="almara" viewBox="0 0 46 52" role="img" aria-label="Nakreslená almárka"><path pathLength="1" d="M7 47 8 9Q23 1 39 8l-1 39Q22 50 7 47"/><path pathLength="1" d="M23 6l-1 42"/><path pathLength="1" d="M11 20h9M26 20h10M11 33h9M26 33h10"/><path pathLength="1" d="M13 20v-7M16 20v-6M30 20v-7M33 20v-6M14 33v-7M31 33v-7"/><path pathLength="1" d="M8 14Q-1 24 7 38M39 14q8 10 0 24"/></svg>'
 const date=s=>`${s.day}. ${s.of}`
-const painted=s=>`<img src="${s.file}" alt="" draggable="false">`
+const files=list=>list.map(id=>saints[id].file)
 
 // The pages of the calendar in her hands, see calendar().
 const printed=m=>({...months[m],notes:ids.filter(id=>saints[id].month===m).map(id=>[saints[id].day,saints[id].mine,'italic 26px Georgia,serif'])})
@@ -87,7 +87,7 @@ export function pictures(touch,audio){
   <div class="all"></div>
   <div class="tray"><div class="choices" role="group" aria-label="Na výběr"></div><button class="next"></button></div>
   <footer><div class="steps"></div><button class="close">Zavřít kalendář</button></footer>`
- document.body.append(ui);ahead(ids.map(id=>saints[id].file),2)
+ document.body.append(ui)
  const $=q=>ui.querySelector(q),title=$('h2'),status=$('header p'),sheet=$('.sheet'),frame=$('.frame'),name=$('h3'),hers=$('.hers'),all=$('.all'),choices=$('.choices'),next=$('.next'),steps=$('.steps'),close=$('.close')
  let id=null,done=()=>{},changed=()=>{},onward=()=>{},timers=[]
  const still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,rest=()=>autumn.filter(x=>!placed.has(x)),full=()=>!rest().length
@@ -95,7 +95,16 @@ export function pictures(touch,audio){
  // One recording after another, the first one after `s` seconds.
  const speak=(s,...cuts)=>{for(const cut of cuts){later(()=>audio.voices?.say(...cut),s);s+=cut[2]-cut[1]+.15}}
  const say=(big,small='')=>{title.textContent=big;status.textContent=small}
- const card=id=>{const o=document.createElement('div');o.className='picture';o.innerHTML=painted(saints[id]);return o}
+ // The image fetched ahead moves from card to card, a saint is never seen twice at
+ // once. One that is still on its way comes in softly.
+ const card=id=>{
+  const o=document.createElement('div'),image=kept(saints[id].file);o.className='picture';image.alt='';image.draggable=false;o.append(image)
+  if(!image.complete){image.style.opacity=0;image.addEventListener('load',()=>{image.style.opacity='';image.animate([{opacity:0},{opacity:1}],240)},{once:true})}
+  return o
+ }
+ // What the dialog shows first: his picture, the gallery or the three of the next day.
+ const first=last=>last&&!placed.has(own)?[own]:full()?[...placed]:saints[rest()[0]].cards
+ let ready=false
  function go(text,f){next.textContent=text;next.hidden=false;onward=f}
  // `view` is ask, told or all: the styles show what belongs to it.
  function show(view){ui.dataset.view=view;next.hidden=true;steps.replaceChildren(...(view==='all'||id===own?[]:autumn).map(x=>{const o=document.createElement('i');o.className=placed.has(x)?'on':x===id?'now':'';return o}));if(steps.children.length)steps.setAttribute('aria-label',`Den ${autumn.indexOf(id)+1} z ${autumn.length}`);steps.setAttribute('role','img');close.classList.toggle('ready',view==='all')}
@@ -106,6 +115,8 @@ export function pictures(touch,audio){
   speak(s0,...!placed.size?[asking]:[],clueOf(id),...laid&&id!==own?[remark(id)]:[])
   show(laid?'told':'ask');sheet.querySelector('.date').textContent=date(s);name.innerHTML=mystery?'<i role="img" aria-label="začmárané jméno"></i>':s.name;$('.clue').textContent=s.clue;hers.textContent=s.mine
   frame.replaceChildren(...laid||mystery?[card(id)]:[]);choices.classList.toggle('names',mystery);choices.replaceChildren()
+  // The next day gets ready while this one is played.
+  if(!laid&&!mystery){const after=rest()[1];soon(files(after?saints[after].cards:autumn))}
   if(laid){say('Obrázky v kalendáři');if(id===own)name.insertAdjacentHTML('beforeend',almara);return}
   if(mystery){say('Kdo je na obrázku?','Jméno jsem začmárala.');choices.append(...names.map(([x,no,cut])=>choice(x,saints[x].name,b=>{b.textContent=saints[x].name},no,cut)))}
   else{say('Který obrázek sem patří?','Vyber jeden ze tří.');choices.append(...s.cards.map(x=>choice(x,saints[x].about,b=>b.append(card(x)),'Ten to není. '+s.look,['saints-hints',...voiced[id].look])))}
@@ -158,6 +169,10 @@ export function pictures(touch,audio){
   get stage(){return full()?placed.has(own)?3:2:rest().length<autumn.length?1:0},
   // The page she opens and the day on it, the one to come.
   get leaf(){return saints[rest()[0]??'stepan'].month},get day(){return saints[rest()[0]??'stepan'].day},autumn,
+  // The pictures arrive in the order in which they are asked for, see ahead().
+  fetch(turn){ahead(files([...rest().flatMap(x=>saints[x].cards),...ids]),turn)},
+  // She opens the calendar: the dialog waits for its first pictures, but not for ever.
+  prepare(last=false){ready=false;soon(files(first(last))).then(()=>{ready=true})},wait:(seconds,time)=>ready||time>6?seconds:99,
   restore(list){for(const x of list??[])if(saints[x])placed.add(x)},
   ask(save,then,last=false){
    changed=save;done=then;if(last&&!placed.has(own))day(own,.5);else if(full())gallery(.4);else day(rest()[0],.5)

@@ -50,8 +50,8 @@ export function ahead(files,turn=1){
  next()
 }
 // Pictures of the scene that has just begun: whatever has not come yet jumps
-// the queue, and all are decoded before their page opens.
-export function soon(files){for(const file of files)fetched(file,'high').decode().catch(()=>{})}
+// the queue, and all are decoded before their page opens. The promise says when.
+export const soon=files=>Promise.all(files.map(file=>fetched(file,'high').decode().catch(()=>{})))
 // The kept image itself, to be put on a page. A fresh <img> would load and
 // decode once more. It stands in one place only: whoever shows it takes it.
 export function still(file){

@@ -253,14 +253,14 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const answer=talk([ve,'Šebestián… Já jednoho takového znám.',.7,['saints-last',23.13,26.62,4.7]],[me,'A jaký je?',.6,['saints-last',26.74,27.86,5.1]],[ve,'Chodí pozdě. Ale chodí.',1.6,['saints-last',27.99,30.05,3.8]])
  scenes.obrazek=[
   ...near,
-  {...talk([ve,'Počkejte, strýčku. Jeden obrázek mi zbyl.',.4,['saints-last',.05,3.2,4]],[me,'A kdo to je?',.3,['saints-last',3.35,4.52,6.4]],[ve,'Hádejte. Jméno jsem začmárala.',.3,['saints-last',4.65,7.3,3.4]]),cut:'in',pose:sits,begin(){late.book('zavrena');girl.hold('give')},
+  {...talk([ve,'Počkejte, strýčku. Jeden obrázek mi zbyl.',.4,['saints-last',.05,3.2,4]],[me,'A kdo to je?',.3,['saints-last',3.35,4.52,6.4]],[ve,'Hádejte. Jméno jsem začmárala.',.3,['saints-last',4.65,7.3,3.4]]),cut:'in',pose:sits,begin(){pictures.prepare(true);late.book('zavrena');girl.hold('give')},
    act(dt,t){const f=smoothstep(t,.2,1);if(!card.visible){card.visible=true;girl.grip(1,'leaf',.3)}card.position.set(lerp(-1.95,-2,f),level+lerp(.72,.95,f),bz+lerp(-.06,-.25,f));card.lookAt(pos.x,level+1.28,pos.z)},view:who=>who===me?past():views.ona(),finish(){card.visible=false;girl.grip(1,null);show()}},
   open,
   // Nothing is said when he closes the calendar with the picture still loose.
   {get end(){return pictures.stage===3?answer.end:.05},get lines(){return pictures.stage===3?answer.lines:null},pose:sits,begin(){girl.watch(eyes.set(pos.x,level+1.3,pos.z).clone())},act(dt,t){if(t>answer.lines[2][0])girl.smile(1)},view:who=>who===me?past():views.ona(),finish(){girl.smile(0);girl.watch(null)}},
   leave
  ]
- scenes.listovat=[...near,{end:.6,cut:'in',pose:sits,begin:show,view:()=>views.ona()},open,leave]
+ scenes.listovat=[...near,{get end(){return pictures.wait(.6,play.time)},cut:'in',pose:sits,begin(){pictures.prepare(true);show()},view:()=>views.ona()},open,leave]
  // Before the case, which waits close by.
  spots.unshift({inside:true,near:()=>idle()&&pictures.stage>1&&close(...inside.floor,pictures.stage>2?.5:.64),prompt:()=>pictures.stage>2?'Prohlédnout s Verunkou obrázky':'Podívat se s Verunkou do kalendáře',act(){play.begin(pictures.stage>2?'listovat':'obrazek')}})
  // ---- He takes the case without haste. He has known about it for some time.

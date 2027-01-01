@@ -138,6 +138,8 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  // A trial that starts in spring has the eleven of autumn laid, ?kalendar=prosinec those before December.
  if(trial)pictures.restore(pictures.autumn.slice(0,done.has('slova')?11:leafing==='prosinec'?8:0))
  if(!trial&&!told){fun.restore(saved?.joy?.filter(id=>id!=='G'||saved.saints?.includes('sebestian')));search.restore(saved?.finds);pictures.restore(saved?.saints)}
+ // In autumn she may open the calendar at once, so its pictures come before the game begins.
+ pictures.fetch(part===late?-1:part===last?0:2)
  cards=facts({play:scenes,done,warm,late,dialog,onclose:()=>{if(!dialog.open)story.onclose()}})
  const notebook=search.book.launch;notebook.onclick=()=>openJournal()
  if(!dock(notebook,badge,launch)){const keepsakes=document.createElement('div');keepsakes.id='keepsakes';keepsakes.append(launch,notebook,badge);panel.append(keepsakes)}
@@ -187,7 +189,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   toggle(){if(!scenes.busy)button.click()},start:resumed&&part===warm?warm.resume():null,part:warm,late,last,
   show(on){running=on;scenes.show(on);warm.show(on&&part===warm);late.show(on);refresh()},
   update(dt,moved,controls){
-   if(turning){part=turning;turning=null;warm.show(false);part.begin()}
+   if(turning){part=turning;turning=null;if(part===late)pictures.fetch(0);warm.show(false);part.begin()}
    scenes.update(dt,moved);if(part===warm)warm.update(dt,moved);else if(part===last)last.update()
    cards.update(running&&!scenes.busy)
    const text=scenes.prompt()
