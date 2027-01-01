@@ -426,6 +426,8 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  spots.unshift({near:()=>last.yard&&!did.has('A')&&close(6.35,-9.5,1.5),prompt:()=>'Podojit kozu Lízu',act(){play.begin('liza')}},
   {near:()=>dusk()&&!did.has('D')&&close(9.0,-10.2,1.7),prompt:()=>'Naštípat dříví',act(){play.begin('drivi')}},
   {near:()=>dusk()&&!did.has('E')&&close(at.window[0]+.4,at.window[1]+1.7,1.6),prompt:()=>'Pomodlit se Anděl Páně',act(){play.begin('andel')}})
+ // The end of the song as he sings it by himself in the spring.
+ const refrain=[329.63,329.63,293.66,261.63]
  let quietFor=8
  play.extras.push((dt,t)=>{
   const out=last.on&&!summer.inside
