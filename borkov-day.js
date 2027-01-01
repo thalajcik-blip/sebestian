@@ -95,7 +95,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   launch.hidden=badge.hidden=search.book.launch.hidden=scenes.busy;launch.querySelector('span').textContent=late.on?'Kniha':'Almárka';launch.querySelector('output').hidden=late.on
   launch.querySelector('output').textContent=(done.has('kniha')?2:3)+' / 3'
   $('#journey output').textContent='Hosté '+(done.has('beseda')?7:done.has('posluchac')?2:done.has('sednout')?1:0)+'/7'
-  $('#journey strong').textContent=visiting?`${seasons[visiting]} se vrací. Zpátky vede album.`:part?.hint()??''
+  $('#journey strong').textContent=fun.hint||(visiting?`${seasons[visiting]} se vrací. Zpátky vede album.`:part?.hint()??'')
   const pleased=fun.rows
   pleased.forEach(([name,finished,place],i)=>{
    const [icon,label,detail]=extras[i].children

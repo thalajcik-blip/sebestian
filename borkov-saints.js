@@ -22,21 +22,21 @@ const months=[
 // `clue` is the question: a legend (with "prý") or what the saint is known by, and
 // it always names something that can be seen. `mine` is fiction, her own words.
 // `cards` are the three pictures in the order on the table. Each has its
-// painting of 2:3, four of them Šebestián gave away in chapter IV.
+// own painting of 2:3, also the four whom Šebestián gave away in chapter IV.
 const saints={
- josef:{month:0,day:19,of:'března',name:'Svatý Josef',file:'journal-art/saint-joseph.webp',
-  clue:'Byl tesař. V evangeliu neřekne ani slovo.',look:'Hledej tesaře s hoblíkem.',mine:'Ani slovo? To bych nevydržela.',about:'Tesař hobluje prkno.',cards:['petr','josef','lucie']},
+ josef:{month:0,day:19,of:'března',name:'Svatý Josef',file:'journal-art/saint-josef.webp',
+  clue:'Byl tesař. V evangeliu neřekne ani slovo.',look:'Hledej tesaře s hoblíkem.',mine:'Ani slovo? To bych nevydržela.',about:'Tesař v modré košili hobluje prkno.',cards:['petr','josef','lucie']},
  jiri:{month:1,day:24,of:'dubna',name:'Svatý Jiří',file:'journal-art/saint-jiri.webp',
   clue:'Jel na koni a prý přemohl draka.',look:'Hledej draka.',mine:'Draka bych chtěla vidět. Aspoň malého.',about:'Rytíř na bílém koni a pod ním zelený drak.',cards:['jiri','mikulas','frantisek']},
- petr:{month:2,day:29,of:'června',name:'Svatý Petr',file:'journal-art/saint-peter.webp',
+ petr:{month:2,day:29,of:'června',name:'Svatý Petr',file:'journal-art/saint-petr.webp',
   clue:'Byl rybář. Ježíš mu svěřil klíče od nebe.',look:'Hledej dva klíče.',mine:'U nás klíče nepotřebuje. Stačí zaklepat.',about:'Muž se dvěma klíči, vedle něj kohout.',cards:['katerina','stepan','petr']},
  roch:{month:3,day:16,of:'srpna',name:'Svatý Roch',file:'journal-art/saint-roch.webp',
   clue:'Když byl nemocný, prý mu pes nosil do lesa chleba.',look:'Hledej psa s chlebem.',mine:'Pozor by mu ten chleba snědl.',about:'Poutník sedí pod stromem a pes mu nese chleba.',cards:['mikulas','roch','katerina']},
  vaclav:{month:4,day:28,of:'září',name:'Svatý Václav',file:'journal-art/saint-vaclav.webp',
   clue:'Byl kníže. V noci prý nosil chudým dříví.',look:'Hledej hromadu dříví.',mine:'Dříví by se nám taky hodilo.',about:'Kníže jde bosý sněhem a nese na zádech dříví.',cards:['lucie','petr','vaclav']},
- frantisek:{month:5,day:4,of:'října',name:'Svatý František',file:'journal-art/saint-francis.webp',
+ frantisek:{month:5,day:4,of:'října',name:'Svatý František',file:'journal-art/saint-frantisek.webp',
   clue:'Ptákům prý kázal a oni ho poslouchali.',look:'Hledej muže s holubicí na ruce.',mine:'Čížek neposlouchá nikoho.',about:'Muž v hnědém hábitu drží na ruce holubici.',cards:['frantisek','jiri','katerina']},
- martin:{month:6,day:11,of:'listopadu',name:'Svatý Martin',file:'journal-art/saint-martin.webp',
+ martin:{month:6,day:11,of:'listopadu',name:'Svatý Martin',file:'journal-art/saint-martin-kalendar.webp',
   clue:'Půlku svého pláště prý dal promrzlému žebrákovi.',look:'Hledej jezdce na koni a červený plášť.',mine:'Půlka hřeje taky. A hřeje dva.',about:'Jezdec na koni a žebrák drží jeden plášť.',cards:['lucie','martin','josef']},
  katerina:{month:6,day:25,of:'listopadu',name:'Svatá Kateřina',file:'journal-art/saint-katerina.webp',
   clue:'Na obrázcích ji poznáš podle velkého kola.',look:'Hledej velké dřevěné kolo.',mine:'Má kolo, a stejně nikam nejede.',about:'Žena s korunou stojí u velkého dřevěného kola.',cards:['stepan','roch','katerina']},

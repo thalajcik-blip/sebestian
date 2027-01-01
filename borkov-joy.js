@@ -358,7 +358,8 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   {...talk([ve,'Strýčku Havelko, nehýbejte se. Vy byste uměl i létat.',1.2,['joy-verunka',12.02,16.3,3]]),act:onNose,view:()=>{const h=crowd.all.havelka.root.position;stage.sight(h.x-.06,1.52,h.z,lerp(2.3,3.1,smoothstep(play.time,0,2.4)))}},
   {end:.5,cut:'out',act:onNose,view:()=>cold.mood(.1),finish(){speck.visible=false;girl.laugh(false);stage.quiet=false;if(won)win('F');late.visiting?cold.visit():cold.wake()}}
  ]
- late.offer('peri',{at:[inside.table[0],.86,inside.table[1]+.1],r:.3,get prompt(){return did.has('F')||late.year!=='zima'||!done.has('cetba')?'':late.visiting?'Počkat, až Fanynka kýchne':'Vzpomenout si, jak Fanynka kýchla'},act(){play.begin('peri')}})
+ const feathers=()=>!did.has('F')&&late.on&&late.year==='zima'&&done.has('cetba')
+ late.offer('peri',{at:[inside.table[0],.86,inside.table[1]+.1],r:.3,get prompt(){return !feathers()?'':late.visiting?'Počkat, až Fanynka kýchne':'Vzpomenout si, jak Fanynka kýchla'},act(){play.begin('peri')}})
 
  // ---- Where they wait for him.
  const dusk=()=>summer.dusk&&!summer.inside&&!late.on&&!last.on
@@ -382,6 +383,8 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  return {
   did,win,restore(ids){for(const id of ids??[])if(marks.includes(id)||id==='G')did.add(id)},list:()=>[...did],
   // Each pastime with its place, for the panel.
+  // The look starts at the window and the window leads on, so the panel names the table too.
+  get hint(){return !feathers()?'':late.visiting?'Na stole je zase peří. Podívej se tam. Zpátky vede album.':'Mrkni na stůl s peřím. Pak se podívej z okna, kdo to vrže sněhem.'},
   get rows(){return [['Podojit kozu Lízu',did.has('A'),'Jaro · dvorek'],['Květ na jeden den',done.has('kvet'),'Jaro · světnice'],['Naučit čížka písničku',did.has('C'),'Podzim'],['Naštípat dříví',did.has('D'),'Léto · dvorek'],['Pomodlit se Anděl Páně',did.has('E'),'Léto · dvorek'],['Honit peří',did.has('F'),'Zima'],['Obrázky v kalendáři',did.has('G'),pictures.stage<2?'Podzim':'Jaro · světnice']]}
  }
 }
