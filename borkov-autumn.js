@@ -253,9 +253,8 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   begin(){reach(true);astray=true;girl.watch(lap);book('');road.start(from,to,()=>play.next());if(from)road.raise(true,false)},visible(v){reach(v)},act(dt){road.update(dt)},view(){girl.eyes(true);road.view()},finish(){road.stop();reach(false);astray=false;after?.()}})
  const unfolding={end:2.8,begin(){girl.hold('book');audio.packSound('page');road.show(true);road.raise(false,false);road.unfold(0);book('klin')},act(dt,t){volume.position.lerp(target.set(-1.5,level+.74,bz),1-Math.exp(-dt*5));if(t>.7)volume.visible=false;road.unfold(smoothstep(t,.55,2.1));if(t>1)road.raise(true);road.update(dt)},view:()=>{girl.eyes(true);road.view()},finish(){road.unfold(1);audio.packSound('page')}}
  const listener=()=>[
-  // The needle by the oven stays in the air. She turns the page, very slowly.
-  {end:3.2,begin(){quiet=true;road.raise(false,false);road.update(0);girl.hold('rest')},view:()=>toMother(2.3*smoothstep(play.time,.2,3))},
-  {end:2.6,begin(){girl.hold('smooth');audio.packSound('page')},view:()=>view([-1.2,1.2,1.0],[-2.1,.8,1.86],.01*play.time,1.3),finish(){girl.hold('rest')}},
+  // The needle by the oven stays in the air, and her mother asks in that same shot.
+  {end:1.9,begin(){quiet=true;road.raise(false,false);road.update(0);girl.hold('rest')},view:()=>toMother(2.3*smoothstep(play.time,.1,1.9))},
   {...talk([mother,'A co bylo dál?',.2,['listener',0.04,1.28,2]],[ve,'Vy posloucháte?',.2,['listener',1.34,2.78,2.6]],[mother,'Já látám. Tak co bylo dál?',.3,['listener',2.82,5.5,2.5]]),view:who=>who===mother?toMother(2.3):toHer()},
   {end:.5,cut:'out',view:()=>toMother(2.3),finish(){sit('stolicka','latani');quiet=true;voice.click('bead',1.4);save('posluchac')}},
   {...talk([mother,'A potopili se?',.3,['listener-2',0,1.9,0.3]],[ve,'Kdyby se utopili, končila by kniha v půlce.',.4,['listener-2',2.1,5.95,2.8]],[mother,'Nesměj se a čti.',1.2,['listener-2',6.1,8.82,2.8]]),cut:'in',view:both}

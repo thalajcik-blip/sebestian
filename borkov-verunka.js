@@ -174,7 +174,7 @@ export function verunka(play){
   const grip={shape:'pray',at:palmsAt,along:new V(),back:new V(),touch:touch.palms}
   return ()=>{const a=hips.rotation.y;grip.along.set(.3*cos(a),1,-.3*sin(a));grip.back.set(s*sin(a),0,s*cos(a));return grip}
  })
- let pose='rest',down=0,low=0,lean=0,laugh=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,reads=0,held=[[0,1,.1],[0,1,.1]]
+ let pose='rest',down=0,low=0,lean=0,laugh=0,fond=0,mirth=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,reads=0,held=[[0,1,.1],[0,1,.1]]
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  // Whatever her arms cannot reach she leans over to, `over` says how far her
  // shoulders go in the room. Her face looks along x.
@@ -201,7 +201,9 @@ export function verunka(play){
   grip(i,what,seconds){if(what==='leaf')what=both[i];own[i]=what;hand.hold(i,what,seconds)},
   // One of the poses, at once without `slowly`.
   hold(id,slowly=true){pose=id;own.fill(null);out=0;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
+  // Laughing shakes her shoulders, a smile (0 to 1) only lifts her lips.
   laugh(on){laugh=+on},
+  smile(f){fond=f},
   // She turns to the stool at her elbow (1) or to the sill (-1), 0 ends it.
   reach(to){out=+to},
   // On a bad day she lies deeper in the pillows.
@@ -231,9 +233,11 @@ export function verunka(play){
    }
    right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
-   glad=damp(glad,laugh,6,dt)
+   mirth=damp(mirth,laugh,6,dt);glad=damp(glad,Math.max(laugh,fond),laugh?6:2,dt)
+   // Her folded hands rise and sink with her breath, as her shoulders do.
+   const sway=.008*sin(t*1.25);palmsAt.set(-2.07+.45*sway,level+.9+.5*sway,bz)
    const open=(pose==='book'||pose==='above')&&leaves.some(o=>o.thing.visible)
-   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.24*low+lean+.008*sin(t*1.25)-.05*glad+.022*glad*sin(t*21),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
+   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.24*low+lean+sway-.05*mirth+.022*mirth*sin(t*21),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
    const flat=pose==='map'?held:pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    for(const i of [0,1])hand.hold(i,own[i]??(open?both[i]:pose==='pray'?folded[i]:null),pose==='pray'?.8:.35)
    const backs=Array.isArray(flat[0])?flat:[flat,flat]
@@ -241,7 +245,7 @@ export function verunka(play){
    girl.hands(reach,1,flat);hand.place(backs)
    // Whoever asks for a hand gets where it really is.
    if(own[0]||open||pose==='pray')right.copy(reach[0]).y-=level;if(own[1]||open||pose==='pray')left.copy(reach[1]).y-=level
-   wrap();nape.update(dt,t,aim.copy(watch??to),glad,watch?reads:0)
+   wrap();nape.update(dt,t,aim.copy(watch??to),mirth,watch?reads:0)
   }
  }
  return api

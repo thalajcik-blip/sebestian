@@ -80,7 +80,6 @@ body .choice.row[aria-label="Verunka"]:is(.choice,#answers){
 #bookcase.asking .book:is(:hover,:focus-visible,:active):enabled>svg{transform:translateY(-10px) scale(1.09) rotate(-2deg);filter:drop-shadow(3px 10px 6px #21110090)}
 #bookcase.asking .book.back>svg{animation:reshelve .48s ease-out}
 @keyframes reshelve{from{transform:translateY(-10px) scale(1.09) rotate(-2deg)}to{transform:none}}
-#findDetail{pointer-events:none;position:fixed;z-index:2;left:50%;top:29%;width:min(54vw,40dvh,350px);translate:-50% -50%;filter:drop-shadow(0 8px 14px #2314027a)}
 #visitors{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none}
 #visitors[hidden]{display:none}
 #visitors svg{width:clamp(34px,9vw,54px);filter:drop-shadow(0 2px 3px #20130080)}

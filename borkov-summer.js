@@ -111,7 +111,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
 
  // ---- Kneeling, first with empty hands, then with the accordion.
  const tune=song({touch,audio,me,practice(f){
-  girl.laugh(.74*f)
+  girl.smile(.6*f)
   if(f===1&&tune.round%2===0)room.sing(voice.chirp(.34)??.4)
   else room.sing(.26)
  },voices:{[me]:{file:'sebestian',size:.94},[ve]:{file:'verunka',octave:1,size:1.24,loud:.6,side:-.2}}})
@@ -134,15 +134,17 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   if(player.root.userData.floor&&cam.position.distanceTo(eyes.set(pos.x,level+1.26,pos.z))<.62)player.root.visible=false}
  // Faces stay in the upper half, the words are below them.
  const her=[-2.29,.98,1.86],his=[inside.floor[0],.98,inside.floor[1]]
+ // A slow push that comes to rest, for a shot may wait for the player.
+ const creep=rate=>.14*(1-Math.exp(-rate*play.time/.14))
  const views={
-  oba:()=>view([.05,1.28,-.75],[-1.85,.72,1.5],.012*play.time),
-  siroko:()=>view([1.75,1.66,-.15],[-1.55,.86,1.35],.008*play.time),
+  oba:()=>view([.05,1.28,-.75],[-1.85,.72,1.5],creep(.012)),
+  siroko:()=>view([1.75,1.66,-.15],[-1.55,.86,1.35],creep(.008)),
   // From his place on the stool, never from above.
-  ona:()=>view([-1.5,1.02,1.06],her,.006*play.time,1.3),
-  onaDetail:()=>view([-1.52,1.06,1.2],[her[0],1.05,her[2]],.012*play.time,1.3),
-  on:()=>view([-2.12,1.3,1.86],[his[0]+.02,his[1],his[2]],.006*play.time,1.3),
+  ona:()=>view([-1.5,1.02,1.06],her,creep(.006),1.3),
+  onaDetail:()=>view([-1.52,1.06,1.2],[her[0],1.05,her[2]],creep(.012),1.3),
+  on:()=>view([-2.12,1.3,1.86],[his[0]+.02,his[1],his[2]],creep(.006),1.3),
   stoji:()=>view([-2.0,1.36,1.72],[-.86,1.24,.62],0,1.25),
-  cizek:()=>view([-.98,1.42,1.3],[-1.62,1.5,2.34],.02*play.time,1.3),
+  cizek:()=>view([-.98,1.42,1.3],[-1.62,1.5,2.34],creep(.02),1.3),
   ruce:()=>view([-1.2,1.2,1.0],[-2.1,.8,1.86],0,1.3)
  }
  const talking=who=>who===ve?views.ona():views.on()
@@ -507,7 +509,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {...talk([ve,'To je kniha pro vás, strýčku. Vy chodíte. Já nedojdu ani k brance.',.5,['about-book',26.08,30.78,0]],[me,'Právě proto je teď tvoje. Otočíš list a stojíš u moře. A nohy při tom odpočívají.',.4,['about-book',30.82,37.75,0]],[me,'A když budeš číst nahlas, můžeš s sebou vzít, koho chceš.',.3,['about-book',37.98,42.12,0]],[ve,'Koho? Mám tu maminku a čížka.',.2,['about-book',42.2,45.05,0]],[me,'Tak začni s nimi.',.8,['about-book',45.13,46.55,0]]),pose:sits,view:talking},
   {memory:memories.predeni,voice:['memory-spinning',0,16.75,1.2],end:18.2,pose:sits},
   {...talk([ve,'Ukažte ruku, ať vám poděkuju.',['thanks',0,2.15,5.2]],[me,'Takové hlouposti nech. Ruce se líbají svatým. Mně ji stačí podat.',.6,['thanks-2',0,5.45,.4]]),pose:sits,
-   begin(){lay();girl.hold('rest')},act(dt,t){if(t>.4)girl.hold('give')},view:who=>who===ve?views.ona():play.time>5.9?views.oba():views.on(),finish(){girl.hold('rest');done.add('dekuji');store()}},
+   begin(){lay();girl.hold('rest')},act(dt,t){if(t>.4)girl.hold('give')},view:talking,finish(){girl.hold('rest');done.add('dekuji');store()}},
   ...prayer()
  ]}
  // The book rests on the stool at her elbow for as long as he is there.
@@ -522,17 +524,20 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // While he plays, both his face and the buttons of the accordion stay in the picture.
  const songViews={hra:()=>view([-2.3,1.15,1.5],[-1.35,.89,.8],0,1.25),modlitba:()=>view([.5,1.4,-.35],[-1.7,.68,1.35],0,1.3),[ve]:()=>view([-1.2,1.1,1.05],[her[0],.92,her[2]],0,1.3),[me]:()=>view([-2.1,1.3,1.75],[-1.25,.72,.7],0,1.25),cizek:()=>views.cizek()}
  function prayer(){return [
-  {end:Infinity,offer:'Pomodlit se spolu',pose:sits,view:()=>views.oba()},
-  {end:.45,cut:'out',pose:sits,view:()=>views.oba(),finish(){player.root.userData.floor=false}},
+  // The camera stays with him, as he was speaking last.
+  {end:Infinity,offer:'Pomodlit se spolu',pose:sits,view:()=>views.on()},
+  {end:.45,cut:'out',pose:sits,view:()=>views.on(),finish(){player.root.userData.floor=false}},
   {end:2.4,cut:'in',begin(){player.root.userData.booksPacked=false;room.pushed([-.62,.36]);put(...inside.kneel,way,level);girl.hold('pray')},pose:()=>playing(true),view:()=>songViews.modlitba()},
   {mouse:true,end:Infinity,silent:true,singing:tune.singing,live:()=>tune.cue(),pose:()=>playing(),
-   begin(){document.body.classList.add('singing');tune.start(rounds,[ve])},finish(){document.body.classList.remove('singing');tune.stop();girl.laugh(false);store()},visible:v=>tune.visible(v),
+   begin(){document.body.classList.add('singing');tune.start(rounds,[ve])},finish(){document.body.classList.remove('singing');tune.stop();girl.smile(0);store()},visible:v=>tune.visible(v),
    get skip(){return tune.mode==='listen'?'Dál':tune.free?'Přestat hrát':'Přeskočit písničku'},press(){if(tune.free)play.next();else tune.skip()},
    walk(dt){tune.update(dt)},view:()=>{
     const shot=tune.mode==='listen'&&tune.view==='hra'&&tune.round<4?ve:tune.view
     ;(songViews[shot]??songViews.hra)()
    }},
-  {...talk([me,'Pane Bože, děkujeme, že jsem našel já ji a ona mě.',.2,['thanks',8,12.05,8.5]],[ve,'A ať se jednou setkáme v nebi. Tam budu já ta rychlejší.',.8,['thanks',12.12,16.14,4]]),silent:true,pose:()=>playing(true),view:who=>songViews[who]()},
+  {...talk([me,'Pane Bože, děkujeme, že jsem našel já ji a ona mě.',.2,['thanks',8,12.05,8.5]],[ve,'A ať se jednou setkáme v nebi. Tam budu já ta rychlejší.',.8,['thanks',12.12,16.14,4]]),silent:true,pose:()=>playing(true),
+   // The prayer is over: her hands come apart before she speaks.
+   act(dt,t){if(t>=3.5&&t-dt<3.5)girl.hold('rest')},view:who=>songViews[who]()},
   {end:.6,cut:'out',pose:()=>playing(true),view:()=>songViews.modlitba(),finish(){room.pushed();instrument.root.visible=false;done.add('modlitba');store()}},
   {end:2.4,cut:'in',begin(){caseUp();room.look('sero');girl.hold('rest',false);lay();put(...stand,toHer,level);audio.packSound('case-back')},view:()=>views.siroko()},
   ...promise()
@@ -567,7 +572,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  ]}
  let scratched=false
  scenes.stuzka=[arrive('vecer'),{end:.6,cut:'in',begin:seats,pose:sits,view:()=>views.oba()},...ribbon()]
- scenes.ctenar=[arrive('vecer'),{end:.6,cut:'in',begin(){seats();if(done.has('kniha'))lay()},pose:sits,view:()=>views.oba()},...done.has('modlitba')?[{end:.1,cut:'out',begin(){caseUp();room.look('sero');girl.hold('rest',false);put(...stand,toHer,level)},view:()=>views.siroko()},...promise()]:done.has('dekuji')?prayer():reading()]
+ scenes.ctenar=[arrive('vecer'),{end:.6,cut:'in',begin(){seats();if(done.has('kniha'))lay()},pose:sits,view:()=>done.has('dekuji')&&!done.has('modlitba')?views.on():views.oba()},...done.has('modlitba')?[{end:.1,cut:'out',begin(){caseUp();room.look('sero');girl.hold('rest',false);put(...stand,toHer,level)},view:()=>views.siroko()},...promise()]:done.has('dekuji')?prayer():reading()]
  const asking=talk([me,'Co je to za kytku?',.2,['lines-sebestian',10.62,11.95,2.5]],[ve,'Mučenka. Od pana faráře. Prý má uvnitř celé umučení.',.2,['lines-verunka',.02,4.9,3.6]],[ve,'Ale ještě se nám neukázala.',.5,['lines-verunka',4.98,7.12,9]])
  scenes.kytka=[{...asking,view:who=>who===me||play.time>asking.lines[2][0]?view([-.62,1.36,1.3],[-1.16,1.32,2.45],.012*play.time,1.2):views.ona()}]
  spots.push({inside:true,near:()=>close(-.45,2,.8),prompt:()=>'Zeptat se na kytku',act(){play.begin('kytka')}},

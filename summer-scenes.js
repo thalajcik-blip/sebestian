@@ -137,11 +137,14 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
  // After a film the camera also turns, so the player looks where Šebestián does.
  let ahead=null
  function land(x,z,facing){put(x,z,facing);ahead=facing-Math.PI}
+ // Behind a memory the camera stands still where the last shot left it. Most
+ // shots push in slowly, and a push that starts anew would jump back.
+ const last={position:new T.Vector3(),quaternion:new T.Quaternion(),on:false}
  function begin(id){
   if(places[id])put(...places[id])
   if(comment?.voice)audio.voices?.stop()
   comment=null;queue.length=0
-  steps=scenes[id];index=-1
+  steps=scenes[id];index=-1;last.on=false
   // Whatever the scene will remember is fetched before anything else.
   for(const {memory} of steps)if(memory)soon(paintings(memory.art))
   // A short first shot was made to go dark. Where pictures dissolve it would only
@@ -259,7 +262,11 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   curtain.style.opacity=step.black?1:melt?0:Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
   if(step.pray)return
   const view=step.view??steps.slice(0,index).findLast(s=>s.view)?.view
-  ;(typeof view==='function'?view:views[view])?.(who,time,index===0&&cue===step.lines?.[0])
+  if(step.memory&&!step.view&&last.on){cam.position.copy(last.position);cam.quaternion.copy(last.quaternion)}
+  else if(view){
+   ;(typeof view==='function'?view:views[view])?.(who,time,index===0&&cue===step.lines?.[0])
+   last.position.copy(cam.position);last.quaternion.copy(cam.quaternion);last.on=true
+  }
   melt?.steady(dt,who)
  }
  const bowed=()=>Math.max(0,Math.min(1,time/1.6,(step.end-time)/1.6))

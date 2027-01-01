@@ -12,6 +12,7 @@ import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
 import {calendar,may,seven} from './borkov-keepsakes.js'
 import {mugAt} from './borkov-beads.js'
+import {crutchModel,height} from './borkov-crutch.js'
 import {at} from './pastouska.js'
 import {talk} from './borkov-summer.js'
 
@@ -49,15 +50,10 @@ export function finds({play,summer,late,last,audio,done,changed}){
   k.stick(0x5b3f28,[-.01,0,0],[-.045,-.196,-.165],.0028);k.stick(0x5b3f28,[-.01,0,0],[-.047,-.17,.135],.0028);k.stick(0x4a4038,[.01,0,0],[-.035,.008,0],.0055)
   k.build(matter(.55),horn)
  }
- // ---- A short crutch behind the door, worn smooth.
- const crutch=new T.Group(),height=.74;room.root.add(crutch)
- {
-  const k=sculpt(),wood=(x,y,z)=>tint(0x7d5a36,0xb48a56,.5+.5*sin(y*46+x*200))
-  k.limb(wood,[[0,0,0],[.002,.25,.001],[-.002,.5,0],[0,height-.02,0]],t=>lerp(.0125,.0145,t),18,10);k.ball(0x3a3029,0,.012,0,.016,.014,.016)
-  k.limb((x,y,z)=>tint(0xb98f5c,0xdcb884,.5+.5*Math.cos(x*40)),[[-.085,height+.004,0],[-.03,height-.008,0],[.03,height-.008,0],[.085,height+.004,0]],t=>.0135+.0035*sin(PI*t),18,12)
-  k.stick(0x6d5230,[0,height-.02,0],[0,height-.1,0],.019,.0145,12);k.build(matter(.42),crutch)
- }
- const lean=()=>{crutch.position.set(2.79,.0,1.63);crutch.rotation.set(0,.3,-.2,'YXZ')};lean()
+ // ---- A short crutch behind the door, worn smooth. Its flat side
+ // leans against the wall.
+ const crutch=new T.Group();room.root.add(crutch);crutchModel(crutch)
+ const lean=()=>{crutch.position.set(2.8,.0,1.7);crutch.rotation.set(.17,PI/2-.1,.03,'YXZ')};lean()
  // ---- The cowbell hangs on the hook in the shed again.
  const bell=new T.Group();bell.visible=false;scene.add(bell);bell.position.set(at.stable[0]+.24,1.5,at.stable[1]-.2)
  {
@@ -96,7 +92,7 @@ export function finds({play,summer,late,last,audio,done,changed}){
   const s=t.star=new T.Sprite(gold);s.visible=false;scene.add(s)
   const [x,y,z]=list[id].spot=t.thing?t.thing.at:starOf(id);s.position.set(x,y+(id===4?0:level),z)
  })
- function starOf(id){return {0:[2.9,1.5,.24],1:[2.76,.8,1.62],4:[bell.position.x,1.33,bell.position.z+.14],7:[paperAt.x,.86,paperAt.z]}[id]}
+ function starOf(id){return {0:[2.9,1.5,.24],1:[2.8,.86,1.7],4:[bell.position.x,1.33,bell.position.z+.14],7:[paperAt.x,.86,paperAt.z]}[id]}
  spots.unshift(...looking)
 
  // ---- A closer look. Whoever finds it says what will stand in the journal.
@@ -114,9 +110,17 @@ export function finds({play,summer,late,last,audio,done,changed}){
    view:()=>view([foot[0]-1.35,1.12,foot[1]-.95],[foot[0]+.2,.84,foot[1]],.015*play.time,1.3),finish(){lean();play.land(2.1,1.05,facing);pos.y=level;record(1)}}
  ]
  // Hers begin and end in her eyes.
+ // From her eyes down to the twelfth of May, straight above the page so that
+ // its lines stay level.
+ const from=new V(),aimed=new V(),off=new V()
+ const overDay=(f,push=0)=>{
+  sight(...page);from.copy(cam.position);const d=almanac.day(12),far=max(1,.64/cam.aspect)
+  aimed.set(page[0],level+page[1],page[2]).lerp(d,f);off.set(0,1,0).applyQuaternion(almanac.root.quaternion).multiplyScalar(.18*far-push).add(d)
+  cam.position.lerpVectors(from,off,f);cam.lookAt(aimed)
+ }
  scenes.nalez2=[
-  {end:1.9,begin(){girl.hold('book');stage.book('');audio.packSound('page');almanac.show([page[0],level+page[1],page[2]])},view(){const f=smoothstep(play.time,.3,1.8),d=almanac.day(12);sight(lerp(page[0],d.x,f),lerp(page[1],d.y-level,f),lerp(page[2],d.z,f),.05+.34*f)}},
-  {...line(2,1),view(){const d=almanac.day(12);sight(d.x,d.y-level,d.z,.39+.006*play.time)},finish(){almanac.show(null);stage.book('zavrena');audio.packSound('close');record(2);settle(-1.6,-.35)}}
+  {end:1.9,begin(){girl.hold('book');stage.book('');audio.packSound('page');almanac.show([page[0],level+page[1],page[2]])},view:()=>overDay(smoothstep(play.time,.3,1.8))},
+  {...line(2,1),view:()=>overDay(1,.004*play.time),finish(){almanac.show(null);stage.book('zavrena');audio.packSound('close');record(2);settle(-1.6,-.35)}}
  ]
  const into=()=>{const [x,y,z]=mugAt,far=max(1,.86/cam.aspect);girl.eyes(false);cam.position.set(x-.1*far,level+y+.27*far,z-.03);cam.up.set(0,1,0);cam.lookAt(x,level+y+.02,z)}
  scenes.nalez3=[
@@ -133,23 +137,6 @@ export function finds({play,summer,late,last,audio,done,changed}){
  scenes.nalez6=[{...line(6),begin(){girl.eyes(true)},view:()=>sight(2.86,1.24,-.18,lerp(1.2,3.7,smoothstep(play.time,0,1.6))),finish(){record(6);settle(-1.2,-.05)}}]
  scenes.nalez7=[alone({...line(7),begin(){audio.packSound('page')},view(){const far=max(1,.86/cam.aspect),f=smoothstep(play.time,0,1.6);cam.position.set(paperAt.x+.02,paperAt.y+lerp(.62,.33,f)*far,paperAt.z+lerp(.4,.12,f)*far);cam.up.set(0,1,0);cam.lookAt(paperAt.x,paperAt.y,paperAt.z)},finish(){record(7)}})]
 
- // The illustration comes into focus before it is pasted into the journal.
- const detail=document.createElement('img');detail.id='findDetail';detail.hidden=true;document.body.append(detail)
- entries.forEach(([name,,,art],id)=>{
-  const last=scenes['nalez'+id].at(-1),{begin,act,finish,visible}=last
-  let showing=false
-  last.begin=()=>{showing=false;detail.src='journal-art/'+art+'.webp';detail.alt=name;begin?.()}
-  last.act=(dt,t)=>{
-   act?.(dt,t)
-   const left=last.end-t
-   if(left>2.2)return
-   showing=true;detail.hidden=false
-   const f=smoothstep(left,.04,.42)*smoothstep(2.2-left,0,.4)
-   detail.style.opacity=f;detail.style.scale=.83+.17*f
-  }
-  last.visible=v=>{visible?.(v);detail.hidden=!v||!showing}
-  last.finish=()=>{showing=false;detail.hidden=true;finish()}
- })
  let writer=''
  play.extras.push((dt,t)=>{
   const his=!late.on;if(writer!==String(his)){writer=String(his);book.own(his?'Šebestiánův deník':'Verunčin deník',his?'his':'hers')}

@@ -89,20 +89,27 @@ function reveal(){
  // What is left of an earlier picture stays in the new one.
  ink.globalAlpha=1-rest;ink.drawImage(spare,0,0);still.style.opacity=1;still.hidden=false;held=0
 }
+// How far ahead of its new beginning a continued shot stands.
+const carry=new T.Vector3(),ahead=new T.Vector3()
 const melt={
  // Called with the camera of the scene in place and the one who speaks, without
  // `dt` when there is no scene.
  steady(dt,who){
-  if(dt===undefined){aim.on=ready=dissolves=false;aim.who=null;off.left=0;return}
+  if(dt===undefined){aim.on=ready=dissolves=false;aim.who=null;off.left=0;carry.set(0,0,0);return}
   const eyes=!!cam.userData.eyes,answers=who&&aim.who&&who!==aim.who
   const spun=cam.quaternion.angleTo(aim.quaternion);leap.subVectors(cam.position,aim.position).addScaledVector(aim.speed,-dt)
   const jumps=aim.on&&!aim.fresh&&(leap.length()>.025||spun-aim.spin*dt>.05||Math.abs(cam.fov-aim.fov)>1)
-  if(!aim.on||dissolves)off.left=0
+  if(!aim.on||dissolves){off.left=0;carry.set(0,0,0)}
   else if(jumps){
    const far=taken.position.distanceTo(cam.position),turn=taken.quaternion.angleTo(cam.quaternion)
-   off.left=0
+   off.left=0;carry.subVectors(taken.position,cam.position)
+   // The same shot starts its slow push anew: it goes on from where it is
+   // instead of sliding back.
+   const same=!eyes&&!aim.eyes&&turn<.012&&far<.5&&Math.abs(taken.fov-cam.fov)<1&&carry.dot(cam.getWorldDirection(ahead))>.985*far
+   if(!same)carry.set(0,0,0)
    // In her eyes it is a turn of the head, which may be wider.
-   if(eyes===aim.eyes&&far<.8&&turn<(eyes?1.45:.62)){
+   if(same);
+   else if(eyes===aim.eyes&&far<.8&&turn<(eyes?1.45:.62)){
     off.position.subVectors(taken.position,cam.position);off.quaternion.copy(cam.quaternion).invert().premultiply(taken.quaternion);off.fov=taken.fov-cam.fov
     off.left=off.whole=.5+Math.min(1,far*1.3+turn*1.6)
    }else if(!answers||turn<1){if(!ready)copied();reveal()}
@@ -111,6 +118,7 @@ const melt={
   aim.fresh=!aim.on||dissolves||jumps
   if(aim.fresh){aim.speed.set(0,0,0);aim.spin=0}else if(dt){aim.speed.subVectors(cam.position,aim.position).divideScalar(dt);aim.spin=spun/dt}
   aim.position.copy(cam.position);aim.quaternion.copy(cam.quaternion);aim.fov=cam.fov;aim.eyes=eyes;aim.on=true;aim.who=who??aim.who;dissolves=ready=false
+  cam.position.add(carry)
   if(off.left<=0)return
   off.left-=Math.min(dt,.05)
   const f=T.MathUtils.smootherstep(off.left/off.whole,0,1)

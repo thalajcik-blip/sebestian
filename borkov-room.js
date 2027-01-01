@@ -148,7 +148,7 @@ export function parlour(scene){
  for(let i=0;i<5;i++)plank(shade(old),wide+.06,.93,dz-.36+i*.18,.045,1.82,.174);for(const y of [.4,1.5])plank(dark,wide+.03,y,dz,.03,.1,.84)
  for(const s of [-1,1])plank(dark,wide-.005,.94,dz+s*.5,.08,1.9,.09);plank(dark,wide-.005,1.88,dz,.08,.09,1.1);k.box('stone',iron,wide+.02,.98,dz-.34,.03,.14,.03)
  plank(dark,wide-.02,1.62,-.18,.03,.07,.6);for(const z of [-.36,-.18,0])k.stick('wood',dark,[wide-.03,1.62,z],[wide-.12,1.65,z],.011)
- k.stick('wood',0x9a8058,[2.86,.32,1.72],[2.93,1.5,1.86],.013);for(let i=0;i<34;i++){const a=i*2.4;k.stick('stone',0x9a7f4c,[2.86,.36,1.72],[2.83+.075*cos(a),.01,1.68+.075*sin(a)],.005,.004,4)}
+ k.stick('wood',0x9a8058,[2.86,.32,2.1],[2.93,1.5,2.24],.013);for(let i=0;i<34;i++){const a=i*2.4;k.stick('stone',0x9a7f4c,[2.86,.36,2.1],[2.83+.075*cos(a),.01,2.06+.075*sin(a)],.005,.004,4)}
  plank(shade(0x6f5a48),1.95,.24,2.2,1,.42,.46);plank(0x5b4736,1.95,.47,2.2,1.06,.05,.5);k.box('stone',iron,1.95,.36,1.965,.09,.13,.02)
  plank(old,wide+.05,.012,dz,.3,.03,.94)
  // ---- Straw from the bed, from the door and what the broom has left behind.
