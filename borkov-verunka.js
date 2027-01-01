@@ -174,7 +174,7 @@ export function verunka(play){
   const grip={shape:'pray',at:palmsAt,along:new V(),back:new V(),touch:touch.palms}
   return ()=>{const a=hips.rotation.y;grip.along.set(.3*cos(a),1,-.3*sin(a));grip.back.set(s*sin(a),0,s*cos(a));return grip}
  })
- let pose='rest',down=0,low=0,lean=0,laugh=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,held=[[0,1,.1],[0,1,.1]]
+ let pose='rest',down=0,low=0,lean=0,laugh=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,reads=0,held=[[0,1,.1],[0,1,.1]]
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  // Whatever her arms cannot reach she leans over to, `over` says how far her
  // shoulders go in the room. Her face looks along x.
@@ -206,7 +206,9 @@ export function verunka(play){
   reach(to){out=+to},
   // On a bad day she lies deeper in the pillows.
   lie(on){down=+on},
-  watch(point){watch=point},
+  watch(point){watch=point;reads=0},
+  // The same for a page she reads: her head bends lower and her lids come down.
+  read(point){watch=point;reads=1},
   // How far her eyes moved with her, for a camera in their place.
   get shift(){const d=over.length();return moved.copy(over).multiplyScalar(1.45).setY(-.9*d*d)},
   // Looking through her own eyes, her head would be in the way.
@@ -239,7 +241,7 @@ export function verunka(play){
    girl.hands(reach,1,flat);hand.place(backs)
    // Whoever asks for a hand gets where it really is.
    if(own[0]||open||pose==='pray')right.copy(reach[0]).y-=level;if(own[1]||open||pose==='pray')left.copy(reach[1]).y-=level
-   wrap();nape.update(dt,t,aim.copy(watch??to),glad)
+   wrap();nape.update(dt,t,aim.copy(watch??to),glad,watch?reads:0)
   }
  }
  return api

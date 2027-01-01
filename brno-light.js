@@ -60,15 +60,20 @@ export function daylight(scene){
   halos.children.forEach((s,i)=>{if(s.isSprite)s.material.opacity=.82+.045*sin(time*6+i)*sin(time*3.1+i)})
   lightOnStone.material.opacity=.94+.04*sin(time*4.1)
  }
- // The same sun over another place, with the shadow map fitted to its points.
- function visit(at,points,side,high){
-  const c=sun.shadow.camera,xs=[],ys=[],way=ray(side,high)
-  sun.target.position.copy(at);sun.target.updateMatrixWorld();sun.position.copy(at).addScaledVector(way,68)
+ // The light of another place, an hour from borkov-light.js, with the shadow map
+ // fitted to its points. set() brings the square back.
+ function visit(at,points,hour){
+  const c=sun.shadow.camera,xs=[],ys=[]
+  sun.target.position.copy(at);sun.target.updateMatrixWorld();sun.position.copy(at).addScaledVector(hour.sun,68)
   across.lookAt(sun.position,at,c.up).transpose()
   const zero=at.clone().applyMatrix4(across)
   for(const p of points){const q=p.clone().applyMatrix4(across).sub(zero);xs.push(q.x);ys.push(q.y)}
   Object.assign(c,{left:Math.min(...xs),right:Math.max(...xs),bottom:Math.min(...ys),top:Math.max(...ys)});c.updateProjectionMatrix()
-  sun.userData.course++
+  sun.intensity=hour.power;sun.color.setHex(hour.color);sun.userData.course++;sun.userData.air=hour.air;sun.userData.shafts=.4*(1-hour.dusk)
+  sky.intensity=hour.sky;sky.color.setHex(hour.above);sky.groundColor.setHex(hour.below)
+  uniforms.sunward.value.copy(hour.sun);uniforms.gold.value=hour.gold;uniforms.dusk.value=hour.dusk
+  scene.fog.density=hour.haze;scene.fog.color.setHex(hour.fog);scene.background.setHex(hour.back)
+  glow.value=0;halos.visible=false;for(const l of spills)l.visible=false
  }
  // Nothing of the day reaches the jail, which brings two lamps of its own and
  // sets the light of the sky by itself. set() brings the day back.

@@ -202,19 +202,25 @@ const apart=(x,z)=>obstacles.every(([a,,b,w,,d])=>Math.abs(x-a)>w/2+.3||Math.abs
 const open=(x,z)=>walkable(x,z)&&apart(x,z)
 function frame(dt){
  const pad=controls.input
+ controls.walkOnly?.(story.wary)
  input.set(keys.has('KeyD')-keys.has('KeyA'),0,keys.has('KeyS')-keys.has('KeyW')).normalize()
  if(pad.x||pad.z)input.set(pad.x,0,pad.z)
- input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run?3.6:1.95)
+ input.applyAxisAngle(up,yaw).multiplyScalar(keys.has('ShiftLeft')||pad.run&&!story.wary?3.6:1.95)
  if(story.busy||story.autumn){vel.setScalar(0);input.setScalar(0)}
  vel.lerp(input,1-Math.exp(-dt*10))
  const clear=story.indoors?story.passable:open
  if(!story.busy&&!story.autumn)unstuck(pos,clear)
- delta.copy(pos)
+ delta.copy(pos);const {x:vx,z:vz}=vel,wish=Math.hypot(vx,vz)
  if(!story.autumn)for(const a of ['x','z']){
   pos[a]+=vel[a]*dt
   const out=!story.indoors&&away(pos.x,pos.z)
   if(out||!clear(pos.x,pos.z)){pos[a]=delta[a];vel[a]=0}
   if(out)story.leaving()
+ }
+ // Along the open wicket or round a post he slides on instead of standing still.
+ if(wish>.2&&!story.autumn&&Math.hypot(pos.x-delta.x,pos.z-delta.z)<.35*wish*dt)for(const a of [.45,-.45,.9,-.9]){
+  const c=Math.cos(a)*Math.cos(a),s=Math.cos(a)*Math.sin(a),x=vx*c-vz*s,z=vx*s+vz*c,to=delta.x+x*dt,on=delta.z+z*dt
+  if(clear(to,on)&&(story.indoors||!away(to,on))){pos.x=to;pos.z=on;vel.x=x;vel.z=z;break}
  }
  delta.subVectors(pos,delta)
  story.walk(dt,delta)

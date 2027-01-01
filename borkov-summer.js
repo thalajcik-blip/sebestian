@@ -41,7 +41,7 @@ export const memories={
   lines:[[0,'Když jsem byl kluk, půjčila mi teta Apolena bibli.'],[3.55,'V zimě ženy předly a já jim četl. Kolovraty vrčely, a já musel číst hodně nahlas.'],[10.2,'Jedna mi tenkrát řekla: My máme ruce, ty máš oči. Dohromady jsme celý člověk.']],
   art:[[0,'apolena','Teta podává chlapci velkou knihu, sotva ji udrží'],[1,'spinning','Ženy u kolovratů a uprostřed chlapec s knihou'],[2,'predeni-ruce','Ruce s vřetenem a dětské oči nad knihou']]},
  slova:{title:'Kam došla slova',where:'Borkov',hint:'Přečti sousedům v zimě z nové knihy.',
-  lines:[[0,'Rézka to ráno vyprávěla u potoka. Prádlo jí málem uplavalo.'],[4.6,'Tonča to řekla muzikantům. Přestali hrát, aby slyšeli konec.'],[9.2,'Baruša to povídala vnukům. Trochu jinak. Ale lépe.'],[13.45,'Neušla jsem ani krok. A byla jsem v každém domě.']],
+  lines:[[0,'O lodičce v bouři vyprávěla Rézka hned ráno u potoka. Prádlo jí málem uplavalo.'],[6.6,'Tonča to řekla muzikantům. Přestali hrát, aby slyšeli konec.'],[11.2,'Baruša to povídala vnukům. Trochu jinak. Ale lépe.'],[15.45,'Neušla jsem ani krok. A byla jsem v každém domě.']],
   art:[[0,'slova-potok','Ženy u zimního potoka, Rézka rozhazuje rukama a košile jí odplouvá'],[1,'slova-muzika','Muzikanti s nástroji na kolenou poslouchají Tonču'],[2,'slova-perina','Stará Baruša a tři děti pod jednou peřinou'],[3,'slova-okna','Noční Borkov shora, sníh a v každém okně světlo']]}
 }
 // How long a line takes to say, and lines one after another. After the text come
@@ -157,6 +157,9 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // kennel, rush, guard, drag, eat, heel
  const d={state:done.has('okno')?'heel':'kennel',x:home[0],z:home[1],yaw:0,barks:false,left:0,next:0,strict:0,fed:done.has('okno')}
  let warned=false,met=done.has('okno')
+ // How long he may still move once the dog barks. A thumb has to leave the
+ // screen first, so it gets longer than a key.
+ const grace=touch?1.6:.6
  pozor.stand(d.x,d.z,.2);pozor.pose('lie',false)
  function run(x,z,speed,dt,near=.05){
   const dx=x-d.x,dz=z-d.z,l=hypot(dx,dz)
@@ -170,7 +173,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // He keeps between the guest and the window.
  function post(){const dx=toWindow.x-pos.x,dz=toWindow.z-pos.z,l=hypot(dx,dz)||1,far=min(1.55,max(.75,l-.2));return [pos.x+dx/l*far,pos.z+dz/l*far]}
  function phase(barks){
-  d.barks=barks;d.left=barks?2+1.1*random():2.8+1.2*random();d.strict=barks?.6:0;d.next=0
+  d.barks=barks;d.left=barks?2+1.1*random():2.8+1.2*random();d.strict=barks?grace:0;d.next=0
   paws.textContent=barks?'Stůj, dokud štěká.':'Teď pomalu k oknu.';paws.classList.toggle('barks',barks)
  }
  function guard(dt,speed){
@@ -191,7 +194,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
    if((d.next-=dt)<0){bark();d.next=.32+.4*random()}
    d.strict-=dt;turnTo(pos.x,pos.z,dt)
   }else{const [x,z]=post();if(run(x,z,1.7,dt,.35))turnTo(pos.x,pos.z,dt)}
-  // A short grace after he starts to bark, none for those who run.
+  // A short grace after he starts to bark, none for those who run. On touch he
+  // cannot run here at all, see `wary`.
   if(!play.busy&&(speed>2.5||d.barks&&d.strict<0&&speed>.35))return caught()
   if(!play.busy&&hypot(pos.x-at.window[0],pos.z-at.window[1])<2.6)play.begin('ticho')
  }
@@ -616,7 +620,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  let speed=0
  const api={
   room,girl,dog:pozor,shelf,d,voice,enter,leave,volume:tome,lady,load,almanac,
-  get inside(){return indoors},get dusk(){return done.has('slib')},
+  get inside(){return indoors},get wary(){return !indoors&&(d.state==='rush'||d.state==='guard')},get dusk(){return done.has('slib')},
   // Her mother goes back to the gate, or away once they have talked.
   waiting(){done.has('branka')?lady.away():lady.stand(...gateAt,PI)},
   get away(){return away},

@@ -171,7 +171,7 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   resumed,interact,openCase,openAlbum,openJournal,openCard(){if(free()){expand(false);cards.open()}},onclose(){},
   get busy(){return scenes.busy},get reading(){return warm.shelf.open||dialog.open||book.open||search.book.visible||cards.visible},get covered(){return false},get away(){return part===warm&&warm.away},
   // In autumn the player lies in bed, looks around and never walks.
-  get lying(){return late.lying},get autumn(){return late.on},// What the air is full of, each loop with its loudness.
+  get lying(){return late.lying},get wary(){return part===warm&&warm.wary},get autumn(){return late.on},// What the air is full of, each loop with its loudness.
   get air(){return part===late?late.air:part===last?last.air:warm.inside?dim:wide},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
   // Music only outdoors and on the way across the blanket, never while somebody
   // sings and never in the parlour.

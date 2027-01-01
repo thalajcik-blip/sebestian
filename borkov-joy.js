@@ -17,6 +17,7 @@ import {snowed} from './borkov-snow.js'
 import {talk} from './borkov-summer.js'
 import {phrases} from './brno-song.js'
 import {path} from './skirt-walk.js'
+import {eatenHat} from './borkov-hat.js'
 import {lead as wristTo,touch as spotOn} from './soft-hands.js'
 
 const {sin,cos,PI,min,max,abs,hypot,random}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
@@ -147,10 +148,37 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
    },
    finish(){hush();rhythm.show(false);jet.visible=drops.visible=ripple.visible=false;liza.nibble(0);sides.forEach(b=>b.classList.remove('wanted'))}},
   // The song is over, and so is her patience.
-  {end:2.7,cut:'in',pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),begin(){hatAt();bitten=0;voice.bleat?.(.6,-.2)},act(dt,t){liza.nibble(smoothstep(t,.3,1),1);if(t>1.2&&bitten<1||t>1.9&&bitten<2){bitten++;audio.packSound('cloth')}},view:()=>nearHat(.02*play.time)},
-  {...talk([me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1,['joy-sebestian',0,3.8,1.3]]),pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),act(){liza.nibble(1,1)},view:()=>nearHat(.03)},
-  {end:.5,cut:'out',pose:()=>busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),view:()=>nearHat(.03),finish(){player.root.userData.booksPacked=true;settleGoat();liza.wag();pail.visible=won;play.land(5.0,-9.3,1.9);if(won)win('A')}}
+  // First the brim from close by, then her with a piece of it in her mouth, then
+  // him with what is left. Whoever looks away for a moment still sees the gap.
+  {end:3.1,cut:'in',pose:waiting,begin(){hatAt();bitten=0;chewed=false;felt.bitten=false;voice.bleat?.(.6,-.2)},
+   act(dt,t){
+    liza.nibble(smoothstep(t,.1,.7)*(1-smoothstep(t,2.1,2.6)),1)
+    if(t>1.15&&bitten<1){bitten=1;audio.packSound('cloth')}
+    if(t>1.95&&bitten<2){bitten=2;audio.packSound('cloth');liza.mouth(muzzle);felt.bitten=chewed=true;felt.piece.visible=true}
+    hanging()
+   },view:()=>overHat(.05*play.time)},
+  {end:2.6,cut:'in',pose:waiting,begin(){chewed=felt.bitten=true;const o=liza.root;backed.splice(0,3,o.position.x+.42,o.position.z-.06,o.rotation.y+.75);liza.stand(...backed)},act(dt,t){liza.nibble(.3,0);liza.watch(null);if(t>.9&&t-dt<=.9)voice.bleat?.(.5,.2);hanging()},view:()=>withPiece(.03*play.time)},
+  {...talk([me,'Lízo! To je klobouk, ne zelí.',.5,['hat',0,3.35,-5.5]],[me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1,['joy-sebestian',0,3.8,1.3]]),begin(){liza.stand(...aside)},pose:showing,act(){liza.nibble(.45,0);hanging()},view(){felt.lift(shown,crownTo,gapTo,rims);withHat(.012*play.time)}},
+  {end:.5,cut:'out',pose:showing,act(){hanging()},view(){felt.lift(shown,crownTo,gapTo,rims);withHat(.09)},finish(){felt.piece.visible=false;player.root.userData.booksPacked=true;settleGoat();liza.wag();pail.visible=won;play.land(5.0,-9.3,1.9);if(won)win('A')}}
  ]
+ // The hat with the bite, which stays on it for the rest of the spring.
+ const felt=eatenHat(player,scene),shown=new V(-.04,.68,.47),crownTo=new V(-.42,.42,1),gapTo=new V(.25,1,0),rims=[new V(),new V()],aside=[6.42,-9.72,-PI/2+.55],backed=[0,0,0]
+ let chewed=false
+ function hanging(){
+  if(!felt.piece.visible)return
+  liza.root.updateMatrixWorld(true);liza.mouth(muzzle);felt.piece.position.copy(muzzle);felt.piece.rotation.set(.25*sin(play.time*8),liza.root.rotation.y+.5,.2*sin(play.time*5.3),'YXZ')
+ }
+ function waiting(){return Object.assign(busyHands([-.2,.5,.33],[.2,.5,.33],{kneel:1,phase:3.12}),{wrists:null,fingers:null})}
+ // Both hands hold the brim by its sides, thumbs in front.
+ const showHands={hands:[[0,0,0],[0,0,0]],turns:[new T.Quaternion(),new T.Quaternion()],fingers:[[1,0],[1,0]]},rim={at:new V(),along:new V(),index:new V(),spot:spotOn.sheet}
+ function showing(){
+  const h=player.root
+  for(const i of [0,1]){
+   rim.at.copy(rims[i]);h.localToWorld(rim.at);rim.along.set(i?-.75:.75,.35,.35).applyQuaternion(h.quaternion);rim.index.set(0,1,-.2).applyQuaternion(h.quaternion)
+   wristTo(h,i,rim,showHands.hands[i],showHands.turns[i])
+  }
+  return Object.assign(busyHands(...showHands.hands,{kneel:1,phase:3.12,bow:.14}),{wrists:showHands.turns,fingers:showHands.fingers})
+ }
  const crownOf=new V(seat[0],1.05,seat[1]),hatSpot=new V(),muzzle=new V(),kneels=[5.15,-9.1,PI/2-.25]
  // The hat lies in front of his knees and she comes to it from the other side,
  // from the shed, because the bench by the well stands on the way from the road.
@@ -159,7 +187,9 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   const yaw=h+PI+.5;liza.stand(hatSpot.x,hatSpot.z,yaw);liza.watch(null);liza.nibble(1,1);for(let i=0;i<60;i++)liza.update(.05);liza.mouth(muzzle);liza.stand(2*hatSpot.x-muzzle.x-.13*sin(yaw),2*hatSpot.z-muzzle.z-.13*cos(yaw),yaw);liza.nibble(0);for(let i=0;i<40;i++)liza.update(.05)
   pail.position.set(6.7,0,-10.75)
  }
- const nearHat=push=>shot([hatSpot.x+.35,1.0,hatSpot.z+2.0],[hatSpot.x-.02,.58,hatSpot.z],push,1.2)
+ const wide=(most=1.5)=>min(most,max(1,.95/cam.aspect)),overHat=push=>shot([hatSpot.x+.12,.86,hatSpot.z+.92*wide()],[hatSpot.x+.1,.17,hatSpot.z+.02],push,1.2)
+ const withPiece=push=>shot([hatSpot.x+.08,.95,hatSpot.z+1.22*wide()],[hatSpot.x+.3,.48,hatSpot.z],push,1.2)
+ const withHat=push=>shot([kneels[0]+1.2*wide(1.12),1.28,kneels[1]+1.05*wide(1.12)],[kneels[0]+.42,.7,kneels[1]+.02],push,1.2)
 
  // ---- C: three tones for the siskin. He has his own opinion about them.
  const tones=[261.63,293.66,329.63],tune=[2,1,0],flute=document.createElement('section'),keys=[]
@@ -305,6 +335,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  let quietFor=8
  play.extras.push((dt,t)=>{
   const out=last.on&&!summer.inside
+  if(!scenes.liza.includes(play.step))felt.bitten=last.on&&(chewed||did.has('A'))
   liza.root.visible=out;solid(out);if(!out){if(pail.visible)pail.visible=false}
   else{
    if(play.step&&!scenes.liza.includes(play.step)||!play.busy){if(!play.busy&&close(6.35,-10,4.5))liza.watch(crownOf.set(pos.x,1.4,pos.z));else liza.watch(null);liza.nibble(.5+.5*sin(t*.31)>.62&&!close(6.35,-10,3)?1:0,.9)}
