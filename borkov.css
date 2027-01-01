@@ -91,10 +91,30 @@ body .choice.row[aria-label="Verunka"]:is(.choice,#answers){
 }
 html[data-chapter="5"]:not(.touch) body.singing article:not(:empty){bottom:max(10px,env(safe-area-inset-bottom))}
 #whistle>div{box-sizing:border-box;width:min(280px,calc(100vw - 290px))}
-@media(max-aspect-ratio:1/1){#whistle>div{width:80vw}}
-#whistle .again{white-space:nowrap;margin:5px auto 0;height:auto;min-height:38px;border-radius:20px;font:600 14px system-ui;text-transform:none}
-#whistle .again[hidden]{display:none}
+@media(max-aspect-ratio:1/1){#whistle{align-items:center}#whistle>div{width:80vw}}
+/* It keeps its place while hidden, or the tones would move under the finger. */
+#whistle .again{flex-direction:column;gap:0;min-width:64px;padding:0 8px;border-radius:32px;font:600 12px/1.2 system-ui;letter-spacing:0;text-transform:none}
+#whistle .again span{display:block;position:static;transform:none;margin:0;font:400 24px/1 system-ui}
+#whistle .again[hidden]{display:flex;visibility:hidden}
 #whistle .count{color:#f3ce88;font-size:13px;font-variant-numeric:tabular-nums}
+/* The tune as dots, each as high as its tone, yellow where the siskin sings. */
+#whistle .tune{display:flex;justify-content:center;gap:16px;height:34px;margin-top:6px;align-items:flex-end}
+#whistle .tune:empty{display:none}
+#whistle{align-items:flex-end}
+#whistle p[role]{min-height:2.8em;display:flex;align-items:center;justify-content:center}
+#whistle .tune i{flex:none;width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid #fff4dc;background:none;transform:translateY(calc(-10px*var(--up)));transition:background .15s}
+#whistle .tune i.on{background:#fff4dc}
+#whistle .tune i.bird{border-color:#e3c93a}
+#whistle .tune i.bird.on{background:#e3c93a}
+#whistle nav button i{transition:transform .25s}
+#whistle nav button.off:not(.held){opacity:.6;cursor:default}
+/* On a telephone held sideways the button that leaves the game needs the right corner. */
+@media(max-height:460px) and (orientation:landscape){
+ .touch #whistle{left:max(10px,env(safe-area-inset-left));translate:none;gap:12px}
+ .touch #whistle>div{width:min(280px,calc(100vw - 478px))}
+ .touch #whistle nav{gap:8px}
+ .touch #whistle nav button{min-width:60px;padding:0 8px}
+}
 #sackTarget{position:absolute;translate:-50% -110%;border-radius:16px;background:#281a10d9;color:#ffe4ab;padding:5px 10px;white-space:nowrap;pointer-events:none;font:600 14px system-ui}
 
 /* Pictures in the calendar: one sheet of paper with the day, three pictures under
