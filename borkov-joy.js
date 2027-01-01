@@ -194,26 +194,33 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  // ---- C: three tones for the siskin. He has his own opinion about them.
  const tones=[261.63,293.66,329.63],tune=[2,1,0],flute=document.createElement('section'),keys=[]
  flute.id='whistle';flute.className='steering';flute.hidden=true;flute.setAttribute('aria-label','Písnička pro čížka')
- flute.innerHTML='<div><p role="status"></p><p class="count"></p></div><nav>'+['Hluboký','Střední','Vysoký'].map((n,i)=>`<button aria-label="${n} tón">${touch?'':`<kbd>${i+1}</kbd>`}<i style="--up:${i}"></i></button>`).join('')+'</nav>';document.body.append(flute)
- const [flutter,count]=flute.querySelectorAll('p');keys.push(...flute.querySelectorAll('button'))
+ flute.innerHTML='<div><p role="status"></p><p class="count"></p><button class="again" hidden>Zopakovat</button></div><nav>'+['Hluboký','Střední','Vysoký'].map((n,i)=>`<button aria-label="${n} tón">${touch?'':`<kbd>${i+1}</kbd>`}<i style="--up:${i}"></i></button>`).join('')+'</nav>';document.body.append(flute)
+ const [flutter,count]=flute.querySelectorAll('p');keys.push(...flute.querySelectorAll('nav button'))
+ const again=flute.querySelector('.again')
+ again.onclick=()=>{if(stageOf==='play')lead()}
  let lesson=0,note=0,stageOf='',clock=0
  const sayBird=text=>{if(flutter.textContent!==text)flutter.textContent=text},wish=i=>keys.forEach((b,k)=>b.classList.toggle('wanted',k===i))
- function lead(){stageOf='listen';clock=0;note=0;wish(-1);sayBird('Poslouchej, jak jde konec písničky.');count.textContent='Pokus '+(lesson+1)+' / 3'}
+ function score(){
+  count.textContent='Kolo '+(lesson+1)+' / 3  ·  '+(stageOf==='listen'?'Poslouchej':'Tóny '+note+' / 3')
+ }
+ function lead(){again.hidden=true;stageOf='listen';clock=0;note=0;wish(-1);sayBird('Poslouchej, jak jde konec písničky.');score()}
  function blow(i){
   if(stageOf!=='play'||flute.hidden)return
   voice.whistle?.(tones[i]*2,.42);keys[i].classList.add('held');setTimeout(()=>keys[i].classList.remove('held'),240);clock=0
-  if(i!==tune[note]){note=0;wish(tune[0]);return sayBird('Skoro. Zkus to od začátku, rozsvícený tón ti napoví.')}
-  if(++note<3)return wish(-1)
+  if(i!==tune[note]){note=0;score();wish(tune[0]);return sayBird('Skoro. Zkus to od začátku, rozsvícený tón ti napoví.')}
+  note++;score()
+  if(note<3){sayBird('Správně, pokračuj.');return wish(-1)}
+  again.hidden=true
   stageOf='answer';clock=0;wish(-1);sayBird('Teď je řada na čížkovi.')
  }
- keys.forEach((b,i)=>{b.onpointerdown=e=>{e.preventDefault();blow(i)};b.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')blow(i)}})
+ keys.forEach((b,i)=>{b.onpointerdown=e=>{e.preventDefault();blow(i)};b.onkeydown=e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))blow(i)}})
  addEventListener('keydown',e=>{const i=['Digit1','Digit2','Digit3'].indexOf(e.code);if(i>=0&&!e.repeat)blow(i)})
  const refrain=[329.63,329.63,293.66,261.63],birdLook=()=>stage.sight(room.cage[0],1.6,room.cage[2],.38)
  scenes.pisnicka=[
   {end:Infinity,mouse:true,silent:true,get skip(){return play.time>20?'Nechat čížka být':''},begin(){won=false;lesson=0;flute.hidden=false;girl.hold('rest');stage.quiet=true;lead()},visible(v){flute.hidden=!v},view:birdLook,
    act(dt){
     const before=clock;clock+=dt
-    if(stageOf==='listen'){for(let i=0;i<3;i++){const t=.9+.55*i;if(before<t&&clock>=t){voice.whistle?.(tones[tune[i]]*2,.42);keys[tune[i]].classList.add('held');setTimeout(()=>keys[tune[i]].classList.remove('held'),300)}}if(clock>2.9){stageOf='play';clock=0;sayBird('Zapískej to po mně.');wish(lesson?-1:tune[0])}}
+    if(stageOf==='listen'){for(let i=0;i<3;i++){const t=.9+.55*i;if(before<t&&clock>=t){voice.whistle?.(tones[tune[i]]*2,.42);keys[tune[i]].classList.add('held');setTimeout(()=>keys[tune[i]].classList.remove('held'),300)}}if(clock>2.9){stageOf='play';clock=0;again.hidden=false;score();sayBird('Zapískej to po mně.');wish(lesson?-1:tune[0])}}
     else if(stageOf==='play'){if(clock>3)wish(tune[note])}
     else if(stageOf==='answer'&&before<.5&&clock>=.5){
      if(lesson===0)room.sing(voice.chirp(1)??2)
@@ -289,19 +296,33 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  // ---- F: Fanynka sneezes and the whole heap is in the air.
  const crowd=cold.crowd,sackAt=[-2.5,.6,-1.2],pointer=new T.Vector2(0,0),ray=new T.Raycaster(),spot=new V(),speck=new T.Mesh(plume(.05),new T.MeshStandardMaterial({color:0xffffff,roughness:.9,side:T.DoubleSide})),goal=8
  speck.visible=false;scene.add(speck);let flock=[],caught=0,puffed=9,waits=0,blowing=false
- const caption=()=>late.whisper(caught?`V pytli ${caught} / ${goal}`:touch?'Ťukni na pírko a foukni ho do pytle vlevo.':'Klikni na pírko a foukni ho do pytle vlevo.')
+ const sack=document.createElement('span')
+ sack.hidden=true;sack.id='sackTarget';sack.textContent='Pytel ↓';area.append(sack)
+ let swipe=null
+ const caption=()=>late.whisper(caught?`V pytli ${caught} / ${goal}`:touch?'Ťukni na pírko nebo přejeď prstem přes peří.':'Klikni na pírko nebo táhni myší přes peří.')
  function puff(e){
-  if(!blowing)return
+  if(!blowing||area.hidden)return
   const r=area.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(pointer,cam)
-  if(puffed>.35){puffed=0;voice.breathe(.8)}
+  let hit=false
   for(const f of flock){
    spot.set(f.x,level+f.y,f.z);const off=ray.ray.distanceToPoint(spot)
-   if(off>.24)continue
+   if(off>.24||f.blown&&hypot(f.x-sackAt[0],f.z-sackAt[2])<.26)continue
+   hit=true
    const k=1-off/.5,dx=sackAt[0]-f.x,dz=sackAt[2]-f.z,d=hypot(dx,dz)||1,go=min(1.7,.75+d*.75)*k
    f.vx=dx/d*go+.12*(random()-.5);f.vz=dz/d*go+.1*(random()-.5);f.vy=f.y>1.5?.06:.42*k*(f.y<.9?1.25:.7);f.blown=1
   }
+  if(hit&&puffed>.35){puffed=0;voice.breathe(.8)}
  }
- area.addEventListener('pointerdown',puff)
+ area.addEventListener('pointerdown',e=>{
+  if(!blowing||!e.isPrimary)return
+  swipe=e;puff(e)
+ })
+ area.addEventListener('pointermove',e=>{
+  if(!swipe||swipe.pointerId!==e.pointerId||!e.buttons)return
+  if(hypot(e.clientX-swipe.clientX,e.clientY-swipe.clientY)<24)return
+  swipe=e;puff(e)
+ })
+ for(const event of ['pointerup','pointercancel','pointerleave'])area.addEventListener(event,()=>{swipe=null})
  const around=()=>stage.sight(-1.72,.92,-1.3,cam.aspect<.8?.5:1.15*smoothstep(play.step===scenes.peri[1]?play.time:9,0,1.8))
  function onNose(){const {position:p,rotation:{y}}=crowd.all.havelka.root;speck.position.set(p.x+.2*sin(y),p.y+1.575,p.z+.2*cos(y));speck.rotation.set(-.35+.18*sin(play.time*3),y,1.1);speck.scale.setScalar(1.25);speck.visible=true}
  scenes.peri=[
@@ -311,6 +332,10 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   {end:Infinity,mouse:true,silent:true,get skip(){return play.time>25?'Nechat peří být':''},live:()=>undefined,begin(){blowing=true;puffed=9;waits=0;late.reach(true);caption()},visible(v){late.reach(v)},view:()=>around(),
    act(dt){
     puffed+=dt;waits+=dt
+    spot.set(sackAt[0],level+sackAt[1],sackAt[2]).project(cam)
+    sack.style.left=clamp(50+50*spot.x,10,90)+'%'
+    sack.style.top=clamp(50-50*spot.y,14,92)+'%'
+    sack.hidden=false
     for(const f of [...flock]){
      if(f.age>20)f.age-=2*PI/2.1*5
      // What drifts out of her sight comes back over the floor.
@@ -319,8 +344,8 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
      if(f.y>1.75){f.y=1.75;f.vy=min(f.vy,0)}
      if(f.blown&&d<.26){f.x=damp(f.x,sackAt[0],9,dt);f.z=damp(f.z,sackAt[2],9,dt);f.vx=f.vz=0;f.vy=-.5;if(f.y<.66){f.y=-1;f.age=99;flock.splice(flock.indexOf(f),1);caught++;waits=0;audio.packSound('cloth');caption();if(caught===goal){won=true;return play.next()}}}
     }
-    if(waits>9&&!(caught>goal-2)){waits=0;late.whisper('Pytel stojí vlevo u lavice. Foukej, dokud v něm pírko nezmizí.')}
-   },finish(){blowing=false;late.whisper('');late.reach(false);crowd.feel('listen')}},
+    if(waits>9){waits=0;late.whisper('V pytli '+caught+' / '+goal+' · Na stejné pírko můžeš fouknout víckrát.')}
+   },finish(){blowing=false;swipe=null;sack.hidden=true;late.whisper('');late.reach(false);crowd.feel('listen')}},
   {end:2.6,singing:name=>[names.rezka,names.tonca,names.fanynka].includes(name),live:()=>undefined,begin(){girl.eyes(false);girl.laugh(true);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.5)},act:onNose,view:()=>cold.mood(.04*play.time)},
   {...talk([ve,'Strýčku Havelko, nehýbejte se. Vy byste uměl i létat.',1.2,['joy-verunka',12.02,16.3,3]]),act:onNose,view:()=>{const h=crowd.all.havelka.root.position;stage.sight(h.x-.06,1.52,h.z,lerp(2.3,3.1,smoothstep(play.time,0,2.4)))}},
   {end:.5,cut:'out',act:onNose,view:()=>cold.mood(.1),finish(){speck.visible=false;girl.laugh(false);stage.quiet=false;if(won)win('F');late.visiting?cold.visit():cold.wake()}}

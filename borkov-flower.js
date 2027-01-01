@@ -107,15 +107,20 @@ export function passion({scene,cam,area,hint,audio,level,ve}){
    for(const p of list){
     at.set(...p).applyMatrix4(flower.matrixWorld);side.copy(at).addScaledVector(right,r*size).project(cam);at.project(cam)
     const d=hypot((at.x-mouse.x)*cam.aspect,at.y-mouse.y)/hypot((side.x-at.x)*cam.aspect,side.y-at.y)
-    if(d<best){best=d;id=o}
+    const distance=found.includes(o)?d*1.35:d
+    if(distance<best){best=distance;id=o}
    }
   }
   return id
  }
  const place=e=>{const r=area.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2)}
- const count=()=>`Najdi v květu čtyři věci. ${found.length} / 4`
+ const count=()=>`Prohlédni si květ i listy. ${found.length} / 4`
  function take(id){
-  if(!id||found.includes(id)||phase!=='find')return
+  if(phase!=='find')return
+  if(!id||found.includes(id)){
+   if(id||idle>3){idle=6;hint((id?'To už máš. ':'')+parts[left()[0]].hint)}
+   return
+  }
   found.push(id);audio.discovery(true);line={text:parts[id].says,voice:parts[id].voice,from:since+.4,end:since+2.9};idle=0;chosen=null;hint(found.length<4?count():'')
   if(found.length===4){phase='close';since=0;line.from=.4;line.end=2.9}
  }

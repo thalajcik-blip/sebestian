@@ -91,3 +91,9 @@ body .choice.row[aria-label="Verunka"]:is(.choice,#answers){
  #tones button{pointer-events:auto}
 }
 html[data-chapter="5"]:not(.touch) body.singing article:not(:empty){bottom:max(10px,env(safe-area-inset-bottom))}
+#whistle>div{box-sizing:border-box;width:min(280px,calc(100vw - 290px))}
+@media(max-aspect-ratio:1/1){#whistle>div{width:80vw}}
+#whistle .again{white-space:nowrap;margin:5px auto 0;height:auto;min-height:38px;border-radius:20px;font:600 14px system-ui;text-transform:none}
+#whistle .again[hidden]{display:none}
+#whistle .count{color:#f3ce88;font-size:13px;font-variant-numeric:tabular-nums}
+#sackTarget{position:absolute;translate:-50% -110%;border-radius:16px;background:#281a10d9;color:#ffe4ab;padding:5px 10px;white-space:nowrap;pointer-events:none;font:600 14px system-ui}

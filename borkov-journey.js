@@ -176,12 +176,13 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  function arrive(){
   phase='stop';const s=stops[next];say(s.text,s.voice,chime);audio.discovery(true);rings[next].visible=false;hint('');helped=true
  }
+ const destination=()=>stops[next].name+' · '+(next+1)+' / '+stops.length
  function onward(){
   next++
   if(next>=last){phase='idle';hint('');keys.clear();resolve?.();return}
   phase='walk';rest=0;stepped=0;goal[0]=at[0];goal[1]=at[1];rings[next].visible=true
   if(next===2)say('Dneska mě prsty moc neposlouchají.',sore);else spoken=null
-  hint(next===2?'Zlý den. Když se posadí, stačí počkat.':'')
+  hint(destination()+(bad()?' · Když se posadí, stačí počkat.':''))
  }
  // Project the reed onto the bent page, fading before the edge.
  const trace=new T.Mesh(new T.PlaneGeometry(.004,1,1,10),new T.MeshBasicMaterial({transparent:true,opacity:.22,color:0x492c16,depthWrite:false,side:T.DoubleSide}))
@@ -246,7 +247,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    const [u,v]=from?stops[from-1].by:start;at[0]=goal[0]=tip[0]=u;at[1]=goal[1]=tip[1]=v
    if(!from)trail.count=0
    seen.forEach((o,i)=>o.material.opacity=i<from?1:0);rings.forEach((o,i)=>o.visible=i===from)
-   hint(from?'':touch?'Veď ji prstem do Nazareta.':'Veď ji myší nebo šipkami do Nazareta.');wanted=1
+   hint(from?destination():touch?'Veď ji prstem do Nazareta.':'Veď ji myší nebo šipkami do Nazareta.');wanted=1
   },
   stop(){phase='idle';keys.clear();hint('')},
   // A long silence after the first words about Jerusalem.
@@ -274,7 +275,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    let going=0
    if(phase==='walk'){
     if(rest>0){
-     rest-=dt;if(rest<=0){stepped=0;hint('')}
+     rest-=dt;if(rest<=0){stepped=0;hint(destination())}
     }else{
      const dx=tip[0]-at[0],dy=tip[1]-at[1],l=hypot(dx,dy)
      if(l>.028){
