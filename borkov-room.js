@@ -131,7 +131,8 @@ export function parlour(scene){
  const springTable=masonry()
  for(const x of [tx-.2,tx+.49]){
   springTable.turned('stone',x<tx?0x536953:0x9c533c,x,.766,tz+.17,[[0,0],[.045,0],[.052,.09],[.043,.09],[.038,.018],[0,.018]],16)
-  springTable.put('stone',new T.TorusGeometry(.026,.006,5,12).translate(x+.052,.815,tz+.17),0x845d43)
+  // Half a ring whose ends stop inside the wall, so nothing shows in the cup.
+  springTable.put('stone',new T.TorusGeometry(.026,.006,7,16,PI).scale(1,1.2,1).rotateZ(-PI/2-.078).translate(x+.0455,.815,tz+.17),0x845d43)
  }
  const cups=springTable.build(table,false)
  cups.visible=false

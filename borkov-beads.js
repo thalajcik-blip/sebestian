@@ -25,7 +25,7 @@ export function beads({scene,cam,girl,audio,voice,touch,hint,area}){
  }
  const mug=new T.Group();scene.add(mug);mug.visible=false
  {
-  const k=masonry();k.turned('stone',0x7c5a3c,0,0,0,[[0,0],[.04,0],[.047,.02],[.048,.062],[.044,.062],[.043,.02],[.036,.008],[0,.008]],30);k.put('stone',new T.TorusGeometry(.017,.005,7,16).scale(.8,1.1,1).rotateY(PI/2).translate(.0,.034,-.058),0x7c5a3c);k.turned('stone',0xd7c39a,0,.05,0,[[.0482,0],[.0486,.004],[.048,.006]],30)
+  const k=masonry();k.turned('stone',0x7c5a3c,0,0,0,[[0,0],[.04,0],[.047,.02],[.048,.062],[.044,.062],[.043,.02],[.036,.008],[0,.008]],30);k.put('stone',new T.TorusGeometry(.0175,.005,7,16,PI).scale(1,1.37,1).rotateZ(-PI/2).rotateY(PI/2).translate(0,.0385,-.0455),0x7c5a3c);k.turned('stone',0xd7c39a,0,.05,0,[[.0482,0],[.0486,.004],[.048,.006]],30)
   k.build(mug,false)
  }
  // The money: flat coins on the bottom and one button from her mother.
