@@ -1,6 +1,7 @@
 // The five neighbours of chapter V who come to Verunka in winter, and the
 // feathers they strip while she reads. Each of them has one model, on the road
 // as well as behind the table, where the bench hides that the women stand.
+import {linenSack} from './borkov-feathers.js'
 import {washes} from './brno-details.js'
 import * as T from 'three'
 import {pieces} from './summer-lads.js'
@@ -131,7 +132,7 @@ export function guests(play,havelka){
   m.position.set(x,y,z);m.rotation.set(-PI/2+.55*(rand()-.4),rand()*6.3,.5*(rand()-.5),'YXZ');m.scale.setScalar(.7+.8*rand());m.updateMatrix();still.setMatrixAt(i,m.matrix)
  }
  still.frustumCulled=false;down.add(still)
- const sack=masonry(),[sx,sz]=sackAt;sack.ball('plaster',0xcabb98,sx-.02,.24,sz,.25,.25,.23,18);sack.ball('plaster',0xc2b28d,sx,.46,sz,.13,.1,.12,14);sack.turned('stone',0x8a7650,sx,.5,sz,[[.1,0],[.105,.012],[.1,.024]],16);sack.ball('plaster',0xd2c4a3,sx,.56,sz,.12,.07,.11,14);sack.build(down,false)
+ const sack=linenSack(down,...sackAt,plume)
  const flying=Array.from({length:22},(_,i)=>({x:0,y:-1,z:0,age:99,turn:i*1.7,own:rand()})),drift=new T.InstancedMesh(plume(.06),white,flying.length);drift.frustumCulled=false;down.add(drift)
  let turnNext=0
  // Lets one go, hang keeps it longer in the air.
@@ -218,7 +219,7 @@ export function guests(play,havelka){
  // In the autumn he still wears his wide hat and no sheepskin.
  fur.visible=hat.visible=false
  return {
-  all,walk,out,door,seat,loose,hat,tufts,heapAt,mood,
+  sack,all,walk,out,door,seat,loose,hat,tufts,heapAt,mood,
   get working(){return working},
   wintry,
   // In spring nobody wears a kerchief or fur.
@@ -232,6 +233,7 @@ export function guests(play,havelka){
   feel(what,...ids){for(const id of ids.length?ids:order){if(mood[id]!==what)state[id].since=0;mood[id]=what}},
   update(dt,t,reader){
    if(!down.visible)return
+   sack.update(dt)
    if(working)for(const id of order)act(id,dt,t,reader);else for(const o of tufts)o.visible=false
    flying.forEach((f,i)=>{
     f.age+=dt;if(f.y>.015&&f.age<30){f.vy=damp(f.vy,-.17/f.hang,1.6,dt);f.y=max(.014,f.y+f.vy*dt);f.x+=(f.vx+.12*sin(f.age*2.1+f.turn))*dt;f.z+=(f.vz+.07*cos(f.age*1.7+f.turn))*dt

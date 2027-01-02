@@ -118,7 +118,24 @@ html[data-chapter="5"]:not(.touch) body.singing article:not(:empty){bottom:max(1
 @media(prefers-reduced-motion:reduce){
  #whistle button.wanted,#whistle .trills b{animation:none}
 }
-#sackTarget{position:absolute;translate:-50% -110%;border-radius:16px;background:#281a10d9;color:#ffe4ab;padding:5px 10px;white-space:nowrap;pointer-events:none;font:600 14px system-ui}
+/* Leave the pause, volume and exit buttons above the full-screen swipe area. */
+body:has(#finger:not([hidden]) #downGame:not([hidden])) #controls{z-index:4}
+body:has(#downGame:not([hidden])) #actions{bottom:max(5px,env(safe-area-inset-bottom));right:50%;translate:50% 0}
+body:has(#downGame:not([hidden])) #controls #actions #action{padding:7px 15px;min-height:42px}
+body:has(#downGame:not([hidden])) article:not(:empty){bottom:8px}
+#downGame{pointer-events:none;color:#fff4dc;font:600 clamp(14px,2.2vh,18px)/1.3 system-ui}
+#downGame p,#sackTarget{position:absolute;margin:0;border-radius:20px;white-space:nowrap;background:#25170eee;box-shadow:0 2px 6px #29140155}
+#downGame p{bottom:max(12px,env(safe-area-inset-bottom));left:50%;translate:-50% 0;padding:7px 15px}
+#sackTarget{translate:-50% -50%;display:flex;align-items:center;padding:7px 10px;gap:4px;font-size:14px}
+#sackTarget span{margin-right:4px}
+#sackTarget i{width:7px;height:15px;rotate:26deg;border-radius:90% 15% 85% 12%;background:#fff2cd36;border:1px solid #fff4dc85;box-sizing:border-box}
+#sackTarget i.in{background:#ffdb8d;box-shadow:0 0 7px #ffc14c;animation:bagged .38s}
+@keyframes bagged{50%{scale:1.55}}
+#downGame .aim{position:absolute;width:60px;height:60px;border-radius:50%;translate:-50% -50%;border:2px solid #ffe4a3;box-shadow:0 0 14px #ffe4a3,inset 0 0 14px #ffe4a3;animation:callDown 1.4s ease-in-out infinite alternate}
+@keyframes callDown{to{scale:1.18;opacity:.5}}
+#downGame .breeze{position:absolute;width:50px;height:13px;border:solid #fff7da;border-width:2px 0;border-radius:50%;opacity:0;translate:-50% -50%}
+@media(max-width:370px){#downGame p{font-size:12px;padding:6px 9px}}
+
 
 /* Pictures in the calendar: one sheet of paper with the day, three pictures under
    it. One typeface throughout, and blue italics are always Verunka's own words. */

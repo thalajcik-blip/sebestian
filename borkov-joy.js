@@ -8,7 +8,8 @@ import {steering} from './summer-steering.js'
 import {masonry} from './brno-masonry.js'
 import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
-import {names,plume,sackAt as mouth} from './borkov-guests.js'
+import {flightPlume} from './borkov-feathers.js'
+import {names,sackAt as mouth} from './borkov-guests.js'
 import {at,house} from './pastouska.js'
 import {goat} from './goat.js'
 import {chopping} from './chopping.js?voice'
@@ -396,87 +397,194 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   {...talk([ve,'Ten zvon slyším třikrát za den. To je moje jediná návštěva, co chodí přesně.',1,['joy-verunka',6.88,11.95,3.4]]),silent:true,view:()=>glowing(),finish(){far2?.(1.5);far2=null;player.root.userData.booksPacked=true;play.land(...kneeling,toWindow);win('E')}}
  ]
 
- // ---- F: Fanynka sneezes and the whole heap is in the air.
- const crowd=cold.crowd,sackAt=[mouth[0],.6,mouth[1]],pointer=new T.Vector2(0,0),ray=new T.Raycaster(),spot=new V(),speck=new T.Mesh(plume(.05),new T.MeshStandardMaterial({color:0xffffff,roughness:.9,side:T.DoubleSide})),goal=8
- speck.visible=false;scene.add(speck);let flock=[],caught=0,puffed=9,waits=0,blowing=false
- const sack=document.createElement('span')
- sack.hidden=true;sack.id='sackTarget';sack.textContent='Pytel ↓';area.append(sack)
+ const feathers=()=>!did.has('F')&&late.on&&late.year==='zima'&&done.has('cetba')
+ // ---- F: Fanynka sneezes. Only these eight plumes are in play.
+ {
+ const crowd=cold.crowd,goal=8,spot=new V(),speck=flightPlume(),bag=crowd.sack
+ const group=new T.Group();scene.add(group,speck);group.position.y=level;group.visible=speck.visible=false
+ const pieces=Array.from({length:goal},()=>{const m=speck.clone();group.add(m);return m})
+ const panel=document.createElement('div')
+ panel.id='downGame';panel.hidden=true;area.append(panel)
+ panel.innerHTML='<div id="sackTarget" role="status"><span></span>'+('<i></i>'.repeat(goal))+'</div><div class="breeze"></div><div class="aim"></div><p></p>'
+ const sack=panel.firstChild,gust=sack.nextSibling,aim=gust.nextSibling,tip=panel.lastChild
+ let flock=[],caught=0,puffed=9,waits=0,blowing=false,elapsed=0
  let swipe=null
- // Three of the guests say a word while the feathers fly, each after so many in
- // the sack. One waits until the other has finished. Havelka has the last word,
- // just before a feather lands on his nose, so the game ends when he has said it. The words stand in the note
- // at the top, a subtitle would cover the sack.
+ function score(){
+  sack.firstChild.textContent=caught+' / '+goal
+  sack.setAttribute('aria-label','V pytli '+caught+' z '+goal)
+  if(caught)sack.children[caught].classList.add('in')
+  else for(const i of sack.querySelectorAll('i'))i.classList.remove('in')
+  bag.set(caught/goal)
+ }
+ // Captions have their own place above the game.
  const asides=[[0,names.fanynka,'Já ne! To ten nos!',['feathers-talk',.02,2.42,-6]],[1,names.barusa,'Nechte je chvilku. Vypadá to jako sníh.',['feathers-talk',2.82,6.74,-.6]],[goal,names.havelka,'Já nic. Já jenom sedím.',['feathers-talk',7.12,10.25,3.9]]]
  let told2=0,aside2=null,asideFor=0
  function chatter(dt){
-  if(aside2){if((asideFor-=dt)<0){aside2=null;caption()}return}
-  if(won&&told2<2)told2=2
+  if(aside2){if((asideFor-=dt)<0){aside2=null;late.whisper('')}return}
   if(won&&!asides[told2])return play.next()
   const next=asides[told2];if(!next||play.time<1||caught<next[0])return
   told2++;aside2=[0,next[1],'',next[3]];late.whisper(`${next[1]}: „${next[2]}“`);asideFor=audio.voices?.length(next[3],3,.5)??3
  }
- const caption=()=>aside2||late.whisper(caught?`V pytli ${caught} / ${goal}`:touch?'Ťukni na pírko nebo přejeď prstem přes peří.':'Klikni na pírko nebo táhni myší přes peří.')
- function puff(e){
+ function project(x,y,z){
+  spot.set(x,level+y,z).project(cam)
+  spot.x=(1+spot.x)*innerWidth/2;spot.y=(1-spot.y)*innerHeight/2
+  return spot
+ }
+ function puff(x,y){
   if(!blowing||area.hidden)return
-  const r=area.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(pointer,cam)
-  let hit=false
+  let nearest=null,radius=clamp(innerHeight*.065,touch?38:29,56)
   for(const f of flock){
-   spot.set(f.x,level+f.y,f.z);const off=ray.ray.distanceToPoint(spot)
-   if(off>.24||f.blown&&hypot(f.x-sackAt[0],f.z-sackAt[2])<.26)continue
-   hit=true
-   const k=1-off/.5,dx=sackAt[0]-f.x,dz=sackAt[2]-f.z,d=hypot(dx,dz)||1,go=min(1.7,.75+d*.75)*k
-   f.vx=dx/d*go+.12*(random()-.5);f.vz=dz/d*go+.1*(random()-.5);f.vy=f.y>1.5?.06:.42*k*(f.y<.9?1.25:.7);f.blown=1
+   if(f.blown)continue
+   const p=project(f.x,f.y,f.z),d=hypot(x-p.x,y-p.y)
+   if(d<radius){nearest=f;radius=d}
   }
-  if(hit&&puffed>.35){puffed=0;voice.breathe(.8)}
+  if(!nearest)return
+  const f=nearest
+  f.blown=true;f.start=elapsed;f.from=new V(f.x,f.y,f.z)
+  waits=0;aim.hidden=true
+  gust.style.left=x+'px';gust.style.top=y+'px'
+  const dest=project(mouth[0],.55,mouth[1])
+  const angle=Math.atan2(dest.y-y,dest.x-x)
+  gust.style.rotate=angle+'rad'
+  gust.animate([{opacity:1,transform:'translateX(-22px) scale(.5)'},{opacity:0,transform:'translateX(48px) scale(1.25)'}],{duration:480})
+  if(puffed>.26){puffed=0;voice.breathe(.8)}
  }
  area.addEventListener('pointerdown',e=>{
-  if(!blowing||!e.isPrimary)return
-  swipe=e;puff(e)
+  if(!blowing||!e.isPrimary||e.button!==0)return
+  swipe=e;puff(e.clientX,e.clientY)
  })
  area.addEventListener('pointermove',e=>{
   if(!swipe||swipe.pointerId!==e.pointerId||!e.buttons)return
-  if(hypot(e.clientX-swipe.clientX,e.clientY-swipe.clientY)<24)return
-  swipe=e;puff(e)
+  const dx=e.clientX-swipe.clientX,dy=e.clientY-swipe.clientY,d=hypot(dx,dy)
+  if(d<14)return
+  // Sample the segment too, so a quick swipe cannot skip over a plume.
+  const steps=Math.ceil(d/18)
+  for(let i=1;i<=steps;i++)puff(swipe.clientX+dx*i/steps,swipe.clientY+dy*i/steps)
+  swipe=e
  })
  for(const event of ['pointerup','pointercancel','pointerleave'])area.addEventListener(event,()=>{swipe=null})
- const around=()=>stage.sight(-1.72,.92,-1.3,cam.aspect<.8?.5:1.15*smoothstep(play.step===scenes.peri[1]?play.time:9,0,1.8))
- function onNose(){const {position:p,rotation:{y}}=crowd.all.havelka.root;speck.position.set(p.x+.2*sin(y),p.y+1.575,p.z+.2*cos(y));speck.rotation.set(-.35+.18*sin(play.time*3),y,1.1);speck.scale.setScalar(1.25);speck.visible=true}
+ let lastAspect=0
+ function around(){
+  // Reframe immediately on rotation so the hit areas follow the new viewport.
+  if(blowing&&lastAspect!==cam.aspect)play.melt?.steady()
+  lastAspect=cam.aspect
+  const tall=clamp((1-cam.aspect)*2,0,1),x=lerp(-1.5,-1.84,tall)
+  const intro=play.step===scenes.peri[1]?1-smoothstep(play.time,0,2):0
+  stage.view([x,1.42,1.04+.48*intro+.32*tall],[x,.89,-1.32],0,1)
+  cam.fov=55;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ }
  function scatter(){
   if(flock.length)return
-  crowd.feel('air')
-  for(let i=0;i<22;i++){const f=crowd.loose(inside.table[0]+.7*(random()-.5),.86,inside.table[1]+.25*(random()-.3),.75+.6*random(),2.4);f.vx=1.0*(random()-.5);f.vz=.5*(random()-.3);flock.push(f)}
+  for(const mesh of pieces)mesh.visible=false
+  crowd.feel('air');elapsed=0;group.visible=true
+  flock=pieces.map((mesh,i)=>({mesh,i,x:-1.55,y:.86,z:-1.28,blown:false}))
   voice.breathe(1);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.35,1,-.1)
+ }
+ function fly(dt){
+  elapsed+=dt
+  const tall=clamp((1-cam.aspect)*2,0,1),cx=lerp(-1.5,-1.84,tall)
+  const width=min(1.22,cam.aspect*(.72+.16*tall))
+  for(let n=flock.length-1;n>=0;n--){
+   const f=flock[n]
+   const {mesh,i}=f,phase=i*2.4
+   let size=clamp(580/innerHeight,.85,1.42)
+   if(f.blown){
+    // Lift over the table edge before dropping through the mouth of the sack.
+    const u=min(1,(elapsed-f.start)/.88),q=smoothstep(u,0,.84)
+    f.x=lerp(f.from.x,mouth[0],q)+.09*sin(2*PI*q)
+    f.z=lerp(f.from.z,mouth[1],q)
+    f.y=lerp(f.from.y,.48,u*u)+.34*sin(u*PI)
+    size*=1-smoothstep(u,.78,1)
+    if(u===1){
+     mesh.visible=false;flock.splice(n,1)
+     caught++;score();audio.packSound('cloth')
+     if(caught===goal){won=true;blowing=false;tip.textContent='Všechna pírka jsou v pytli!'}
+     continue
+    }
+   }else{
+    // Fast initial lift, a hang at the top, then a soft updraft near the floor.
+    const spread=1-(1-min(elapsed/1.53,1))**3,t=max(0,elapsed-1.6)
+    const lane=i%4,high=i<4,period=8+i*.53,cycle=(t+(high?0:period*.42))%period/period
+    const fall=cycle<.75?smoothstep(cycle,0,.75):1-smoothstep(cycle,.75,1)
+    const drift=.058*sin(1.4*t+phase)
+    f.x=lerp(-1.54,cx+width*((lane-1.5)*.51+(high?-.07:.08)+drift),spread)
+    f.z=lerp(-1.32,-.56+.09*cos(t+phase),spread)
+    const bottom=(lane===0||lane===1&&tall>.3)?.96:.48
+    f.y=lerp(.86,lerp(1.56+.06*cos(phase+t),bottom,fall),spread)
+   }
+   mesh.visible=true;mesh.position.set(f.x,f.y,f.z)
+   mesh.rotation.set(.28*sin(phase+elapsed*2),.42*cos(phase+elapsed),phase+.64*sin(elapsed*1.6+phase)+(f.blown?4*(elapsed-f.start):0))
+   mesh.scale.setScalar(size)
+  }
+ }
+ function guide(){
+  tip.hidden=!won&&play.time>25
+  const p=project(mouth[0],.28,mouth[1])
+  sack.style.left=clamp(p.x,85,innerWidth-85)+'px';sack.style.top=min(innerHeight-72,p.y)+'px'
+  const next=(waits>=3||elapsed<3&&!caught&&!flock.some(f=>f.blown))&&flock.find(f=>!f.blown)
+  aim.hidden=!next
+  if(next){
+   project(next.x,next.y,next.z);aim.style.left=spot.x+'px';aim.style.top=spot.y+'px'
+  }
+ }
+ const face=crowd.all.havelka.root.getObjectByName('head'),nose=new V()
+ // The head is already unique to Havelka. Keep a rest pose for each
+ // affected vertex so the expression cannot leak into the next scene.
+ const reaction=[]
+ const {position:skin,color:pigment}=face.geometry.attributes
+ function prepareFace(){
+  if(reaction.length)return
+  for(let i=0;i<skin.count;i++){
+   const x=skin.getX(i),y=skin.getY(i),z=skin.getZ(i)
+   const eye=abs(abs(x)-.031)<.008&&abs(y-1.665)<.006&&z>.091&&z<.101&&(pigment.getX(i)<.13||pigment.getY(i)>.75)
+   const tip=smoothstep(z,.116,.145)*(1-smoothstep(abs(y-1.648),.008,.026))
+   if(eye||tip)reaction.push({i,x,y,z,eye,tip})
+  }
+ }
+ function expression(look,twitch){
+  for(const {i,x,y,z,eye,tip} of reaction){
+   if(eye)skin.setXYZ(i,x-Math.sign(x)*look*.004,y-.0011*look,z+.0017*look)
+   else skin.setXYZ(i,x,y+tip*twitch,z)
+  }
+  skin.needsUpdate=true
+ }
+ function onNose(t){
+  const u=smoothstep(t,0,2.2),wave=1-u
+  const twitch=.003*sin((t-2.2)*21)*Math.exp(-2.2*abs(t-2.6))
+  expression(smoothstep(t,1.45,2.25)*(1-smoothstep(t,4.6,5.6)),twitch)
+  face.localToWorld(nose.set(0,1.648+twitch,.147))
+  speck.visible=true;speck.scale.setScalar(.52+.35*wave)
+  speck.rotation.set(.32,-.24,1.29+.85*wave*sin(t*5)+.19*sin(t*12)*Math.exp(-2*abs(t-2.6)),'YXZ')
+  speck.position.set(0,.075*speck.scale.y,0).applyQuaternion(speck.quaternion).add(nose)
+  speck.position.x-=.68*wave;speck.position.z+=.18*wave+.062*sin(t*6)*wave
+  speck.position.y+=.35*wave+.075*sin(t*4)*wave
+  const d=lerp(1.4,.74,u)*max(1,.64/cam.aspect)
+  const target=speck.position,x=target.x+.09*u,z=target.z-.01*u
+  stage.view([x-.845*d,target.y-level+.045,z+.535*d],[x,target.y-level,z],0,1)
+  cam.fov=42;cam.updateProjectionMatrix()
  }
  scenes.peri=[
   {end:.5,cut:'out',view:()=>stage.sight(inside.table[0],.8,inside.table[1],.2*play.time),finish(){cold.visit();stage.quiet=true;won=false}},
-  {end:3.4,cut:'in',lines:[[.4,names.fanynka,'Hep… hepčí!',['sneeze',0,2.65,-3.4]]],live(){return play.time>.4&&play.time<3.05?this.lines[0]:undefined},begin(){flock=[];caught=0;girl.eyes(true)},view:()=>around(),
-   act(dt,t){if(t>2.35)scatter();crowd.sink(smoothstep(t,2.3,2.9))},
+  {end:3.4,cut:'in',lines:[[.4,names.fanynka,'Hep… hepčí!',['sneeze',0,2.65,-3.4]]],live(){return play.time>.4&&play.time<3.05?this.lines[0]:undefined},begin(){flock=[];caught=0;score();girl.eyes(true)},view:()=>around(),
+   act(dt,t){if(t>2.35){scatter();fly(dt)}crowd.sink(smoothstep(t,2.3,2.9))},
    // Whoever skips the sneeze still finds the feathers in the air.
    finish(){scatter();crowd.sink(1)}},
-  {end:Infinity,mouse:true,silent:true,get skip(){return play.time>25?'Nechat peří být':''},live:()=>aside2&&asideFor>.5?aside2:undefined,begin(){blowing=true;told2=0;aside2=null;puffed=9;waits=0;late.reach(true);caption()},visible(v){late.reach(v)},view:()=>around(),
-   act(dt){
-    puffed+=dt;waits+=dt;chatter(dt)
-    spot.set(sackAt[0],level+sackAt[1],sackAt[2]).project(cam)
-    sack.style.left=clamp(50+50*spot.x,10,90)+'%'
-    sack.style.top=clamp(50-50*spot.y,14,92)+'%'
-    sack.hidden=false
-    for(const f of [...flock]){
-     if(f.age>20)f.age-=2*PI/2.1*5
-     // What drifts out of her sight comes back over the floor.
-     f.x=clamp(f.x,-2.8,.9);f.z=clamp(f.z,-2.2,.4);f.vx=damp(f.vx,0,.5,dt);f.vz=damp(f.vz,0,.5,dt)
-     const d=hypot(f.x-sackAt[0],f.z-sackAt[2])
-     if(f.y>1.75){f.y=1.75;f.vy=min(f.vy,0)}
-     if(f.blown&&d<.26){f.x=damp(f.x,sackAt[0],9,dt);f.z=damp(f.z,sackAt[2],9,dt);f.vx=f.vz=0;f.vy=-.5;if(f.y<.66){f.y=-1;f.age=99;flock.splice(flock.indexOf(f),1);caught++;waits=0;audio.packSound('cloth');caption();if(caught===goal){won=true;blowing=false;waits=-99;break}}}
-    }
-    if(waits>9&&!aside2){waits=0;late.whisper('V pytli '+caught+' / '+goal+' · Na stejné pírko můžeš fouknout víckrát.')}
-   },finish(){blowing=false;swipe=null;sack.hidden=true;late.whisper('');late.reach(false);crowd.feel('listen')}},
-  {end:2.6,singing:name=>[names.rezka,names.tonca,names.fanynka].includes(name),live:()=>undefined,begin(){girl.eyes(false);girl.laugh(true);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.5)},act:onNose,view:()=>cold.mood(.04*play.time)},
-  {...talk([ve,'Strýčku Havelko, nehýbejte se. Vy byste uměl i létat.',1.2,['joy-verunka',12.02,16.3,3]]),act:onNose,view:()=>{const h=crowd.all.havelka.root.position;stage.sight(h.x-.06,1.52,h.z,lerp(2.3,3.1,smoothstep(play.time,0,2.4)))}},
-  {end:.5,cut:'out',act:onNose,view:()=>cold.mood(.1),finish(){speck.visible=false;girl.laugh(false);stage.quiet=false;if(won)win('F');late.visiting?cold.visit():cold.wake()}}
+  {end:Infinity,mouse:true,silent:true,get skip(){return !won&&play.time>25?'Nechat peří být':''},live:()=>aside2&&asideFor>.5?aside2:undefined,
+   begin(){
+    blowing=true;told2=0;aside2=null;puffed=9;waits=0;late.reach(true);panel.hidden=false;aim.hidden=true
+    tip.textContent=touch?'Ťukni na pírka a sfoukni je do pytle.':'Klikni na pírka a sfoukni je do pytle.'
+   },visible(v){late.reach(v)},view(){around();guide()},
+   act(dt){puffed+=dt;waits+=dt;fly(dt);chatter(dt)},
+   finish(){blowing=false;swipe=null;panel.hidden=true;group.visible=false;late.whisper('');late.reach(false);crowd.feel('listen')}},
+  {end:3.1,singing:name=>[names.rezka,names.tonca,names.fanynka].includes(name),live:()=>undefined,begin(){prepareFace();girl.eyes(false)},
+   act(dt,t){if(t>=2.1&&t-dt<2.1){girl.laugh(true);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.5)}},view:()=>onNose(play.time)},
+  {...talk([ve,'Strýčku Havelko, nehýbejte se. Vy byste uměl i létat.',1.2,['joy-verunka',12.02,16.3,3]]),view:()=>onNose(3.1+play.time)},
+  {end:.5,cut:'out',view:()=>onNose(9),finish(){expression(0,0);speck.visible=false;girl.laugh(false);stage.quiet=false;bag.set(0);if(won)win('F');late.visiting?cold.visit():cold.wake()}}
  ]
- const feathers=()=>!did.has('F')&&late.on&&late.year==='zima'&&done.has('cetba')
+
  late.offer('peri',{at:[inside.table[0],.86,inside.table[1]+.1],r:.3,get prompt(){return !feathers()?'':late.visiting?'Počkat, až Fanynka kýchne':'Vzpomenout si, jak Fanynka kýchla'},act(){play.begin('peri')}})
 
+ }
  // ---- Where they wait for him.
  const dusk=()=>summer.dusk&&!summer.inside&&!late.on&&!last.on
  spots.unshift({near:()=>last.yard&&!did.has('A')&&close(6.35,-9.5,1.5),prompt:()=>'Podojit kozu Lízu',act(){play.begin('liza')}},
