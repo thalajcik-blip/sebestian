@@ -43,7 +43,7 @@ const before=new Set(scene.children)
 orchard(trees,bark,add,view.overview,null,null,day.dusk,oakBark())
 let leaves=null
 for(const o of scene.children)if(!before.has(o))o.traverse(m=>{if(m.material?.name==='foliage')leaves??=m.material})
-const yard=borkov(scene,leaves)
+const yard=borkov(scene,leaves,true)
 loading(83)
 // The dust in the air is lit evenly.
 const probes=new T.Data3DTexture(Uint8Array.from({length:5*3*48*4},(_,i)=>[150,146,138,255][i%4]),5,3,48)

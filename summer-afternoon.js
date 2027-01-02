@@ -237,7 +237,7 @@ export function afternoon({play,bench,obstacles,audio,touch,wood,done,refresh,gr
    })
   })
  }
- const kacenka=play.kid(girl,true,{scale:.0111,staff:true}),jenik=play.kid(boy,false,{...jenikLook,scale:.0102}),kids=[kacenka,jenik]
+ const kacenka=play.kid(girl,true,{portrait:'kacenka',scale:.0111,staff:true}),jenik=play.kid(boy,false,{...jenikLook,scale:.0102}),kids=[kacenka,jenik]
  const hladik=play.man(carpenter,{vest:false,shaven:true,trousers:0x57452f,size:[1.17,1.01,1.17]},true),curls=groom(hladik.root)
  const soused=play.man(neighbour,{vest:0x363b30})
  roped(soused,jointed(soused.root))

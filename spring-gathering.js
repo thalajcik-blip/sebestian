@@ -29,8 +29,8 @@ const guests=[
  {x:-1.98,row:2,woman:true,hold:'lap',look:{name:'Maminka',young:true,scarf:'#7a4560',knot:0x67394f,hair:0x6a3e24,vest:0x34504f,apron:'#a08a62',skirt:0x33383c,belt:0x7d6a48}}
 ]
 const daughters=[
- {x:-1.33,scale:.0113,hair:0x7d512c,light:0x9f6c3b,vest:0x2f4a63,skirt:0x5b3440,ribbon:0x355f86},
- {x:-1.93,scale:.0103,hair:0x9c6a36,light:0xc08c4d,vest:0x6e4a2a,skirt:0x3c4a5c,ribbon:0xb08a3a}
+ {x:-1.33,scale:.0113,portrait:'elder',hair:0x7d512c,light:0x9f6c3b,vest:0x2f4a63,skirt:0x5b3440,ribbon:0x355f86},
+ {x:-1.93,scale:.0103,portrait:'younger',hair:0x9c6a36,light:0xc08c4d,vest:0x6e4a2a,skirt:0x3c4a5c,ribbon:0xb08a3a}
 ]
 // A guest is made of many small plain pieces. Join those on the same joint.
 function batch(root){

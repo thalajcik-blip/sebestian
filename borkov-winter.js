@@ -111,11 +111,11 @@ export function winter(stage){
  const vapor=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(puff),transparent:true,depthWrite:false,color:0xe9f7ff}))
  vapor.visible=false;yard.root.add(vapor)
  let breathTime=0
- function exhale(dt,yaw,height){
+ function exhale(dt,yaw,height,px=x,pz=z){
   breathTime+=dt
   const f=min(1,(breathTime%3.1)/1.34)
   vapor.visible=f<1
-  vapor.position.set(x+sin(yaw)*(.17+.24*f),height+.16*f,z+cos(yaw)*(.17+.24*f))
+  vapor.position.set(px+sin(yaw)*(.17+.24*f)-.12*f*f,height+.16*f,pz+cos(yaw)*(.17+.24*f))
   vapor.scale.setScalar(.23+.56*f);vapor.material.opacity=.28*sin(PI*f)
  }
  const twoSteps=1.12,paceOf=x=>.55+.75*smoothstep(abs(x+.3),.3,1.9)
@@ -519,11 +519,11 @@ export function winter(stage){
  let along=0
  const outsideHim=(push=0)=>{yard.home.within(true);play.shot([at.window[0]+.06,1.52,at.window[1]-.6],[stop[0]-.1,1.38,stop[1]],.14+push,1)}
  const milk=()=>[
-  {end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.3*play.time),finish(){stage.outside('mraz');jug.rotation.y=0;jug.visible=true;crowd.wintry();along=0;walked=0;carry(0,0)}},
-  {end:4.6,cut:'in',skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);const was=walked;walked+=dt*1.25*(along<1);carry(along<1?1:0,0);if(floor(walked/.6)!==floor(was/.6))audio.contact({x:0,y:0,z:0},0,floor(walked/.6)%2?1:-1,0,.1+.16*along,'steps-snow')},view:()=>outsideHim()},
-  {end:1.9,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.jug(0,1)},view:()=>outsideHim(.02*play.time)},
-  {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Ale nespal jsem kvůli tobě, děvče.',.4,['milk-2',0,3.15,4.2,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',.4,['milk',8.88,10.98,4.6,3200]],[ve,'Na břehu stál člověk, kterého se všichni báli. Nikdo s ním nechtěl mluvit.',.3,['milk-2',3.32,8.42,5.5]],[names.havelka,'A on s ním mluvil?',.4,['milk-2',8.52,10.1,-0.1,3200]],[ve,'Přijďte večer. A vezměte si stoličku, u dveří táhne.',.4,['milk-2',10.17,13.98,4.1]],[names.havelka,'No… tak jen na chvilku.',1.4,['milk-2',14.08,16.84,2.1,3200]]),act(){carry(0,2)},view:()=>outsideHim(.04+.004*min(play.time,12))},
-  {end:.6,cut:'out',view:()=>outsideHim(.1),finish(){gripped(false);jug.visible=false;crowd.out();save('mleko');morning()}}
+  {end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.3*play.time),finish(){stage.outside('mraz');jug.rotation.y=0;jug.visible=true;crowd.wintry();breathTime=0;along=0;walked=0;carry(0,0)}},
+  {end:4.6,cut:'in',skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);const was=walked;walked+=dt*1.25*(along<1);carry(along<1?1:0,0,dt);if(floor(walked/.6)!==floor(was/.6)){const p=all.havelka.root.position;yard.footprint(p.x,p.z,lead,floor(walked/.6)%2?1:-1);audio.contact({x:0,y:0,z:0},0,floor(walked/.6)%2?1:-1,0,.1+.16*along,'steps-snow')}},view:()=>outsideHim()},
+  {end:1.9,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3),dt);if(t>1.25&&t-dt<=1.25)voice.jug(0,1)},view:()=>outsideHim(.02*play.time)},
+  {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Ale nespal jsem kvůli tobě, děvče.',.4,['milk-2',0,3.15,4.2,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',.4,['milk',8.88,10.98,4.6,3200]],[ve,'Na břehu stál člověk, kterého se všichni báli. Nikdo s ním nechtěl mluvit.',.3,['milk-2',3.32,8.42,5.5]],[names.havelka,'A on s ním mluvil?',.4,['milk-2',8.52,10.1,-0.1,3200]],[ve,'Přijďte večer. A vezměte si stoličku, u dveří táhne.',.4,['milk-2',10.17,13.98,4.1]],[names.havelka,'No… tak jen na chvilku.',1.4,['milk-2',14.08,16.84,2.1,3200]]),act(dt){carry(0,2,dt)},view:()=>outsideHim(.04+.004*min(play.time,12))},
+  {end:.6,cut:'out',view:()=>outsideHim(.1),finish(){gripped(false);jug.visible=vapor.visible=false;crowd.out();save('mleko');morning()}}
  ]
  // He walks to the window, puts the jug on the board and lets go. The right fist
  // has the handle, the left palm lies under the bottom until he reaches out.
@@ -534,9 +534,10 @@ export function winter(stage){
  function gripped(on){if(holds===on)return;holds=on;fists.show(on);havelka.root.userData.palms=on?wrists:null}
  play.extras.push(()=>{if(holds)for(const g of grips)fists.turn(g.fingers,g.thumb,g.s)})
  const carried=new V(),onBoard=new V(...board),ear=new V(),free2=new V()
- function carry(speed,put){
+ function carry(speed,put,dt=0){
   const a=all.havelka,f=smoothstep(along,0,1),x=lerp(from[0],stop[0],f),z=lerp(from[1],stop[1],f),yaw=speed?Math.atan2(stop[0]-from[0],stop[1]-from[1]):Math.atan2(window2.x-x,window2.z-z)
   lead=speed||!lead?yaw:lead+angle(yaw-lead)*.12;a.stand(x,z,lead);a.stroll(speed?walked:null);gripped(true)
+  exhale(dt,lead,1.55,x,z)
   const out=min(1,put),open=put===2?smoothstep(play.time,.25,.55):0,gone=put===2?smoothstep(play.time,.4,1.5):0
   carried.copy(side(a,-.02,1.03,.31));jug.position.lerpVectors(carried,onBoard,out);if(out<1)jug.position.y+=.08*sin(PI*out)
   // The handle points to his right and a little back to him.

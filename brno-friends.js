@@ -27,7 +27,7 @@ export function friends(scene,play){
  const apolena=play.woman(names.apolena,apolenaLook)
  dressApolena(apolena.root)
  const lojzik=play.kid(names.lojzik,false,{scale:.0118,hair:0x6b4a2b,light:0x8f6a40,trousers:0x4d4a46,vest:0xd9cfb8})
- const anezka=play.kid(names.anezka,true,{scale:.0104,hair:0xa87838,light:0xc99a55,skirt:0x5b6f8c,apron:0xf0e6cf,vest:0x4f6b52,ribbon:0x4f79a8})
+ const anezka=play.kid(names.anezka,true,{portrait:'anezka',eyes:0x627548,scale:.0104,hair:0xa87838,light:0xc99a55,skirt:0x5b6f8c,apron:0xf0e6cf,vest:0x4f6b52,ribbon:0x4f79a8})
  const cloth=c=>new T.MeshStandardMaterial({color:c,roughness:.9,side:T.DoubleSide})
  const mesh=(parent,g,m)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
  // The apprentice wears a baker's cap and a long white apron.

@@ -43,9 +43,9 @@ export function suppleNeck(bust,neck,head,material,size=1){
  neck.rotation.set(0,0,0);head.matrixAutoUpdate=false
  const lips=head.children.find(o=>o.isMesh&&o.position.y<-5),plaits=head.children.filter(o=>o.isGroup)
  const yaw=spring(),pitch=spring(.2),tilt=spring(),follow=spring(),bow=spring(.1),lean=spring(),chest=spring(),voice=spring()
- const to=new V(),p=new V(),q=new V(),up=new V(),scale=new V(size,size,size),none=new T.Quaternion(),neckTurn=new T.Quaternion(),headTurn=new T.Quaternion(),part=new T.Quaternion(),hang=new T.Quaternion(),e=new T.Euler()
+ const to=new V(),p=new V(),q=new V(),up=new V(),scale=head.scale.clone().multiplyScalar(size),none=new T.Quaternion(),neckTurn=new T.Quaternion(),headTurn=new T.Quaternion(),part=new T.Quaternion(),hang=new T.Quaternion(),e=new T.Euler()
  const parts=Array.from({length:rows},()=>new T.Quaternion())
- let first=true,page=0
+ let first=true,page=0,eyeX=0,eyeY=0
  // Over a book the upper lids come down to the middle of the eyes: the closed
  // lids of the blink, pressed up under the brows.
  const closed=head.children.find(o=>o.isMesh&&!o.visible),heavy=closed.clone(),crease=1.04
@@ -55,9 +55,10 @@ export function suppleNeck(bust,neck,head,material,size=1){
   get chest(){return chest.v},
   // Looks at a point in the world. t is the clock, glad from 0 to 1 her laugh,
   // reads from 0 to 1 bends her lower over a page and lowers her lids.
-  update(dt,t,point,glad=0,reads=0){
+  update(dt,t,point,glad=0,reads=0,tired=0){
    dt=min(dt,.05);bust.updateWorldMatrix(true,false);bust.worldToLocal(to.copy(point)).sub(middle)
-   page=lerp(page,reads,1-exp(-6*dt));heavy.visible=page>.04;heavy.scale.y=.56*page;heavy.position.y=closed.position.y+crease*(1-heavy.scale.y)
+   page=lerp(page,reads,1-exp(-6*dt));const lid=max(.56*page,.28*tired,.09*glad)
+   heavy.visible=lid>.025&&!closed.visible;heavy.scale.y=lid;heavy.position.y=closed.position.y+crease*(1-heavy.scale.y)
    const talk=lips?clamp((lips.scale.y-.1)/.62,0,1):0;settle(voice,talk,7,dt)
    // Somebody behind her never makes the head whip over to the other side.
    const slow=.6*sin(t*.53)+.4*sin(t*1.17+1),round=atan2(to.x,to.z),aside=clamp(abs(round)>2.4&&abs(yaw.v)>.3?Math.sign(yaw.v)*4:round,-1.25,1.25)
@@ -65,6 +66,11 @@ export function suppleNeck(bust,neck,head,material,size=1){
    // Turning aside, a head also leans a little, and more when she is curious.
    const wantTilt=-.1*aside+.035*sin(t*.37+.6)+.06*glad*sin(t*.9)+.02*voice.v*sin(t*1.9+1)
    if(first){yaw.v=follow.v=wantYaw;pitch.v=wantPitch;first=false;follow.v*=.42;bow.v=.5*pitch.v}
+   // Eyes lead the slower neck and scan a short line when reading.
+   const scan=.09*sin(t*3.6)*page
+   eyeX=lerp(eyeX,clamp(.85*(aside-yaw.v)+scan,-.39,.39),1-exp(-20*dt))
+   eyeY=lerp(eyeY,clamp(.72*(pitch.v-atan2(-to.y,hypot(to.x,to.z)))-.1*page,-.22,.16),1-exp(-18*dt))
+   head.userData.expression?.(eyeX,eyeY,glad,tired)
    settle(yaw,wantYaw,4.9,dt);settle(pitch,wantPitch,5.4,dt);settle(tilt,wantTilt,3.4,dt)
    settle(follow,.42*yaw.v,7,dt);settle(bow,.5*pitch.v,7,dt);settle(lean,.55*tilt.v-.07*yaw.v,5,dt)
    settle(chest,clamp(.2*(aside+chest.v),-.2,.2),2.4,dt)

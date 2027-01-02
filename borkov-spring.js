@@ -58,7 +58,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // ---- She smiles for the first time: the corners of her mouth draw apart.
  {const pose=lady.pose;lady.pose=(dt,t,talk,m,bow)=>pose(dt,t,talk,smile?{...m,round:(m.round??0)-1.5*smile}:m,bow)}
  // Baruša's grandchildren, who have heard about the boat from her.
- const small=[play.kid('Vnučka',true,{hair:0x8a5a30,light:0xc08a50,eyes:0x5a6a4a,vest:0x4d6a78,skirt:0x6a4a3a,apron:0xdfd4be,ribbon:0xb84a3a,scale:.0079}),play.kid('Vnuk',false,{plain:true,hair:0xc9a262,light:0xe6cc8e,eyes:0x5f86a8,vest:0x54452f,trousers:0x7a6a50,scale:.0086})]
+ const small=[play.kid('Vnučka',true,{portrait:'vnucka',hair:0x8a5a30,light:0xc08a50,eyes:0x5a6a4a,vest:0x4d6a78,skirt:0x6a4a3a,apron:0xdfd4be,ribbon:0xb84a3a,scale:.0079}),play.kid('Vnuk',false,{plain:true,hair:0xc9a262,light:0xe6cc8e,eyes:0x5f86a8,vest:0x54452f,trousers:0x7a6a50,scale:.0086})]
  for(const a of small){a.away();a.root.traverse(o=>{if(o.isMesh)o.castShadow=false})}
  const sack=new T.Group();sack.visible=false;scene.add(sack)
  {const k=masonry();k.ball('plaster',0xcabb98,.02,.62,-1.2,.2,.19,.19,18);k.ball('plaster',0xc2b28d,.03,.8,-1.2,.1,.08,.1,14);k.turned('stone',0x8a7650,.03,.83,-1.2,[[.075,0],[.08,.01],[.075,.02]],16);k.ball('plaster',0xf1ece0,.03,.88,-1.2,.1,.06,.09,14);k.build(sack,false);sack.position.y=level}

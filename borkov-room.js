@@ -29,11 +29,54 @@ function painted(w,h,draw){const c=document.createElement('canvas');c.width=w;c.
 // The world in the window: sky, far hills, the road and the fence.
 const outlook=(sky=['#8fa9cf','#f3cf9b','#f7dcae'],field=['#a88f5a','#5f6a34'],[hills,stubble,lane,crown]=['#a48f7a','#d8b566','#c2ad85','#5c6b34'])=>painted(256,256,(c,w,h)=>{
  const g=c.createLinearGradient(0,0,0,h);[0,.4,.56].forEach((f,i)=>g.addColorStop(f,sky[i]));g.addColorStop(.57,field[0]);g.addColorStop(1,field[1]);c.fillStyle=g;c.fillRect(0,0,w,h)
- c.filter='blur(2.5px)';c.fillStyle=hills;c.beginPath();c.moveTo(0,150);for(let x=0;x<=w;x+=8)c.lineTo(x,132+9*sin(x*.03)+4*sin(x*.09));c.lineTo(w,150);c.fill()
- c.fillStyle=stubble;c.fillRect(0,146,w,26);c.fillStyle=lane;c.fillRect(0,178,w,13)
- c.fillStyle=crown;for(let i=0;i<9;i++){c.beginPath();c.arc(206+13*sin(i*2),112+15*cos(i*3.1),15,0,7);c.fill()}
- c.filter='blur(1px)';c.fillStyle='#8d7c66';for(let x=0;x<w;x+=11)c.fillRect(x,204,6,52);c.fillRect(0,216,w,4)
+ const rand=dice(63)
+ // Successive ridges lose contrast towards the horizon.
+ for(let j=0;j<3;j++){
+  c.globalAlpha=.38+.21*j;c.fillStyle=hills;c.beginPath();c.moveTo(0,158)
+  for(let x=0;x<=w;x+=2)c.lineTo(x,112+j*13+7*sin(x*.034+j*3)+3*sin(x*.096+j)+rand())
+  c.lineTo(w,158);c.fill()
+ }
+ c.globalAlpha=1;c.fillStyle=stubble;c.fillRect(0,149,w,23)
+ for(let i=0;i<94;i++){
+  const x=rand()*w,y=145+4*sin(x*.12),size=2+rand()*7
+  c.fillStyle=crown;c.globalAlpha=.32+.3*rand()
+  c.beginPath();c.ellipse(x,y,size*.6,size,0,0,2*PI);c.fill()
+ }
+ c.globalAlpha=.8;c.fillStyle=lane;c.beginPath();c.moveTo(102,149)
+ c.bezierCurveTo(170,157,48,171,116,209);c.lineTo(156,209);c.bezierCurveTo(66,171,180,158,105,149);c.fill()
+ for(let i=0;i<180;i++){
+  c.fillStyle=i%2?field[1]:sky[2];c.globalAlpha=.17
+  c.fillRect(rand()*w,151+rand()*51,3+rand()*18,.8)
+ }
 })
+// A separate plane gives the fence and orchard tree parallax in close shots.
+function orchard(map,season){
+ const draw=(c,w,h)=>{
+  c.clearRect(0,0,w,h)
+  const leaves=dice(723),winter=season==='zima',spring=season==='jaro',autumn=season==='podzim'
+  const tones=autumn?['#94552c','#c68a35','#daab47']:['#46572c','#6a7731','#8b933d']
+  const rand=dice(142)
+  c.fillStyle='#75604b'
+  for(let x=0;x<w;x+=21)c.fillRect(x,184+rand()*10,8+rand()*3,75)
+  for(const y of [204,237])c.fillRect(0,y,w,6)
+  function branch(x,y,a,l,d){
+   const u=x+l*sin(a),v=y-l*cos(a)
+   c.strokeStyle='#664f39';c.lineWidth=d;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+   if(d<2.1&&!winter){
+    for(let i=0;i<(autumn?14:32);i++){
+     const a=leaves()*2*PI,r=leaves()*22
+     c.fillStyle=spring&&i%4===0?'#f4e3d3':tones[i%3]
+     c.beginPath();c.ellipse(u+r*cos(a),v+.6*r*sin(a),3+leaves()*4,2+leaves()*2,a,0,2*PI);c.fill()
+    }
+   }
+   if(d>1)for(const s of [-1,1])branch(u,v,a+s*(.25+.46*rand()),l*.72,d*.61)
+  }
+  branch(403,h,-.14,76,14)
+ }
+ if(!map)return painted(512,256,draw)
+ draw(map.image.getContext('2d'),512,256)
+ map.needsUpdate=true
+}
 export function parlour(scene){
  const root=new T.Group();root.position.y=level;root.visible=false;root.name='parlour';scene.add(root)
  const k=masonry(),rand=dice(1865)
@@ -50,7 +93,8 @@ export function parlour(scene){
  for(const z of [-1.7,0,1.7])k.box('wood',0x4f3a28,0,high-.07,z,2*wide,.17,.19)
  // Reuse the floor's grain atlas, with the grain along the longest edge.
  const timber=boards(53)
- const plank=(c,x,y,z,w,h,d)=>timber.board(c,x,y,z,w,h,d,h>w&&h>d?'y':d>w?'z':'x')
+ let bevel=true
+ const plank=(c,x,y,z,w,h,d)=>timber.board(c,x,y,z,w,h,d,h>w&&h>d?'y':d>w?'z':'x',bevel)
  // ---- Window: a deep sill, a frame and two wings opened into the evening.
  plank(old,wx,sill-.02,deep+.12,pane[0]+.14,.05,.5)
  for(const s of [-1,1])plank(old,wx+s*(pane[0]/2-.025),sill+pane[1]/2,deep+.24,.055,pane[1],.07)
@@ -62,21 +106,32 @@ export function parlour(scene){
  for(const [x,h] of [[left,1.08],[right,.86]]){for(const z of [near,back])plank(dark,x,h/2,z,.075,h,.075);plank(shade(oak),x,h-.2,bz,.04,.3,.86);plank(dark,x,h-.03,bz,.06,.055,.92)}
  for(const z of [near,back])plank(shade(oak),(left+right)/2,.31,z,right-left,.2,.04)
  k.box('plaster',0xcdbb93,(left+right)/2,.4,bz,right-left-.07,.2,.86);for(let i=0;i<40;i++){const x=left+.1+rand()*1.8;k.stick('stone',0xc9aa62,[x,.42,near-.012],[x+.06*(rand()-.5),.36+.05*rand(),near-.035],.004,.003,4)}
+ bevel=false
  // ---- Table with a bench along the wall, a stool, what is left of the bread.
  const [tx,tz]=inside.table,long=ends[1]-ends[0],mid=(ends[0]+ends[1])/2
  for(let i=0;i<4;i++)plank(shade(oak),mid,.74,tz-.3+i*.2,long,.05,.192)
  for(const a of [-1,1])for(const b of [-1,1])plank(dark,mid+a*(long/2-.115),.36,tz+b*.3,.075,.72,.075)
  for(const b of [-1,1])plank(dark,mid,.66,tz+b*.31,long-.2,.1,.035)
  plank(shade(old),tx+.05,.45,-deep+.24,2.5,.055,.34);for(const a of [-1,0,1])plank(dark,tx+.05+a*1.05,.22,-deep+.24,.07,.44,.28)
+ // Polished rims vary along the circumference. Keep the legs dark.
+ function wornSeat(parts,parent,height,radius){
+  const wood=parts.build(parent,false).children[0].geometry.attributes
+  for(let i=0;i<wood.position.count;i++){
+   const x=wood.position.getX(i),z=wood.position.getZ(i),y=wood.position.getY(i)
+   const wear=smoothstep(hypot(x,z),radius-.018,radius)*smoothstep(y,height-.03,height-.009)
+   const f=wear*(.55+.25*sin(45*x+12*z)+.2*cos(93*z))
+   for(let j=0;j<3;j++)wood.color.array[3*i+j]+=f*[.19,.114,.051][j]
+  }
+ }
  const seat=masonry(),stool=new T.Group();stool.position.set(.02,0,-1.2);root.add(stool)
  seat.turned('wood',shade(old),0,.4,0,[[0,0],[.17,0],[.175,.04],[0,.045]],20);for(let i=0;i<3;i++){const a=i*2.1;seat.stick('wood',dark,[.15*cos(a),0,.15*sin(a)],[.09*cos(a),.41,.09*sin(a)],.017)}
- seat.build(stool,false)
+ wornSeat(seat,stool,.445,.175)
  // A low one without a back always stands by her bed for whoever comes.
  const near1=masonry(),perch=new T.Group();root.add(perch)
  {
   near1.turned('wood',shade(old),0,perchHeight-.045,0,[[0,0],[.15,0],[.158,.01],[.16,.034],[.15,.045],[.06,.041],[0,.04]],24)
   for(let i=0;i<3;i++){const a=i*2.094+.5;near1.stick('wood',dark,[.15*cos(a),0,.15*sin(a)],[.085*cos(a),perchHeight-.03,.085*sin(a)],.019,.015)}
-  near1.build(perch,false)
+  wornSeat(near1,perch,perchHeight,.16)
  }
  // In front of the bed, or pushed aside when somebody needs the place.
  const pushed=aside=>{perch.position.set(...aside?[aside[0],0,aside[1]]:[inside.floor[0],0,inside.floor[1]])};pushed()
@@ -87,7 +142,7 @@ export function parlour(scene){
   near2.turned('wood',shade(oak),0,sideHeight-.04,0,[[0,0],[.165,0],[.176,.008],[.18,.03],[.172,.04],[.08,.037],[0,.036]],28)
   for(let i=0;i<3;i++){const a=i*2.094+.35;near2.stick('wood',dark,[.165*cos(a),0,.165*sin(a)],[.095*cos(a),sideHeight-.03,.095*sin(a)],.018,.014)}
   for(let i=0;i<3;i++){const a=i*2.094+.35,b=a+2.094,r=.137;near2.stick('wood',dark,[r*cos(a),.24,r*sin(a)],[r*cos(b),.24,r*sin(b)],.009,.009)}
-  near2.build(side,false)
+  wornSeat(near2,side,sideHeight,.18)
  }
  const sided=away=>side.position.set(inside.side[0]-(away?.33:0),0,inside.side[1]-(away?.08:0));sided()
  const laid=masonry(),table=new T.Group();root.add(table)
@@ -171,6 +226,22 @@ export function parlour(scene){
  // ---- The passion flower that has never bloomed, on strings round the window.
  // Within her reach: ink and a quill.
  const ink=writing(root,[wx-.5,sill+.005,deep-.105])
+ // A folded linen square with a red border and a small horn comb.
+ // Leave the ink, the birdseed and the window latch clear.
+ const linenX=wx+.135,linenZ=deep-.051
+ k.at(linenX,sill+.006,linenZ,-.13,()=>{
+  k.box('plaster',0xd6c6a9,0,.005,0,.188,.009,.118)
+  k.box('plaster',0xf3e7cc,-.004,.012,.003,.184,.007,.109,.04)
+  for(const z of [-.04,-.034])k.box('plaster',0x973b32,-.004,.016,z,.181,.001,.002,.04)
+  for(let i=0;i<5;i++){
+   const a=i*PI*.4
+   k.ball('plaster',0x9f4338,-.071+.006*cos(a),.016,.031+.006*sin(a),.003,.0009,.003,6)
+  }
+  k.at(.014,.016,.006,.29,()=>{
+   k.box('wood',0x704126,0,.003,0,.112,.006,.011)
+   for(let i=-9;i<=9;i++)k.stick('wood',0x986039,[i*.006,.003,0],[i*.006,.002,.033],.0023,.001,5)
+  })
+ })
  const pot=[wx+.3,sill+.005,deep+.06]
  k.turned('stone',0xa3532f,...pot,[[0,0],[.066,0],[.092,.14],[.1,.145],[.1,.165],[.085,.165],[.08,.14],[0,.14]],22)
  const line=new T.CatmullRomCurve3([[pot[0],pot[1]+.14,pot[2]],[pot[0]+.09,1.3,deep+.03],[pot[0]+.17,1.62,deep-.02],[pot[0]+.2,1.95,deep-.025],[wx+.2,2.06,deep-.025],[wx-.15,2.03,deep-.025],[wx-.45,2.08,deep-.025],[wx-.66,1.93,deep-.025],[wx-.7,1.72,deep-.025]].map(p=>new V(...p)))
@@ -183,15 +254,54 @@ export function parlour(scene){
    .applyEuler(new T.Euler(-.35+.35*sin(a*1.7),.55*cos(a),.55*sin(a*2.3),'XZY')).add(new V(x,y,z)))
   vine.put('stone',new T.TubeGeometry(new T.CatmullRomCurve3(points),4,.0007,3),0x92ad60)
  }
- const vine=masonry(),leaf=(x,y,z,s,a,c)=>{vein(x,y,z,s,a);vine.put('stone',blade.clone().scale(s*(.87+.19*sin(a)),s,-s).rotateX(-.35+.35*sin(a*1.7)).rotateZ(.55*sin(a*2.3)).rotateY(.55*cos(a)).translate(x,y,z),c)}
+ const vine=masonry(),leaf=(x,y,z,s,a,c)=>{
+  vein(x,y,z,s,a);vine.put('stone',blade.clone().scale(s*(.87+.19*sin(a)),s,-s).rotateX(-.35+.35*sin(a*1.7)).rotateZ(.55*sin(a*2.3)).rotateY(.55*cos(a)).translate(x,y,z),c)
+  // Blade and midrib share an anchored base and a flexible tip.
+  for(const g of vine.lists.stone.slice(-2)){
+   const p=g.attributes.position,flex=new Float32Array(p.count)
+   for(let i=0;i<p.count;i++)flex[i]=smoothstep(hypot(p.getX(i)-x,p.getY(i)-y,p.getZ(i)-z),0,s)
+   g.setAttribute('flex',new T.BufferAttribute(flex,1))
+  }
+ }
+
  for(let i=0;i<58;i++){line.getPoint((i+.7)/58,p);const a=i*2.4,r=.04+.025*rand();leaf(p.x+r*cos(a),p.y+r*sin(a)*.8,p.z-.03-.03*rand(),.05+.026*rand(),a,[0x69923c,0x769549,0x547536,0x89a74a][i%4])}
  for(const f of [.2,.52,.8]){line.getPoint(f,p);k.put('stone',new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:14},(_,i)=>new V(p.x-.02-.009*i+.016*cos(i*1.1),p.y-.011*i,p.z-.05+.014*sin(i*1.1)))),30,.0023,4),0x7c8f47)}
+ // The chest is outside the playable book and calendar surfaces.
+ const reading=masonry(),winterVisit=masonry(),springGift=masonry()
+ for(let i=0;i<2;i++)reading.at(1.72+i*.016,.495+i*.039,2.18,.13-i*.31,()=>{
+  const cover=i?0x425349:0x833e28
+  for(const y of [.003,.036])reading.box('wood',cover,0,y,0,.196,.006,.25)
+  reading.box('plaster',0xd8bc8d,.002,.019,0,.182,.027,.236)
+  reading.box('wood',cover,-.093,.019,0,.012,.034,.25)
+  reading.box('plaster',0xad4941,.046,.017,-.134,.014,.002,.061)
+ })
+ // A few feathers caught against the rear edge after the winter gathering.
+ for(let i=0;i<6;i++){
+  const x=1.94+.069*i,z=2.32+.045*sin(i*7)
+  winterVisit.at(x,.498,z,i*2.4,()=>{
+   winterVisit.ball('plaster',0xffeed2,0,0,0,.011,.003,.03,8)
+   winterVisit.stick('wood',0xb69b77,[0,.004,-.043],[0,.004,.021],.001,.0004,4)
+  })
+ }
+ springGift.turned('stone',0x476c63,2.18,.495,2.17,[[0,0],[.055,0],[.079,.07],[.038,.14],[.04,.17],[.032,.17],[.028,.13]],20)
+ springGift.turned('stone',0xf3da9c,2.18,.495,2.17,[[.048,.123],[.043,.133]],20)
+ for(let i=0;i<11;i++){
+  const a=i*2.4,x=2.18+.107*sin(a),z=2.17+.088*cos(a),y=.782+.054*sin(i*5)
+  springGift.stick('wood',0x647135,[2.18,.643,2.17],[x,y,z],.002,.0016,5)
+  for(let j=0;j<6;j++){
+   const b=PI*j/3
+   springGift.ball('plaster',i%3?0xfff2d4:0x8c86b0,x+.014*cos(b),y+.011*sin(b),z+.009*sin(b),.009,.008,.007,6)
+  }
+  springGift.ball('plaster',0xe8a738,x,y+.003,z-.004,.009,.009,.009,7)
+ }
+ const books=reading.build(root,false),down=winterVisit.build(root,false),bouquet=springGift.build(root,false)
+ books.visible=down.visible=bouquet.visible=false
  // ---- The siskin in a cage bent from willow.
  const cage=[wx-.2,1.5,deep-.16],r=.13
  k.turned('wood',0x8a6a42,cage[0],cage[1]-.01,cage[2],[[0,0],[r+.012,0],[r+.012,.02],[0,.02]],20)
  for(let i=0;i<18;i++){const a=i/18*2*PI;k.put('wood',new T.TubeGeometry(new T.CatmullRomCurve3([[0,1],[.17,1],[.25,.7],[.29,0]].map(([h,f])=>new V(cage[0]+r*f*cos(a),cage[1]+h,cage[2]+r*f*sin(a)))),9,.0024+.0006*sin(a*7),4),0x886339)}
  k.put('wood',new T.TorusGeometry(r,.004,5,24).rotateX(PI/2).translate(cage[0],cage[1]+.16,cage[2]),0x7d5f3a);k.stick('wood',0x5e4a33,[cage[0],cage[1]+.29,cage[2]],[cage[0],high-.06,cage[2]],.0035,.0035,5);k.stick('wood',0x7d5f3a,[cage[0]-r,cage[1]+.08,cage[2]],[cage[0]+r,cage[1]+.08,cage[2]],.005,.005,6)
- plastered(walls.build(root,false).children[0],high,.27)
+ plastered(walls.build(root,false).children[0],high,.27,wx,pane[0]/2,sill+pane[1])
  timber.build(root)
  const worn=dice(180)
  for(const x of [left,right])for(const z of [near,back]){
@@ -217,10 +327,10 @@ export function parlour(scene){
  k.turned('wood',0x836043,cage[0]+.065,cage[1]+.013,cage[2],[[0,0],[.03,0],[.045,.032],[.038,.033],[0,.023]],12)
  k.build(root,false);const open=wings.build(root,false),green=vine.build(root,false).children[0],turn={value:0};green.material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93})
  // Every leaf turns in its own time, some as far as brown.
- const breeze={value:0}
+ const breeze={value:0},draft={value:1}
  green.material.emissive.setHex(0x222b0a)
  green.material.onBeforeCompile=s=>{
-  s.uniforms.turn=turn;s.uniforms.breeze=breeze;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRest;uniform float breeze;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;transformed.z+=.006*sin(breeze+position.x*8.)*sin(position.y*11.);')
+  s.uniforms.turn=turn;s.uniforms.breeze=breeze;s.uniforms.draft=draft;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRest;attribute float flex;uniform float breeze,draft;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;float gust=draft*flex*sin(breeze+position.x*5.+position.y*3.);transformed.z+=.011*gust;transformed.x+=.005*gust*sin(.63*breeze);')
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRest;uniform float turn;').replace('#include <color_fragment>',`#include <color_fragment>
    vec3 leaf=floor(vRest*9.);float own=fract(sin(dot(leaf,vec3(12.9,78.2,37.7)))*4375.5),gone=smoothstep(own*.55,own*.55+.45,turn);
    float light=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb,(own>.8?vec3(.5,.22,.06):own<.2?vec3(.42,.42,.07):vec3(.92,.58,.06))*(.75+light*5.),gone*.96);`)
@@ -267,6 +377,10 @@ export function parlour(scene){
  const marks=washes(root),age=dice(77)
  for(let i=0;i<44;i++)marks.spot(age()*5.6-2.8,.006,age()*4.6-2.3,.3+age(),.2+.6*age(),i%4?0x4a3520:0xc7ab7c,.05+.1*age()*(i%4?1:.4),age()*PI)
  for(const [x,z,w,d,a] of [[(left+right)/2,bz,2.7,1.7,.75],[mid,tz,long+.55,1.2,.5],[tx,-deep+.24,3,.7,.55],[ox,oz,2.3,2.6,.7],[1.95,2.2,1.5,.9,.6],[.02,-1.2,.6,.6,.45],[0,-deep,6.4,.6,.4],[-wide,0,.6,5.2,.4],[wide,0,.6,5.2,.4]])marks.spot(x,.008,z,w,d,0x1d120a,a)
+ // Occlusion on the mattress beneath the pillows, hips and quilt.
+ for(const [x,w,d,a] of [[-2.65,1.05,1.28,.94],[-2.34,.94,1.05,.92],[-1.62,1.86,.97,.55]])
+  marks.spot(x,.502,bz,w,d,0x331d10,a)
+ marks.spot(linenX,sill+.006,linenZ,.28,.18,0x331d10,.7)
  // The cross, the candle and the mouth of the oven leave their trace on the lime.
  marks.spot(-wide+.004,1.805,bz+.009,.09,.48,0x2a1a0e,.5,PI/2,true);marks.spot(-wide+.005,1.885,bz+.009,.29,.09,0x2a1a0e,.5,PI/2,true)
  marks.spot(candle[0],1.75,-deep+.004,.7,1.2,0x4a3a2a,.16,0,true);marks.spot(ox-.518,1.17,oz+.2,.62,.36,0x1d140d,.55,-PI/2,true)
@@ -286,7 +400,9 @@ export function parlour(scene){
 
  // ---- What the window shows and the patch of evening sun on the wall.
  const meadows=outlook(),fields=outlook(['#9aa4b2','#c3c4c0','#d9d3c2'],['#8a7449','#5e5535'],['#8b8a90','#a08a58','#8d7c64','#b8862f']),greens=outlook(['#7fa8d6','#c4dcea','#e2ecdf'],['#8fae58','#5c7d38'],['#8ea1a0','#9dbb62','#b3a483','#f1ece2']),snows=outlook(['#a9b4c6','#c9d0da','#d9dde3'],['#cfd6e2','#aab4c8'],['#9aa3b4','#dde3ec','#bcc5d3','#77727a'])
- const view=new T.Mesh(new T.PlaneGeometry(3.4,2.5).rotateY(PI),new T.MeshBasicMaterial({map:meadows}));view.position.set(wx,sill+.45,deep+1.15);root.add(view)
+ const view=new T.Mesh(new T.PlaneGeometry(6.8,5).rotateY(PI),new T.MeshBasicMaterial({map:meadows}));view.position.set(wx,sill+.36,deep+2.3);root.add(view)
+ const hedge=new T.Mesh(new T.PlaneGeometry(3.4,2.5).rotateY(PI),new T.MeshBasicMaterial({map:orchard(),transparent:true,depthWrite:false}))
+ hedge.position.set(wx,sill+.45,deep+1.15);root.add(hedge)
  const patch=painted(128,128,c=>{c.fillStyle='#000';c.fillRect(0,0,128,128);c.translate(12,0);c.transform(.89,.065,-.09,.92,0,0);c.filter="blur(4px)";c.shadowBlur=13;c.shadowColor=c.fillStyle='#fff';c.fillRect(18,16,40,42);c.fillRect(70,16,40,42);c.fillRect(18,68,40,42);c.fillRect(70,68,40,42);c.fillStyle="#333";for(let i=0;i<12;i++){c.beginPath();c.ellipse(17+i*8,22+10*sin(i*.5),6,11,i,0,2*PI);c.fill()}})
  const beam=new T.Mesh(new T.PlaneGeometry(.95,.8),new T.MeshBasicMaterial({map:patch,color:0,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));beam.position.set(.55,1.42,-deep+.012);root.add(beam)
 
@@ -294,7 +410,7 @@ export function parlour(scene){
  // out and its lamp is the daylight that comes back from the walls. The candle
  // burns only in the hours with `wick`.
  const bulbs=[0,1].map(()=>{const l=new T.PointLight(0xffffff,0,9,1.6);root.add(l);return l})
- bulbs[0].position.set(wx+.1,1.62,deep-.42);bulbs[1].position.set(candle[0],1.2,candle[2]+.12)
+ bulbs[0].position.set(wx+.1,1.62,deep-.42);bulbs[1].position.set(candle[0],1.14,candle[2]+.23)
  const looks={
   vecer:{all:.8,tint:0xd2c4b6,win:4.2,warm:0xffc890,lamp:1.7,pane:[1.15,.98,.8],sun:1},
   sero:{all:.62,tint:0xa6a3bd,win:2.1,warm:0x9da6dd,lamp:3.6,pane:[.3,.31,.46],sun:0,wick:1},
@@ -307,7 +423,7 @@ export function parlour(scene){
   svicka:{all:.44,tint:0xa79ab0,win:.9,warm:0x8f9ad2,lamp:4.2,pane:[.1,.11,.2],sun:0,rain:.35,wick:1},
   // Winter: snow light, the evening by the oven and the candle, a clear morning.
   zima:{all:.76,tint:0xb7c0d2,win:3.5,warm:0xc9d8f2,lamp:1.1,pane:[.92,.98,1.1],sun:0,frost:.62},
-  beseda:{all:.62,tint:0xb0a6ac,win:2.1,warm:0xffb478,lamp:1.75,pane:[.06,.08,.17],sun:0,frost:.5,fire:1,wick:1},
+  beseda:{all:.7,tint:0xb0a6ac,win:1.78,warm:0xffbe88,lamp:1.16,pane:[.06,.08,.17],sun:0,frost:.5,fire:1,wick:1},
   // The blue hour with ice on the panes.
   podvecer:{all:.5,tint:0x9da5c6,win:1.7,warm:0x93a4ea,lamp:3.3,pane:[.26,.32,.54],sun:0,frost:.8,wick:1},
   // Spring: the wings are open again and the sun is high, later it is low.
@@ -336,7 +452,11 @@ export function parlour(scene){
   lay(book){lying=book;book.position.set(side.position.x+.01,level+sideHeight+.0265,side.position.z+.02);book.rotation.set(0,PI/2+.16,0)},
   // Summer with open wings, or autumn behind the panes. f turns the leaves of
   // the passion flower yellow, one after another.
-  season(name,f=1){
+  season(name,f=1,afterVisit=false){
+   orchard(hedge.material.map,name)
+   books.visible=name!=='leto'
+   down.visible=name==='jaro'||name==='zima'&&afterVisit
+   bouquet.visible=name==='jaro'
    const winter=name==='zima',autumn=name==='podzim'||winter;snowCap.visible=winter;cups.visible=name==='jaro';open.visible=!autumn;shut.visible=bell.visible=autumn;table.visible=true;view.material.map=winter?snows:autumn?fields:name==='jaro'?greens:meadows
    this.yellow(autumn?f:0);if(!autumn)stool.position.set(.02,0,-1.2)
   },
@@ -390,10 +510,10 @@ export function parlour(scene){
    bell.position.set(-1.6,2.2,1.6).sub(anchor.set(0,.42,0).applyQuaternion(bell.quaternion))
    bell.position.y-=.035*tug;bell.scale.y=1+.035*tug/.42
    smoke(t,.085*(now.fire+now.oven),.09)
-   view.material.color.setRGB(...now.pane);beam.position.x=.55+(now.sun-.85)*.8;beam.rotation.z=.06+.09*now.sun;beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun)
+   view.material.color.setRGB(...now.pane);hedge.material.color.copy(view.material.color);beam.position.x=.55+(now.sun-.85)*.8;beam.rotation.z=.06+.09*now.sun;beam.material.color.setRGB(.42*now.sun,.27*now.sun,.12*now.sun)
    stains.material.color.setScalar(min(1,now.all/.72)**1.4*(1-.5*now.rain))
    dust(t,.055+.54*now.sun,.12)
-   if(open.visible)breeze.value+=dt*1.35
+   draft.value=open.visible?.72+.28*sin(.74*t):0;if(open.visible)breeze.value+=dt*1.35
    bird.scale.y=1+.025*sin(t*4)+.065*max(0,sin(t*1.6))**18
    song=max(0,song-dt)
    const n=Math.floor(t*1.3),q=((sin(n*91.7)*4375.5)%1+1)%1

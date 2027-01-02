@@ -9,6 +9,7 @@ import {lane,earth,stone,sheaves,hills,noise,edge,tuft as ridgeAt} from './brno-
 import {pastouska,at,fenced} from './pastouska.js'
 import {houses,homestead} from './borkov-houses.js'
 import {road,roadside} from './borkov-ground.js'
+import {yardDetails} from './borkov-seasons.js'
 import {onQuality} from './settings.js'
 import {windShadows,sway} from './breeze.js?canopy'
 import {meadow as plants,turf,turfTuft} from './borkov-meadow.js'
@@ -25,7 +26,7 @@ const to=([x,z])=>new T.Vector3(x,0,z)
 const paths=[[[1.2,2.7],[.1,1.2],[.12,-.6],[.1,-2.6],[-.6,-6],[-1.9,-9.4],[-2.4,-11.2]],[[.1,-2.6],[.5,-5.5],[1.6,-9],[2.05,-11.5]],[[2.05,-11.2],[4,-9.2],[6.4,-8]]]
  .map(points=>new T.CatmullRomCurve3(points.map(to),false,'centripetal'))
 
-export function borkov(scene,leaves){
+export function borkov(scene,leaves,seasonal=false){
  const root=new T.Group(),k=kit(),rand=dice(1865);root.name='borkov';scene.add(root)
  const trodden=paths.map(p=>p.getSpacedPoints(60)),path=(x,z)=>{let d=99;for(const line of trodden)for(const p of line)d=Math.min(d,hypot(x-p.x,z-p.z));return d}
  const stubble=new T.Color(0xc4a25c),shade=new T.Color(0xaa8748),meadow=new T.Color(0x76873a),far=new T.Color(0x93a04a),soil=new T.Color(0x9c7a50),turned=new T.Color(0x8a6a48)
@@ -149,7 +150,7 @@ export function borkov(scene,leaves){
 
  // ---- Autumn: the sheaves are in the barns, the pear by the room is bare and
  // its leaves lie on the ground. Rain falls only while somebody looks out.
- const fall=new T.InstancedMesh(new T.PlaneGeometry(.075,.05,2,1),new T.MeshLambertMaterial({side:T.DoubleSide}),900)
+ const fall=new T.InstancedMesh(new T.PlaneGeometry(.075,.05,2,1),new T.MeshLambertMaterial({side:T.DoubleSide}),seasonal?1170:900)
  {
   const p=fall.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.012*(1-abs(p.getX(i))/.0375)-.004);fall.geometry.computeVertexNormals()
   const under=[[...at.pear,3.4,330],[-7.2,-2.6,1.7,110],[9.2,-19,2.4,40],[...roadside[1].slice(0,2),3.2,170],[...roadside[0].slice(0,2),3.2,110],[0,-6.5,8,140]]
@@ -157,6 +158,17 @@ export function borkov(scene,leaves){
    let u,v;do{const a=rand()*6.28,d=r*Math.sqrt(rand());u=x+d*Math.cos(a);v=z+d*sin(a)}while(home.built(u,v))
    m.position.set(u,height(u,v)+.02+.03*rand(),v);m.rotation.set(-PI/2+.5*(rand()-.5),.5*(rand()-.5),rand()*6);m.scale.setScalar(.8+.7*rand());m.updateMatrix()
    fall.setMatrixAt(i,m.matrix);fall.setColorAt(i++,tint.set([0xc98f2c,0xb5702a,0x8f5a28,0xd7a63c][j%4]).multiplyScalar(.8+.3*rand()))
+  }
+  // Windrows along the fence and the foot of the cottage.
+  const gust=dice(97)
+  if(seasonal)for(const [x,z,dx,dz] of [[-4,-.14,1.35,.13],[2.65,-.13,1.6,.12],[-8.84,-5,.14,1.2],[-5.17,-12.7,.16,.68],[.12,-11.86,.8,.12],[-7,-14.8,.68,.54]]){
+   for(let j=0;j<45;j++){
+    const a=gust()*6.28,r=Math.sqrt(gust())
+    m.position.set(x+dx*r*Math.cos(a),.015+.043*(1-r)*gust(),z+dz*r*sin(a))
+    m.rotation.set(-PI/2+.63*(gust()-.5),.3*(gust()-.5),gust()*6.28)
+    m.scale.setScalar(.76+.63*gust());m.updateMatrix()
+    fall.setMatrixAt(i,m.matrix);fall.setColorAt(i++,tint.set([0xc68726,0x904321,0x996c24][j%3]))
+   }
   }
   fall.receiveShadow=true;fall.frustumCulled=false;fall.visible=false;root.add(fall)
  }
@@ -172,12 +184,29 @@ export function borkov(scene,leaves){
  snowy(ground,true);turf(ground);snowy(way,true,.8);snowy(skin,true,.8);snowy(grass.material,true,.72);snowed(range,{even:true,most:.8});snowed(root);const flurry=flakes(root)
  const leafed=leaves?.color.clone(),plainly=ground.color.clone(),meadowy=grass.material.color.clone()
  // One bounded set of snow impressions. Old steps fill up as new ones arrive.
- const imprints=new T.InstancedMesh(new T.CircleGeometry(1,10).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.37,depthWrite:false,color:0xffffff}),64)
+ // A broad toe and a separate heel, both in the same instance.
+ const sole=new T.Shape(),heel=new T.Shape()
+ sole.moveTo(-.64,.08);sole.bezierCurveTo(-1.6,-1.34,1.6,-1.34,.64,.08);sole.closePath()
+ heel.moveTo(-.67,.24);heel.lineTo(.67,.24);heel.lineTo(.67,.78);heel.quadraticCurveTo(0,1.12,-.67,.78);heel.closePath()
+ const imprints=new T.InstancedMesh(new T.ShapeGeometry([sole,heel],6).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.37,depthWrite:false,color:0xffffff}),64)
  imprints.count=0;imprints.visible=false;imprints.frustumCulled=false;root.add(imprints)
+ // A short dog trail along the verge. It stays when the boot buffer wraps.
+ const pads=[[0,.012,.027],[-.032,-.01,.012],[-.012,-.027,.013],[.012,-.027,.013],[.032,-.01,.012]]
+ const paws=new T.InstancedMesh(new T.CircleGeometry(1,7).rotateX(-PI/2),imprints.material.clone(),15*pads.length)
+ const paw=new T.Object3D()
+ for(let i=0;i<15;i++){
+  const x=-4+i*.35,z=road(x)-.92+.19*sin(i*.43)+.055*(i%2?1:-1)
+  pads.forEach(([u,v,r],j)=>{
+   paw.position.set(x-v,.043,z+u);paw.scale.setScalar(r);paw.updateMatrix()
+   paws.setMatrixAt(i*pads.length+j,paw.matrix)
+  })
+ }
+ imprints.add(paws)
  const printAge=new Float32Array(64),ink=new T.Color()
  let cursor=0
  function settleSnow(dt){
   if(!imprints.visible)return
+  paws.material.color.setRGB(.16,.21,.33).multiply(gloom.value)
   for(let i=0;i<imprints.count;i++){
    printAge[i]+=dt
    const age=smoothstep(printAge[i],3,34)
@@ -193,11 +222,12 @@ export function borkov(scene,leaves){
   imprints.count=Math.min(64,imprints.count+1);imprints.instanceMatrix.needsUpdate=true
  }
  for(let i=0;i<25;i++)footprint(i*.61-7,road(i*.61-7)+.42,PI/2,i%2?1:-1)
+ const details=seasonal?yardDetails(root,time,wet):null
  const hillside=new Set();range.traverse(o=>{if(o.material)hillside.add(o.material)})
  function season(name,rain=0,dusk=false){
   const autumn=name==='podzim',winter=name==='zima',spring=name==='jaro'
   imprints.visible=winter;flowers.visible=spring;village.plants.visible=!autumn&&!winter
-  harvest.visible=name==='leto';green.season(name);home.shut(autumn||winter);fall.visible=autumn;home.bare(name!=='leto');home.beds(name);home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain
+  harvest.visible=name==='leto';green.season(name);home.shut(autumn||winter);fall.visible=autumn;home.bare(name!=='leto');home.beds(name);home.bloom(spring);drops.visible=(autumn||spring)&&rain>0;wet.value=rain;details?.(name)
   cover.value=+winter;gloom.value.setRGB(...dusk?[.3,.34,.56]:[1,1,1]);flurry.fall(winter?rain:0);share=winter?.3:1;mown();if(leaves)leaves.visible=!winter
   leaves?.color.copy(leafed);ground.color.copy(plainly);grass.material.color.copy(meadowy)
   if(autumn){leaves?.color.multiply(tint.setRGB(2.5,1.25,.55));ground.color.multiply(tint.setRGB(.82,.76,.72));grass.material.color.multiply(tint.setRGB(.98,.8,.62))}

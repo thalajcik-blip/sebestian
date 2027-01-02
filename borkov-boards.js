@@ -23,7 +23,7 @@ function limewash(foot){
  // Hands smoothed the clay, so it swells and sinks.
  for(let i=0;i<260;i++){
   const x=rand()*w,y=rand()*h,a=26+rand()*90,b=a*(.4+.4*rand()),up=rand()<.5
-  for(const [g,tone,deep] of [[c,up?'255,253,247':'150,132,104',up?.19:.14],[r,up?'255,255,255':'0,0,0',.16]]){
+  for(const [g,tone,deep] of [[c,up?'255,253,247':'150,132,104',up?.22:.21],[r,up?'255,255,255':'0,0,0',.21]]){
    const f=g.createRadialGradient(0,0,0,0,0,a);f.addColorStop(0,`rgba(${tone},${deep})`);f.addColorStop(1,`rgba(${tone},0)`)
    g.save();g.translate(x,y);g.rotate((i%7-3)*.2);g.scale(1,b/a);g.fillStyle=f;g.fillRect(-a,-a,2*a,2*a);g.restore()
   }
@@ -31,7 +31,7 @@ function limewash(foot){
  // Strokes of the brush, crossing each other.
  for(let i=0;i<1620;i++){
   const x=rand()*w,y=rand()*h,a=(rand()<.5?.5:-.6)+.7*(rand()-.5),l=16+rand()*54,light=rand()<.55
-  for(const g of [c,r]){g.strokeStyle=light?'#fffdf6':g===c?'#a8977a':'#303030';g.globalAlpha=g===c?light?.2:.085:.13;g.lineWidth=1.5+(i%9);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l*.5*cos(a),y+l*.5*sin(a)+5,x+l*cos(a),y+l*sin(a));g.stroke()}
+  for(const g of [c,r]){g.strokeStyle=light?'#fffdf6':g===c?'#a8977a':'#303030';g.globalAlpha=g===c?light?.16:.065:.105;g.lineWidth=1.5+(i%9);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l*.5*cos(a),y+l*.5*sin(a)+5,x+l*cos(a),y+l*sin(a));g.stroke()}
  }
  // Grains of sand under the lime.
  for(let i=0;i<5200;i++){const x=rand()*w,y=rand()*h,q=.6+1.1*rand();c.globalAlpha=.1+.12*rand();c.fillStyle=i%2?'#8c7a5c':'#ffffff';c.fillRect(x,y,q,q);r.globalAlpha=.3;r.fillStyle=i%2?'#404040':'#d8d8d8';r.fillRect(x,y,2.4,2.4)}
@@ -39,32 +39,60 @@ function limewash(foot){
  c.globalAlpha=1;c.fillStyle='#b99c72';c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=6)c.lineTo(x,line(x)+.8*sin(x*.93)*sin(x*.023)+1.7*sin(x*.19+3*sin(x*.031)));c.lineTo(w,h);c.fill()
  for(let i=0;i<900;i++){const x=rand()*w,y=line(x)+4+rand()*(h-line(x)),l=8+rand()*44;c.globalAlpha=.1+.14*rand();c.strokeStyle=['#7d6443','#d2b88e','#94784f'][i%3];c.lineWidth=1+rand()*4;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y+3*(rand()-.5));c.stroke()}
  const damp=c.createLinearGradient(0,h-34,0,h);damp.addColorStop(0,'#5a432800');damp.addColorStop(1,'#5a432888');c.globalAlpha=1;c.fillStyle=damp;c.fillRect(0,h-34,w,34)
- // Here and there the lime has come off and the clay with chaff shows.
- for(const [x,y,a,b] of [[190,552,30,13],[1190,560,38,12],[1790,548,25,14],[741,513,10,7],[750,502,4,3],[1550,541,14,9],[1165,544,6,3]]){
-  const shape=(g,f)=>{g.beginPath();for(let i=0;i<=30;i++){const q=i/30*2*PI,k=f*(.9+.09*sin(q*3+x)+.05*sin(q*5+y));g.lineTo(x+a*k*cos(q),y+b*k*sin(q))}g.closePath()}
-  c.globalAlpha=.7;c.fillStyle='#fffdf8';shape(c,1.14);c.fill();c.globalAlpha=1;c.fillStyle='#b8976a';shape(c,1);c.fill()
-  c.save();c.clip();for(let i=0;i<a*b*.09;i++){const q=rand()*PI,l=3+rand()*9,u=x+(rand()-.5)*2.3*a,v=y+(rand()-.5)*2.3*b;c.globalAlpha=.3+.4*rand();c.strokeStyle=['#866a45','#dcc48f','#9d7d52'][i%3];c.lineWidth=.8+rand();c.beginPath();c.moveTo(u,v);c.lineTo(u+l*cos(q),v+l*sin(q));c.stroke()}
-  c.globalAlpha=.5;c.strokeStyle='#5d4526';c.lineWidth=3;c.translate(0,2);shape(c,1);c.stroke();c.restore()
-  r.globalAlpha=1;r.fillStyle='#4a4a4a';shape(r,1);r.fill()
+ // The same chipped outline in the pigment and the relief. Break up
+ // the exposed clay with straw and a few small detached flakes.
+ function chip(x,y,a,b){
+  const outline=new Path2D()
+  for(let i=0;i<38;i++){
+   const q=i/38*2*PI,k=.86+.13*sin(q*3+x)+.11*sin(q*5+y)+.23*(rand()-.5)
+   outline.lineTo(x+a*k*cos(q),y+b*k*sin(q))
+  }
+  outline.closePath()
+  c.globalAlpha=.72;c.strokeStyle='#fffdf8';c.lineWidth=3;c.stroke(outline)
+  c.globalAlpha=.88;c.fillStyle='#bda17e';c.fill(outline)
+  c.save();c.clip(outline);for(let i=0;i<a*b*.09;i++){const q=rand()*PI,l=3+rand()*9,u=x+(rand()-.5)*2.3*a,v=y+(rand()-.5)*2.3*b;c.globalAlpha=.3+.4*rand();c.strokeStyle=['#866a45','#dcc48f','#9d7d52'][i%3];c.lineWidth=.8+rand();c.beginPath();c.moveTo(u,v);c.lineTo(u+l*cos(q),v+l*sin(q));c.stroke()}
+  c.globalAlpha=.5;c.strokeStyle='#5d4526';c.lineWidth=3;c.translate(0,2);c.stroke(outline);c.restore()
+  r.globalAlpha=1;r.fillStyle='#4a4a4a';r.fill(outline)
  }
- // Hairline cracks.
- for(let i=0;i<11;i++){
-  let x=rand()*w,y=rand()*h*.6;const way=rand()<.5?1:-1,p=[[x,y]];for(let j=0;j<7+i%5;j++){x+=way*(rand()*18-4);y+=5+rand()*15;p.push([x,y])}
-  for(const [g,tone,alpha,wide] of [[c,'#6f5c42',.28,1.15],[r,'#000000',.22,2]]){g.globalAlpha=alpha;g.strokeStyle=tone;g.lineWidth=wide;g.beginPath();p.forEach(q=>g.lineTo(...q));g.stroke()}
+ const px=w/span
+ for(const [x,y,a,b] of [[190,552,30,13],[1190,560,38,12],[1790,548,25,14],[741,513,10,7],[1550,541,14,9],
+  [.3*px,446,12,25],[6.3*px,96,16,8],[1.9*px,358,8,15],[3.6*px,521,18,8],[5.5*px,487,15,12]]){
+  chip(x,y,a,b)
+  for(let i=0;i<8;i++)chip(x+(rand()-.5)*a*3,y+(rand()-.5)*b*3,1+rand()*4,1+rand()*5)
  }
+ // Tapered fissures, with a pale lip on the side catching the light.
+ function fissure(x,y,dx,dy,n,weight){
+  const path=new Path2D()
+  path.moveTo(x,y)
+  for(let i=0;i<n;i++){
+   x+=dx+14*(rand()-.5);y+=dy+10*(rand()-.5)
+   path.lineTo(x,y)
+   if(i===4&&n>8)fissure(x,y,-dx*.8,dy*.6,5,.65)
+  }
+  const fade=c.createLinearGradient(0,y-dy*n,0,y)
+  fade.addColorStop(0,'#705335');fade.addColorStop(1,'#70533500')
+  c.save();c.translate(1,1);c.strokeStyle='#fffdf5';c.globalAlpha=.65;c.lineWidth=2*weight;c.stroke(path);c.restore()
+  c.strokeStyle=fade;c.globalAlpha=.54;c.lineWidth=1.6*weight;c.stroke(path)
+  r.strokeStyle='#333';r.globalAlpha=.32;r.lineWidth=2*weight;r.stroke(path)
+ }
+ for(let i=0;i<9;i++)fissure(rand()*w,rand()*h*.6,i%2?4:-5,8,7+i%6,.8)
+ // The window wall runs backwards across the mirrored texture.
+ for(const side of [-1,1])fissure((span/2-foot.wx+side*foot.halfWindow)*px,h-up*foot.top,side*6,-6,12,1.2)
+ fissure(.3*px,446,6,-7,14,1.1)
+ fissure(6.3*px,96,-5,9,16,1.15)
  return {map:texture(c),bumpMap:texture(r,false)}
 }
 // Dresses a mesh from masonry(). Every side of the room shows another part of the
 // picture, faces that look up or down stay plain.
-export function plastered(mesh,high,edge){
+export function plastered(mesh,high,edge,wx,halfWindow,top){
  const g=mesh.geometry,p=g.attributes.position,n=g.attributes.normal,uv=new Float32Array(2*p.count)
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i)
   if(abs(ny)>.6){uv[2*i]=x/span+.3;uv[2*i+1]=.55+z/12}
-  else{const side=abs(nx)>abs(nz);uv[2*i]=(side?z+(nx>0?4.4:11.3):x+(nz>0?0:7.7))/span;uv[2*i+1]=max(.004,min(.996,y/high))}
+  else{const side=abs(nx)>abs(nz);uv[2*i]=(side?z+(nx>0?3.25:9.75):x+(nz>0?span/2:1.5*span))/span;uv[2*i+1]=max(.004,min(.996,y/high))}
  }
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
- mesh.material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.95,...limewash({high,edge}),bumpScale:1.7})
+ mesh.material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.95,...limewash({high,edge,wx,halfWindow,top}),bumpScale:1.7})
 }
 
 // ---- Eight boards of spruce side by side, 2.4 m long, with grain and knots.
@@ -95,13 +123,33 @@ function grain(){
 // Boards of one size each, joined into one mesh. `axis` is the way of the grain.
 export function boards(seed=5){
  const rand=dice(seed),parts=[],tone=new T.Color()
- function board(color,x,y,z,w,h,d,axis='x'){
-  const g=new T.BoxGeometry(w,h,d),p=g.attributes.position,uv=g.attributes.uv,n=g.attributes.normal,colors=new Float32Array(3*p.count)
+ function board(color,x,y,z,w,h,d,axis='x',worn=false){
+  const divisions=a=>!worn?1:a===axis?8:3
+  const g=new T.BoxGeometry(w,h,d,divisions('x'),divisions('y'),divisions('z')),p=g.attributes.position,uv=g.attributes.uv,n=g.attributes.normal,colors=new Float32Array(3*p.count)
   const lane=Math.floor(rand()*lanes),shift=rand(),size={x:w,y:h,z:d},get={x:i=>p.getX(i),y:i=>p.getY(i),z:i=>p.getZ(i)}
   tone.set(color)
   for(let i=0;i<p.count;i++){
-   const across=['x','y','z'].filter(a=>a!==axis),facing=abs(n.getX(i))>.5?'x':abs(n.getY(i))>.5?'y':'z',v=across.find(a=>a!==facing)
+   // Compress the outer rows into a narrow bevel across the grain.
+   const facing=abs(n.getX(i))>.5?'x':abs(n.getY(i))>.5?'y':'z'
+   let wear=0
+   if(worn){
+    const axes=['x','y','z'],normal=new T.Vector3(),point=new T.Vector3()
+    for(const a of axes){
+     const t=get[a](i),sign=Math.sign(t),edge=size[a]/2
+     const outside=abs(t)>edge-.00001
+     point[a]=a===axis?t:sign*(edge-.004)
+     normal[a]=outside&&a!==axis?sign:0
+    }
+    const corner=normal.lengthSq()>1
+    normal.normalize()
+    point.addScaledVector(normal,.004)
+    p.setXYZ(i,point.x,point.y,point.z)
+    if(facing!==axis)n.setXYZ(i,normal.x,normal.y,normal.z)
+    if(corner)wear=.45+.3*sin(24*point[axis]+shift*12)+.22*cos(61*point[axis])
+   }
+   const across=['x','y','z'].filter(a=>a!==axis),v=across.find(a=>a!==facing)
    uv.setXY(i,shift+get[axis](i)/run,(lane+.5+.98*get[v](i)/size[v])/lanes);tone.toArray(colors,3*i)
+   if(wear){colors[i*3]+=.14*wear;colors[i*3+1]+=.078*wear;colors[i*3+2]+=.032*wear}
   }
   g.setAttribute('color',new T.BufferAttribute(colors,3));parts.push(g.translate(x,y,z))
  }

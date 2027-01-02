@@ -10,7 +10,7 @@ import {palms,touch} from './borkov-palms.js'
 
 const {sin,cos,PI,max,min,abs,exp,hypot}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
 export const name='Verunka'
-const look={hair:0x7d4c26,light:0xbd8147,eyes:0x566f86,vest:0x5f6f80,skirt:0x4c5866,apron:0xd9cdb6,scale:.0113}
+const look={portrait:'verunka',ribbon:0x577696,hair:0x7d4c26,light:0xbd8147,eyes:0x566f86,vest:0x5f6f80,skirt:0x4c5866,apron:0xd9cdb6,scale:.0113}
 // Her hips on the straw, metres in the world. She looks along the bed.
 const seat=[-2.36,.585],bz=inside.bed[1]
 export const face=[-2.31,level+1.2,bz]
@@ -68,12 +68,27 @@ export function verunka(play){
  const bed=new T.Group();bed.position.y=level;bed.visible=false;play.scene.add(bed)
  const hand=palms(bed,bust,standing.material,0xe2a37c)
  const ticking=document.createElement('canvas');ticking.width=ticking.height=64
- {const c=ticking.getContext('2d');c.fillStyle='#e9e0cb';c.fillRect(0,0,64,64);c.fillStyle='#8aa0b3';for(const x of [4,20,36,52])c.fillRect(x,0,3,64);c.fillStyle='#b9c5cc';for(const x of [10,26,42,58])c.fillRect(x,0,1,64)}
- const striped=new T.CanvasTexture(ticking);striped.colorSpace=T.SRGBColorSpace;striped.wrapS=striped.wrapT=T.RepeatWrapping;striped.repeat.set(4,3)
- for(const [x,y,tilt,s] of [[-2.7,.66,.95,1],[-2.63,.86,1.18,.86]]){
-  const g=new T.SphereGeometry(1,32,20),p=g.attributes.position
-  for(let i=0;i<p.count;i++){const a=p.getX(i),b=p.getY(i),c=p.getZ(i),q=n=>Math.sign(n)*abs(n)**.55;p.setXYZ(i,.21*q(a),.085*b*(1-.35*max(abs(a),abs(c))**4-.28*exp(-5*(a*a+c*c))),.37*q(c))}
-  g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshStandardMaterial({map:striped,roughness:.95}));o.position.set(x,y,bz);o.rotation.z=-tilt;o.scale.setScalar(s);o.receiveShadow=true;bed.add(o)
+ {const c=ticking.getContext('2d');c.fillStyle='#e9e0cb';c.fillRect(0,0,64,64);c.fillStyle='#8aa0b3';for(const x of [4,20,36,52])c.fillRect(x,0,1.4,64);c.fillStyle='#b9c5cc';for(const x of [10,26,42,58])c.fillRect(x,0,1,64)}
+ const striped=new T.CanvasTexture(ticking);striped.colorSpace=T.SRGBColorSpace;striped.wrapS=striped.wrapT=T.RepeatWrapping
+ // The ticking pinches at the stitched edge and gathers towards the
+ // hollow left by her shoulders. Shade the creases and overlapping pillows.
+ for(const [x,y,tilt,s] of [[-2.69,.62,.94,1],[-2.54,.824,1.14,.91]]){
+  const g=new T.SphereGeometry(1,56,32),{position:p,uv}=g.attributes
+  const colors=new Float32Array(3*p.count),q=n=>Math.sign(n)*abs(n)**.46
+  for(let i=0;i<p.count;i++){
+   const u=q(p.getX(i)),v=q(p.getZ(i)),b=p.getY(i),rim=1-smoothstep(abs(b),0,.46)
+   const crease=sin(21*u+5*v)+.55*sin(31*v-4*u)+.38*sin(41*u+8*v)
+   const weight=exp(-3.1*((u+.14)**2+v*v)),gather=crease*rim*(1-rim)
+   const seam=exp(-((b/.062)**2)),lip=exp(-(((abs(b)-.1)/.065)**2))
+   const thick=.116*b*(1-.5*weight)+.026*gather+.003*Math.sign(b)*lip
+   p.setXYZ(i,.246*u*(1+.022*v+.02*rim*crease),thick,.372*v*(1+.018*rim*crease))
+   uv.setXY(i,.5+.48*u+.003*crease,.5+.48*v)
+   const shade=1-.51*weight-.32*seam-.36*smoothstep(u,.45,1)*(s===1?1:0)-.15*max(0,-gather)-.22*smoothstep(u,.45,1)
+   colors.set([shade,shade*.985,shade*.95],3*i)
+  }
+  g.setAttribute('color',new T.BufferAttribute(colors,3));g.computeVertexNormals()
+  const o=new T.Mesh(g,new T.MeshStandardMaterial({map:striped,vertexColors:true,roughness:.95}))
+  o.position.set(x,y,bz);o.rotation.z=-tilt;o.scale.setScalar(s);o.receiveShadow=true;bed.add(o)
  }
  // Under the edge of the blanket.
  {const o=new T.Mesh(new T.SphereGeometry(1,20,14).scale(.15,.11,.18),new T.MeshStandardMaterial({color:0xe6dcc6,roughness:.95}));o.position.set(seat[0]+.02,.6,bz);bed.add(o)}
@@ -101,7 +116,7 @@ export function verunka(play){
   const from=lerp(seat[0]+.15,seat[0]-.03,along),x=lerp(from,-.945,u),wide=.47,across=q*.62,z=clamp(across,-wide,wide),over=max(0,abs(across)-wide)
   const waist=1-smoothstep(u,0,.12),y=cover(x,z)+.055*waist*(1-along)+.007*sin(x*31+z*9)*(1-over)+.006*sin(z*44+x*13)-over*1.55
   rest.set([x,y,bz+z+(over?Math.sign(q)*(.022+.016*sin(x*24)):0)],3*i)
-  spread[2*i]=u;spread[2*i+1]=v;tone.setScalar((.89+.11*sin(x*31+z*9))*(1-.18*exp(-abs(z)*22)-.22*waist)).toArray(rgb,3*i)
+  spread[2*i]=u;spread[2*i+1]=v;tone.setScalar((.89+.11*sin(x*31+z*9))*(1-.18*exp(-abs(z)*22)-.22*waist-.25*exp(-u*14-q*q*5))).toArray(rgb,3*i)
  }
  p.array.set(rest);g.setAttribute('color',new T.BufferAttribute(rgb,3));g.setAttribute('uv',new T.BufferAttribute(spread,2));g.computeVertexNormals()
  const blanket=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:quilt(),roughness:.97,side:T.DoubleSide}));blanket.receiveShadow=true;bed.add(blanket)
@@ -179,6 +194,7 @@ export function verunka(play){
   const grip={shape:'pray',at:palmsAt,along:new V(),back:new V(),touch:touch.palms}
   return ()=>{const a=hips.rotation.y;grip.along.set(.3*cos(a),1,-.3*sin(a));grip.back.set(s*sin(a),0,s*cos(a));return grip}
  })
+ let idle=0
  let pose='rest',down=0,low=0,lean=0,laugh=0,fond=0,mirth=0,turned=.1,watch=null,quick=5,own=[null,null],out=0,reads=0,held=[[0,1,.1],[0,1,.1]]
  right.set(...poses.rest[0]);left.set(...poses.rest[1])
  // Whatever her arms cannot reach she leans over to, `over` says how far her
@@ -206,8 +222,8 @@ export function verunka(play){
   grip(i,what,seconds){if(what==='leaf')what=both[i];own[i]=what;hand.hold(i,what,seconds)},
   // One of the poses, at once without `slowly`.
   hold(id,slowly=true){pose=id;own.fill(null);out=0;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
-  // Laughing shakes her shoulders in short fits, a smile (0 to 1) only lifts her
-  // lips. Without a recorded laugh take the smile, a silent shake looks like fever.
+  // Laughing shakes her shoulders in short fits, a smile (0 to 1) gently lifts
+  // her face and chest. Without a recorded laugh take the smile, a silent shake looks like fever.
   laugh(on){laugh=+on},
   smile(f){fond=f},
   // She turns to the stool at her elbow (1) or to the sill (-1), 0 ends it.
@@ -231,19 +247,26 @@ export function verunka(play){
    if(!bed.visible)return
    const [a,b]=poses[pose],move=pose==='smooth'?.1*sin(t*2.4):0
    const pull=pose==='work'||pose==='map'?quick:5;goalR.set(...a);goalL.set(...b);goalR.x+=move;goalL.x+=move*.9
-   if(pose==='rest'){
+   if(pose==='rest'&&!own[0]&&!own[1]&&!out){
+    // A small smoothing stroke, interrupted immediately by a scripted reach.
+    idle+=dt
+    const f=clamp((idle%10.8-4.1)/2.6,0,1),stroke=sin(PI*f)**2
+    goalR.x+=.094*stroke;goalR.z+=.048*stroke
+    goalR.y+=stroke*(.01+.026*smoothstep(f,.4,.7))
+
     const breath=.004*sin(t*1.58)
     goalR.y+=breath;goalL.y+=breath*.8
     goalR.z+=.007*sin(t*.85)+low*.0017*sin(t*19)
     goalL.x+=.004*sin(t*1.1)
    }
+   else idle=0
    right.x=damp(right.x,goalR.x,pull,dt);right.y=damp(right.y,goalR.y,pull,dt);right.z=damp(right.z,goalR.z,pull,dt)
    left.x=damp(left.x,goalL.x,pull,dt);left.y=damp(left.y,goalL.y,pull,dt);left.z=damp(left.z,goalL.z,pull,dt)
    mirth=damp(mirth,laugh,6,dt);glad=damp(glad,Math.max(laugh,fond),laugh?6:2,dt)
    // Her folded hands rise and sink with her breath, as her shoulders do.
    const sway=.008*sin(t*1.25);palmsAt.set(-2.07+.45*sway,level+.9+.5*sway,bz)
    const open=(pose==='book'||pose==='above')&&!!inHands()
-   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.24*low+lean+sway-.05*mirth+.013*mirth*sin(t*16)*Math.max(0,sin(t*2.7)),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
+   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.28*low+lean+sway+.055*glad-.025*mirth+.013*mirth*sin(t*16)*Math.max(0,sin(t*2.7)),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
    const flat=pose==='map'?held:pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    for(const i of [0,1])hand.hold(i,own[i]??(open?both[i]:pose==='pray'?folded[i]:null),pose==='pray'?.8:.35)
    const backs=Array.isArray(flat[0])?flat:[flat,flat]
@@ -251,7 +274,7 @@ export function verunka(play){
    girl.hands(reach,1,flat);hand.place(backs)
    // Whoever asks for a hand gets where it really is.
    if(own[0]||open||pose==='pray')right.copy(reach[0]).y-=level;if(own[1]||open||pose==='pray')left.copy(reach[1]).y-=level
-   wrap();nape.update(dt,t,aim.copy(watch??to),mirth,watch?reads:0)
+   wrap();nape.update(dt,t,aim.copy(watch??to),glad,watch?reads:0,low)
   }
  }
  return api

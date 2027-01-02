@@ -5,26 +5,44 @@ export function linenSack(parent,x,z,plume){
  const bag=new T.Group(),fill=new T.Group()
  parent.add(bag);bag.position.set(x,0,z);bag.add(fill)
  const rings=[[.16,0],[.225,.03],[.25,.12],[.254,.21],[.24,.31],[.218,.4],[.19,.46],[.194,.5],[.222,.49],[.23,.505],[.225,.55],[.211,.563],[.19,.56],[.174,.54],[.173,.48],[.166,.35],[.001,.3]]
+ // The stitched seam and the cloth share the same wrinkles.
+ function cloth(a,h,r){
+  const fold=sin(9*a+5*h)+.45*sin(15*a-4*h)+.32*sin(22*a+16*h)
+  const slack=sin(4*a+21*h)*sin(PI*h/.56)
+  const radius=r+(.004+.014*h)*fold+.008*slack+.009*sin(2*a+.8)
+  const y=h*(1+.035*sin(3*a)+.019*fold+.012*sin(6*a+1))
+  return {radius,y,fold,slack}
+ }
  const n=96,g=new T.PlaneGeometry(1,1,n,rings.length-1),p=g.attributes.position,colors=[],c=new T.Color()
  rings.forEach(([r,h],j)=>{
   for(let i=0;i<=n;i++){
-   const a=2*PI*i/n,fold=sin(9*a+5*h)+.45*sin(15*a-4*h),seam=Math.abs(sin(a-.46))<.035
-   const radius=r+(.004+.012*h)*fold+(seam?.003:0)
-   p.setXYZ(j*(n+1)+i,radius*sin(a),h*(1+.024*sin(3*a)+.014*fold),radius*cos(a))
+   const a=2*PI*i/n,seam=Math.abs(sin(a-.46))<.035
+   const {radius,y,fold,slack}=cloth(a,h,r),width=radius+(seam?.003:0)
+   p.setXYZ(j*(n+1)+i,width*sin(a),y,width*cos(a))
    c.setHex(j>12?0x765034:j===8||j===9?0xa47748:j>=10?0xeac690:0xc89b66)
-   c.multiplyScalar((seam?.55:1)*(1+.08*fold));colors.push(c.r,c.g,c.b)
+   c.multiplyScalar((seam?.55:1)*(1+.105*fold+.09*slack));colors.push(c.r,c.g,c.b)
   }
  })
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
- bag.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1})))
+ // Uneven warp and weft in a small repeating linen swatch.
+ const swatch=document.createElement('canvas');swatch.width=swatch.height=64
+ const ctx=swatch.getContext('2d')
+ ctx.fillStyle='#fff9eb';ctx.fillRect(0,0,64,64)
+ for(let i=0;i<64;i+=4){
+  ctx.fillStyle=i%12?'#775a3529':'#775a3545'
+  ctx.fillRect(i,0,1.3,64);ctx.fillRect(0,i,64,1)
+ }
+ const weave=new T.CanvasTexture(swatch);weave.wrapS=weave.wrapT=T.RepeatWrapping
+ weave.repeat.set(18,9)
+ bag.add(new T.Mesh(g,new T.MeshStandardMaterial({map:weave,vertexColors:true,side:T.DoubleSide,roughness:1})))
  // Running stitches on the front seam follow the bulge of the cloth.
  const stitch=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshStandardMaterial({color:0xf7d8a1}),20)
  const pin=new T.Object3D()
  for(let i=0;i<20;i++){
   const h=.046+.022*i,a=.46+.01*sin(i*PI/2)
   const j=rings.findIndex(([,y])=>y>=h),[r0,h0]=rings[j-1],[r1,h1]=rings[j]
-  const r=T.MathUtils.lerp(r0,r1,(h-h0)/(h1-h0))+.008+(.004+.012*h)*(sin(9*a+5*h)+.45*sin(15*a-4*h))
-  pin.position.set(r*sin(a),h,r*cos(a));pin.scale.set(.0028,.006,.003)
+  const {radius,y}=cloth(a,h,T.MathUtils.lerp(r0,r1,(h-h0)/(h1-h0))),r=radius+.005
+  pin.position.set(r*sin(a),y,r*cos(a));pin.scale.set(.0028,.006,.003)
   pin.rotation.z=-.42;pin.updateMatrix();stitch.setMatrixAt(i,pin.matrix)
  }
  bag.add(stitch)

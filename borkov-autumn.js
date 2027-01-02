@@ -139,12 +139,12 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
 
  // ---- The room and the yard behind the window.
  function enter(name){
-  hour=name;summer.enter(name);summer.almanac.show(null);room.season(year);out=false;play.put(...bed,0);pos.y=level;girl.eyes(false);girl.watch(null)
+  hour=name;summer.enter(name);summer.almanac.show(null);room.season(year,1,done.has('beseda'));out=false;play.put(...bed,0);pos.y=level;girl.eyes(false);girl.watch(null)
   road.show(false);rosary.show(false);reach(false);girl.hold('rest',false);book('zavrena')
  }
  const window1=[at.window[0]+.06,1.48,at.window[1]-1],glass=yard.home.glass.uniforms
  function outside(name){
-  out=true;outlook=name;summer.leave(name);room.season(year);yard.season(year,name==='dest'||name==='zima'?1:0,name==='podvecer');pilna.show(false);chores.hide();volume.visible=open.visible=false;rosary.money(null);road.show(false);rosary.show(false)
+  out=true;outlook=name;summer.leave(name);room.season(year,1,done.has('beseda'));yard.season(year,name==='dest'||name==='zima'?1:0,name==='podvecer');pilna.show(false);chores.hide();volume.visible=open.visible=false;rosary.money(null);road.show(false);rosary.show(false)
   // How wet or icy the panes are. On the evening before Christmas nobody sees
   // through them until she has breathed a hole.
   const icy=name==='podvecer',[r,g,b]=icy?[.3,.36,.62]:name==='dest'?[.72,.78,.86]:[.95,1,1.08]
