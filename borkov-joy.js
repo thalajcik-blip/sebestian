@@ -5,11 +5,11 @@
 import * as T from 'three'
 import {me} from './summer-scenes.js'
 import {steering} from './summer-steering.js'
-import {masonry} from './brno-masonry.js'
+import {masonry,dice} from './brno-masonry.js'
 import {level,inside} from './borkov-room.js'
 import {name as ve} from './borkov-verunka.js'
 import {flightPlume} from './borkov-feathers.js'
-import {names,sackAt as mouth} from './borkov-guests.js'
+import {names,plume,sackAt as mouth} from './borkov-guests.js'
 import {at,house} from './pastouska.js'
 import {goat} from './goat.js'
 import {chopping} from './chopping.js?voice'
@@ -27,7 +27,7 @@ let planks=null
 export async function timber(){planks=await new T.TextureLoader().loadAsync('journal-art/wood-planks.jpg');planks.colorSpace=T.SRGBColorSpace;planks.wrapS=planks.wrapT=T.MirroredRepeatWrapping;planks.anisotropy=8}
 export const marks=['A','B','C','D','E','F']
 
-export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles,done,changed,ended,pictures}){
+export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles,done,changed,ended,pictures,recall}){
  const {scene,cam,pos,player,scenes,spots,close,shot,put,tell}=play,{room,girl,voice,lady}=summer,{view,views,caseUp}=summer.stage,{stage,cold,area}=late
  const did=new Set(),win=id=>{if(!did.has(id)){did.add(id);audio.discovery(did.size===6&&done.has('kvet'));changed()}}
  const plain=new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
@@ -363,7 +363,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
  let elapsed=0
  scenes.drivi=[
   {end:.5,cut:'out',view:()=>shot([7.2,1.6,-8.3],[9.4,.7,-10.7],.05*play.time,1.2),finish(){put(9.4,-9.86,PI);player.root.userData.booksPacked=won=false}},
-  {mouse:true,end:Infinity,cut:'in',silent:true,offer:'Seknout',begin(){lifted(true);firewood.open()},finish(){lifted(false)},visible(v){firewood.show(v)},press(){firewood.strike()},act(dt){elapsed=dt;player.root.visible=false},view:()=>firewood.update(elapsed,cam)},
+  {mouse:true,end:Infinity,cut:'in',offer:'Seknout',begin(){lifted(true);firewood.open()},finish(){lifted(false)},visible(v){firewood.show(v)},press(){firewood.strike()},act(dt){elapsed=dt;player.root.visible=false},view:()=>firewood.update(elapsed,cam)},
   {end:.45,cut:'in',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],0,1.2),begin(){firewood.clear();stacked(true);put(-.1,house.front+1.2,PI-.5)}},
   {...talk([me,'Marianka má pravdu. Tohle je dar.',1.3,['joy-sebestian',3.82,7.45,2.4]]),cut:'inout',view:()=>shot([1.75,1.35,house.front+2.3],[-.2,.95,house.front+.7],.02*play.time,1.2),finish(){player.root.userData.booksPacked=true;play.land(1.5,-8.7,Math.atan2(-1.5,8.7));win('D')}}
  ]
@@ -569,7 +569,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
    act(dt,t){if(t>2.35){scatter();fly(dt)}crowd.sink(smoothstep(t,2.3,2.9))},
    // Whoever skips the sneeze still finds the feathers in the air.
    finish(){scatter();crowd.sink(1)}},
-  {end:Infinity,mouse:true,silent:true,get skip(){return !won&&play.time>25?'Nechat peří být':''},live:()=>aside2&&asideFor>.5?aside2:undefined,
+  {end:Infinity,mouse:true,get skip(){return !won&&play.time>25?'Nechat peří být':''},live:()=>aside2&&asideFor>.5?aside2:undefined,
    begin(){
     blowing=true;told2=0;aside2=null;puffed=9;waits=0;late.reach(true);panel.hidden=false;aim.hidden=true
     tip.textContent=touch?'Ťukni na pírka a sfoukni je do pytle.':'Klikni na pírka a sfoukni je do pytle.'
@@ -582,6 +582,22 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   {end:.5,cut:'out',view:()=>onNose(9),finish(){expression(0,0);speck.visible=false;stage.quiet=false;bag.set(0);if(won)win('F');late.visiting?cold.visit():cold.wake()}}
  ]
 
+ // Whoever missed it hears in the spring how it was: the same game, then the
+ // room is as he left it. Some down has stayed on the free end of the table for him to notice.
+ const end=scenes.peri.at(-1)
+ scenes.vypravet=[{end:.1,cut:'out',view(){},finish(){recall('zima')}},...scenes.peri.slice(0,-1),{...end,finish(){end.finish();recall('')}}]
+ const down=new T.InstancedMesh(plume(),new T.MeshStandardMaterial({color:0xf3eee2,roughness:.95,side:T.DoubleSide}),26);down.visible=down.frustumCulled=false;scene.add(down)
+ {
+  const toss=dice(77),o=new T.Object3D(),[x,z]=inside.table
+  for(let i=0;i<down.count;i++){
+   const fallen=i>18
+   if(fallen)o.position.set(x-.7+1.5*toss(),level+.012,z+.5+.5*toss());else o.position.set(x-.6+.17*(toss()+toss()-1),level+.772+.02*toss(),z+.04+.3*(toss()-.5))
+   o.rotation.set(-PI/2+.5*(toss()-.5),0,toss()*6.3);o.scale.setScalar(.8+.7*toss());o.updateMatrix();down.setMatrixAt(i,o.matrix)
+  }
+ }
+ const left=()=>last.on&&last.free&&!did.has('F')
+ play.extras.push(()=>{down.visible=left()})
+ spots.unshift({inside:true,near:()=>left()&&close(inside.table[0],inside.table[1]+.75,.95),prompt:()=>'Zeptat se, jak Fanynka kýchla',act(){play.begin('vypravet')}})
  late.offer('peri',{at:[inside.table[0],.86,inside.table[1]+.1],r:.3,get prompt(){return !feathers()?'':late.visiting?'Počkat, až Fanynka kýchne':'Vzpomenout si, jak Fanynka kýchla'},act(){play.begin('peri')}})
 
  }
@@ -613,7 +629,13 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   did,win,restore(ids){for(const id of ids??[])if(marks.includes(id)||id==='G')did.add(id)},list:()=>[...did],
   // Each pastime with its place, for the panel.
   // The look starts at the window and the window leads on, so the panel names the table too.
-  get hint(){return !feathers()?'':late.visiting?'Na stole je zase peří. Podívej se tam. Zpátky vede album.':'Mrkni na stůl s peřím. Pak se podívej z okna, kdo to vrže sněhem.'},
-  get rows(){return [['Podojit kozu Lízu',did.has('A'),'Jaro · dvorek'],['Květ na jeden den',done.has('kvet'),'Jaro · světnice'],['Naučit čížka písničku',did.has('C'),'Podzim'],['Naštípat dříví',did.has('D'),'Léto · dvorek'],['Pomodlit se Anděl Páně',did.has('E'),'Léto · dvorek'],['Honit peří',did.has('F'),'Zima'],['Obrázky v kalendáři',did.has('G'),pictures.stage<2?'Podzim':'Jaro · světnice']]}
+  get hint(){
+   if(last.on&&last.free){
+    const rest=[!done.has('kvet')&&'na květ',!did.has('F')&&'na peří'].filter(Boolean)
+    return rest.length?`Mrkni ${rest.join(' a ')}. Almárka počká.`:''
+   }
+   return !feathers()?'':late.visiting?'Na stole je zase peří. Podívej se tam. Zpátky vede album.':'Mrkni na stůl s peřím. Pak se podívej z okna, kdo to vrže sněhem.'
+  },
+  get rows(){return [['Podojit kozu Lízu',did.has('A'),'Jaro · dvorek'],['Květ na jeden den',done.has('kvet'),'Jaro · světnice'],['Naučit čížka písničku',did.has('C'),'Podzim'],['Naštípat dříví',did.has('D'),'Léto · dvorek'],['Pomodlit se Anděl Páně',did.has('E'),'Léto · dvorek'],['Honit peří',did.has('F'),'Zima nebo jaro'],['Obrázky v kalendáři',did.has('G'),pictures.stage<2?'Podzim':'Jaro · světnice']]}
  }
 }

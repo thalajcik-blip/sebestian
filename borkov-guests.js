@@ -100,10 +100,12 @@ export function guests(play,havelka){
  // ones take short flat steps, a long one would make them bob up and down.
  // amount 0 to 1 lets a walk begin and end softly.
  const pace={rezka:.49,tonca:.525,barusa:.31,fanynka:.36,havelka:.43}
- function walk(id,x,z,yaw,gone,speed,amount=1){
-  const a=all[id],long=2*pace[id];if(!speed)amount=0;if(id==='havelka'){a.stand(x,z,yaw);a.walk(gone*2*PI/long*+!!amount,amount,long);return}
-  if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/long,amount);else g.drape();return}
-  wrapped(women.indexOf(a),true);a.stand(x,z,yaw);a.root.rotation.x=a.root.rotation.z=0;a.stroll(speed?gone:null,amount,long)
+ // `y` is the floor they stand on. It has to be known before the step, because
+ // the hands follow points in the world.
+ function walk(id,x,z,yaw,gone,speed,amount=1,y=0){
+  const a=all[id],long=2*pace[id];if(!speed)amount=0;if(id==='havelka'){a.stand(x,z,yaw,false,y);a.walk(gone*2*PI/long*+!!amount,amount,long);return}
+  if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw,false,y);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/long,amount);else g.drape();return}
+  wrapped(women.indexOf(a),true);a.stand(x,z,yaw,false,y);a.root.rotation.x=a.root.rotation.z=0;a.stroll(speed?gone:null,amount,long)
  }
  function out(){for(const a of Object.values(all)){a.work?.(null);if(women.includes(a))a.stroll(null);a.hands?.(null);a.gaze?.(null);a.root.rotation.x=a.root.rotation.z=0;a.away()}wintry()}
  // Sheepskin and a cap instead of the wide hat.
@@ -111,7 +113,7 @@ export function guests(play,havelka){
 
  // ---- In the room: by the door or at their places on the bench.
  function door(id,z=0,x=2.28,gone=0,amount=0){
-  const a=all[id];walk(id,x,inside.door[1]+z,-PI/2-.12,gone,amount,amount);a.root.position.y=level;if(id==='havelka')wintry()
+  const a=all[id];walk(id,x,inside.door[1]+z,-PI/2-.12,gone,amount,amount,level);if(id==='havelka')wintry()
  }
  function seat(id){
   const a=all[id],x=places[id];if(id==='havelka')return

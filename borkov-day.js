@@ -132,7 +132,9 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  const late=autumn({play:scenes,summer:warm,yard:season,light,touch,audio,done,store,refresh,template:template.root,ended(){late.end();turning=last}})
  const last=spring({play:scenes,summer:warm,late,yard,season,light,touch,audio,done,store,refresh,obstacles,pictures,ended(){refresh();stay.hidden=search.list().length===8&&fun.rows.every(r=>r[1]);dialog.showModal();document.exitPointerLock?.()}})
  part=done.has('slova')?last:done.has('branka')?late:warm
- fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store,pictures,ended(){turning=late}})
+ fun=pastimes({play:scenes,summer:warm,late,last,yard,light,touch,audio,obstacles,done,changed:store,pictures,ended(){turning=late},
+  // Into the winter for one game and back to where he stood.
+  recall(id){bound=id;arrive(change())}})
  search=finds({play:scenes,summer:warm,late,last,audio,done,changed:store,pictures})
  pictures.won=()=>fun.win('G');pictures.onclose=()=>story.onclose()
  // A trial that starts in spring has the eleven of autumn laid, ?kalendar=prosinec those before December.
@@ -181,9 +183,9 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
   // In autumn the player lies in bed, looks around and never walks.
   get lying(){return late.lying},get wary(){return part===warm&&warm.wary},get autumn(){return late.on},// What the air is full of, each loop with its loudness.
   get air(){return part===late?late.air:part===last?last.air:warm.inside?dim:wide},clamp:late.clamp,get tilt(){const t=late.tilt;late.tilt=null;return t},
-  // Music only outdoors and on the way across the blanket, never while somebody
-  // sings and never in the parlour.
-  get tune(){return part.tune},get staged(){return scenes.staged},get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,
+  // Every part names its piece. A step that wants silence says silent:true, as
+  // prayers, the duet, the lesson of the siskin and the answer in spring do.
+  get tune(){return scenes.step?.silent?null:part.tune},get staged(){return scenes.staged},get mouse(){return scenes.mouse},pose:()=>scenes.prayer()??null,
   get indoors(){return late.on?!late.outside:warm.inside},passable:warm.passable,camera:(...a)=>(late.on?late:warm).camera(...a),
   turned:scenes.turned,walk:scenes.walk,leaving(){if(!scenes.busy)scenes.remark('away')},
   toggle(){if(!scenes.busy)button.click()},start:resumed&&part===warm?warm.resume():null,part:warm,late,last,

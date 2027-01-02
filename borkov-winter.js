@@ -207,7 +207,7 @@ export function winter(stage){
   almanac.shut(f);almanac.show([at[0],level+at[1],at[2]],.95*(1-drop));almanac.root.rotation.y-=.1*drop;return at
  }
  const calm=new V(),calmed=new V()
- const shutting=()=>({end:3.1,silent:true,
+ const shutting=()=>({end:3.1,
   begin(){girl.hold('work');girl.grip(1,'leaf');girl.grip(0,folding,.4);audio.packSound('page')},
   act(dt,t){
    const f=smoothstep(t,.4,1.5),drop=smoothstep(t,1.7,2.7),at=s=>t>=s&&t-dt<s
@@ -229,7 +229,7 @@ export function winter(stage){
  let tried=false
  const unshared=()=>[
   stage.fetching(),
-  {end:2.4,silent:true,begin(){stage.book('otevrena');girl.hold('book');audio.packSound('page')},view:()=>sight(-1.9,.845,bz,.05*smoothstep(play.time,0,2))},
+  {end:2.4,begin(){stage.book('otevrena');girl.hold('book');audio.packSound('page')},view:()=>sight(-1.9,.845,bz,.05*smoothstep(play.time,0,2))},
   {...talk([ve,'Nechci číst sama.',.7,['invite-barusa',3.78,5.25,6.2]]),begin(){stage.astray=true;girl.watch(target.set(-1.6,level+1.33,1.6))},view:()=>stage.toHer(),finish(){stage.astray=false;girl.watch(null)}},
   stage.fetching(true),
   {end:.1,view:()=>sight(-1.7,1.05,1.7),finish(){tried=true;settle(-1.62,-.02)}}
@@ -430,7 +430,7 @@ export function winter(stage){
  // She has the open book in her hands before we see her for the first time.
  const opened=()=>{stage.astray=true;girl.lie(true);stage.book('nad');girl.hold('above',false);girl.watch(seated2)}
  const reading={
-  mouse:true,end:Infinity,get skip(){return phase2==='ask'?'':'Přeskočit'},press(){if(phase2!=='ask'){audio.voices?.stop();at2=99}},
+  mouse:true,end:Infinity,silent:true,get skip(){return phase2==='ask'?'':'Přeskočit'},press(){if(phase2!=='ask'){audio.voices?.stop();at2=99}},
   live:()=>phase2==='ask'&&wonders?at2>.3&&at2<2.1?how:undefined:heard?at2<heard.end?heard.lines.findLast(([t])=>at2>=t):undefined:(phase2==='read'||phase2==='dull')&&at2<spokeFor?[0,ve,storm[part].text,voiceOf(part,chosen)]:undefined,
   singing:n=>n===names.havelka&&yawn>.5&&yawn<2.2,
   begin(){part=0;waves=0;still=false;ruled=new Set();opened();stage.reach(true);opens()},
@@ -499,8 +499,8 @@ export function winter(stage){
   // Baruša cannot read, so she has to be shown. That is what the three ways are for.
   {...talk([names.barusa,'Čti tak, ať to vidím, děvenko. Já na písmenka nemám.',.3,['storm-story',0,4.45,-2.9]],[ve,'Tak já vám to ukážu hlasem. Když fouká, čtu nahlas. Když někdo spí, potichu.',.2,['storm-story',4.5,10.82,4.4]],[ve,'A když se máte bát, co bude, chvíli počkám.',.5,['storm-story',10.9,14.6,4.4]]),begin(){opened();crowd.feel('work')},view:who=>who===names.barusa?close('barusa',.02*play.time):stage.toHer()},
   reading,
-  // What the men in the boat asked each other.
-  {...talk([ve,'Pak se jich zeptal: „Proč se tak bojíte?“',.6,['storm-story',40.02,42.85,4.9]],[ve,'A oni si v té tiché lodičce šeptali: „Kdo to je, že ho poslouchá i vítr a moře?“',2,['storm-story',43.12,49.15,6.8]]),begin(){stage.astray=true;crowd.feel('listen')},act(dt,t){if(t<9)girl.read(lines2(t));else girl.watch(seated2)},finish(){stage.astray=false},view:(who,t)=>t<3.6?stage.near():together(.03*play.time)},
+  // What the men in the boat asked each other. Still without music, as the storm.
+  {silent:true,...talk([ve,'Pak se jich zeptal: „Proč se tak bojíte?“',.6,['storm-story',40.02,42.85,4.9]],[ve,'A oni si v té tiché lodičce šeptali: „Kdo to je, že ho poslouchá i vítr a moře?“',2,['storm-story',43.12,49.15,6.8]]),begin(){stage.astray=true;crowd.feel('listen')},act(dt,t){if(t<9)girl.read(lines2(t));else girl.watch(seated2)},finish(){stage.astray=false},view:(who,t)=>t<3.6?stage.near():together(.03*play.time)},
   {...talk([names.havelka,'To je všechno? Dál tam nic není?',.2,['after-reading',.03,2.72,-0.2]],[ve,'Je. Zítra.',.5,['after-reading',2.78,4.98,4]],[names.havelka,'Zítra? Já do rána neusnu, dokud nevím, kam dopluli.',.2,['after-reading-2',0,4.12,-1.5]],[ve,'Na druhý břeh. A tam už na ně někdo čekal.',.6,['after-reading-2',4.2,8.9,3.7]],[names.rezka,'Kdo?',.4,['after-reading-2',8.92,9.7,-3.2]],[ve,'To povím zítra. Ať máte proč přijít.',.9,['after-reading-2',9.78,12.66,4.5]],[names.barusa,'A já si celý život myslela, že jsem hloupá. Já to celé viděla.',.7,['after-reading',5,10.75,4.4]],[names.fanynka,'Maminko, já se chci taky naučit číst.',1.2,['fanynka-read',.1,3.5,2.8]]),
    // The book sinks to her lap while we look at him. It stays in her hands.
    begin(){stage.book('otevrena');girl.hold('book',false);crowd.feel('listen')},view(who){if(who===names.havelka)byDoor();else if(who===names.barusa)close('barusa',.02*play.time*.3);else if(who===names.fanynka)close('fanynka');else if(who===names.rezka)close('rezka');else stage.near()}},

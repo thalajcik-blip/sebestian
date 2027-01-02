@@ -17,13 +17,14 @@ export function pastoral(ctx,sounds,tunes,file='morning-pastoral.mp3',length=0,{
  return {effects,update,get volume(){return ready?level.gain.value:null}}
 }
 // Several pieces of which one sounds at a time, picked by its name in place of
-// solo, any other solo is silence. tracks holds the file and the length of its loop. Only one is
+// solo, any other solo is silence. tracks holds the file, the length of its loop
+// and, for a piece that lies under long talks, its two loudnesses. Only one is
 // kept in memory: it goes when another starts or after a minute of silence.
 export function medley(ctx,sounds,tunes,tracks,hushed=.04){
  const effects=listener(ctx,sounds)
  let one=null
  function open(name){
-  const level=ctx.createGain(),[file,length]=tracks[name],next={name,level,follow:follower(ctx,effects,hushed),source:null,gone:false}
+  const level=ctx.createGain(),[file,length,under=hushed,full]=tracks[name],next={name,level,follow:follower(ctx,effects,under,full),source:null,gone:false}
   level.gain.value=0;level.connect(tunes)
   track(ctx,file,length,level,()=>!next.gone).then(source=>{next.source=source})
   return next
@@ -66,7 +67,8 @@ async function track(ctx,file,length,level,wanted=()=>true){
  }catch(err){console.warn('Music unavailable',file,err);return null}
 }
 // Holds the music under whatever else can be heard.
-function follower(ctx,effects,hushed){
+// `hushed` is its loudness under a voice, `full` the most it ever has.
+function follower(ctx,effects,hushed,full=.126){
  const samples=new Float32Array(effects.fftSize)
  let hold=0,target=0
  return (level,solo,bell,speaking)=>{
@@ -75,7 +77,7 @@ function follower(ctx,effects,hushed){
   let peak=0
   for(let i=0;i<samples.length;i++)peak=Math.max(peak,Math.abs(samples[i]))
   // Hold through the gaps between footsteps and short clusters of calls.
-  const next=solo?0:speaking?hushed:bell?.017:peak>.15?.038:peak>.055?.065:peak>.014?.088:peak>.004?.108:.126
+  const next=solo?0:speaking?hushed:Math.min(full,bell?.017:peak>.15?.038:peak>.055?.065:peak>.014?.088:peak>.004?.108:.126)
   if(next<target||now>=hold&&next!==target){
    level.gain.setTargetAtTime(next,now,solo==='room'?.35:next<target?.043:.55)
    target=next

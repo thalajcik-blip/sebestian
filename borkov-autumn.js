@@ -105,7 +105,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   return {shape:'book',at:p,along:a,back:b.negate(),touch:spotOn.book}
  }
  // She takes the book from the stool, or puts it back (`away`). The eyes go along.
- const fetching=(away=false)=>({end:2.1,silent:true,
+ const fetching=(away=false)=>({end:2.1,
   begin(){book('klin');lapped(away?1:0);girl.hold('work');girl.point([-1.99,.76,bz+.19]);girl.reach(true);girl.grip(1,under,away?.4:.7)},
   act(dt,t){const f=away?1-smoothstep(t,.35,1.5):smoothstep(t,.75,1.95);lapped(f);if(away&&t>1.55&&t-dt<=1.55){audio.packSound('close');girl.hold('rest')}},
   view(){const f=away?1-smoothstep(play.time,.1,1.3):smoothstep(play.time,.75,2);sight(lerp(-2.02,-1.88,f),lerp(.6,.72,f),lerp(inside.side[1],bz-.03,f),.02)},
@@ -271,13 +271,14 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const walking=(from,to,after)=>({mouse:true,end:Infinity,live:()=>road.cue(),get skip(){return 'Přeskočit'},press(){road.skip()},
   begin(){reach(true);astray=true;girl.watch(lap);book('');road.start(from,to,()=>play.next());if(from)road.raise(true,false)},visible(v){reach(v)},act(dt){road.update(dt)},view(){girl.eyes(true);road.view()},finish(){road.stop();reach(false);astray=false;after?.()}})
  const unfolding={end:2.8,begin(){girl.hold('book');audio.packSound('page');road.show(true);road.raise(false,false);road.unfold(0);book('klin')},act(dt,t){volume.position.lerp(target.set(-1.5,level+.74,bz),1-Math.exp(-dt*5));if(t>.7)volume.visible=false;road.unfold(smoothstep(t,.55,2.1));if(t>1)road.raise(true);road.update(dt)},view:()=>{girl.eyes(true);road.view()},finish(){road.unfold(1);audio.packSound('page')}}
+ // The journey only holds its breath here, so no other piece comes in between.
  const listener=()=>[
   // The needle by the oven stays in the air, and her mother asks in that same shot.
   {end:1.9,begin(){quiet=true;road.raise(false,false);road.update(0);girl.hold('rest')},view:()=>toMother(2.3*smoothstep(play.time,.1,1.9))},
   {...talk([mother,'A co bylo dál?',.2,['listener',0.04,1.28,2]],[ve,'Vy posloucháte?',.2,['listener',1.34,2.78,2.6]],[mother,'Já látám. Tak co bylo dál?',.3,['listener',2.82,5.5,2.5]]),view:who=>who===mother?toMother(2.3):toHer()},
   {end:.5,cut:'out',view:()=>toMother(2.3),finish(){sit('stolicka','latani');quiet=true;voice.click('bead',1.4);save('posluchac')}},
   {...talk([mother,'A potopili se?',.3,['listener-2',0,1.9,0.3]],[ve,'Kdyby se utopili, končila by kniha v půlce.',.4,['listener-2',2.1,5.95,2.8]],[mother,'Nesměj se a čti.',1.2,['listener-2',6.1,8.82,2.8]]),cut:'in',view:both}
- ]
+ ].map(s=>Object.assign(s,{silent:true}))
  const rest=()=>[walking(4,5),
   {end:.5,cut:'out',view:()=>{girl.eyes(true);road.view()},finish(){road.show(false);book('zavrena');girl.hold('rest',false);room.look(hour='podzim');save('mapa');quiet=false}},
   {...talk([mother,'Tak daleko jsem ještě nebyla.',['listener',5.66,7.64,9]],[ve,'Já taky ne. A bolely mě u toho prsty, ne nohy.',.6,['listener',7.7,11.77,4.2]]),cut:'in',view:between,finish(){settle(-.95,-.22)}}]
@@ -430,9 +431,13 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   // The spring is told by Šebestián again. Nothing of her stage stays behind.
   end(){room.tidy();girl.onBlanket(false);on=out=visiting=false;reach(false);pilna.show(false);chores.hide();rosary.money(null);road.show(false);rosary.show(false);cold.end();girl.eyes(false);girl.watch(null);dog.root.visible=true;dog.root.position.y=0},
   get on(){return on},get outside(){return out},get lying(){return on&&!out&&!play.busy},get air(){return year==='zima'?cold.air(out):airs[out?'venku':hour]??none},
-  // The finger walks to music, before Jerusalem it falls silent. In winter only
-  // the yard has some, on the morning when the cow leaves there is none.
-  get tune(){return year==='zima'?out?'winter':null:road.phase==='idle'||road.phase==='stop'&&road.next===4?null:'journey'},
+  // The finger walks to music, before Jerusalem it falls silent. The quarrel in
+  // the night and the morning when the cow leaves have none.
+  get tune(){
+   if(year==='zima')return !out&&hour==='beseda'?'evening':'winter'
+   if(road.phase!=='idle')return road.phase==='stop'&&road.next===4?null:'journey'
+   return out||hour==='noc'?null:'parlour'
+  },
   get name(){return names[hour]??''},
   // From the end of the summer, or after a reload.
   begin(){

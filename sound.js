@@ -116,7 +116,7 @@ export function soundscape(trees,audioContext,spring=false,chapterScore=null,voi
   tunes=volume(ctx,'music',master)
   talk=volume(ctx,'voices',master)
   speech=narrator(ctx,talk,location.search.includes("stats"))
-  score=chapterScore??(cottage?medley(ctx,sounds,tunes,{yard:['chapter-five-music-yard.mp3',177.1],journey:['chapter-five-music-journey.mp3',177.1],winter:['chapter-five-music-winter.mp3',140]}):town?pastoral(ctx,sounds,tunes,'chapter-four-music-square.mp3',170.526):voices?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
+  score=chapterScore??(cottage?medley(ctx,sounds,tunes,{yard:['chapter-five-music-yard.mp3',177.1],journey:['chapter-five-music-journey.mp3',177.1],winter:['chapter-five-music-winter.mp3',140],parlour:['chapter-five-music-room.mp3',120,.07,.1],evening:['chapter-five-music-evening.mp3',54.5455,.058,.085]}):town?pastoral(ctx,sounds,tunes,'chapter-four-music-square.mp3',170.526):voices?pastoral(ctx,sounds,tunes,'chapter-two-music.mp3',101.807):pastoral(ctx,sounds,tunes))
   // The jail of chapter IV has a quiet track of its own.
   if(town)cellar=pastoral(ctx,sounds,tunes,'chapter-four-music-jail.mp3',160,{waits:true,hushed:.05})
   chapterScore?.output.connect(master)

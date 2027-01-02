@@ -399,8 +399,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {memory:memories.satek,voice:['memory-veronika',0,18.5,3.4],end:20,finish(){done.add('satek')}},
   sound({...talk([me,'A jak dlouho už ležíš?',['mistake',0,1.9,4.6]],[ve,'Kulhám od narození. A od třinácti mě bolí všechny klouby. Někdy obejdu dům. Většinou ne.',['mistake',1.94,9.03,4]],[me,'To máš velký dar od Boha. Nes trpělivě svou trnovou korunu a Pán Bůh ti dá v nebi zlatou.',.2,['mistake',9.07,16.19,3.4]]),view:standing},[.6,twitter],[9.1,twitter]),
   // She smooths the blanket and the siskin falls silent.
-  {end:2.2,begin(){girl.hold('smooth');voice.bed(1)},view:()=>views.ruce()},
-  {...talk([ve,'To mi říkají všichni, strýčku.',.3,['mistake',16.23,18.5,3.6]],[ve,'A pak vstanou a jdou domů.',.4,['mistake',18.7,20.8,7.5]]),view:()=>views.onaDetail(),finish(){girl.watch(window1)}},
+  {end:2.2,silent:true,begin(){girl.hold('smooth');voice.bed(1)},view:()=>views.ruce()},
+  {...talk([ve,'To mi říkají všichni, strýčku.',.3,['mistake',16.23,18.5,3.6]],[ve,'A pak vstanou a jdou domů.',.4,['mistake',18.7,20.8,7.5]]),silent:true,view:()=>views.onaDetail(),finish(){girl.watch(window1)}},
   {end:4,offer:'',press(){},silent:true,view:()=>views.siroko()},
   {mouse:true,end:Infinity,silent:true,begin(){asked=new Set();offer()},finish(){ask.hide();answer=null;girl.watch(null)},visible:v=>ask.visible(v),live:()=>answer?.lines.findLast(([t])=>since>=t),
    get skip(){return answer?'Přeskočit odpověď':''},press(){if(answer){since=answer.end;audio.voices?.stop()}},act(dt){if(answer){girl.watch(since>answer.lines[1][0]-.3?null:window1);if((since+=dt)>=answer.end){girl.watch(window1);offer()}}},
@@ -578,7 +578,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   // The camera stays with him, as he was speaking last.
   {end:Infinity,offer:'Pomodlit se spolu',pose:sits,view:()=>views.on()},
   {end:.45,cut:'out',pose:sits,view:()=>views.on(),finish(){player.root.userData.floor=false}},
-  {end:2.4,cut:'in',begin(){player.root.userData.booksPacked=false;room.pushed([-.62,.36]);put(...inside.kneel,way,level);girl.hold('pray')},pose:()=>playing(true),view:()=>songViews.modlitba()},
+  {end:2.4,silent:true,cut:'in',begin(){player.root.userData.booksPacked=false;room.pushed([-.62,.36]);put(...inside.kneel,way,level);girl.hold('pray')},pose:()=>playing(true),view:()=>songViews.modlitba()},
   {mouse:true,end:Infinity,silent:true,singing:tune.singing,live:()=>tune.cue(),pose:()=>playing(),
    begin(){document.body.classList.add('singing');tune.start(rounds,[ve])},finish(){document.body.classList.remove('singing');tune.stop();girl.smile(0);store()},visible:v=>tune.visible(v),
    get skip(){return tune.mode==='listen'?'Dál':tune.free?'Přestat hrát':'Přeskočit písničku'},press(){if(tune.free)play.next();else tune.skip()},
@@ -589,7 +589,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {...talk([me,'Pane Bože, děkujeme, že jsem našel já ji a ona mě.',.2,['thanks',8,12.05,8.5]],[ve,'A ať se jednou setkáme v nebi. Tam budu já ta rychlejší.',.8,['thanks',12.12,16.14,4]]),silent:true,pose:()=>playing(true),
    // The prayer is over: her hands come apart before she speaks.
    act(dt,t){if(t>=3.5&&t-dt<3.5)girl.hold('rest')},view:who=>songViews[who]()},
-  {end:.6,cut:'out',pose:()=>playing(true),view:()=>songViews.modlitba(),finish(){room.pushed();instrument.root.visible=false;done.add('modlitba');store()}},
+  {end:.6,silent:true,cut:'out',pose:()=>playing(true),view:()=>songViews.modlitba(),finish(){room.pushed();instrument.root.visible=false;done.add('modlitba');store()}},
   {end:2.4,cut:'in',begin(){caseUp();room.look('sero');girl.hold('rest',false);lay();put(...stand,toHer,level);audio.packSound('case-back')},view:()=>views.siroko()},
   ...promise()
  ]}
@@ -682,7 +682,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   waiting(){done.has('branka')?lady.away():lady.stand(...gateAt,PI)},
   get away(){return away},
   // Verunka sings until she calls her dog, and again when he leaves.
-  get tune(){return indoors||!done.has('okno')||scenes.branka.includes(play.step)?null:'yard'},
+  get tune(){return scenes.branka.includes(play.step)?null:indoors?'parlour':done.has('okno')?'yard':null},
   passable:room.passable,camera:(yaw,pitch,view)=>room.camera(pos,cam,yaw,pitch,view),
   openCase(){shelf.look();audio.voices?.say('books',10.7,14.2,1.2)},
   // The spring plays in the same yard and room.

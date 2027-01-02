@@ -223,21 +223,22 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   }
   crowd.light();if(floor(t/.46)!==floor((t-dt)/.46))audio.contact({x:0,y:0,z:0},0,floor(t/.46)%2?1:-1,0,.17-.018*t,'steps-dirt')
  }
+ // No music from here on until the answer has been heard.
  const why=()=>[
   {end:.1,cut:'out',pose:sits,view:()=>plenty(.03),finish(){homeward()}},
-  {end:6.4,cut:'inout',silent:true,skip:'Přeskočit',lines:[[3.7,narrator,'Sousedé se rozešli domů.',['spring-homeward',.1,2.1,2]]],live(){return play.time>3.7&&play.time<5.9?this.lines[0]:undefined},act(dt,t){leaving(dt,t)},view:()=>fromRoad(.05*play.time)},
+  {end:6.4,cut:'inout',skip:'Přeskočit',lines:[[3.7,narrator,'Sousedé se rozešli domů.',['spring-homeward',.1,2.1,2]]],live(){return play.time>3.7&&play.time<5.9?this.lines[0]:undefined},act(dt,t){leaving(dt,t)},view:()=>fromRoad(.05*play.time)},
   // The same cottage in the evening, its yard is empty and the window lit.
-  {end:5.9,cut:'inout',silent:true,skip:'Přeskočit',lines:[[1,narrator,'A ve světnici zůstali jen ti, kdo si ještě měli co říct.',['spring-homeward',2.5,6.45,2]]],live(){return play.time>1&&play.time<5.2?this.lines[0]:undefined},begin(){for(const [id] of goers)all[id].away();for(const a of small)a.away();light.set(hour='navecer');yard.glow(1)},view:()=>fromRoad(.31+.05*play.time,true),finish(){indoors('navecer');seated()}},
-  {end:2.6,cut:'in',silent:true,pose:sits,view:two},
+  {end:5.9,cut:'inout',skip:'Přeskočit',lines:[[1,narrator,'A ve světnici zůstali jen ti, kdo si ještě měli co říct.',['spring-homeward',2.5,6.45,2]]],live(){return play.time>1&&play.time<5.2?this.lines[0]:undefined},begin(){for(const [id] of goers)all[id].away();for(const a of small)a.away();light.set(hour='navecer');yard.glow(1)},view:()=>fromRoad(.31+.05*play.time,true),finish(){indoors('navecer');seated()}},
+  {end:2.6,cut:'in',pose:sits,view:two},
   {...talk([me,'Slíbil jsem ti Vánoce, Verunko. A nepřišel jsem.',1,['answer',0,4.32,5.6]],[ve,'Já vím. Bylo mi smutno. A pak jsem zazvonila.',1.2,['answer',4.45,8.4,3.7]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   {...talk([me,'Slíbil jsem ti, že na něco přijdeme. K čemu tu jsi.',1.1,['answer',8.5,12.52,2.9]],[ve,'Oni mají ruce. Já mám oči.',.9,['answer',12.62,14.98,1.3]],[me,'A dohromady jste celý člověk.',1.2,['answer',15.06,17.64,6.2]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   // Her hands speak first.
   {end:1.5,pose:sits,begin(){girl.hold('smooth');voice.bed(1,.8)},view:()=>views.ruce()},
   {...talk([ve,'Bolí to pořád, strýčku.',1.2,['answer',17.68,19.5,2.8]],[me,'Já vím.',1.3,['answer',19.6,20.55,11]],[ve,'Ale už u toho nejsem sama.',1.4,['answer',20.58,22.34,1.6]]),pose:sits,act(dt,t){if(t>3)girl.hold('rest')},view:who=>who===ve?views.onaDetail():views.on()},
   // Six seconds of nothing. Only the siskin says something, once.
-  {end:6,silent:true,pose:sits,view:two,act(dt,t){if(t>3.2&&t-dt<=3.2)tsooee()}},
+  {end:6,pose:sits,view:two,act(dt,t){if(t>3.2&&t-dt<=3.2)tsooee()}},
   {end:.5,cut:'out',pose:sits,view:two,finish(){save('kcemu');free()}}
- ]
+ ].map(s=>Object.assign(s,{silent:true}))
  // He gets up. The case waits on the floor, the flower in the window.
  function free(){play.land(...stand,toHer);pos.y=level;caseDown();girl.hold('rest',false);girl.watch(null)}
  const idle=()=>on&&summer.inside&&done.has('kcemu')&&!done.has('domu')
@@ -256,7 +257,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  const oneDay=()=>[
   {end:.4,cut:'out',view:()=>views.siroko(),finish(){seated()}},
   {end:2.6,cut:'in',pose:sits,begin:point,view:toFlower},
-  {mouse:true,end:Infinity,silent:true,pose:sits,get skip(){return flower.prompt},press(){flower.press()},live:()=>flower.cue(),
+  {mouse:true,end:Infinity,pose:sits,get skip(){return flower.prompt},press(){flower.press()},live:()=>flower.cue(),
    begin(){late.reach(true);flower.start(()=>play.next())},visible(v){late.reach(v)},view:()=>flower.view(clock),finish(){flower.stop();late.reach(false)}},
   {...talk([me,'A zítra uvadne.',.6,['flower',5.9,7.75,3.6]],[ve,'Zítra. Ale dneska ji viděl celý Borkov.',1.2,['flower',7.78,11.25,3.1]]),pose:sits,begin(){girl.hold('rest')},view:who=>who===me?flower.view(clock,1.5):views.ona(),finish(){girl.watch(null)}},
   {end:.5,cut:'out',pose:sits,view:()=>views.ona(),finish(){save('kvet');free()}}
@@ -385,7 +386,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   pause(){on=false;away();caseUp();flower.show(false);sheetOf.visible=false;girl.watch(null);girl.hold('rest',false);lady.away();late.book('');play.remarks.away=before},
   get air(){return hour==='jaro'?summer.inside?morning.in:morning.out:summer.inside?evening.in:evening.out},
   // Not at the gate, where he says he is sorry, nor under the song on the road.
-  get tune(){return summer.inside||hour!=='jaro'||scenes.pozde.includes(play.step)?null:'yard'},get name(){return hour==='jaro'?'Jaro · ráno':'Jaro · podvečer'},get beads(){return beads},
+  get tune(){return summer.inside?'parlour':hour!=='jaro'||scenes.pozde.includes(play.step)?null:'yard'},get name(){return hour==='jaro'?'Jaro · ráno':'Jaro · podvečer'},get beads(){return beads},
   hint(){
    if(!done.has('jaro'))return 'Jaro.'
    if(!done.has('pozde'))return 'V brance stojí paní Pilná.'
