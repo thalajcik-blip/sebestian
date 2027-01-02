@@ -491,9 +491,11 @@ export async function walker(scene,contact,onProgress,young=false,dress){
   const supportWeight=rest*(1-(pull?.reach||pull?.kneel||0))
   const upright=!action&&!pull
   const leaning=action?.leanIn
+  // `stand` 0 to 1 lets a staged pose begin and end as straight as he stands.
+  const tall=.065+.038*pace+.016*load+.048*run
   const lean=leaning ? (young?.017:.13)+bendDown :
-   young ? .017+.032*pace+.083*run+(pull?.crank?.098*pull.reach:0):upright ? .065+.038*pace+.016*load+.048*run:
-   .94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight
+   young ? .017+.032*pace+.083*run+(pull?.crank?.098*pull.reach:0):upright ? tall:
+   T.MathUtils.lerp(.94*bendDown+.115+.037*pace+.038*load+.024*run+.093*supportWeight,tall,pull?.stand||0)
   torso.position.set(.026*shift+.022*load,.92-drop-.29*bendDown+.003*sin(clock*2.35),0)
   torso.rotation.set(lean,-.06*swing,-.033*shift-.082*load)
   if(action?.twist)torso.quaternion.premultiply(directionQuat.setFromAxisAngle(up,action.twist))

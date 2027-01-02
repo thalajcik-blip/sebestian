@@ -159,10 +159,14 @@ export function verunka(play){
   // Shown to somebody else, her palms are behind it and the thumbs in front.
   const away=N.dot(aim.setFromMatrixPosition(e).sub(front))>0;if(away)X.negate()
   // A sheet of paper lies between the thumb and the fingers and the palm stays
-  // outside: beside it while she reads, under its lower edge while she shows it.
+  // outside, beside it. A picture she shows stands in her fist.
+  if(!flat&&away){
+   o.at[i].setFromMatrixPosition(e).addScaledVector(U,.01-low)
+   return {shape:'show',at:o.at[i],along:o.a[i].copy(U).multiplyScalar(.2).addScaledVector(X,-s),back:U.negate(),touch:touch.show}
+  }
   if(!flat){
-   o.at[i].setFromMatrixPosition(e).addScaledVector(X,s*(half-(away?.042:.018))).addScaledVector(U,away?.016-low:-.4*low).addScaledVector(N,-behind)
-   return {shape:'sheet',at:o.at[i],along:o.a[i].copy(U).multiplyScalar(away?.97:.375).addScaledVector(X,-(away?.24:.927)*s),back:N.negate(),touch:touch.sheet}
+   o.at[i].setFromMatrixPosition(e).addScaledVector(X,s*(half-.016)).addScaledVector(U,-.4*low).addScaledVector(N,-behind)
+   return {shape:'sheet',at:o.at[i],along:o.a[i].copy(U).multiplyScalar(.375).addScaledVector(X,-.927*s).addScaledVector(N,-.07),back:N.negate(),touch:touch.sheet}
   }
   o.at[i].setFromMatrixPosition(e).addScaledVector(X,s*(half-(away?.028:.05))).addScaledVector(U,-low).addScaledVector(N,-behind)
   return {shape:'card',at:o.at[i],along:o.a[i].copy(U).multiplyScalar(.9).addScaledVector(X,-.44*s),back:N.negate(),touch:touch.leaf}

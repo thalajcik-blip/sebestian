@@ -92,9 +92,10 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
   // A real step by the distance covered, null ends it. Call it once while the
   // chapter loads, because it gives her skirt a shader of its own.
   let hem=null
-  a.stroll=(gone,amount=1)=>{
-   work??=labour(v.root);hem??=skirt(v.root);const phase=gone===null?0:gone*2*Math.PI/cycle
-   work.release();work.walk(phase/(2*Math.PI),gone===null?0:amount,cycle);work.apply();hem(phase,gone===null?0:amount)
+  // `long` is the ground covered in two steps, short for an old woman.
+  a.stroll=(gone,amount=1,long=cycle)=>{
+   work??=labour(v.root);hem??=skirt(v.root);const phase=gone===null?0:gone*2*Math.PI/long
+   work.release();work.walk(phase/(2*Math.PI),gone===null?0:amount,long);work.apply();hem(phase,gone===null?0:amount)
   }
   return a
  }

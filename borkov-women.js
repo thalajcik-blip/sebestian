@@ -32,7 +32,7 @@ const faces={
   bone:[.06,1.655,.017,.006],hollow:[.053,1.612,.022,-.0075],brow:[-.0005,-.003,-.001,-.002,1.1],
   iris:0x5f7480,skin:[.97,.91,.86],flush:-.13,ring:.18,pale:.6,hair:0x2b221f,age:.42},
  // Short and round: open eyes farther apart, a small turned-up nose, full lips.
- rezka:{heights:[1.555,1.6,1.6425,1.674,1.702],widths:[1.16,1.13,1.08,1.07,1.02,.98],
+ rezka:{head:.89,heights:[1.555,1.6,1.6425,1.674,1.702],widths:[1.16,1.13,1.08,1.07,1.02,.98],
   eye:[1.07,1.2,.002,-.0005,.001],nose:[1.08,-.0035,.0012,-.0015],lips:[1.06,1.22,.0028,.001],chin:-.001,
   bone:[.047,1.636,.023,.0065],brow:[.0005,.001,.0035,-.001,.75],
   iris:0x59633a,skin:[1.03,.96,.9],flush:.12,ring:0,pale:.1,hair:0x7a3f1e,age:.08},
@@ -241,8 +241,9 @@ function barusa(root,body,head){
   return [d.x*.13*fold*(1-.16*low*(1-back)),.134+d.y*(d.y>0?.166:.17+.03*back)*fold,-.014+d.z*(.16+.018*back)*fold]
  },grey,'kerchief')
  const k=pieces()
- k.ball(dark,0,-.03,.09,.019,.016,.015,12)
- for(const s of [-1,1])k.sheet(dark,6,12,(u,t)=>{const w=(.016+.05*t)*(u-.5);return [s*(.006+.05*t)+w,-.038-.1*t-.012*abs(u-.5)*t,.088+.03*sin(PI*.6*t)+.006*sin(u*7)]})
+ // The knot lies on the neckerchief also when she bends her head.
+ k.ball(dark,0,-.018,.114,.017,.014,.013,12)
+ for(const s of [-1,1])k.sheet(dark,6,12,(u,t)=>{const w=(.016+.05*t)*(u-.5);return [s*(.006+.05*t)+w,-.024-.085*t-.012*abs(u-.5)*t,.113+.05*t+.02*sin(PI*.6*t)+.006*sin(u*7)]})
  k.build(head,'kerchief-knot')
  for(const s of [-1,1])root.getObjectByName('sleeve'+s).material=tailored(woven({color:0x5a5662}),'sleeve',true)
  root.getObjectByName('collar').visible=false
@@ -252,6 +253,8 @@ const dress={pilna,rezka,barusa}
 export function own(root,id){
  const face=root.getObjectByName('head'),head=face.parent,body=root.getObjectByName('shirt').parent,o=faces[id]
  features(face,o);aged(face,o.age);dress[id](root,body,head)
+ // The round face of Rézka would be a third wider than the others on the bench.
+ if(o.head)head.scale.multiplyScalar(o.head)
  // The hands are as old and weathered as the face.
  const [r,g,b]=o.skin
  for(const s of [-1,1])root.getObjectByName('forearm'+s).parent.traverse(m=>{

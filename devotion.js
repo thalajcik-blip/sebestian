@@ -152,6 +152,8 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   staff.position.lerp(local.set(.41,tipRadius,.105),place)
   staff.quaternion.slerp(floorRotation,place)
   staff.position.y+=.105*sin(PI*place)
+  // For a moment it may go over to the other hand, by metres in his own frame.
+  if(action.cane)staff.position.add(local.set(...action.cane))
   keepTipAboveGround()
   for(const [side,arm] of [[-1,right],[1,left]]){
    const {palm}=arm
@@ -209,7 +211,7 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   }
   if(action.fingers)for(const [i,arm] of [right,left].entries())if(lent[i]){
    lent[i].position.copy(arm.palm.position);lent[i].quaternion.copy(arm.palm.quaternion)
-   action.fingers[i].forEach((f,j)=>{lent[i].morphTargetInfluences[j]=f})
+   lent[i].morphTargetInfluences.forEach((_,j,all)=>{all[j]=action.fingers[i][j]??0})
   }
   if(!action.instrument)return
   fingers.morphTargetInfluences[0]=0

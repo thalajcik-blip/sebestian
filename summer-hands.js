@@ -17,6 +17,9 @@ const fingers=[
 ]
 // Bends of the three joints from the index to the little finger, then the
 // thumb as points.
+// Fingers and thumb of a hand that holds a sheet of paper.
+const paper={bends:[[.07,.03,.03],[.07,.03,.03],[.08,.03,.03],[.1,.03,.03]],
+ thumb:[[.012,.02,.009],[.037,.04,.022],[.066,.048,.032],[.095,.049,.0268]],nail:[0,-1,0]}
 const poses={
  loose:{bends:[[.2,.32,.2],[.26,.42,.26],[.32,.5,.3],[.36,.52,.32]],
   thumb:[[.012,.02,.007],[.044,.041,.014],[.073,.05,.021],[.097,.048,.027]]},
@@ -33,10 +36,13 @@ const poses={
   thumb:[[.012,.02,.009],[.03,.044,.032],[.046,.046,.06],[.077,.034,.08]]},
  card:{bends:[[-.04,.02,.03],[-.05,.02,.03],[-.04,.02,.03],[-.02,.04,.05]],
   thumb:[[.012,.02,.009],[.038,.044,.02],[.064,.046,.0275],[.088,.038,.0268]]},
- // A large sheet by its side edge: the palm stays beside the paper, the fingers
- // lie behind it at n .012 and the pad of the thumb on its front.
- sheet:{bends:[[-.03,.02,.03],[-.03,.03,.04],[-.02,.03,.04],[0,.03,.04]],
-  thumb:[[.012,.02,.009],[.039,.041,.024],[.072,.036,.0305],[.108,.017,.0238]],nail:[0,-1,0],thick:.0138,bent:true},
+ // A sheet of paper by its edge: the palm stays beside it, the straight fingers
+ // lie behind it at n .0165 and the thumb lies flat on its front.
+ sheet:{...paper,bent:true},page:paper,
+ // A small picture shown to somebody: it stands between the thumb and the side of
+ // the curled index finger, in the plane v .0415, and looks out of the fist along n.
+ show:{bends:[[1,1.15,.6],[1.06,1.25,.7],[1.12,1.3,.75],[1.12,1.3,.75]],
+  thumb:[[.012,.02,.009],[.033,.045,.013],[.06,.0545,.021],[.086,.0515,.033]],nail:[0,0,1],bent:true},
  // Pressed against the other palm at n .0235, which no part of it crosses. The
  // fingers lean over to the plane and the thumb lies along the index finger.
  pray:{bends:[[.12,.06,.03],[.11,.06,.03],[.12,.06,.03],[.14,.06,.03]],

@@ -99,6 +99,17 @@ function hide({coat,back,light}){
   // Brows give him his worried look.
   ball(light,s*.026,.703,.428,.0085,.0055,.006)
  }
+ // Small teeth, hidden in the other half of the mouth while it is closed: two
+ // longer ones on each side, a row between them and two low ones behind.
+ const tooth=(x,z,long,r,up)=>{
+  const g=new T.ConeGeometry(r,long,7,1).toNonIndexed();if(!up)g.rotateX(PI)
+  g.deleteAttribute('uv');g.computeVertexNormals();g.translate(x,up?.613+long/2:.6335-long/2,z);add(g,0xf1e8d2,up?jaw:head)
+ }
+ for(const s of [-1,1]){
+  tooth(s*.0158,.529,.0165,.0036,false);tooth(s*.0125,.521,.0125,.003,true)
+  for(const i of [0,1]){tooth(s*(.0032+.006*i),.5395-.0025*i,.0125,.0034,false);tooth(s*(.0028+.005*i),.5285-.002*i,.0075,.0028,true)}
+  for(const i of [0,1]){tooth(s*(.0192+.0024*i),.507-.0145*i,.0115,.005,false);tooth(s*(.0156+.002*i),.5-.0145*i,.0065,.0044,true)}
+ }
  // Tongue behind the teeth.
  add(new T.SphereGeometry(1,10,7).scale(.0145,.0035,.05).translate(0,.6195,.485),0xb5525a,jaw)
  let seed=77;const rand=()=>(seed=seed*16807%2147483647)/2147483647,tone=new T.Color(),shade=h=>tone.set(h).multiplyScalar(.75+.4*rand()).getHex()

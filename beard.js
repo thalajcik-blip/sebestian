@@ -127,8 +127,8 @@ export function beard(face,head,{color,hair=color,style='full',length=.026,wax=0
  const mesh=new T.Mesh(locks,new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide}))
  mesh.name='beard';mesh.receiveShadow=true
  head.add(mesh)
- // A long beard needs a body behind its locks.
- if(length>.04){
+ // A long beard needs a body behind its locks, a moustache has none.
+ if(length>.04&&style!=='moustache'){
   const core=new T.Mesh(new T.SphereGeometry(1,20,14),new T.MeshStandardMaterial({color:tone.clone().multiplyScalar(.5),roughness:1}))
   core.scale.set(.03,length*.42,.016);core.position.set(0,.025-length*.3,.09+.06*length);core.rotation.x=-.2
   core.receiveShadow=true;head.add(core)

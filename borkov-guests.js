@@ -5,7 +5,7 @@ import {linenSack} from './borkov-feathers.js'
 import {washes} from './brno-details.js'
 import * as T from 'three'
 import {pieces} from './summer-lads.js'
-import {shawl} from './autumn-people.js'
+import {crossed} from './borkov-crossed.js'
 import {lined,rim} from './borkov-fleece.js'
 import {knitted} from './borkov-verunka.js'
 import {sheet} from './spring-girl.js'
@@ -72,7 +72,9 @@ export function guests(play,havelka){
   tonca=play.kid(names.tonca,true,{hair:0x3a2618,light:0x6a4628,eyes:0x4a3a26,vest:0x7e2f3a,skirt:0x35504c,apron:0xc6cab0,ribbon:0xd2a03a,scale:.0111}),
   fanynka=play.kid(names.fanynka,true,{hair:0xb27a42,light:0xdca866,eyes:0x5c7a8e,vest:0x55704a,skirt:0x7c4a34,apron:0xe6dcc8,scale:.0083})
  own(rezka.root,'rezka');own(barusa.root,'barusa')
- shawl(rezka.root,0x8a6a4a,0xc9a468);shawl(barusa.root,0x4d4a58,0x8d889a);const warm=[wrap(rezka.root,0x8a6a4a,0xc9a468),wrap(barusa.root,0x55525f,0x918ca0)]
+ const light=[crossed(rezka.root,0x8a6a4a,0xc9a468,0xead6b0),crossed(barusa.root,0x4d4a58,0x8d889a,0xa9a3b8)],warm=[wrap(rezka.root,0x8a6a4a,0xc9a468),wrap(barusa.root,0x55525f,0x918ca0)]
+ // Out in the cold the woollen wrap covers the kerchief on the shoulders.
+ const wrapped=(i,on)=>{warm[i].visible=on;light[i].visible=!on}
  const fur=lined(havelka.root)
  const hat=cap(),skull=havelka.root.getObjectByName('head').parent;skull.add(hat);const felt=havelka.root.getObjectByName('hat')
  const girls=[tonca,fanynka].map((a,i)=>{
@@ -92,24 +94,27 @@ export function guests(play,havelka){
  for(const a of women)a.stroll(null)
  const at=v=>new V(v[0],level+v[1],v[2]),close=[new V(-.12,-1,.12),new V(.3,-1,-.1)],broad=[new V(-.5,-.5,-.6),new V(.5,-.5,-.6)]
 
- // ---- On the road. Everybody has a step of their own.
- function walk(id,x,z,yaw,gone,speed){
-  const a=all[id];if(id==='havelka'){a.stand(x,z,yaw);a.stroll(speed?gone:null);return}
-  if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/(id==='tonca'?1.05:.72),1);return}
-  warm[women.indexOf(a)].visible=true;a.stand(x,z,yaw);a.root.rotation.x=a.root.rotation.z=0;a.stroll(speed?gone:null)
+ // ---- On the road. Everybody has a step of their own, in metres: the older
+ // ones take short flat steps, a long one would make them bob up and down.
+ // amount 0 to 1 lets a walk begin and end softly.
+ const pace={rezka:.49,tonca:.525,barusa:.31,fanynka:.36,havelka:.43}
+ function walk(id,x,z,yaw,gone,speed,amount=1){
+  const a=all[id],long=2*pace[id];if(!speed)amount=0;if(id==='havelka'){a.stand(x,z,yaw);a.walk(gone*2*PI/long*+!!amount,amount,long);return}
+  if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/long,amount);return}
+  wrapped(women.indexOf(a),true);a.stand(x,z,yaw);a.root.rotation.x=a.root.rotation.z=0;a.stroll(speed?gone:null,amount,long)
  }
  function out(){for(const a of Object.values(all)){a.work?.(null);if(women.includes(a))a.stroll(null);a.hands?.(null);a.gaze?.(null);a.root.rotation.x=a.root.rotation.z=0;a.away()}wintry()}
  // Sheepskin and a cap instead of the wide hat.
  function wintry(){fur.visible=hat.visible=true;felt.visible=false}
 
  // ---- In the room: by the door or at their places on the bench.
- function door(id,z=0,x=2.28){
-  const a=all[id];walk(id,x,inside.door[1]+z,-PI/2-.12,0,0);a.root.position.y=level;if(id==='havelka')hat.visible=true
+ function door(id,z=0,x=2.28,gone=0,amount=0){
+  const a=all[id];walk(id,x,inside.door[1]+z,-PI/2-.12,gone,amount,amount);a.root.position.y=level;if(id==='havelka')hat.visible=true
  }
  function seat(id){
   const a=all[id],x=places[id];if(id==='havelka')return
   if(kids.includes(a)){const g=girls[kids.indexOf(a)],s=g.standing.parent.scale.x;a.stand(x,wall,0,true,level+(id==='fanynka'?.6:.4775)-53*s);g.standing.visible=false;g.lap.visible=true;g.hood.visible=false}
-  else{warm[women.indexOf(a)].visible=false;a.stand(x,wall-.03,0,false,level-(id==='barusa'?.31:sunk));a.root.rotation.z=0}
+  else{wrapped(women.indexOf(a),false);a.stand(x,wall-.03,0,false,level-(id==='barusa'?.31:sunk));a.root.rotation.z=0}
  }
 
  // ---- Feathers: a heap on the table, tufts between their fingers, a sack by
@@ -168,7 +173,7 @@ export function guests(play,havelka){
   const a=all[id],q=state[id],x=places[id],kid=kids.includes(a),small=id==='fanynka',z=edge+(small?.04:.11),what=mood[id],rest=rests[id],glove=gloves[id];q.since+=dt
   const speed=what==='bored'?.45:what==='work'?1:0;q.clock+=dt*speed*(1+.11*sin(5*x))
   const n=q.clock%1.7,go=smoothstep(n,.15,.65)-smoothstep(n,1.05,1.55),y=small?.82:.805
-  const laid=what==='listen'||what==='lean',[right,left]=glove?.list??[]
+  const laid=what==='listen'||what==='lean'||what==='air'&&id==='barusa',[right,left]=glove?.list??[]
   gl.set(x+.03,y+.01,z);gr.set(x-.02-.06*go,y+.015+.085*go,z+.01-.03*go);ge.set(x,y-.02,z+.1)
   if(glove){right.a.set(.6,-.25,.6);right.n.set(.25,-.35,-1);left.a.set(-.6,-.2,.6);left.n.set(-.25,-.35,-1)}
   if(laid||what==='air')ge.copy(reader).setY(reader.y-level)
@@ -176,7 +181,8 @@ export function guests(play,havelka){
    gr.set(x+rest[0][0],top+rest[0][1],edge+rest[0][2]);gl.set(x+rest[1][0],top+rest[1][1],edge+rest[1][2])
    if(glove){right.a.set(...rest[2]);left.a.set(...rest[3]);right.n.set(0,-1,0);left.n.set(0,-1,0)}
   }
-  if(what==='air'){gl.set(x+.09,.89+.004*sin(t*2+x),z);gr.set(x-.09,.92+.004*sin(t*1.7+x),z)}
+  // The work stops where it is: the feather sinks to the board, she looks up.
+  if(what==='air'&&!laid){gl.set(x+.075,top+.03,edge+(small?.05:.13));gr.set(x-.065,top+.036,edge+(small?.045:.12))}
   if(what==='bored')ge.set(x+.05*sin(t*.4+x),.62-.05*sin(t*.8+x*3),z-.02)
   // Forehead, breast, one shoulder and the other.
   if(what==='cross'){
@@ -196,12 +202,12 @@ export function guests(play,havelka){
   const first=!q.ready
   if(first){q.r.copy(gr);q.l.copy(gl);q.eye.copy(ge);q.ready=true}
   const pull=what==='work'||what==='bored'?14:6;for(const [p,g,k] of [[q.r,gr,pull],[q.l,gl,pull],[q.eye,ge,4]]){p.x=damp(p.x,g.x,k,dt);p.y=damp(p.y,g.y,k,dt);p.z=damp(p.z,g.z,k,dt)}
-  q.lean=damp(q.lean,what==='lean'?.17:what==='listen'?.07:what==='hug'?.05:what==='bored'?.06:0,3,dt)
+  q.lean=damp(q.lean,what==='lean'?.17:what==='listen'?.07:what==='air'?.1:what==='hug'?.05:what==='bored'?.06:0,3,dt)
   if(kid){const {hips}=girls[kids.indexOf(a)];hips.rotation.x=q.lean+.009*sin(t*1.6+x*7);hips.rotation.z=damp(hips.rotation.z,what==='hug'?-.2:0,4,dt);a.hands([q.r,q.l],1,laid?[0,1,0]:[0,1,.2]);a.gaze(q.eye,1)}
   else{
    a.root.rotation.x=q.lean-(id==='barusa'?.17:0)+.006*sin(t*1.4+x*6)
    // Between the finger and the thumb there is a feather, or the palm lies down.
-   const held=what==='work'||what==='bored'||what==='air',shape=held?'pinch':'loose',[u,v,out]=held?[.1,.03,.06]:what==='cross'?[.1,0,.02]:[.07,0,.016]
+   const held=what==='work'||what==='bored'||what==='air',shape=held&&!laid?'pinch':'loose',[u,v,out]=held&&!laid?[.1,.03,.06]:what==='cross'?[.1,0,.02]:[.07,0,.016]
    if(glove.shape!==shape){glove.shape=shape;glove.hand.hold(shape)}
    for(const o of glove.list){
     o.along.lerp(o.a.normalize(),first?1:1-Math.exp(-9*dt)).normalize();o.palm.lerp(o.n.normalize(),first?1:1-Math.exp(-9*dt));o.palm.addScaledVector(o.along,-o.palm.dot(o.along)).normalize()
@@ -212,18 +218,18 @@ export function guests(play,havelka){
    }
    a.work({hands:glove.list.map(o=>o.goal),at:q.eye,heed:.95,poles:what==='cross'?close:laid?broad:undefined})
   }
-  const i=order.indexOf(id),busy=what==='work'||what==='bored'||what==='air'
+  const i=order.indexOf(id),busy=what==='work'||what==='bored'||what==='air'&&!laid
   for(const [j,p] of [[0,q.r],[1,q.l]]){const o=tufts[2*i+j];o.visible=busy;o.position.set(p.x+(j?-.01:.01),p.y-level+.012,p.z+.03);o.rotation.set(-.5,0,j?.5:-.5)}
   if(busy&&speed&&n<1.1&&n+dt*speed>=1.1&&random()<.3)loose(x,.95,z+.05,.1)
  }
  // In the autumn he still wears his wide hat and no sheepskin.
  fur.visible=hat.visible=false
  return {
-  sack,all,walk,out,door,seat,loose,hat,tufts,heapAt,mood,
+  sack,all,pace,walk,out,door,seat,loose,hat,tufts,heapAt,mood,
   get working(){return working},
   wintry,
   // In spring nobody wears a kerchief or fur.
-  light(){for(const g of girls)g.hood.visible=false;for(const w of warm)w.visible=false;fur.visible=hat.visible=false},
+  light(){for(const g of girls)g.hood.visible=false;for(const i of [0,1])wrapped(i,false);fur.visible=hat.visible=false},
   // Everybody at the table, or back out of the room.
   gather(on){backs.visible=working=on;for(const g of Object.values(gloves)){if(!on){g.hand.hold('loose');g.shape='loose'}g.root.userData.palms=on?g.list.map(o=>o.wrist):null};down.visible=on;for(const id of order)if(on){state[id].ready=false;mood[id]='work';seat(id)}},
   // How much of the heap has flown up, from 0 to 1.

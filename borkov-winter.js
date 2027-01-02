@@ -324,8 +324,7 @@ export function winter(stage){
    gone+=speed*dt;lead+=angle(yaw-lead)*(1-Math.exp(-dt*6))
    exhale(dt,lead,id==='fanynka'?1.04:id==='tonca'?1.39:1.55)
    crowd.walk(id,x,z,phase==='walk'?yaw:lead,gone,speed);if(phase==='walk')lead=yaw
-   if(speed&&floor(gone/.62)!==floor((gone-speed*dt)/.62))yard.footprint(x,z,lead,gone%1.24<.62?1:-1)
-   if(speed&&floor(gone/.62)!==floor((gone-speed*dt)/.62))stamp(-2.4,-6,gone%1.24<.62?1:-1)
+   const step=crowd.pace[id],n=floor(gone/step);if(speed&&n!==floor((gone-speed*dt)/step)){yard.footprint(x,z,lead,n%2?-1:1);stamp(-2.4,-6,n%2?-1:1)}
    const a=all[id],eyes=window2
    const response=phase==='turn'?sin(PI*min(1,t/.68)):0
    if(id==='fanynka')a.root.position.y+=.045*response
@@ -360,15 +359,25 @@ export function winter(stage){
 
  // ---- In the evening they come one after another and knock off the snow.
  const doorway=(h=1.38)=>sight(2.3,h,inside.door[1]+.02,cam.aspect>1?2.75:2.35)
+ // They come in from the door, each at a pace of their own, and stop in front of
+ // her. It begins and ends softly, nobody hops on the spot.
+ const entry={rezka:[.72,1.15],fanynka:[.8,1.2],barusa:[.42,.5],tonca:[.72,1.25],havelka:[.55,.7]}
+ function entering(ids,t,dt=0){
+  for(const [i,o] of ids.entries()){
+   const [way,speed]=entry[o],long=way/speed*1.35,f=min(1,max(0,t-.1-.25*i)/long),e=f*f*(3-2*f),step=crowd.pace[o],gone=way*e,before=way*(g=>g*g*(3-2*g))(min(1,max(0,t-dt-.1-.25*i)/long))
+   const on=smoothstep(f,0,.16)*(1-smoothstep(f,.8,1))
+   crowd.door(o,ids.length>1?(i?.36:-.2):0,2.2-.1*i+way*(1-e),gone,on)
+   if(on&&floor(gone/step+.5)!==floor(before/step+.5))stamp(2.2,.9,floor(gone/step)%2?1:-1)
+  }
+ }
  function arrival(ids,line,{first=false,h}={}){
   const words=talk(line)
   return [{...words,lines:words.lines.map(([a,...r])=>[a+1.1,...r]),end:words.end+1.2,cut:'inout',skip:'Přeskočit',
    begin(){if(first){stage.enter('beseda');stage.sit('drani','peri');room.table.visible=false;stage.book('zavrena');crowd.heap(true);dog.root.visible=true}
-    audio.gateSound?.(true);for(const [i,o] of ids.entries())crowd.door(o,ids.length>1?(i?.36:-.2):0,2.2-.1*i)},
+    audio.gateSound?.(true);entering(ids,0)},
    act(dt,t){
-    // Boots against the threshold.
-    for(const [i,o] of ids.entries()){const a=all[o],k=(t-.35-.12*i)*3.4,on=k>0&&k<4;a.root.position.y=level+(on?.035*abs(sin(k*PI)):0)
-     if(on&&floor(k)!==floor(k-dt*3.4)){stamp(2.2,.9,floor(k)%2?1:-1);for(let n=0;n<2;n++)crowd.loose(9,-1,9)}
+    entering(ids,t,dt)
+    for(const o of ids){const a=all[o]
      if(a.gaze)a.gaze(t>1?eye:null,1);else if(o!=='havelka')a.work({hands:[side(a,-.1,1,.24),side(a,.1,1,.24)],at:t>1?eye:null,heed:.8})}
    },view:()=>doorway(h),finish(){for(const o of ids)if(o!=='havelka')all[o].away()}}]
  }

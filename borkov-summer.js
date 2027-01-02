@@ -18,7 +18,7 @@ import {verunka,name as ve,face} from './borkov-verunka.js'
 import {touch as spotOn} from './borkov-palms.js'
 import {animals} from './borkov-sounds.js'
 import {calendar} from './borkov-keepsakes.js'
-import {softHands,lead} from './soft-hands.js'
+import {softHands,lead,touch as palmSpot} from './soft-hands.js'
 import {own,looks} from './borkov-women.js'
 
 const {sin,cos,atan2,hypot,abs,min,max,PI,floor,random}=Math,{smoothstep,lerp}=T.MathUtils,V=T.Vector3
@@ -91,6 +91,45 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  function caseDown(){player.root.userData.booksPacked=false;kase.show(inside.case[0],level,inside.case[1],PI-.35,new Set(done.has('kniha')?['cesta']:[]),false);room.block(inside.case)}
  function caseUp(){player.root.userData.booksPacked=true;kase.hide();room.block(null)}
  const shelf=bookDialog(touch,audio,new Set(done.has('kniha')?['cesta']:[]),books,{board:'Odsunout desku',look:()=>'Na prodej nosím jedinou. Ty vzadu jsou moje.'})
+ // He takes the case off his back and stands it beside the bed: the stick goes
+ // over to the right hand, the left one draws the strap from the shoulder, catches
+ // the handle and lets the case down. `t` in seconds, everything in his own frame
+ // with x to his left. Hands are led to points, so the arms follow by themselves.
+ const lowering={end:3.7,touches:2.28}
+ {
+  const act={prayer:true,phase:0,glance:0,kneel:0,place:0,release:0,lean:0,sign:0,join:0,bow:0,case:null,instrument:null,rest:1,hands:[[0,0,0],[0,0,0]],wrists:[new T.Quaternion(),new T.Quaternion()],fingers:[[0,0,0],[0,0,0]],cane:[0,0,0]}
+  const torso=player.root.getObjectByName('pack').parent,back=new V(),worn=new T.Quaternion(),aside=new V(.52,.6,-.02),round=new V(.5,.9,-.5),there=new V(),at=new V(),grip={at:new V(),along:new V(),index:new V(),spot:palmSpot.fist},point=[0,0,0],turn=new T.Quaternion(),q=new T.Quaternion(),quarter=new T.Quaternion().setFromAxisAngle(new V(0,1,0),PI/2),out=new V(),stick=new V(.33,.955,.31),handle=new V(),UP=new V(0,1,0)
+  const s=(t,a,b)=>smoothstep(t,a,b)
+  // One more hold of a hand, mixed over the earlier ones by f.
+  const hold=(i,f,x,y,z,along,index,fist)=>{
+   if(f<=0)return
+   const r=player.root;grip.at.set(x,y,z).applyAxisAngle(UP,r.rotation.y).add(r.position);grip.along.set(...along).applyAxisAngle(UP,r.rotation.y);grip.index.set(...index).applyAxisAngle(UP,r.rotation.y)
+   lead(r,i,grip,point,turn);for(let j=0;j<3;j++)act.hands[i][j]=lerp(act.hands[i][j],point[j],f);act.wrists[i].slerp(turn,f);act.fingers[i][1]=lerp(act.fingers[i][1],fist,f)
+  }
+  lowering.pose=t=>{
+   const r=player.root,bend=s(t,1.5,2.25)*(1-s(t,2.5,3.15)),yaw=r.rotation.y
+   act.heading=toHer+.5*s(t,1.2,2.0)*(1-s(t,2.55,3.2));act.lean=.8*bend;act.bow=.4*bend;act.stand=1-s(t,.1,.9)*(1-s(t,2.9,3.6))
+   // The stick: to the middle, to the right, and back again.
+   const over=-.25*s(t,.05,.4)-.4*s(t,.42,.85)+.4*s(t,2.75,3.12)+.25*s(t,3.15,3.5);act.cane=[over,0,0]
+   // The case: from the back around his left side and down to the floor.
+   const f=s(t,.95,1.5),g=s(t,1.45,lowering.touches),u=1-f
+   // On his back it leans with him.
+   torso.updateWorldMatrix(true,false);torso.localToWorld(back.set(0,-.01,-.252));torso.getWorldQuaternion(worn).multiply(quarter)
+   at.copy(back).multiplyScalar(u*u);for(const [p,k] of [[round,2*u*f],[aside,f*f]])at.addScaledVector(out.copy(p).applyAxisAngle(UP,yaw).add(r.position),k)
+   kase.root.position.copy(at).lerp(there.set(inside.case[0],level,inside.case[1]),g);const facingTo=lerp(yaw+PI/2,PI-.35,s(t,1.0,2.1));kase.root.quaternion.copy(worn).slerp(q.setFromAxisAngle(UP,facingTo),f)
+   handle.copy(kase.root.position).sub(r.position).applyAxisAngle(UP,-yaw);handle.y+=.785
+   const b=facingTo-yaw,bar=[-Math.sin(b),0,-Math.cos(b)],x=stick.x+over
+   for(const i of [0,1]){act.hands[i].fill(0);act.wrists[i].identity();act.fingers[i][1]=0}
+   // Right: hangs, holds the stick, hangs again.
+   hold(0,1,-.235,.79,.19,[0,-1,.1],[0,0,1],.15);hold(0,s(t,.08,.4)*(1-s(t,3.12,3.5)),x,stick.y,stick.z,[.45,-.15,.9],[0,1,.1],1)
+   // Left: the stick, the strap, the handle, the stick.
+   hold(1,1,x,stick.y,stick.z,[-.45,-.15,.9],[0,1,.1],1)
+   const drawn=s(t,.95,1.2);hold(1,s(t,.42,.85),.17+.27*drawn,1.3+.04*drawn,.24-.12*drawn,[-.35,.9,-.1],[.9,.35,-.1],.9)
+   hold(1,s(t,1.1,1.42),handle.x,handle.y,handle.z,[0,-1,0],bar,1)
+   hold(1,s(t,2.4,2.75)*(1-s(t,2.72,3.02)),.34,.86,.24,[0,-1,.2],[0,0,1],.2);hold(1,s(t,2.72,3.05),x,stick.y,stick.z,[-.45,-.15,.9],[0,1,.1],1)
+   return act
+  }
+ }
  // Her calendar, open at December.
  const almanac=calendar(scene);kept.add(almanac.root)
 
@@ -105,7 +144,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  function sitting(f=1,bow=0){
   const s=smoothstep(f,0,1);player.root.userData.floor=s>.5
   return Object.assign(sat,{prayer:true,heading:facing,phase:lerp(0,3.12,min(1,f*1.05)),glance:0,kneel:0,floor:s,perch:perchHeight,place:smoothstep(f,.12,.7),release:smoothstep(f,.62,1),lean:0,sign:99,join:0,bow:bow-.2*s,
-   hands:lapHands,wrists,brace:0,rest:smoothstep(f,.55,1),fingers:open.map(o=>{o[0]=1-smoothstep(f,.7,1);o[1]=0;return o}),case:null,instrument:null})
+   hands:lapHands,wrists,brace:0,rest:smoothstep(f,.55,1),fingers:open.map(o=>{o[0]=1-smoothstep(f,.7,1);o[1]=o[2]=0;return o}),case:null,instrument:null})
  }
  const sits=()=>sitting(1)
 
@@ -345,7 +384,7 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   arrive('vecer'),
   {end:4.4,cut:'in',begin(){put(1.5,.62,-PI/2,level);girl.hold('rest',false);girl.watch(null)},view:()=>views.siroko(),
    walk(dt,delta){const x=max(stand[0],1.5-1.05*play.time);delta.set(x-pos.x,0,0);pos.x=x;if(delta.length()<1e-4)player.root.rotation.y+=atan2(sin(toHer-player.root.rotation.y),cos(toHer-player.root.rotation.y))*(1-Math.exp(-dt*5))}},
-  sound({end:1.6,view:()=>view([1.25,1.25,.15],[-.2,.62,1.4]),begin(){player.root.rotation.y=toHer;caseDown()}},[.05,()=>audio.packSound('case-down')]),
+  sound({end:lowering.end,view:()=>view([1.15,1.5,-.05],[-.75,.78,.95]),begin(){put(...stand,toHer,level);caseDown();lowering.pose(0)},pose:lowering.pose,finish:caseDown},[.95,()=>audio.packSound('case-back')],[lowering.touches-.06,()=>audio.packSound('case-down')]),
   {...talk([me,'Děvče, ty stůněš. Copak se o tebe nikdo nestará?',['meeting',0,4.36,4.5]],[ve,'Andělíček strážný. A maminka, když je doma.',['meeting',4.4,8.12,4]],[me,'A jak je ti?',['meeting',8.16,9.32,8]],[ve,'Jak Pán Bůh chce.',['meeting',9.36,10.8,3.2]],[me,'A jak ti říkají?',['meeting',10.85,12.17,4.9]],[ve,'Veronika. Ale říkejte mi Verunko, na Veroniku jsem moc malá.',['meeting',12.21,16.58,4.4]],[me,'Veronika! To máš krásné jméno. Víš po kom?',.3,['meeting',16.6,20.9,1.5]]),
    begin(){put(...stand,toHer,level)},view:standing},
   {memory:memories.satek,voice:['memory-veronika',0,18.5,3.4],end:20,finish(){done.add('satek')}},

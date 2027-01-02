@@ -58,7 +58,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // ---- She smiles for the first time: the corners of her mouth draw apart.
  {const pose=lady.pose;lady.pose=(dt,t,talk,m,bow)=>pose(dt,t,talk,smile?{...m,round:(m.round??0)-1.5*smile}:m,bow)}
  // Baruša's grandchildren, who have heard about the boat from her.
- const small=[play.kid('Vnučka',true,{hair:0x8a5a30,light:0xc08a50,eyes:0x5a6a4a,vest:0x4d6a78,skirt:0x6a4a3a,apron:0xdfd4be,ribbon:0xb84a3a,scale:.0079}),play.kid('Vnuk',false,{hair:0x5a3a22,light:0x8a5c36,eyes:0x4a5a6a,vest:0x6a5236,shirt:0xe6dcc8,trousers:0x4a4a44,scale:.0086})]
+ const small=[play.kid('Vnučka',true,{hair:0x8a5a30,light:0xc08a50,eyes:0x5a6a4a,vest:0x4d6a78,skirt:0x6a4a3a,apron:0xdfd4be,ribbon:0xb84a3a,scale:.0079}),play.kid('Vnuk',false,{plain:true,hair:0xc9a262,light:0xe6cc8e,eyes:0x5f86a8,vest:0x54452f,trousers:0x7a6a50,scale:.0086})]
  for(const a of small){a.away();a.root.traverse(o=>{if(o.isMesh)o.castShadow=false})}
  const sack=new T.Group();sack.visible=false;scene.add(sack)
  {const k=masonry();k.ball('plaster',0xcabb98,.02,.62,-1.2,.2,.19,.19,18);k.ball('plaster',0xc2b28d,.03,.8,-1.2,.1,.08,.1,14);k.turned('stone',0x8a7650,.03,.83,-1.2,[[.075,0],[.08,.01],[.075,.02]],16);k.ball('plaster',0xf1ece0,.03,.88,-1.2,.1,.06,.09,14);k.build(sack,false);sack.position.y=level}
@@ -94,18 +94,19 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  // What he holds up to be read.
  // Both hands have the sheet by its lower corners: the fingers lie behind it,
  // the thumbs in front.
- const held={hands:[[0,0,0],[0,0,0]],wrists:[new T.Quaternion(),new T.Quaternion()]},mind={at:new V(),along:new V(),index:new V(),spot:spotOn.sheet},right=new V(),up=new V()
+ const held={hands:[[0,0,0],[0,0,0]],wrists:[new T.Quaternion(),new T.Quaternion()]},mind={at:new V(),along:new V(),index:new V(),spot:spotOn.page},behind=new V(),right=new V(),up=new V()
  function holding(f=1){
   const s=sitting(1),k=smoothstep(f,0,1),{hands,wrists}=held
   Object.assign(held,s,{hands,wrists});sheetOf.updateMatrixWorld()
   right.setFromMatrixColumn(sheetOf.matrixWorld,0).normalize();up.setFromMatrixColumn(sheetOf.matrixWorld,1).normalize()
+  behind.crossVectors(up,right)
   for(const i of [0,1]){
    const out=i?-1:1
-   mind.at.copy(sheetOf.position).addScaledVector(right,.074*out).addScaledVector(up,-.082)
-   mind.along.copy(up).multiplyScalar(.72).addScaledVector(right,-.69*out);mind.index.copy(up).multiplyScalar(.69).addScaledVector(right,.72*out)
+   mind.at.copy(sheetOf.position).addScaledVector(right,.09*out).addScaledVector(up,-.085)
+   mind.along.copy(up).multiplyScalar(.56).addScaledVector(right,-.83*out).addScaledVector(behind,.2);mind.index.copy(up).multiplyScalar(.83).addScaledVector(right,.56*out)
    lead(player.root,i,mind,hands[i],wrists[i])
    for(let j=0;j<3;j++)hands[i][j]=lerp(s.hands[i][j],hands[i][j],k)
-   wrists[i].slerp(s.wrists[i],1-k);s.fingers[i][0]=k
+   wrists[i].slerp(s.wrists[i],1-k);s.fingers[i][2]=k
   }
   return held
  }

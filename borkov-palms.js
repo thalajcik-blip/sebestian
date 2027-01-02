@@ -8,10 +8,10 @@ import {glove} from './summer-hands.js'
 const {min,PI}=Math,{lerp}=T.MathUtils,V=T.Vector3
 // A child's hand beside the one of an adult, and from the wrist to the palm.
 const size=.77,palm=.051
-const shapes=['loose','card','sheet','book','quill','pray']
+const shapes=['loose','card','sheet','show','book','quill','pray']
 // Where a hand touches what it holds, along the fingers, to the index finger and
 // out of the palm, in metres of an adult hand.
-export const touch={leaf:[.05,.012,.0088],sheet:[.1,0,.012],book:[.066,.0,.01],quill:[.106,.029,.056],top:[.06,0,.016],palms:[.075,0,.0238]}
+export const touch={leaf:[.05,.012,.0088],sheet:[.094,.05,.0168],show:[.082,.0415,.03],book:[.066,.0,.01],quill:[.106,.029,.056],top:[.06,0,.016],palms:[.075,0,.0238]}
 // The upper shaft of a quill, seen from the hand: back over the knuckle.
 const shaft=[-.78,.42,-.46]
 // They live in the bed, a group that is only lifted, so `scene` may have a place.

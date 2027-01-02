@@ -7,10 +7,10 @@ import {glove} from './summer-hands.js'
 
 const V=T.Vector3
 // What `fingers` mixes in from 0 to 1, in this order. Loose is the resting shape.
-const mixed=['card','rope']
+const mixed=['card','rope','page']
 // Which place of the hand meets the thing: towards the fingertips, towards the
 // index finger and out of the palm, in metres from the wrist.
-export const touch={sheet:[.084,.037,.0128],fist:[.082,0,.027],knee:[.075,0,.012]}
+export const touch={page:[.094,.05,.0168],sheet:[.084,.037,.0128],fist:[.082,0,.027],knee:[.075,0,.012]}
 
 export function softHands(player){
  const {geometry:{attributes:{color:c}},material}=player.fist,skin=new T.Color(0,0,0)
