@@ -121,8 +121,9 @@ export async function borkovDay({scene,cam,pos,player,obstacles,yard,season,touc
  dialog.onkeydown=e=>e.stopPropagation()
  dialog.onclose=()=>story.onclose()
  // Whoever has not found everything may stay by her a while longer.
- const stay=document.createElement('button');stay.id='stay';stay.textContent='Ještě zůstat u Verunky'
- dialog.querySelector('[onclick]').before(stay)
+ const stay=document.createElement('button');stay.id='stay';stay.textContent='Ještě zůstat u Verunky　←'
+ // The same order as in the other chapters: play again, one more way, one card.
+ dialog.querySelector('[onclick]').after(stay)
  stay.onclick=()=>{done.delete('domu');dialog.close();arrive(last.begin());store()}
  const arrive=place=>{if(place){const [x,z,facing,y=0]=place;scenes.land(x,z,facing);pos.y=y}}
  // The end of one part turns into the next with the next frame.

@@ -1,6 +1,6 @@
 // Nine history cards of chapter V. The badge follows the place where Šebestián
 // stands, and in autumn and winter, when Verunka lies in her bed, what has just
-// happened. The open card can browse all of them, the last two belong to the end.
+// happened. The open card can browse all of them, the last one belongs to the end.
 import {historyCard} from './history-card.js?stack'
 import {at,house} from './pastouska.js'
 import {inside} from './borkov-room.js'
@@ -49,7 +49,7 @@ const cards=[
   context:'Od roku 1832 hospodařili na gruntu spolu. Když Šebestián všechno prodal, Marianna směla v domě zůstat a bratrovi poskytovala přístřeší. Zemřela roku 1854.'}
 ].map(card=>({...card,triggerKey:card.id}))
 
-// The closing dialog gets a button for each of the last two cards.
+// The closing dialog gets a button for the last card, as in the other chapters.
 export function facts({play,done,warm,late,dialog,onclose}){
  const {close,pos}=play
  const card=historyCard(()=>document.exitPointerLock?.(),onclose,{cards,icons,period:'Borkov'})
@@ -63,14 +63,14 @@ export function facts({play,done,warm,late,dialog,onclose}){
   if(close(...inside.door,1.35))return 'pastouska'
   // The names on the table are those who would like to join it.
   if(done.has('kniha')&&close(...inside.table,1.7))return 'dedictvi'
+  // The flower blooms in the window once he is free in the room in spring.
+  if(done.has('kcemu')&&close(-.45,2.05,.8))return 'mucenka'
   if(done.has('satek')&&close(...inside.bed,2.1))return 'veronika'
   return null
  }
- for(const {id,title} of cards.slice(-2)){
-  const fact=document.createElement('button')
-  fact.className='fact';fact.textContent='Zajímavost · '+title
-  fact.onclick=()=>{card.update(id);card.open()}
-  dialog.append(fact)
- }
+ const {id,title}=cards.at(-1),fact=document.createElement('button')
+ fact.className='fact';fact.textContent='Zajímavost · '+title
+ fact.onclick=()=>{card.update(id);card.open()}
+ dialog.append(fact)
  return {open:card.open,get visible(){return card.visible},update(on){card.update(on?topic():null)}}
 }
