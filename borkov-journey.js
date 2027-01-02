@@ -22,17 +22,18 @@ const aloft={at:new V(-1.9,level+.995,bz),lean:1.13},laid={at:new V(-1.68,level+
 const relief=(u,v)=>.16*Math.exp(-(((abs(u-.5)-.118)/.09)**2))*(1-smoothstep(v,.46,.6))
 // `art` is the middle of a painting, `wide` its width and height on the map. The
 // dot `at` lies on the painting, `by` is where the paper girl steps aside then, so
-// that she does not stand in front of it.
+// that she does not stand in front of it. `call` names the place, said first.
 export const stops=[
- {id:'nazaret',name:'Nazaret',at:[.337,.846],by:[.492,.838],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4],more:'Třicet let tu bydlel a nikdo si ničeho nevšiml. Říkali mu: ten od tesaře.',moreVoice:['map-2',0,5.9,3.9]},
- {id:'betlem',name:'Betlém',at:[.512,.112],by:[.622,.1],art:[.5,.18],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2],more:'Nikdo je nechtěl pustit dovnitř. A první přišli pastýři, v noci a rovnou od ovcí.',moreVoice:['map-2',6.02,12.2,3.1]},
- {id:'jordan',name:'Jordán',at:[.862,.336],by:[.765,.335],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6],more:'Tady se dal pokřtít. Stoupl si do řady jako všichni ostatní.',moreVoice:['map-2',12.4,16.5,5.6]},
- {id:'jezero',name:'Genezaretské jezero',at:[.744,.812],by:[.68,.79],art:[.825,.845],wide:[.19,.1667],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
- {id:'jeruzalem',name:'Jeruzalém',at:[.5,.372],by:[.5,.49],art:[.5,.4],wide:[.19,.1349],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
+ {id:'nazaret',name:'Nazaret',call:'Tohle je Nazaret.',callVoice:['map-names',.03,1.3,.9],at:[.337,.846],by:[.492,.838],art:[.345,.888],wide:[.225,.126],text:'Tady mu maminka prala košile. Taky asi reptala.',voice:['map',.6,4.2,6.4],more:'Třicet let tu bydlel a nikdo si ničeho nevšiml. Říkali mu: ten od tesaře.',moreVoice:['map-2',0,5.9,3.9]},
+ {id:'betlem',name:'Betlém',call:'A tady je Betlém.',callVoice:['map-names',1.98,3.66,4.3],at:[.512,.112],by:[.622,.1],art:[.5,.18],wide:[.19,.1738],text:'Narodil se ve chlévě. Takže vlastně jako u nás.',voice:['map',4.25,7.95,3.2],more:'Nikdo je nechtěl pustit dovnitř. A první přišli pastýři, v noci a rovnou od ovcí.',moreVoice:['map-2',6.02,12.2,3.1]},
+ {id:'jordan',name:'Jordán',call:'Tady teče Jordán.',callVoice:['map-names',4.44,5.94,2.4],at:[.862,.336],by:[.765,.335],art:[.888,.365],wide:[.16,.1072],text:'Voda teče, i když se na ni nikdo nedívá.',voice:['map',8.1,11.2,3.6],more:'Tady se dal pokřtít. Stoupl si do řady jako všichni ostatní.',moreVoice:['map-2',12.4,16.5,5.6]},
+ {id:'jezero',name:'Genezaretské jezero',call:'Tohle je Genezaretské jezero.',callVoice:['map-names',6.56,8.64,3.8],at:[.744,.812],by:[.68,.79],art:[.825,.845],wide:[.19,.1667],text:'„A tu se na jezeře strhla veliká bouře. Vlny se valily do lodičky…“',voice:['map',14.02,19.3,2.3]},
+ {id:'jeruzalem',name:'Jeruzalém',call:'A tady je Jeruzalém.',callVoice:['map-names',9.12,11.15,2.6],at:[.5,.372],by:[.5,.49],art:[.5,.4],wide:[.19,.1349],text:'Tady to bolelo nejvíc.',voice:['map',19.58,21.3,9.5],more:'Ale tady to neskončilo.',moreVoice:['map',21.5,23.2,9.5]}
 ]
 const sore=['map',11.36,13.85,7.5]
-// The chime of a stop rings first, then she speaks.
-const chime=.5,said=s=>chime+s.voice[2]-s.voice[1]+.2
+// The chime of a stop rings first, then she names the place. A short breath later
+// comes what she thinks of it, in Jerusalem a longer one.
+const chime=.5,long=v=>v[2]-v[1],called=s=>chime+long(s.callVoice)+(s.id==='jeruzalem'?.9:.3),said=s=>long(s.voice)+.2
 // The second sentence follows at once, only in Jerusalem after a long silence.
 // Without a recording it stays as long as it takes to read.
 const gap=s=>s.id==='jeruzalem'?1.9:.35,further=s=>s.moreVoice?s.moreVoice[2]-s.moreVoice[1]+1.7:1.4+s.more.split(' ').length/2.4
@@ -119,7 +120,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
 
  // ---- The walk. goal is the finger on the map.
  const at=[...start],goal=[...start],tip=[...start],keys=new Set(),ray=new T.Raycaster(),mouse=new T.Vector2()
- let next=0,last=5,phase='idle',since=0,stepped=0,walked=0,footprint=0,rest=0,facing=1,pointer=null,spoken=null,heard=null,lead=0,resolve=null,clock=0,rested=false,held=0,wanted=0,grasp=0,sway=0
+ let next=0,last=5,phase='idle',since=0,stay=0,stepped=0,walked=0,footprint=0,rest=0,facing=1,pointer=null,spoken=null,heard=null,lead=0,resolve=null,clock=0,rested=false,held=0,wanted=0,grasp=0,sway=0
  const hand=new V(),edge=new V(),nib=new V(),aside=new V(),ray2=new T.Ray(),flip=new T.Matrix4(),Y=new V(0,1,0),east=new V(0,0,1),north=new V(),face=new V(),basis=new T.Matrix4()
  const toRoom=(o,x,y,z)=>root.localToWorld(o.set(x,y,z)),spare=o=>[o.x,o.y-level,o.z]
  // Where the sheet is now. On a bad day it trembles in her hand.
@@ -160,11 +161,12 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  area.addEventListener('pointerdown',down);area.addEventListener('pointermove',move);area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);addEventListener('keydown',press);addEventListener('keyup',release)
  const say=(text,voice,wait=0)=>{audio.voices?.stop();spoken=text;heard=voice;lead=wait;since=0}
  function arrive(){
-  phase='stop';clearInput();guide.count=0;const s=stops[next];say(s.text,s.voice,chime);audio.discovery(true);rings[next].visible=false;hint('')
+  phase='stop';stay=0;clearInput();guide.count=0;const s=stops[next];say(s.call,s.callVoice,chime);audio.discovery(true);rings[next].visible=false;hint('')
  }
  const destination=()=>stops[next].name+' · '+(next+1)+' / '+stops.length
  function onward(){
-  next++
+  // A skipped place has its colours as well.
+  seen[next].material.opacity=1;next++
   if(next>=last){phase='idle';hint('');keys.clear();resolve?.();return}
   phase='walk';clearInput();rested=false;rest=0;stepped=0;rings[next].visible=true
   if(next===2)say('Dneska mě prsty moc neposlouchají.',sore);else spoken=null
@@ -243,8 +245,8 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   view(){
    // Before her eyes. At a stop the camera bends down to its picture.
    // It stays there while she tells more about the place.
-   const s0=stops[min(next,4)],more=!!s0.more&&spoken===s0.more,left=more?further(s0)-1:s0.more?99:(spoken?.length??0)*.05+2
-   const near=(more?1:smoothstep(phase==='stop'?since:0,.1,1))*(phase==='stop'||spoken?1-smoothstep(since,left,left+1):0),wide=max(Math.tan(cam.fov*PI/360),.29/(.53*cam.aspect)),far=max(.335/wide,.29/(wide*cam.aspect)),s=stops[min(next,4)],[ax,ay]=place(...s.art)
+   const s0=stops[min(next,4)],more=!!s0.more&&spoken===s0.more,left=more?further(s0)-1:s0.more||spoken===s0.call?99:(spoken?.length??0)*.05+2
+   const near=smoothstep(phase==='stop'?stay:0,.1,1)*(phase==='stop'||spoken?1-smoothstep(since,left,left+1):0),wide=max(Math.tan(cam.fov*PI/360),.29/(.53*cam.aspect)),far=max(.335/wide,.29/(wide*cam.aspect)),s=stops[min(next,4)],[ax,ay]=place(...s.art)
    // On a phone held sideways the camera tilts down, so that the painting stays
    // above the subtitle. Moved lower it would sink into her clothes.
    const h=max(held,.35),low=.085*smoothstep(cam.aspect,1.8,2.1);frame.look.copy(root.position).addScaledVector(east,ax*.8*near).addScaledVector(north,ay*.8*near-.012)
@@ -255,7 +257,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   },
   update(dt){
    if(!root.visible)return
-   clock+=dt;since+=dt;held=damp(held,wanted,3.2,dt);if(abs(held-wanted)<.002)held=wanted;stand()
+   clock+=dt;since+=dt;stay+=dt;held=damp(held,wanted,3.2,dt);if(abs(held-wanted)<.002)held=wanted;stand()
    if(phase==='walk'&&keys.size){let a=0,b=0;for(const k of keys){a+=codes[k][0];b+=codes[k][1]}const l=hypot(a,b)||1;goal[0]=clamp(at[0]+.12*a/l,.03,.97);goal[1]=clamp(at[1]+.12*b/l,.03,.97)}
 
    const shaky=bad()&&phase==='walk'?.011:.0008
@@ -283,13 +285,14 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    }else if(phase==='stop'){
     const s=stops[next],first=said(s)+.4,dx=s.by[0]-at[0],dy=s.by[1]-at[1],l=hypot(dx,dy)
     if(l>.002){going=min(l,.13*dt);at[0]+=dx/l*going;at[1]+=dy/l*going;walked+=going;facing=l<.02?(s.art[0]<s.by[0]?-1:1):dx<0?-1:1}
-    seen[next].material.opacity=smoothstep(since,.3,1.6)
-    if(s.more&&spoken===s.text&&since>said(s)+gap(s))say(s.more,s.moreVoice)
+    seen[next].material.opacity=smoothstep(stay,.3,1.6)
+    if(spoken===s.call){if(since>called(s))say(s.text,s.voice)}
+    else if(s.more&&spoken===s.text&&since>said(s)+gap(s))say(s.more,s.moreVoice)
     else if(since>(s.more&&spoken===s.more?further(s):s.more?99:first))onward()
    }
    if(phase==='walk')drawGuide()
    rings.forEach((o,i)=>{if(o.visible)o.material.opacity=.55+.4*sin(clock*4)})
-   const [x,y]=place(...at),z=bow(...at),stride=walked/.07,halt=phase==='stop'&&since>1.1&&since<2.9&&waves.has(stops[next].id)
+   const [x,y]=place(...at),z=bow(...at),stride=walked/.07,halt=phase==='stop'&&stay>1.1&&stay<2.9&&waves.has(stops[next].id)
    pose(rest>0?6:going>0?floor(stride*2)&3:halt?7:clock%3.4>3.24?5:4)
    // The paper girl leans on the sheet and stands out from it a little.
    pupil.position.set(x,y+(going?.0025*abs(sin(stride*PI)):0),z+.005);pupil.rotation.set(.16,0,going?.05*sin(stride*PI):0);pupil.scale.x=facing;shade.position.set(x,y-.001,z+.004);shade.scale.x=rest>0?1.5:1
