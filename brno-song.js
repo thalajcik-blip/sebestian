@@ -33,13 +33,19 @@ export function song({touch,audio,me,voices,crowd=[],practice=null}){
  let resume=0,air=.02,direction=1,duration=.4
  const replay=document.createElement('button')
  if(practice){
+  ui.classList.add('lesson')
+  buttons.forEach((b,i)=>{
+   b.setAttribute('aria-label',`Tón ${i+1}`)
+   if(touch)b.insertAdjacentHTML('afterbegin',`<kbd>${i+1}</kbd>`)
+  })
   replay.className='repeatPhrase';replay.textContent='Poslechnout znovu';replay.hidden=true
   replay.onclick=()=>{if(mode==='play'&&step<target().length){resume=step;next()}}
   status.parentNode.append(replay)
  }
  // mode: listen, play, free or last. During listen the first of beats runs.
  let mode='',round=0,beats=[],at=0,step=0,idle=0,shown=true,rounds=[],joined=[],played=0,choir=null,rest=0,missed=false,shownPhrase=-1
- let sounding=[],sung=0
+ let sounding=[],sung=0,demonstrated=false
+ const releases=[]
  // The last tones the player pressed, for a bird that repeats them.
  const recent=[]
  // What the body of the player follows.
@@ -53,7 +59,10 @@ export function song({touch,audio,me,voices,crowd=[],practice=null}){
    air=T.MathUtils.clamp(air+direction*.078*duration,.012,.135)
   }
   audio.reed(tones[i]);body.key=levers[i];body.since=0;body.open=!body.open;body.low=i<2?.8:0;body.high=i>5?.8:0
-  buttons[i].classList.add('held');setTimeout(()=>buttons[i].classList.remove('held'),260)
+  const b=buttons[i]
+  clearTimeout(releases[i])
+  b.classList.add('held')
+  releases[i]=setTimeout(()=>b.classList.remove('held'),practice?155:260)
  }
  // One singer from one time of the recording to another.
  function voice(who,from,to,level=1,attack=.02){
@@ -72,14 +81,38 @@ export function song({touch,audio,me,voices,crowd=[],practice=null}){
   if(shownPhrase!==k){
    shownPhrase=k
    const spell=list=>list.map(([t])=>`<span>${t}</span>`).join('')
-   line.innerHTML=k==='all'?phrases.map(spell).map((p,i)=>p+['&#32;','<br>','&#32;',''][i]).join(''):k===null?'':spell(phrases[k])
+   line.classList.toggle('score',!!practice&&typeof k==='number')
+   if(practice&&typeof k==='number'){
+    line.setAttribute('aria-label',phrases[k].map(n=>n[0]).join(''))
+    line.innerHTML=phrases[k].map(([word,i])=>`<span style="--tone:${colors[i]}">${word.trim()}<b>${i+1}</b></span>`).join('')
+   }else{
+    line.removeAttribute('aria-label')
+    line.innerHTML=k==='all'?phrases.map(spell).map((p,i)=>p+['&#32;','<br>','&#32;',''][i]).join(''):k===null?'':spell(phrases[k])
+   }
   }
   lit(0)
  }
  function lit(n){[...line.querySelectorAll('span')].forEach((s,i)=>s.className=i<n-1?'sung':i===n-1?'now':'')}
  function want(i=-1){buttons.forEach((b,k)=>b.classList.toggle('wanted',k===i))}
+ // The score and keyboard always point to the same syllable, even on repeats.
+ function guide(){
+  const notes=target(),note=notes[step]
+  want(note?.[1])
+  line.querySelectorAll('span').forEach((s,i)=>s.className=i<step?'sung':i===step?'nextNote':'')
+  if(!note){status.textContent=round===3?'Umíš celou písničku!':'Krásně!';return}
+  const key=note[1]+1
+  status.textContent=missed?`Zkus tón ${key}.`:step===0&&round===0?'Teď ty. Pětkrát stiskni 7.':`Teď ty. Stiskni ${key}. · ${round+1} / 4`
+ }
  function paint(){
-  if(practice)status.parentNode.hidden=!!beats[0]?.said
+  if(practice){
+   status.parentNode.hidden=!!beats[0]?.said
+   const passive=mode==='listen'&&(!rounds[round]?.together||beats[0]?.said)
+   ui.classList.toggle('demo',!!passive)
+   for(const b of buttons)b.disabled=!!passive
+   if(mode==='play')guide()
+   else if(passive)status.textContent=`Poslouchej Verunku. · ${round+1} / 4`
+   else if(mode==='listen')status.textContent='Hraj s Verunkou.'
+  }
   if(practice)replay.hidden=mode!=='play'||step>=target().length
   ui.classList.toggle('listening',mode==='listen')
   output.textContent=choir?`Hlasy ${joined.length}/${choir.length}`:`Hlasy ${joined.length}/7`
@@ -106,7 +139,7 @@ export function song({touch,audio,me,voices,crowd=[],practice=null}){
  // Now it is the player's turn, and whoever joins sings with the tones.
  function play(){
   const {phrase,who}=rounds[round]
-  hush();mode='play';step=0;idle=0;missed=false;beats=[]
+  hush();mode='play';step=0;idle=0;missed=false;demonstrated=false;beats=[]
   if(who&&!joined.includes(who))joined.push(who)
   status.textContent=who?`Teď ty, stejné tóny. ${who} zpívá s tebou.`:choir?'Teď ty, stejné tóny.':'Teď ty, stejné tóny. Zpívají všichni.'
   text(phrase);step=resume;resume=0;lit(step);paint()
@@ -121,18 +154,21 @@ export function song({touch,audio,me,voices,crowd=[],practice=null}){
  function free(){hush();mode='free';beats=[];idle=played=0;status.textContent='Hraj, jak dlouho chceš.';text(null);want();paint()}
  const target=()=>mode==='play'?phrases[rounds[round].phrase]:mode==='last'?phrases[3]:null
  function press(i){
-  const together=mode==='listen'&&rounds[round]?.together
+  const together=mode==='listen'&&rounds[round]?.together&&(!practice||!beats[0]?.said)
   if(!shown||ui.hidden||!(together||['play','free','last'].includes(mode)))return
   const list=target()
   if(list&&step>=list.length)return
-  sound(i,list?.[step]);played++;idle=0;recent.push(tones[i]);if(recent.length>3)recent.shift()
+  sound(i,list?.[step]);played++;idle=0;demonstrated=false
+  if(!practice||!list||i===list[step][1]){
+   recent.push(tones[i]);if(recent.length>3)recent.shift()
+  }
   if(!list){practice?.(0);return}
   const one=list[step]
   // A wrong tone costs nothing, the right button only lights up.
-  if(i!==one[1]){missed=true;want(one[1]);return}
+  if(i!==one[1]){missed=true;if(practice)guide();else want(one[1]);return}
   hush();missed=false;want()
   const singers=mode==='last'?[me]:choir?joined:[me,...joined]
-  const progress=(step+1)/list.length,volume=softer()*(practice ? .35+.65*progress : 1)
+  const progress=(step+1)/list.length,volume=softer()*(practice ? .75+.25*progress : 1)
   for(const who of singers)if(!voice(who,one[2],one[3],volume))made(who,one,volume)
   practice?.(progress)
   sung=min(1.3,one[3]-one[2]);rest=0;step++;lit(step);if(practice)paint()
@@ -156,7 +192,7 @@ export function song({touch,audio,me,voices,crowd=[],practice=null}){
   // whole song from him, after them {together:true}, with crowd the whole square.
   // who joins with the player's tones, lead sings the phrase first. choir: the
   // men in the cell, who join as they lead.
-  start(list,all=null){air=.02;direction=1;resume=0;choir=all;rounds=list;round=0;joined=[];Object.assign(body,{press:0,extension:0,low:0,high:0,since:9});next();ui.hidden=!shown},
+  start(list,all=null){recent.length=0;air=.02;direction=1;resume=0;choir=all;rounds=list;round=0;joined=[];Object.assign(body,{press:0,extension:0,low:0,high:0,since:9});next();ui.hidden=!shown},
   stop(){hush(.4);mode='';want();ui.hidden=true},
   visible(on){shown=on;ui.hidden=!on||!mode},
   // E moves on: out of the listening into the playing, out of that to the end.
@@ -193,7 +229,12 @@ export function song({touch,audio,me,voices,crowd=[],practice=null}){
    }else if(mode==='play'){
     const list=target()
     // Whoever hesitates sees the next button.
-    if(step<list.length){if(idle>2.4)want(list[step][1])}
+    if(step<list.length){
+     // Give the ear a single cue. It never advances the player's part.
+     if(practice&&!demonstrated&&idle>(missed?.65:4)){
+      demonstrated=true;sound(list[step][1],list[step])
+     }else if(!practice&&idle>2.4)want(list[step][1])
+    }
     else if(rest>min(1.7,sung+.35))remarks()
    }else if(mode==='last'&&step<phrases[3].length&&idle>.6)want(phrases[3][step][1])
    body.press=practice?1-T.MathUtils.smoothstep(body.since,duration*.55,duration):max(0,1-body.since/.42)

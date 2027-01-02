@@ -313,3 +313,58 @@ body:has(#downGame:not([hidden])) article:not(:empty){bottom:8px}
  #saints[data-view=detail] .frame{width:24dvh}
  #saints .all{--w:min(19vw,12dvh)}
 }
+
+/* Accordion lesson. Match each syllable to a numbered button on the instrument. */
+#tones.lesson .score{display:flex;gap:4px;white-space:normal;margin:6px auto 0}
+#tones.lesson .score span{display:grid;justify-items:center;gap:4px;min-width:36px;font:600 clamp(17px,2.7dvh,22px)/1.15 Georgia,serif;color:#fff4dcc9}
+#tones.lesson .score b,#tones.lesson nav kbd{position:static;margin:0;padding:0;transform:none;display:grid;place-items:center;box-sizing:border-box;min-width:0;width:30px;height:30px;border-radius:50%;border:2px solid #fff3d4;background:linear-gradient(#0003,#0003),var(--tone);color:white;text-shadow:0 1px 3px #241400;font:700 17px/1 system-ui}
+#tones.lesson .score .sung{color:#fff3d4}
+#tones.lesson .score .sung b{opacity:.68}
+#tones.lesson .score :is(.now,.nextNote){color:#ffe28c;text-shadow:0 0 10px #ffc03baa}
+#tones.lesson .score :is(.now,.nextNote) b{box-shadow:0 0 0 3px #ffcf5c}
+#tones.lesson nav button{position:relative;touch-action:manipulation}
+#tones.lesson nav i{display:none}
+#tones.lesson nav kbd{width:74%;height:74%;font-size:clamp(17px,3.8vw,23px);pointer-events:none}
+#tones.lesson.demo nav button{cursor:default}
+#tones.lesson.listening:not(.demo) nav{opacity:1}
+#tones.lesson nav .wanted:before{content:"";position:absolute;bottom:calc(100% + 9px);border:8px solid transparent;border-top:11px solid #ffdb70;filter:drop-shadow(0 1px 2px #321900)}
+#tones.lesson .repeatPhrase{min-height:40px;margin-top:8px}
+#tones.lesson>div{box-sizing:border-box;max-width:94vw;background:#24170ee8}
+.touch #tones.lesson{bottom:max(106px,calc(env(safe-area-inset-bottom) + 99px))}
+@media(max-width:520px) and (min-height:461px){
+ #tones.lesson>div{top:max(62px,calc(env(safe-area-inset-top) + 60px))}
+}
+@media(min-height:461px){
+ #tones.lesson{flex-direction:column}
+ #tones.lesson>div{width:max-content;max-width:calc(100vw - 120px);min-width:min(310px,86vw)}
+ #tones.lesson nav{gap:clamp(3px,1vw,10px)}
+ #tones.lesson nav button{width:min(12.5vw,66px);height:min(12.5vw,66px)}
+}
+@media(max-height:460px){
+ #tones.lesson{left:0;right:0;translate:none;bottom:max(83px,env(safe-area-inset-bottom));justify-content:center;pointer-events:none}
+ #tones.lesson button{pointer-events:auto}
+ .touch #tones.lesson{right:196px;bottom:max(43px,env(safe-area-inset-bottom))}
+ #tones.lesson>div{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(76px,calc(env(safe-area-inset-left) + 70px));width:232px;padding:6px 8px;transform:none}
+ #tones.lesson p{font-size:14px}
+ #tones.lesson .score span{min-width:33px;font-size:16px}
+ #tones.lesson .score b{height:25px;width:25px;font-size:15px}
+ #tones.lesson .repeatPhrase{min-height:34px}
+ #tones.lesson nav{gap:4px}
+ #tones.lesson nav button{width:clamp(39px,6.7vw,54px);height:clamp(39px,6.7vw,54px)}
+}
+
+@media(max-height:460px) and (max-width:740px){
+ #tones.lesson>div{top:max(61px,calc(env(safe-area-inset-top) + 58px));left:max(9px,env(safe-area-inset-left))}
+}
+@media(max-width:360px) and (orientation:portrait){
+ #tones.lesson>div{padding-inline:6px}
+ #tones.lesson .score span{font-size:16px}
+}
+@media(orientation:portrait) and (max-height:680px){
+ #tones.lesson>div{padding-block:4px}
+ #tones.lesson p{font-size:14px}
+ #tones.lesson .score{margin-top:2px}
+ #tones.lesson .score span{gap:2px;font-size:16px}
+ #tones.lesson .score b{width:24px;height:24px;font-size:15px}
+ #tones.lesson .repeatPhrase{min-height:34px;margin-top:5px}
+}
