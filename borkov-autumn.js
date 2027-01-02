@@ -172,7 +172,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const plant=[inside.window[0]+.12,1.5,2.42],a0=new V(),q0=new T.Quaternion(),q1=new T.Quaternion()
  scenes.podzim=[
   {...talk([narrator,'Šebestián odešel. Verunka zůstala. A od té chvíle zůstaneme s ní.',1.6,['autumn',0,6.12,3]]),cut:'in',skip:'Přeskočit vyprávění',
-   begin(){enter('vecer');sit('pec','latani');room.yellow(0)},
+   begin(){enter('vecer');sit('pec','latani');room.pushed([-.62,.36]);room.yellow(0)},
    act(dt,t){const f=smoothstep(t,.8,5.6);room.yellow(f);if(t>1.6&&hour!=='dest')room.look(hour='dest',4.5)},
    view:()=>view([plant[0]+.42-.05*play.time,1.42,1.58-.035*play.time],plant,0,1.15),finish(){room.yellow(1);room.look(hour='dest')}},
   // The picture turns away from the window into her bed, to her own hands.
@@ -196,6 +196,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
   k.build(legs,false)
  }
  function rising(){return [
+  // The low stool stands aside for this, or her left foot would go through it.
   {end:6.6,skip:'Přeskočit',begin(){rained=0;girl.hold('work');girl.point([-1.8,.66,bz-.42],[-1.95,.62,bz-.46])},
    view(who,t){
     const up=smoothstep(t,.2,1.9)*(1-smoothstep(t,4.7,6.3)),over=smoothstep(t,1.5,2.9)*(1-smoothstep(t,4.5,5.6)),jolt=smoothstep(t,4.25,4.35)*(1-smoothstep(t,4.35,5)),bears=smoothstep(t,2.9,3.4)*(1-smoothstep(t,4.4,4.9))

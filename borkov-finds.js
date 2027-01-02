@@ -141,7 +141,10 @@ export function finds({play,summer,late,last,audio,done,changed,pictures}){
   {end:.5,cut:'out',view:()=>sight(inside.table[0]+.22,.8,inside.table[1]-.18,1.6*smoothstep(play.time,0,.5)),finish(){late.rosary.money(mugAt);voice.coin(.9)}},
   {...line(3),cut:'inout',act(dt,t){if(t>2.65&&t-dt<=2.65)voice.coin(.7)},view:into,finish(){stage.seated();record(3);settle(-.7,-.15)}}
  ]
- scenes.nalez4=[alone({...line(4,.7,.9),begin(){voice.ring('cow',.5,.2)},act(dt,t){bell.rotation.z=.2*sin(t*5.2)*Math.exp(-t*.8)},view:()=>shot([bell.position.x-.42,1.42,bell.position.z+.95],[bell.position.x,1.36,bell.position.z],.04*play.time,1.3),finish(){bell.rotation.z=0;record(4)}})]
+ scenes.nalez4=[alone({...line(4,.7,.9),act(dt,t){
+  // The clapper strikes on both sides while it swings, then he speaks.
+  for(const [i,s] of [.06,.62,1.2].entries())if(t>=s&&t-dt<s)voice.ring('cow',1-.28*i,.2)
+  bell.rotation.z=.3*sin(t*5.2)*Math.exp(-t*.8)},view:()=>shot([bell.position.x-.42,1.42,bell.position.z+.95],[bell.position.x,1.36,bell.position.z],.04*play.time,1.3),finish(){bell.rotation.z=0;voice.ring('cow',.8,.2);record(4)}})]
  let breath=0
  scenes.nalez5=[
   {end:.45,cut:'out',view:()=>sight(-1.62,1.55,2.6,.3*smoothstep(play.time,0,.45)),finish(){breath=0;const night=!done.has('cetba');stage.outside(night?'podvecer':'mraz');late.cold.melt(0)}},

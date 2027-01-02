@@ -62,11 +62,11 @@ export function devotionalPose(root,torso,hatArm,sleeve,grip,staff,left,head,you
   brim.position.y+=.15*lift
   brim.position.x-=.36*sweep
   brim.position.z+=.14*sweep
-  brim.position.lerp(local.set(-.34,.0117,.54),down)
+  brim.position.lerp(local.set(-.34,.018,.54),down)
   brim.quaternion.multiplyQuaternions(torso.quaternion,head.quaternion)
    .multiply(hatOnHead).slerp(hatOnHead,lift)
   brim.rotateZ(-.22*sin(PI*sweep))
-  brim.rotateX(-1.35*down)
+  brim.rotateX(-1.5*down)
   // Approach the edge from the side. The hand stays on this point until
   // the felt rests on the floor, then the path reverses on standing.
   const take=smoothstep(phase,.04,.62)

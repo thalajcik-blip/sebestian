@@ -69,7 +69,7 @@ const lens=(position,quaternion,fov)=>{cam.position.copy(position);cam.quaternio
 // so the camera glides over to it. Two people who talk to each other may be cut
 // hard, every other change of the shot dissolves. `aim` is what the scene asked
 // for in the last frame and how fast it moved, `off` what is left to glide.
-const aim={position:new T.Vector3(),quaternion:new T.Quaternion(),fov:0,speed:new T.Vector3(),spin:0,eyes:false,on:false,fresh:true,who:null},off={position:new T.Vector3(),quaternion:new T.Quaternion(),fov:0,left:0,whole:1}
+const aim={position:new T.Vector3(),quaternion:new T.Quaternion(),fov:0,speed:new T.Vector3(),spin:0,eyes:false,on:false,free:false,ends:false,fresh:true,who:null},off={position:new T.Vector3(),quaternion:new T.Quaternion(),fov:0,left:0,whole:1}
 const leap=new T.Vector3(),none=new T.Quaternion(),part=new T.Quaternion()
 const spare=document.createElement('canvas'),trace=spare.getContext('2d')
 let dissolves=false,ready=false
@@ -91,14 +91,40 @@ function reveal(){
 }
 // How far ahead of its new beginning a continued shot stands.
 const carry=new T.Vector3(),ahead=new T.Vector3()
+// Out of a scene in her eyes she turns her head back to where the player looks on,
+// instead of jumping there. `dt` is the time of a frame without a scene.
+function released(dt=0){
+ const eyes=!!cam.userData.eyes
+ if(aim.on&&!aim.free){
+  // The frame that ends the scene does not know yet where she looks next.
+  if(!dissolves&&eyes&&aim.eyes&&!aim.ends){aim.ends=true;lens(taken.position,taken.quaternion,taken.fov);return}
+  const far=taken.position.distanceTo(cam.position),turn=taken.quaternion.angleTo(cam.quaternion);off.left=0
+  if(!dissolves&&eyes&&aim.eyes&&far<.8&&turn<1.7){
+   off.position.subVectors(taken.position,cam.position);off.quaternion.copy(cam.quaternion).invert().premultiply(taken.quaternion);off.fov=taken.fov-cam.fov
+   off.left=off.whole=.45+Math.min(1.25,far+turn)
+  }
+ }
+ ready=dissolves=aim.ends=false;aim.who=null;carry.set(0,0,0)
+ // The next scene in her eyes starts from here in the same way.
+ aim.free=aim.fresh=true;aim.on=eyes;aim.eyes=eyes;aim.fov=cam.fov;aim.spin=0;aim.speed.set(0,0,0);aim.position.copy(cam.position);aim.quaternion.copy(cam.quaternion)
+ glide(dt)
+}
+// What is left of the way from the last picture to this one.
+function glide(dt){
+ if(off.left<=0)return
+ off.left-=Math.min(dt,.05)
+ const f=T.MathUtils.smootherstep(off.left/off.whole,0,1)
+ lens(cam.position.addScaledVector(off.position,f),cam.quaternion.premultiply(part.copy(none).slerp(off.quaternion,f)),cam.fov+off.fov*f)
+}
 const melt={
  // Called with the camera of the scene in place and the one who speaks, without
  // `dt` when there is no scene.
- steady(dt,who){
-  if(dt===undefined){aim.on=ready=dissolves=false;aim.who=null;off.left=0;carry.set(0,0,0);return}
+ steady(dt,who,idle){
+  if(dt===undefined)return idle===undefined?void(aim.on=aim.free=ready=dissolves=false,aim.who=null,off.left=0,carry.set(0,0,0)):released(idle)
+  const first=aim.free;aim.free=aim.ends=false
   const eyes=!!cam.userData.eyes,answers=who&&aim.who&&who!==aim.who
   const spun=cam.quaternion.angleTo(aim.quaternion);leap.subVectors(cam.position,aim.position).addScaledVector(aim.speed,-dt)
-  const jumps=aim.on&&!aim.fresh&&(leap.length()>.025||spun-aim.spin*dt>.05||Math.abs(cam.fov-aim.fov)>1)
+  const jumps=aim.on&&(!aim.fresh||first)&&(leap.length()>.025||spun-aim.spin*dt>.05||Math.abs(cam.fov-aim.fov)>1)
   if(!aim.on||dissolves){off.left=0;carry.set(0,0,0)}
   else if(jumps){
    const far=taken.position.distanceTo(cam.position),turn=taken.quaternion.angleTo(cam.quaternion)
@@ -119,10 +145,7 @@ const melt={
   if(aim.fresh){aim.speed.set(0,0,0);aim.spin=0}else if(dt){aim.speed.subVectors(cam.position,aim.position).divideScalar(dt);aim.spin=spun/dt}
   aim.position.copy(cam.position);aim.quaternion.copy(cam.quaternion);aim.fov=cam.fov;aim.eyes=eyes;aim.on=true;aim.who=who??aim.who;dissolves=ready=false
   cam.position.add(carry)
-  if(off.left<=0)return
-  off.left-=Math.min(dt,.05)
-  const f=T.MathUtils.smootherstep(off.left/off.whole,0,1)
-  lens(cam.position.addScaledVector(off.position,f),cam.quaternion.premultiply(part.copy(none).slerp(off.quaternion,f)),cam.fov+off.fov*f)
+  glide(dt)
  },
  // With `maybe` the picture is only put aside in case the next shot jumps.
  keep(maybe=false){

@@ -202,7 +202,8 @@ export function verunka(play){
   grip(i,what,seconds){if(what==='leaf')what=both[i];own[i]=what;hand.hold(i,what,seconds)},
   // One of the poses, at once without `slowly`.
   hold(id,slowly=true){pose=id;own.fill(null);out=0;if(!slowly){right.set(...poses[id][0]);left.set(...poses[id][1])}},
-  // Laughing shakes her shoulders, a smile (0 to 1) only lifts her lips.
+  // Laughing shakes her shoulders in short fits, a smile (0 to 1) only lifts her
+  // lips. Without a recorded laugh take the smile, a silent shake looks like fever.
   laugh(on){laugh=+on},
   smile(f){fond=f},
   // She turns to the stool at her elbow (1) or to the sill (-1), 0 ends it.
@@ -238,7 +239,7 @@ export function verunka(play){
    // Her folded hands rise and sink with her breath, as her shoulders do.
    const sway=.008*sin(t*1.25);palmsAt.set(-2.07+.45*sway,level+.9+.5*sway,bz)
    const open=(pose==='book'||pose==='above')&&!!inHands()
-   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.24*low+lean+sway-.05*mirth+.022*mirth*sin(t*21),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
+   lean=damp(lean,pose==='work'?(out<0?.52:.3):pose==='map'?.24:open?.2:0,5,dt);low=damp(low,down,3,dt);hips.rotation.set(-.3-.24*low+lean+sway-.05*mirth+.013*mirth*sin(t*16)*Math.max(0,sin(t*2.7)),0,0);turned=damp(turned,pose==='give'||pose==='ribbon'?.24:out?(out>0?.62:.42):open?0:.1,out?5:3,dt);hips.rotation.y=turned+nape.chest;stretch(dt)
    const flat=pose==='map'?held:pose==='give'?[0,.2,-1]:pose==='book'||pose==='above'?[0,-1,-.2]:[0,1,.1]
    for(const i of [0,1])hand.hold(i,own[i]??(open?both[i]:pose==='pray'?folded[i]:null),pose==='pray'?.8:.35)
    const backs=Array.isArray(flat[0])?flat:[flat,flat]

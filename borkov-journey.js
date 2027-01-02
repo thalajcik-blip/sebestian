@@ -265,13 +265,13 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    spot.position.set(x,y,bow(...tip)+.0045);spot.visible=shown&&free>.6;spot.scale.setScalar(1+.12*sin(clock*5))
   }else straw.visible=spot.visible=false
  }
- const frame={at:new V(),look:new V()}
+ const frame={at:new V(),look:new V()},lens=cam.near,clear=()=>{if(cam.near!==lens){cam.near=lens;cam.updateProjectionMatrix()}}
  return {
   root,unfold,stops,spot:(u,v)=>{const [x,y]=place(u,v);return toRoom(new V(),x,y,bow(u,v))},
   // Up in front of her eyes, or on her knees. At once without `slowly`.
   raise(on,slowly=true){wanted=+on;if(!slowly){held=wanted;stand()}},
   get phase(){return phase},get next(){return next},at,goal,
-  show(on){root.visible=on;straw.visible=false;if(!on)clearInput()},
+  show(on){root.visible=on;straw.visible=false;if(!on){clearInput();clear()}},
   // The way from the stop number `from` before the stop number `to`.
   start(from,to,done){
    next=from;last=to;resolve=done;phase='walk';rest=stepped=walked=footprint=0;clearInput();rested=false;clock=0;spoken=null
@@ -281,7 +281,7 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    if(!from)say('Povedu ji stéblem. Nejdřív do Nazareta.',['games-verunka',.07,2.8,1.8],.5)
    hint(from?destination():touch?'Ťukni na Nazaret nebo táhni prstem.':'Klikni na Nazaret nebo použij šipky.');wanted=1
   },
-  stop(){phase='idle';clearInput();guide.count=0;hint('')},
+  stop(){phase='idle';clear();clearInput();guide.count=0;hint('')},
   // A long silence after the first words about Jerusalem.
   cue(){const s=stops[min(next,4)],pause=phase==='stop'&&s.more&&spoken===s.text&&since>said(s);return spoken&&!pause&&since>=lead?[0,'Verunka',spoken,heard]:undefined},
   skip(){if(phase==='stop'){audio.voices?.stop();since=99;return}if(phase==='walk'){at[0]=stops[next].at[0];at[1]=stops[next].at[1];arrive()}},
@@ -295,7 +295,8 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    const h=max(held,.35),low=.085*smoothstep(cam.aspect,1.8,2.1);frame.look.copy(root.position).addScaledVector(east,ax*.8*near).addScaledVector(north,ay*.8*near-.012)
    frame.at.copy(frame.look).addScaledVector(face,far*(1-.34*near)).addScaledVector(Y,.05*(1-near)+.25*(1-h));frame.at.x=max(frame.at.x,-2.8)
    // A tall screen sees wider instead of standing behind her shoulders.
-   cam.fov=Math.atan(wide)*360/PI;cam.updateProjectionMatrix();cam.position.copy(frame.at);cam.up.set(0,1,0);cam.lookAt(frame.look.addScaledVector(north,-low*near))
+   // The camera stands behind her shoulders, so what is that close is not drawn.
+   cam.fov=Math.atan(wide)*360/PI;cam.near=clamp(-2.03-frame.at.x,.19,.5);cam.updateProjectionMatrix();cam.position.copy(frame.at);cam.up.set(0,1,0);cam.lookAt(frame.look.addScaledVector(north,-low*near))
   },
   update(dt){
    if(!root.visible)return

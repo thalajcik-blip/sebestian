@@ -84,7 +84,9 @@ export function borkov(scene,leaves){
  const detail=dice(912),[kenX,kenZ]=at.kennel
  for(let i=0;i<195;i++){
   const p=paths[i%3].getPoint(detail()),a=detail()*2*PI,w=.24+detail()*.56
-  stone(k,p.x+w*Math.cos(a),.013,p.z+w*sin(a),.012+.03*detail())
+  const x=p.x+w*Math.cos(a),z=p.z+w*sin(a),size=.012+.03*detail()
+  // None where the hat lies beside Líza, they would stick out through its brim.
+  if(Math.hypot(x-5.59,z+8.64)>.3)stone(k,x,.013,z,size)
  }
  for(let i=0;i<80;i++){
   const x=kenX-.72+detail()*1.28,z=kenZ+.48+detail()*.61

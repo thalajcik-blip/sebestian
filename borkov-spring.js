@@ -142,11 +142,11 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
     if(t<1.7){turnTo(pos.x,pos.z,dt);if(t>.25+.5*barked&&barked<3){barked++;bark()}dog.wag(.1)}
     else if(t<2.5){dog.wag(.6);barked=3}
     else if(barked===3){barked=4;voice.happy(1,.2)}
-    else if(!run(pos.x+.95,pos.z+.1,5.2,dt,.35))dog.wag(1)
+    else if(!run(way(to)[0]+1.5,way(to)[1]+.34,5.2,dt,.12))dog.wag(1)
     else turnTo(pos.x,pos.z,dt)
    },
    view(who,t){if(t<4)shot([1.9,.95,2.1],[lerp(-6,-7,smoothstep(t,1.6,4)),1.1,3.3],.01*t,1.2);else shot([pos.x+2.5,1.2,pos.z+2.3],[pos.x+.35,.95,pos.z],.012*(t-4),1.3)},
-   finish(){d.x=pos.x+.9;d.z=pos.z+.3;d.state='heel';dog.wag(.9);const [x,z]=way(to);play.land(x,z,PI/2);save('jaro')}}
+   finish(){[d.x,d.z]=[way(to)[0]+1.5,way(to)[1]+.34];d.state='heel';dog.wag(.9);const [x,z]=way(to);play.land(x,z,PI/2);save('jaro')}}
  ]
  // ---- Paní Pilná in the gate.
  const here=[.23,1.82],toHim=()=>shot([.62,1.62,.5],[here[0]-.04,1.5,here[1]],0,1.2),toLady=()=>shot([-.46,1.6,1.72],[gate[0]+.02,1.44,gate[1]],0,1.25),aside=()=>shot([2.8,1.5,2.5],[.1,1.2,.8],.008*play.time,1.25)
@@ -169,7 +169,7 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   {...talk([me,'Není nikdo doma?',.4,['full-room',.2,1.55,8.2]],[names.fanynka,'Plno!',1.5,['full-room',1.62,2.62,-5.1]]),cut:'in',begin(){put(...sill,PI);d.x=sill[0]+.95;d.z=sill[1]+.6;d.yaw=PI-.5;dog.pose('sit',false)},act(dt,t){peep(t)},
    view(who,t){if(t<1.7&&cam.aspect>.8){yard.pane.visible=false;shot([sill[0]-.02,1.46,at.window[1]-.02],[sill[0]+.02,1.5,sill[1]],.01*t,1)}else{yard.pane.visible=true;shot([at.window[0]-.62,1.52,at.window[1]+1.12],[at.window[0]+.02,1.3,at.window[1]],.02*(t-1.7),1.2)}},
    finish(){yard.pane.visible=true;child.away()}},
-  {end:.5,cut:'out',view:()=>shot([.9,1.9,-8.9],[at.door[0],1.3,at.door[1]],0,1.2),finish(){child.away();child.root.position.y=0;audio.gateSound?.(true);indoors();fill()}}
+  {end:.1,cut:'out',view:()=>shot([at.window[0]-.62,1.52,at.window[1]+1.12],[at.window[0]+.02,1.3,at.window[1]],.05,1.2),finish(){child.away();child.root.position.y=0;audio.gateSound?.(true);indoors();fill()}}
  ]
  const place2=[.72,.42]
  const enter=()=>[
@@ -205,9 +205,28 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   {end:2.6,pose:()=>holding(),begin(){girl.laugh(true)},act(){lap(sheetOf,1,null,.3)},view:()=>plenty(),finish(){girl.laugh(false);sheetOf.visible=false;save('jmena')}}
  ]
  // ---- Alone again, as in summer. The others can still be heard on the road.
+ // Who goes out of the door after whom, how far behind and how fast.
+ const goers=[['rezka',0,1.1],['tonca',1.15,1.12],['barusa',2.5,.78],['fanynka',3.3,.8],['havelka',4.7,.86]]
+ const wayOut=new T.CatmullRomCurve3([[at.door[0]-.1,at.door[1]+.7],[1.5,-7.6],[.4,-4],[.24,-1.1],[.1,.3],[-.1,1.5],[-1.6,3.0],[-6,road(-6)],[-11,road(-11)]].map(([x,z])=>new V(x,0,z)),false,'centripetal'),outLong=wayOut.getLength(),on2=new V(),next2=new V()
+ // An upright screen turns to the window once it is lit.
+ const fromRoad=(push,lit=false)=>shot([-3.9,1.75,1.9],[lit&&cam.aspect<1?at.window[0]+.9:1.1,1.15,-6.6],push,1.15)
+ function homeward(){
+  outdoors('jaro');audio.gateSound?.(false);put(3.2,-30,0);dog.root.visible=true;d.state='wait';d.x=at.door[0]+1.3;d.z=at.door[1]+1.5;d.yaw=-.5;dog.pose('sit',false);leaving(0,0)
+ }
+ // The first ones are on the path already when the picture comes.
+ function leaving(dt,t){
+  for(const [id,behind,speed] of goers){
+   const gone=7.4-behind*1.5+t*speed;if(gone<0){all[id].away();continue}
+   const f=min(1,gone/outLong);wayOut.getPointAt(f,on2);wayOut.getPointAt(min(1,f+.01),next2);crowd.walk(id,on2.x,on2.z,look([on2.x,on2.z],[next2.x,next2.z]),gone,speed)
+  }
+  crowd.light();if(floor(t/.46)!==floor((t-dt)/.46))audio.contact({x:0,y:0,z:0},0,floor(t/.46)%2?1:-1,0,.17-.018*t,'steps-dirt')
+ }
  const why=()=>[
-  {end:.6,cut:'out',pose:sits,view:()=>plenty(.03),finish(){away();girl.hold('rest',false);room.look(hour='navecer');audio.gateSound?.(false);audio.voices?.effects.start('crowd-laugh',.6,[0,2.6],.16,1,-.5)}},
-  {end:3.4,cut:'in',silent:true,pose:sits,view:two,act(dt,t){if(floor(t/.5)!==floor((t-dt)/.5)&&t<2.6)audio.contact({x:0,y:0,z:0},0,floor(t/.5)%2?1:-1,0,.2-.07*t,'steps-dirt')}},
+  {end:.1,cut:'out',pose:sits,view:()=>plenty(.03),finish(){homeward()}},
+  {end:6.2,cut:'inout',silent:true,skip:'Přeskočit',act(dt,t){leaving(dt,t)},view:()=>fromRoad(.05*play.time)},
+  // The same cottage in the evening, its yard is empty and the window lit.
+  {end:3.8,cut:'inout',silent:true,skip:'Přeskočit',begin(){for(const [id] of goers)all[id].away();for(const a of small)a.away();light.set(hour='navecer');yard.glow(1)},view:()=>fromRoad(.31+.05*play.time,true),finish(){indoors('navecer');seated()}},
+  {end:2.6,cut:'in',silent:true,pose:sits,view:two},
   {...talk([me,'Slíbil jsem ti Vánoce, Verunko. A nepřišel jsem.',1,['answer',0,4.32,5.6]],[ve,'Já vím. Bylo mi smutno. A pak jsem zazvonila.',1.2,['answer',4.45,8.4,3.7]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   {...talk([me,'Slíbil jsem ti, že na něco přijdeme. K čemu tu jsi.',1.1,['answer',8.5,12.52,2.9]],[ve,'Oni mají ruce. Já mám oči.',.9,['answer',12.62,14.98,1.3]],[me,'A dohromady jste celý člověk.',1.2,['answer',15.06,17.64,6.2]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   // Her hands speak first.

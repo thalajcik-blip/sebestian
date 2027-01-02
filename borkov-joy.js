@@ -157,12 +157,12 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   // him with what is left. Whoever looks away for a moment still sees the gap.
   {end:3.1,cut:'in',pose:waiting,begin(){hatAt();bitten=0;chewed=false;felt.bitten=false;voice.bleat?.(.6,-.2)},
    act(dt,t){
-    liza.nibble(smoothstep(t,.1,.7)*(1-smoothstep(t,2.1,2.6)),1)
+    felt.rest(.022);liza.nibble(smoothstep(t,.1,.7)*(1-smoothstep(t,2.1,2.6)),1)
     if(t>1.15&&bitten<1){bitten=1;audio.packSound('cloth')}
     if(t>1.95&&bitten<2){bitten=2;audio.packSound('cloth');liza.mouth(muzzle);felt.bitten=chewed=true;felt.piece.visible=true}
     hanging()
    },view:()=>overHat(.05*play.time)},
-  {end:2.6,cut:'in',pose:waiting,begin(){chewed=felt.bitten=true;const o=liza.root;backed.splice(0,3,o.position.x+.42,o.position.z-.06,o.rotation.y+.75);liza.stand(...backed)},act(dt,t){liza.nibble(.3,0);liza.watch(null);if(t>.9&&t-dt<=.9)voice.bleat?.(.5,.2);hanging()},view:()=>withPiece(.03*play.time)},
+  {end:2.6,cut:'in',pose:waiting,begin(){chewed=felt.bitten=true;const o=liza.root;backed.splice(0,3,o.position.x+.42,o.position.z-.06,o.rotation.y+.75);liza.stand(...backed)},act(dt,t){felt.rest(.022);liza.nibble(.3,0);liza.watch(null);if(t>.9&&t-dt<=.9)voice.bleat?.(.5,.2);hanging()},view:()=>withPiece(.03*play.time)},
   {...talk([me,'Lízo! To je klobouk, ne zelí.',.5,['hat',0,3.35,-5.5]],[me,'Kráva by to nikdy neudělala. Kráva má vychování.',1.1,['joy-sebestian',0,3.8,1.3]]),begin(){liza.stand(...aside)},pose:showing,act(){liza.nibble(.45,0);hanging()},view(){felt.lift(shown,crownTo,gapTo,rims);withHat(.012*play.time)}},
   {end:.5,cut:'out',pose:showing,act(){hanging()},view(){felt.lift(shown,crownTo,gapTo,rims);withHat(.09)},finish(){felt.piece.visible=false;player.root.userData.booksPacked=true;settleGoat();liza.wag();pail.visible=won;play.land(5.0,-9.3,1.9);if(won)win('A')}}
  ]
@@ -417,7 +417,7 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
   bag.set(caught/goal)
  }
  // Captions have their own place above the game.
- const asides=[[0,names.fanynka,'Já ne! To ten nos!',['feathers-talk',.02,2.42,-6]],[1,names.barusa,'Nechte je chvilku. Vypadá to jako sníh.',['feathers-talk',2.82,6.74,-.6]],[goal,names.havelka,'Já nic. Já jenom sedím.',['feathers-talk',7.12,10.25,3.9]]]
+ const asides=[[0,names.fanynka,'Já ne! To ten nos!',['feathers-talk',.02,2.42,-6]],[1,names.barusa,'Nechte je chvilku. Vypadá to jako sníh.',['feathers-talk',2.82,6.74,-.6]]]
  let told2=0,aside2=null,asideFor=0
  function chatter(dt){
   if(aside2){if((asideFor-=dt)<0){aside2=null;late.whisper('')}return}
@@ -576,10 +576,10 @@ export function pastimes({play,summer,late,last,yard,light,touch,audio,obstacles
    },visible(v){late.reach(v)},view(){around();guide()},
    act(dt){puffed+=dt;waits+=dt;fly(dt);chatter(dt)},
    finish(){blowing=false;swipe=null;panel.hidden=true;group.visible=false;late.whisper('');late.reach(false);crowd.feel('listen')}},
-  {end:3.1,singing:name=>[names.rezka,names.tonca,names.fanynka].includes(name),live:()=>undefined,begin(){prepareFace();girl.eyes(false)},
-   act(dt,t){if(t>=2.1&&t-dt<2.1){girl.laugh(true);audio.voices?.effects.start('crowd-laugh',.05,[0,2.6],.5)}},view:()=>onNose(play.time)},
+  // Nobody laughs aloud, the feather on his nose is enough.
+  {end:3.1,begin(){prepareFace();girl.eyes(false)},view:()=>onNose(play.time)},
   {...talk([ve,'Strýčku Havelko, nehýbejte se. Vy byste uměl i létat.',1.2,['joy-verunka',12.02,16.3,3]]),view:()=>onNose(3.1+play.time)},
-  {end:.5,cut:'out',view:()=>onNose(9),finish(){expression(0,0);speck.visible=false;girl.laugh(false);stage.quiet=false;bag.set(0);if(won)win('F');late.visiting?cold.visit():cold.wake()}}
+  {end:.5,cut:'out',view:()=>onNose(9),finish(){expression(0,0);speck.visible=false;stage.quiet=false;bag.set(0);if(won)win('F');late.visiting?cold.visit():cold.wake()}}
  ]
 
  late.offer('peri',{at:[inside.table[0],.86,inside.table[1]+.1],r:.3,get prompt(){return !feathers()?'':late.visiting?'Počkat, až Fanynka kýchne':'Vzpomenout si, jak Fanynka kýchla'},act(){play.begin('peri')}})

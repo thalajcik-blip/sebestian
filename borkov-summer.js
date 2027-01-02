@@ -361,7 +361,8 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   {end:3.7,silent:true,begin(){put(...inside.floor,facing,level);girl.hold('rest')},pose:t=>sitting(max(0,(t-.7)/2.6)),view:()=>view([-2.48,1.02,-.05],[-1.42,.68,.98],.012*play.time),
    finish(){done.add('sednout');store()}},
   {...sorry,pose:sits,view:who=>play.time<sorry.lines[1][0]?views.oba():talking(who)},
-  sound({end:3.4,lines:[[.15,ve,'']],pose:sits,begin(){girl.laugh(true);girl.hold('smooth')},finish(){girl.laugh(false);girl.hold('rest')},view:()=>views.onaDetail()},[.9,twitter],[2.2,twitter]),
+  // She smiles at that. A laugh without a sound looked like a shiver.
+  sound({end:3.4,pose:sits,begin(){girl.smile(1)},finish(){girl.smile(0)},view:()=>views.onaDetail()},[.9,twitter],[2.2,twitter]),
   {...talk([ve,'Strýčku… proč zrovna já?',.5,['why',.12,2.95,8.5]],[me,'Nevím, Verunko. Kdybych řekl, že vím, lhal bych.',.6,['why',3,7.4,4]],[me,'Vím jen, že On na tom kříži taky byl. A že ho tam nenechali samotného.',.7,['why',8.15,13.65,6]],[ve,'A k čemu tu jsem? Maminka dře a já se dívám z okna.',.2,['why',13.72,17.74,3.2]],[me,'To taky ještě nevím. Ale zjistíme to.',.3,['why',17.8,20.85,6]],[ve,'Nejste vy Kubínek?',['why',20.93,22.56,3.5]],[me,'Tak mi říkají. Podle čeho jsi mě poznala?',['why',22.57,25.74,-.8]],[ve,'Pan kaplan o vás vyprávěl. Že prý neumíte jen tak projít kolem.',.4,['why',25.76,30.25,3.8]]),
    pose:sits,view:who=>play.time<3?views.onaDetail():talking(who),finish(){done.add('hlas');store()}},
   ...ribbon()
@@ -486,7 +487,9 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   else girl.grip(0,onCover,.7)
  }
  function reading(){return [
-  {...talk([me,'A čteš ráda?',['society',0,1.16,1.7]],[ve,'Všechno, co mám. Ale baví mě jenom kalendář. Umím ho nazpaměť. I tu stranu o dobytčích trzích.',['society',1.18,8.06,4.1]],[me,'A jsi v některém Dědictví?',['society',8.1,9.94,3.5]],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.',.2,['society',9.96,14.6,4]],[me,'Tak já tě zapíšu. Do svatého Cyrila a Metoděje, to je to moravské.',['society',14.64,19.44,1.4]],[me,'Zaplatím to za tebe a každý rok ti přijde jedna kniha.',.2,['society',19.46,23.36,2.2]],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.',['society',23.38,26.7,3.2]],[me,'Mně ne. Ale někomu určitě.',.6,['society',26.75,29.36,4.5]],[ve,'A dneska?',['society',29.38,30.75,5.5]],[me,'Dneska si vyber z mojich.',.3,['society',30.76,32.8,1.8]]),pose:sits,view:talking},
+  // After the memory both of them stay in the picture for a while.
+  {end:1.5,pose:sits,view:views.oba},
+  {...talk([me,'A čteš ráda?',['society',0,1.16,1.7]],[ve,'Všechno, co mám. Ale baví mě jenom kalendář. Umím ho nazpaměť. I tu stranu o dobytčích trzích.',['society',1.18,8.06,4.1]],[me,'A jsi v některém Dědictví?',['society',8.1,9.94,3.5]],[ve,'My jsme žebračky, strýčku. Dědictví je pro ty, co mají po kom dědit.',.2,['society',9.96,14.6,4]],[me,'Tak já tě zapíšu. Do svatého Cyrila a Metoděje, to je to moravské.',['society',14.64,19.44,1.4]],[me,'Zaplatím to za tebe a každý rok ti přijde jedna kniha.',.2,['society',19.46,23.36,2.2]],[ve,'To nemůžu vzít. Nebudu vám to mít jak vrátit.',['society',23.38,26.7,3.2]],[me,'Mně ne. Ale někomu určitě.',.6,['society',26.75,29.36,4.5]],[ve,'A dneska?',['society',29.38,30.75,5.5]],[me,'Dneska si vyber z mojich.',.3,['society',30.76,32.8,1.8]]),pose:sits,view:who=>play.time<1.3?views.oba():talking(who)},
   {end:Infinity,offer:'Otevřít almárku',pose:sits,view:shelfShot},
   {end:2.55,pose:opening,view:shelfShot,begin(){doorSounded=false},
    act(dt,t){if(t>=.7&&!doorSounded){doorSounded=true;audio.packSound('case-open')}},

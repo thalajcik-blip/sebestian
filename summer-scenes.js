@@ -258,7 +258,7 @@ export function director({scene,template,cam,pos,player,obstacles,audio,sheet,co
    if(tune&&time>=stop)silence(fade)
   }
   melt?.fade(dt)
-  if(!step)return melt?.steady()
+  if(!step)return melt?.steady(undefined,null,dt)
   const {cut=''}=step,ease=.45
   curtain.style.opacity=step.black?1:melt?0:Math.max(cut.includes('in')?1-time/ease:0,cut.includes('out')?1-(step.end-time)/ease:0,0)
   if(step.pray)return

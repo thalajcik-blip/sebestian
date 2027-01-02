@@ -205,6 +205,7 @@ export function winter(stage){
   const at=[lerp(page[0],beside[0],drop),lerp(page[1],beside[1],drop*drop),lerp(page[2],beside[2],drop)];put=drop
   almanac.shut(f);almanac.show([at[0],level+at[1],at[2]],.95*(1-drop));almanac.root.rotation.y-=.1*drop;return at
  }
+ const calm=new V(),calmed=new V()
  const shutting=()=>({end:3.1,silent:true,
   begin(){girl.hold('work');girl.grip(1,'leaf');girl.grip(0,folding,.4);audio.packSound('page')},
   act(dt,t){
@@ -213,7 +214,13 @@ export function winter(stage){
    girl.point([x-.02,y+.075-.02*drop,z-.05])
    if(at(1.08))girl.grip(0,null,.45);if(at(2.65))girl.hold('rest')
   },
-  view(){const f=.6*smoothstep(play.time,1.7,2.7);sight(lerp(page[0],beside[0],f),lerp(page[1],beside[1],f),lerp(page[2]-.03,beside[2]-.055,f),.06)},
+  // She leans over to put it down and sits up again. Her head stays calm
+  // meanwhile, going along it would swing the picture there and back.
+  view(){
+   const f=smoothstep(play.time,1.6,2.9);sight(lerp(page[0],beside[0]+.2,.4*f),lerp(page[1],beside[1],.4*f),lerp(page[2]-.03,beside[2],.4*f),.06)
+   calm.copy(cam.position);if(play.time<1.6)calmed.copy(calm)
+   cam.position.copy(calmed).lerp(calm,.12);cam.lookAt(calm.set(lerp(page[0],beside[0]+.2,.4*f),level+lerp(page[1],beside[1],.4*f),lerp(page[2]-.03,beside[2],.4*f)))
+  },
   // Skipping leaves it closed as well.
   finish(){shut=true;fold(1,1);girl.hold('rest')}
  })
@@ -226,7 +233,7 @@ export function winter(stage){
   stage.fetching(true),
   {end:.1,view:()=>sight(-1.7,1.05,1.7),finish(){tried=true;settle(-1.62,-.02)}}
  ]
- scenes.zavrit=[{...shutting(),finish(){shut=true;fold(1,1);girl.hold('rest');settle(-1.6,-.1)}}]
+ scenes.zavrit=[{...shutting(),finish(){shut=true;fold(1,1);girl.hold('rest');settle(-1.62,-.34)}}]
 
  // ---- Five neighbours on the road, round and round. E rings the bell, then she
  // says how she feels or what has occurred to her.
@@ -496,7 +503,7 @@ export function winter(stage){
   {...talk([names.havelka,'To je všechno? Dál tam nic není?',.2,['after-reading',.03,2.72,-0.2]],[ve,'Je. Zítra.',.5,['after-reading',2.78,4.98,4]],[names.havelka,'Zítra? Já do rána neusnu, dokud nevím, kam dopluli.',.2,['after-reading-2',0,4.12,-1.5]],[ve,'Na druhý břeh. A tam už na ně někdo čekal.',.6,['after-reading-2',4.2,8.9,3.7]],[names.rezka,'Kdo?',.4,['after-reading-2',8.92,9.7,-3.2]],[ve,'To povím zítra. Ať máte proč přijít.',.9,['after-reading-2',9.78,12.66,4.5]],[names.barusa,'A já si celý život myslela, že jsem hloupá. Já to celé viděla.',.7,['after-reading',5,10.75,4.4]],[names.fanynka,'Maminko, já se chci taky naučit číst.',1.2,['fanynka-read',.1,3.5,2.8]]),
    // The book sinks to her lap while we look at him. It stays in her hands.
    begin(){stage.book('otevrena');girl.hold('book',false);crowd.feel('listen')},view(who){if(who===names.havelka)byDoor();else if(who===names.barusa)close('barusa',.02*play.time*.3);else if(who===names.fanynka)close('fanynka');else if(who===names.rezka)close('rezka');else stage.near()}},
-  {end:3.6,begin(){girl.laugh(true)},view:()=>stage.near(),finish(){girl.laugh(false)}},
+  {end:3.6,begin(){girl.smile(1)},view:()=>stage.near(),finish(){girl.smile(0)}},
   {end:.8,cut:'out',view:()=>stage.near(),finish(){gone2();save('cetba');morning()}}
  ]
  function gone2(){held.visible=false;crowd.gather(false);crowd.heap(false);crowd.out();dog.root.visible=false;girl.lie(false);room.table.visible=true;stage.quiet=false}
@@ -512,7 +519,7 @@ export function winter(stage){
  const outsideHim=(push=0)=>{yard.home.within(true);play.shot([at.window[0]+.06,1.52,at.window[1]-.6],[stop[0]-.1,1.38,stop[1]],.14+push,1)}
  const milk=()=>[
   {end:.4,cut:'out',view:()=>sight(-1.42,1.42,2.6,.3*play.time),finish(){stage.outside('mraz');jug.rotation.y=0;jug.visible=true;crowd.wintry();along=0;walked=0;carry(0,0)}},
-  {end:4.6,cut:'in',skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);walked+=dt*1.25*(along<1);carry(along<1?1:0,0)},view:()=>outsideHim()},
+  {end:4.6,cut:'in',skip:'Přeskočit',act(dt,t){if(t>=.7&&t-dt<.7)voice.moo(1,.3,.5);along=min(1,along+dt/3.7);const was=walked;walked+=dt*1.25*(along<1);carry(along<1?1:0,0);if(floor(walked/.6)!==floor(was/.6))audio.contact({x:0,y:0,z:0},0,floor(walked/.6)%2?1:-1,0,.1+.16*along,'steps-snow')},view:()=>outsideHim()},
   {end:1.9,begin(){along=1;lead=0},act(dt,t){carry(0,smoothstep(t,.1,1.3));if(t>1.25&&t-dt<=1.25)voice.jug(0,1)},view:()=>outsideHim(.02*play.time)},
   {...talk([names.havelka,'Stračena vás pozdravuje.',.4,['milk',.08,2.08,3.6,3200]],[ve,'Strýčku, to přece nemusíte.',.2,['milk',2.12,5.04,3.9]],[names.havelka,'Kráva je moje. A mléko si chodí, kam chce.',.5,['milk',5.06,8.65,.6,3200]],[names.havelka,'Ale nespal jsem kvůli tobě, děvče.',.4,['milk-2',0,3.15,4.2,3200]],[names.havelka,'Co bylo dál s tou lodičkou?',.4,['milk',8.88,10.98,4.6,3200]],[ve,'Na břehu stál člověk, kterého se všichni báli. Nikdo s ním nechtěl mluvit.',.3,['milk-2',3.32,8.42,5.5]],[names.havelka,'A on s ním mluvil?',.4,['milk-2',8.52,10.1,-0.1,3200]],[ve,'Přijďte večer. A vezměte si stoličku, u dveří táhne.',.4,['milk-2',10.17,13.98,4.1]],[names.havelka,'No… tak jen na chvilku.',1.4,['milk-2',14.08,16.84,2.1,3200]]),act(){carry(0,2)},view:()=>outsideHim(.04+.004*min(play.time,12))},
   {end:.6,cut:'out',view:()=>outsideHim(.1),finish(){gripped(false);jug.visible=false;crowd.out();save('mleko');morning()}}

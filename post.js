@@ -14,11 +14,11 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  const output=target()
  const plane=new T.PlaneGeometry(2,2),ortho=new T.OrthographicCamera()
  const vertexShader='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'
- const U={air:{value:1},volume:{value:probes},eye:{value:camera.position},basis:{value:camera.matrixWorld},inverseP:{value:camera.projectionMatrixInverse},img:{value:frame.texture},depth:{value:frame.depthTexture},history:{value:null},pixel:{value:new T.Vector2()},shaft:{value:new T.Vector3()},blend:{value:0},clock:{value:0}}
+ const U={air:{value:1},volume:{value:probes},eye:{value:camera.position},basis:{value:camera.matrixWorld},inverseP:{value:camera.projectionMatrixInverse},img:{value:frame.texture},depth:{value:frame.depthTexture},history:{value:null},pixel:{value:new T.Vector2()},shaft:{value:new T.Vector3()},blend:{value:0},clock:{value:0},range:{value:new T.Vector2()}}
  function pass(fragmentShader){
  const material=new T.ShaderMaterial({defines,vertexShader,uniforms:U,depthTest:false,depthWrite:false,fragmentShader:`varying vec2 v;uniform sampler2D img,depth,history;uniform vec2 pixel;uniform vec3 shaft;uniform float blend,clock;
  uniform highp sampler3D volume;uniform vec3 eye;uniform float air;uniform mat4 basis,inverseP;
- float Z(vec2 p){return ${camera.near}/(1.-texture2D(depth,p).x*${1-camera.near/camera.far});}
+ uniform vec2 range;float Z(vec2 p){return range.x/(1.-texture2D(depth,p).x*range.y);}
  `+fragmentShader})
  passes.push(material)
  return new T.Mesh(plane,material)
@@ -108,7 +108,7 @@ export function post(renderer,scene,camera,sun,probes,touch=false){
  const p=U.shaft.value.copy(sun.position).normalize().multiplyScalar(60).add(camera.position).project(camera)
  p.set(.5+.5*p.x,.5+.5*p.y,p.z<1?sun.userData.shafts??1:0)
  U.air.value=sun.userData.air??1
- U.clock.value+=.27;U.history.value=last.texture
+ U.range.value.set(camera.near,1-camera.near/camera.far);U.clock.value+=.27;U.history.value=last.texture
  renderer.setRenderTarget(next);renderer.render(effects,ortho)
  U.history.value=next.texture;renderer.setRenderTarget(null);renderer.render(grade,ortho)
  if(present){renderer.setRenderTarget(output);renderer.render(linear,ortho);renderer.setRenderTarget(null);present(output)}

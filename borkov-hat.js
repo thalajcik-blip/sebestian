@@ -37,6 +37,9 @@ export function eatenHat(player,scene){
  const w=new V(),x=new V(),y=new V(),z=new V(),side=new V(),m=new T.Matrix4()
  return {
   piece,
+  // On the trodden ground of the yard it lies a little higher than on a floor.
+  // Call it after his pose.
+  rest(up){if(brim.parent===player.root)brim.position.y+=up},
   get bitten(){return bite.z>.5},set bitten(on){bite.z=+on},
   // Holds it in his hands instead of the ground: the middle of the brim, where
   // the crown points and on which side the bite is, all in his own space. Call
