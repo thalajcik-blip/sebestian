@@ -138,7 +138,7 @@ body:has(#downGame:not([hidden])) article:not(:empty){bottom:8px}
 
 
 /* Pictures in the calendar: one sheet of paper with the day, three pictures under
-   it. One typeface throughout, and blue italics are always Verunka's own words. */
+   it. Blue handwriting is reserved for Verunka's own words. */
 #saints{--ink:#33271d;--hers:#2f4a6d;--light:#fff0cf;user-select:none;-webkit-user-select:none;box-sizing:border-box;width:min(760px,94vw);max-width:none;max-height:100dvh;padding:10px 0;overflow:visible;border:0;background:none;color:var(--light);font-family:Georgia,serif;text-align:center}
 #saints:not([open]),#saints [hidden]{display:none!important}
 #saints::backdrop{background:#160c06d9}
@@ -234,3 +234,82 @@ body:has(#downGame:not([hidden])) article:not(:empty){bottom:8px}
  #saints footer{margin-top:8px}
 }
 @media(prefers-reduced-motion:reduce){#saints .choices .no,#saints .almara.drawn path{animation:none}#saints .choices button{transition:none}}
+
+@font-face{font-family:Caveat;src:url(journal-art/caveat/latin.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Caveat;src:url(journal-art/caveat/latin-ext.woff2) format('woff2');font-weight:600;font-display:swap;unicode-range:U+0100-024F}
+#saints .sheet{position:relative;background:radial-gradient(ellipse,#fff7dfac,transparent 73%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.14' filter='url(%23p)' d='M0 0h150v150H0z'/%3E%3C/svg%3E"),#f4e7c7;box-shadow:inset 0 0 21px #99562132,0 10px 34px #0009}
+#saints .sheet:before{content:"";position:absolute;inset:-2px 1px;background:#e6d3ac;z-index:-1;clip-path:polygon(0 1%,16% 0,28% 1%,56% 0,75% 1%,97% 0,100% 1%,100% 99%,82% 100%,61% 99%,29% 100%,14% 99%,0 100%)}
+#saints .frame{position:relative}
+#saints .frame:empty:after{content:"❦";display:grid;place-items:center;height:100%;font-size:38px;color:#94683875}
+#saints .heading{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+#saints h3{margin:0;flex:1;min-width:0}
+#saints .words .date{text-align:center;border-right:1px solid #99382166;padding-right:12px;line-height:1.1}
+#saints .date strong{display:block;font-size:1.95em}
+#saints .replay{display:none;padding:9px;width:44px;height:44px;border:1px solid #99693870;border-radius:50%;background:#fff6dd;color:#80471f}
+#saints[data-view=ask] .replay{display:block}
+#saints .replay svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#saints .words .hers{font:600 clamp(22px,3.4dvh,29px)/1.08 Caveat,cursive}
+#saints .hers span{display:inline-block}
+#saints .choices:not(.names) button{rotate:-2deg;box-shadow:2px 6px 9px #0006}
+#saints .choices:not(.names) button:nth-child(2){rotate:1deg}
+#saints .choices:not(.names) button:last-child{rotate:2deg}
+#saints .ring{position:absolute;translate:-50% -50%;aspect-ratio:1;border:2px solid #ffdc72;border-radius:52% 46% 48% 55%;box-shadow:0 0 6px #9a6014,inset 0 0 6px #9a6014;animation:calendar-ring 2.4s .5s both}
+#saints .tick{position:absolute;width:31%;right:-6%;bottom:-4%;stroke:#386432;stroke-width:4;stroke-linecap:round;fill:none;filter:drop-shadow(0 1px 1px #fff)}
+#saints .tick path{stroke-dasharray:1;animation:saint-draw .34s .5s both}
+#saints[data-view=told] .hers span{animation:calendar-ink .22s linear both}
+@keyframes calendar-ring{0%,100%{opacity:0}15%,76%{opacity:1}}
+@keyframes calendar-ink{from{clip-path:inset(-20% 100% -20% -10%)}to{clip-path:inset(-20% -10%)}}
+#saints .secret{width:var(--w);aspect-ratio:2/3;align-self:start;display:grid;place-items:center;box-sizing:border-box;border:4px double #debd77;outline:1px solid #debd77;outline-offset:-9px;border-radius:5px;background:repeating-linear-gradient(45deg,#fee6a309 0 2px,transparent 2px 7px),#63362b;color:#ffe1a0;font-size:calc(var(--w)*.44)}
+#saints .secret:before,#saints .secret:after{content:"❧";font-size:.46em}
+#saints .secret:after{rotate:180deg}
+#saints .prev,#saints .forward{display:none;background:none;border:1px solid #ffe4ab80;border-radius:8px;font-size:32px;line-height:1;width:50px;height:48px}
+#saints[data-view=detail] .tray{display:flex;justify-content:center;align-items:center;gap:16px;min-height:0}
+#saints[data-view=detail] :is(.prev,.forward){display:block}
+#saints[data-view=detail] .choices{display:none}
+#saints[data-view=detail] .next{position:static;margin:0!important;min-width:120px;height:48px}
+#saints[data-view=detail] .sheet{touch-action:pan-y}
+#saints[data-view=detail] .frame{width:min(35vw,36dvh,280px)}
+#saints[data-view=detail] .hers{visibility:visible}
+@media(max-width:620px){
+ #saints .heading{flex-wrap:wrap;gap:4px}
+ #saints .heading h3{order:3;flex-basis:100%}
+ #saints .words .date{border:0;margin-right:auto;font-size:15px}
+ #saints .date strong{font-size:1.65em}
+ #saints[data-view=detail] .sheet{grid-template-columns:1fr;text-align:center;justify-items:center;gap:10px}
+ #saints[data-view=detail] .frame{width:min(55vw,29dvh)}
+ #saints[data-view=detail] .heading{flex-wrap:nowrap}
+ #saints .almara{position:static;width:27px;height:32px;margin:0 0 0 6px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #saints .heading{gap:6px;flex-wrap:nowrap}
+ #saints .words .date{font-size:14px;padding-right:6px}
+ #saints h3{font-size:21px}
+ #saints .words .hers{font-size:21px}
+ #saints[data-view=detail] .frame{width: min(32dvh,27vw)}
+ #saints[data-view=detail] .sheet{grid-template-columns:auto 1fr;text-align:left;min-height:0;margin-bottom:8px}
+ #saints[data-view=detail] header p{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #saints .tick path,#saints[data-view=told] .hers span{animation:none}
+ #saints .ring{display:none}
+}
+#saints h3 i{max-width:100%}
+@media(max-height:360px) and (orientation:landscape),(max-width:740px) and (orientation:landscape){
+ #saints .sheet{gap:8px;padding:8px;min-height:0}
+ #saints .words p{font-size:16px;line-height:1.15}
+ #saints .words .hers{font-size:19px}
+ #saints .heading{flex-wrap:wrap;margin-bottom:4px}
+ #saints .heading h3{order:3;flex-basis:100%;font-size:19px}
+ #saints .words .date{margin-right:auto;border:0}
+ #saints .date strong{display:inline;font-size:1.5em}
+ #saints .all{--gap:10px;--w:min(13vw,16dvh)}
+}
+@media(max-height:680px) and (orientation:portrait){
+ #saints .sheet{padding:9px;min-height:0;gap:8px}
+ #saints .words p{font-size:16px;line-height:1.16}
+ #saints .words .hers{font-size:20px;margin-top:5px}
+ #saints .heading h3{font-size:21px}
+ #saints .choices.names button{min-height:44px;padding:6px}
+ #saints[data-view=detail] .frame{width:24dvh}
+ #saints .all{--w:min(19vw,12dvh)}
+}

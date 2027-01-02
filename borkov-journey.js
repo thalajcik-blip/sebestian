@@ -143,6 +143,18 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  const rings=stops.map(s=>{const o=patch(...s.at,.1,new T.MeshBasicMaterial({map:halo,color:0xb8402c,transparent:true,depthWrite:false}),.003);o.visible=false;return o})
  // Footprints of the way she has come.
  const trail=new T.InstancedMesh(new T.CircleGeometry(.0028,8),new T.MeshBasicMaterial({color:0x7a3524,transparent:true,opacity:.8,depthWrite:false}),260),m=new T.Object3D();trail.frustumCulled=false;trail.count=0;trail.renderOrder=3;root.add(trail)
+ // Blue dots show the distance still to walk. Red footprints stay behind.
+ const guide=new T.InstancedMesh(trail.geometry,new T.MeshBasicMaterial({color:0x274876,transparent:true,opacity:.8,depthWrite:false}),40)
+ guide.count=0;guide.frustumCulled=false;guide.renderOrder=3;root.add(guide)
+ function drawGuide(){
+  const dx=goal[0]-at[0],dy=goal[1]-at[1],distance=hypot(dx,dy)
+  guide.count=0
+  for(let d=.04;d<distance-.035;d+=.036){
+   const u=goal[0]-dx*d/distance,v=goal[1]-dy*d/distance
+   m.position.set(...place(u,v),bow(u,v)+.0035);m.updateMatrix();guide.setMatrixAt(guide.count++,m.matrix)
+  }
+  if(guide.count)guide.instanceMatrix.needsUpdate=true
+ }
  const cut=paper();cut.repeat.set(1/3,1)
  const tall=.088,pupil=new T.Mesh(new T.PlaneGeometry(tall*.8,tall).translate(0,tall*.47,0),new T.MeshStandardMaterial({map:cut,alphaTest:.5,side:T.DoubleSide,roughness:.9,emissive:0xffffff,emissiveMap:cut,emissiveIntensity:.32}));pupil.frustumCulled=false;root.add(pupil)
  const shade=patch(0,0,.05,new T.MeshBasicMaterial({map:canvas(64,64,c=>{const g=c.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'#1a0f06b0');g.addColorStop(1,'#1a0f0600');c.fillStyle=g;c.fillRect(0,0,64,64)}),transparent:true,depthWrite:false}),0);shade.geometry=new T.PlaneGeometry(.059,.026)
@@ -151,8 +163,8 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  const spot=patch(0,0,.05,new T.MeshBasicMaterial({map:halo,color:0x2f4f7a,transparent:true,depthWrite:false}),0);spot.geometry=new T.PlaneGeometry(.026,.026);spot.renderOrder=5
 
  // ---- The walk. goal is the finger on the map.
- const at=[...start],goal=[...start],tip=[...start],keys=new Set(),ray=new T.Raycaster(),mouse=new T.Vector2(),hit=new V()
- let next=0,last=5,phase='idle',since=0,stepped=0,walked=0,rest=0,facing=1,holds=false,spoken=null,heard=null,lead=0,resolve=null,clock=0,helped=false,held=0,wanted=0,grasp=0,sway=0
+ const at=[...start],goal=[...start],tip=[...start],keys=new Set(),ray=new T.Raycaster(),mouse=new T.Vector2()
+ let next=0,last=5,phase='idle',since=0,stepped=0,walked=0,footprint=0,rest=0,facing=1,pointer=null,spoken=null,heard=null,lead=0,resolve=null,clock=0,rested=false,held=0,wanted=0,grasp=0,sway=0
  const hand=new V(),edge=new V(),nib=new V(),aside=new V(),ray2=new T.Ray(),flip=new T.Matrix4(),Y=new V(0,1,0),east=new V(0,0,1),north=new V(),face=new V(),basis=new T.Matrix4()
  const toRoom=(o,x,y,z)=>root.localToWorld(o.set(x,y,z)),spare=o=>[o.x,o.y-level,o.z]
  // Where the sheet is now. On a bad day it trembles in her hand.
@@ -165,22 +177,41 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  function find(e){
   const r=area.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(mouse,cam)
   root.updateMatrixWorld();ray2.copy(ray.ray).applyMatrix4(flip.copy(root.matrixWorld).invert());const {origin:o,direction:d}=ray2;if(d.z>-.05)return
-  const t=(-.008-o.z)/d.z,u=(o.x+d.x*t)/size+.5,v=(o.y+d.y*t)/size+.5
-  goal[0]=clamp(u,.03,.97);goal[1]=clamp(v,.03,.97)
+  // Refine the ray against the bowed sheet, especially near its corners.
+  let t=-o.z/d.z
+  const uAt=()=>(o.x+d.x*t)/size+.5,vAt=()=>(o.y+d.y*t)/size+.5
+  for(let i=0;i<2;i++)t=(bow(clamp(uAt(),0,1),clamp(vAt(),0,1))-o.z)/d.z
+  const u=uAt(),v=vAt()
+  if(pointer===null&&(u<-.04||u>1.04||v<-.04||v>1.04))return false
+  // The illustration, printed name and red seal all lead to the same stop.
+  const s=stops[next],[x,y]=s.art,[w,h]=s.wide
+  const target=hypot(u-s.at[0],v-s.at[1])<.082||
+   (abs(u-x)<w/2+.03&&v<y+h/2+.025&&v>y-h/2-(s.id==='jezero'?.09:.06))
+  goal[0]=target?s.at[0]:clamp(u,.03,.97);goal[1]=target?s.at[1]:clamp(v,.03,.97)
+  return true
  }
- const down=e=>{if(phase!=='walk')return;holds=true;area.setPointerCapture?.(e.pointerId);find(e)},move=e=>{if(phase==='walk'&&(holds||e.pointerType==='mouse'))find(e)},up=()=>{holds=false;if(touch){goal[0]=at[0];goal[1]=at[1]}}
+ const down=e=>{
+  if(phase!=='walk'||!e.isPrimary||e.button!==0||!find(e))return
+  pointer=e.pointerId;area.setPointerCapture?.(pointer)
+ }
+ const move=e=>{if(phase==='walk'&&pointer===e.pointerId)find(e)}
+ // Lifting the finger commits the destination. A second tap can redirect her.
+ const up=e=>{if(pointer===e.pointerId)pointer=null}
  const codes={ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1],ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]}
- const press=e=>{if(phase!=='idle'&&codes[e.code]){keys.add(e.code);e.preventDefault()}},release=e=>keys.delete(e.code)
+ const press=e=>{if(phase==='walk'&&codes[e.code]){keys.add(e.code);e.preventDefault()}},release=e=>{if(keys.delete(e.code)&&!keys.size&&phase==='walk')aimHere()}
+ function aimHere(){goal[0]=at[0];goal[1]=at[1]}
+ function clearInput(){keys.clear();pointer=null;aimHere()}
+ addEventListener('blur',clearInput)
  area.addEventListener('pointerdown',down);area.addEventListener('pointermove',move);area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);addEventListener('keydown',press);addEventListener('keyup',release)
  const say=(text,voice,wait=0)=>{audio.voices?.stop();spoken=text;heard=voice;lead=wait;since=0}
  function arrive(){
-  phase='stop';const s=stops[next];say(s.text,s.voice,chime);audio.discovery(true);rings[next].visible=false;hint('');helped=true
+  phase='stop';clearInput();guide.count=0;const s=stops[next];say(s.text,s.voice,chime);audio.discovery(true);rings[next].visible=false;hint('')
  }
  const destination=()=>stops[next].name+' · '+(next+1)+' / '+stops.length
  function onward(){
   next++
   if(next>=last){phase='idle';hint('');keys.clear();resolve?.();return}
-  phase='walk';rest=0;stepped=0;goal[0]=at[0];goal[1]=at[1];rings[next].visible=true
+  phase='walk';clearInput();rested=false;rest=0;stepped=0;rings[next].visible=true
   if(next===2)say('Dneska mě prsty moc neposlouchají.',sore);else spoken=null
   hint(destination()+(bad()?' · Když se posadí, stačí počkat.':''))
  }
@@ -240,17 +271,17 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   // Up in front of her eyes, or on her knees. At once without `slowly`.
   raise(on,slowly=true){wanted=+on;if(!slowly){held=wanted;stand()}},
   get phase(){return phase},get next(){return next},at,goal,
-  show(on){root.visible=on;straw.visible=false;if(!on){keys.clear();holds=false}},
+  show(on){root.visible=on;straw.visible=false;if(!on)clearInput()},
   // The way from the stop number `from` before the stop number `to`.
   start(from,to,done){
-   next=from;last=to;resolve=done;phase='walk';rest=stepped=walked=0;holds=false;clock=0;spoken=null
+   next=from;last=to;resolve=done;phase='walk';rest=stepped=walked=footprint=0;clearInput();rested=false;clock=0;spoken=null
    const [u,v]=from?stops[from-1].by:start;at[0]=goal[0]=tip[0]=u;at[1]=goal[1]=tip[1]=v
    if(!from)trail.count=0
    seen.forEach((o,i)=>o.material.opacity=i<from?1:0);rings.forEach((o,i)=>o.visible=i===from)
    if(!from)say('Povedu ji stéblem. Nejdřív do Nazareta.',['games-verunka',.07,2.8,1.8],.5)
-   hint(from?destination():touch?'Veď ji prstem do Nazareta.':'Veď ji myší nebo šipkami do Nazareta.');wanted=1
+   hint(from?destination():touch?'Ťukni na Nazaret nebo táhni prstem.':'Klikni na Nazaret nebo použij šipky.');wanted=1
   },
-  stop(){phase='idle';keys.clear();hint('')},
+  stop(){phase='idle';clearInput();guide.count=0;hint('')},
   // A long silence after the first words about Jerusalem.
   cue(){const s=stops[min(next,4)],pause=phase==='stop'&&s.more&&spoken===s.text&&since>said(s);return spoken&&!pause&&since>=lead?[0,'Verunka',spoken,heard]:undefined},
   skip(){if(phase==='stop'){audio.voices?.stop();since=99;return}if(phase==='walk'){at[0]=stops[next].at[0];at[1]=stops[next].at[1];arrive()}},
@@ -269,8 +300,8 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   update(dt){
    if(!root.visible)return
    clock+=dt;since+=dt;held=damp(held,wanted,3.2,dt);if(abs(held-wanted)<.002)held=wanted;stand()
-   if(keys.size){let a=0,b=0;for(const k of keys){a+=codes[k][0];b+=codes[k][1]}const l=hypot(a,b)||1;goal[0]=clamp(at[0]+.12*a/l,.03,.97);goal[1]=clamp(at[1]+.12*b/l,.03,.97)}
-   else if(touch&&!holds&&phase==='walk'){goal[0]=at[0];goal[1]=at[1]}
+   if(phase==='walk'&&keys.size){let a=0,b=0;for(const k of keys){a+=codes[k][0];b+=codes[k][1]}const l=hypot(a,b)||1;goal[0]=clamp(at[0]+.12*a/l,.03,.97);goal[1]=clamp(at[1]+.12*b/l,.03,.97)}
+
    const shaky=bad()&&phase==='walk'?.011:.0008
    tip[0]=damp(tip[0],goal[0]+shaky*(sin(clock*23)+sin(clock*37.7)),14,dt);tip[1]=damp(tip[1],goal[1]+shaky*(sin(clock*29+1)+sin(clock*41)),14,dt)
    let going=0
@@ -278,15 +309,19 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
     if(rest>0){
      rest-=dt;if(rest<=0){stepped=0;hint(destination())}
     }else{
-     const dx=tip[0]-at[0],dy=tip[1]-at[1],l=hypot(dx,dy)
-     if(l>.028){
-      const ahead=relief(clamp(at[0]+dx/l*.02,0,1),clamp(at[1]+dy/l*.02,0,1))-relief(...at),climb=max(0,ahead/(.02*.86)),pace=(bad()?.105:.15)*clamp(1.1-1.15*climb,.16,1),go=min(l-.02,pace*dt)
+     const dx=goal[0]-at[0],dy=goal[1]-at[1],l=hypot(dx,dy)
+     if(l>.001){
+      const ahead=relief(clamp(at[0]+dx/l*.02,0,1),clamp(at[1]+dy/l*.02,0,1))-relief(...at),climb=max(0,ahead/(.02*.86)),pace=(bad()?.20:.245)*clamp(1-.24*climb,.76,1),go=min(l,pace*dt,l*12*dt)
       at[0]+=dx/l*go;at[1]+=dy/l*go;going=go;walked+=go;stepped+=go;if(abs(dx)>.012)facing=dx>0?1:-1
-      if(walked>(trail.count+1)*.021&&trail.count<260){const [x,y]=place(...at);m.position.set(x,y,bow(...at)+.0035);m.updateMatrix();trail.setMatrixAt(trail.count++,m.matrix);trail.instanceMatrix.needsUpdate=true;if(trail.count%2)voice.click('needle',.7)}
-      if(bad()&&stepped>.21&&hypot(at[0]-stops[next].at[0],at[1]-stops[next].at[1])>.1){rest=2.7;hint('Posadila se. Odpočinek není chyba.')}
+      footprint+=go
+      if(footprint>=.021&&trail.count<260){footprint-=.021;const [x,y]=place(...at);m.position.set(x,y,bow(...at)+.0035);m.updateMatrix();trail.setMatrixAt(trail.count++,m.matrix);trail.instanceMatrix.needsUpdate=true;if(trail.count%4===1)voice.click('needle',.7)}
+      if(bad()&&!rested&&stepped>.19&&hypot(at[0]-stops[next].at[0],at[1]-stops[next].at[1])>.1){rested=true;rest=1.35;hint('Chvilku si odpočine a půjde dál.')}
      }
-     if(hypot(at[0]-stops[next].at[0],at[1]-stops[next].at[1])<.042)arrive()
-     else if(!helped&&clock>9&&!next)hint('Stéblo jde napřed, ona jde za ním.')
+     // Let Verunka finish her introduction even after an immediate tap.
+     if(hypot(at[0]-stops[next].at[0],at[1]-stops[next].at[1])<.053){
+      if(!spoken||since>=lead+heard[2]-heard[1])arrive()
+      else {goal[0]=stops[next].at[0];goal[1]=stops[next].at[1]}
+     }
      if(spoken&&since>lead+3.2)spoken=null
     }
    }else if(phase==='stop'){
@@ -296,10 +331,11 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
     if(s.more&&spoken===s.text&&since>said(s)+gap(s))say(s.more,s.moreVoice)
     else if(since>(s.more&&spoken===s.more?further(s):s.more?99:first))onward()
    }
+   if(phase==='walk')drawGuide()
    rings.forEach((o,i)=>{if(o.visible)o.material.opacity=.55+.4*sin(clock*4)})
-   const [x,y]=place(...at),z=bow(...at),step=going>0?Math.floor(walked/.024)%2:0;cut.offset.x=(rest>0?2:step)/3
+   const [x,y]=place(...at),z=bow(...at),stride=walked/.042,step=going>0?Math.floor(stride)%2:0;cut.offset.x=(rest>0?2:step)/3
    // The paper girl leans on the sheet and stands out from it a little.
-   pupil.position.set(x,y+(going?.0025*abs(sin(walked/.024*PI)):0),z+.005);pupil.rotation.set(.16,0,going?.05*sin(walked/.024*PI):0);pupil.scale.x=facing;shade.position.set(x,y-.001,z+.004)
+   pupil.position.set(x,y+(going?.0025*abs(sin(stride*PI)):0),z+.005);pupil.rotation.set(.16,0,going?.05*sin(stride*PI):0);pupil.scale.x=facing;shade.position.set(x,y-.001,z+.004)
    hold(dt)
   }
  }

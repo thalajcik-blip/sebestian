@@ -72,7 +72,12 @@ const asking=['saints-clues',0,1.72,1.2],eleven=['saints-answers',46.4,50.4,5.8]
 const clueOf=id=>id===own?riddle:['saints-clues',...voiced[id].clue],remark=id=>{const [,to,db]=voiced[id].mine;return ['saints-answers',voiced[id].again,to,db]}
 // The case he carries, in green pencil beside his day.
 const almara='<svg class="almara" viewBox="0 0 46 52" role="img" aria-label="Nakreslená almárka"><path pathLength="1" d="M7 47 8 9Q23 1 39 8l-1 39Q22 50 7 47"/><path pathLength="1" d="M23 6l-1 42"/><path pathLength="1" d="M11 20h9M26 20h10M11 33h9M26 33h10"/><path pathLength="1" d="M13 20v-7M16 20v-6M30 20v-7M33 20v-6M14 33v-7M31 33v-7"/><path pathLength="1" d="M8 14Q-1 24 7 38M39 14q8 10 0 24"/></svg>'
-const date=s=>`${s.day}. ${s.of}`
+// Attribute centre and diameter as percentages of each 2:3 print (diameter in widths).
+const marks={
+ josef:[54,58,39],jiri:[50,85,54],petr:[23,35,35],roch:[82,77,39],
+ vaclav:[26,34,37],frantisek:[24,35,30],martin:[43,60,37],katerina:[27,74,45],
+ mikulas:[44,58,55],lucie:[49,43,27],stepan:[47,50,24],sebestian:[24,41,31]
+}
 const files=list=>list.map(id=>saints[id].file)
 
 // The pages of the calendar in her hands, see calendar().
@@ -83,9 +88,9 @@ export const lastCard=saints.sebestian.file
 export function pictures(touch,audio){
  const ui=document.createElement('dialog'),placed=new Set();ui.id='saints';ui.setAttribute('aria-labelledby','saintsTitle')
  ui.innerHTML=`<header><h2 id="saintsTitle" tabindex="-1"></h2><p role="status"></p></header>
-  <section class="sheet"><div class="frame"></div><div class="words"><p class="date"></p><h3></h3><p class="clue"></p><p class="hers"></p></div></section>
+  <section class="sheet"><div class="frame"></div><div class="words"><div class="heading"><p class="date"></p><h3></h3><button class="replay" aria-label="Zopakovat otázku" title="Zopakovat otázku"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3zM16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button></div><p class="clue"></p><p class="hers"></p></div></section>
   <div class="all"></div>
-  <div class="tray"><div class="choices" role="group" aria-label="Na výběr"></div><button class="next"></button></div>
+  <div class="tray"><div class="choices" role="group" aria-label="Na výběr"></div><button class="prev" aria-label="Předchozí obrázek">‹</button><button class="next"></button><button class="forward" aria-label="Další obrázek">›</button></div>
   <footer><div class="steps"></div><button class="close">Zavřít kalendář</button></footer>`
  document.body.append(ui)
  const $=q=>ui.querySelector(q),title=$('h2'),status=$('header p'),sheet=$('.sheet'),frame=$('.frame'),name=$('h3'),hers=$('.hers'),all=$('.all'),choices=$('.choices'),next=$('.next'),steps=$('.steps'),close=$('.close')
@@ -106,21 +111,48 @@ export function pictures(touch,audio){
  const first=last=>last&&!placed.has(own)?[own]:full()?[...placed]:saints[rest()[0]].cards
  let ready=false
  function go(text,f){next.textContent=text;next.hidden=false;onward=f}
- // `view` is ask, told or all: the styles show what belongs to it.
- function show(view){ui.dataset.view=view;next.hidden=true;steps.replaceChildren(...(view==='all'||id===own?[]:autumn).map(x=>{const o=document.createElement('i');o.className=placed.has(x)?'on':x===id?'now':'';return o}));if(steps.children.length)steps.setAttribute('aria-label',`Den ${autumn.indexOf(id)+1} z ${autumn.length}`);steps.setAttribute('role','img');close.classList.toggle('ready',view==='all')}
+ function question(delay=0,intro=false){
+  hush();speak(delay,...intro?[asking]:[],clueOf(id))
+  if(id!==own&&!choices.querySelector('.no'))later(()=>{
+   status.textContent=saints[id].look
+   audio.voices?.say('saints-hints',...voiced[id].look)
+  },8)
+ }
+ $('.replay').onclick=()=>question()
+ function mark(){
+  const [x,y,size]=marks[id],ring=document.createElement('i')
+  ring.className='ring';Object.assign(ring.style,{left:x+'%',top:y+'%',width:size+'%'})
+  frame.querySelector('.picture').append(ring)
+  frame.insertAdjacentHTML('beforeend','<svg class="tick" viewBox="0 0 40 36" aria-hidden="true"><path pathLength="1" d="M4 17 Q10 22 14 31 Q22 14 36 4"/></svg>')
+  if(!still()&&id!==own)later(()=>audio.scratch?.(),.85)
+ }
+ function show(view){ui.dataset.view=view;next.hidden=true;steps.replaceChildren(...(view==='all'||view==='detail'||id===own?[]:autumn).map(x=>{const o=document.createElement('i');o.className=placed.has(x)?'on':x===id?'now':'';return o}));if(steps.children.length)steps.setAttribute('aria-label',`Den ${autumn.indexOf(id)+1} z ${autumn.length}`);steps.setAttribute('role','img');close.classList.toggle('ready',view==='all')}
 
  // ---- One day.
  function day(to,s0=.35){
   hush();id=to;const s=saints[id],mystery=id===own&&!placed.has(id),laid=placed.has(id)
-  speak(s0,...!placed.size?[asking]:[],clueOf(id),...laid&&id!==own?[remark(id)]:[])
-  show(laid?'told':'ask');sheet.querySelector('.date').textContent=date(s);name.innerHTML=mystery?'<i role="img" aria-label="začmárané jméno"></i>':s.name;$('.clue').textContent=s.clue;hers.textContent=s.mine
+  show(laid?'detail':'ask')
+  $('.date').innerHTML=`<strong>${s.day}.</strong> ${s.of}`
+  name.innerHTML=mystery?'<i role="img" aria-label="začmárané jméno"></i>':s.name
+  $('.clue').textContent=s.clue;hers.replaceChildren()
+  s.mine.split(' ').forEach((word,i)=>{
+   const part=document.createElement('span');part.textContent=word;part.style.animationDelay=(.85+i*.16)+'s'
+   hers.append(i?' ':'',part)
+  })
   frame.replaceChildren(...laid||mystery?[card(id)]:[]);choices.classList.toggle('names',mystery);choices.replaceChildren()
   // The next day gets ready while this one is played.
   if(!laid&&!mystery){const after=rest()[1];soon(files(after?saints[after].cards:autumn))}
-  if(laid){say('Obrázky v kalendáři');if(id===own)name.insertAdjacentHTML('beforeend',almara);return}
+  if(laid){
+   speak(s0,clueOf(id),...id===own?[]:[remark(id)])
+   say('Obrázky v kalendáři',`${album().indexOf(id)+1} / ${placed.size}`)
+   if(id===own)name.insertAdjacentHTML('beforeend',almara)
+   go('Zpět',()=>{const index=album().indexOf(id);gallery();all.children[index].focus({preventScroll:true})})
+   return
+  }
+  question(s0,!placed.size)
   if(mystery){say('Kdo je na obrázku?','Jméno jsem začmárala.');choices.append(...names.map(([x,no,cut])=>choice(x,saints[x].name,b=>{b.textContent=saints[x].name},no,cut)))}
   else{say('Který obrázek sem patří?','Vyber jeden ze tří.');choices.append(...s.cards.map(x=>choice(x,saints[x].about,b=>b.append(card(x)),'Ten to není. '+s.look,['saints-hints',...voiced[id].look])))}
-  if(!still())sheet.animate([{opacity:0,transform:'translateX(20px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})
+  if(!still())sheet.animate([{opacity:0,transform:'perspective(800px) rotateY(-16deg) translateX(24px)',transformOrigin:'left'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})
  }
  function choice(x,label,fill,no,cut){
   const b=document.createElement('button');b.setAttribute('aria-label',label);fill(b)
@@ -135,9 +167,9 @@ export function pictures(touch,audio){
   const s=saints[id],from=b.querySelector('.picture')?.getBoundingClientRect();placed.add(id);show('told');b.classList.add('yes');audio.packSound('card');audio.discovery(id===own||full())
   if(from){
    const o=card(id);frame.replaceChildren(o);b.style.visibility='hidden';const to=o.getBoundingClientRect()
-   if(!still())o.animate([{transform:`translate(${from.x+from.width/2-to.x-to.width/2}px,${from.y+from.height/2-to.y-to.height/2}px) scale(${from.width/to.width})`},{transform:'none'}],{duration:460,easing:'ease-in-out'})
+   if(!still())o.animate([{transform:`translate(${from.x+from.width/2-to.x-to.width/2}px,${from.y+from.height/2-to.y-to.height/2}px) scale(${from.width/to.width})`},{transform:'translateY(-3px) scale(1.035)',offset:.8},{transform:'none'}],{duration:500,easing:'ease-in-out'})
   }
-  changed();hush();speak(.2,...id===own?[found,wait]:[['saints-answers',...voiced[id].mine]])
+  changed();hush();mark();speak(.2,...id===own?[found,wait]:[['saints-answers',...voiced[id].mine]])
   if(id===own){name.textContent=s.name;say('Ano, svatý Šebestián.','Počkejte. Něco tu ještě chybí.');later(draw,still()?0:1.9);close.focus({preventScroll:true});return}
   say('Ano, to je '+(s.name.startsWith('Svatá')?'ona.':'on.'));const to=rest()[0];go(to?'Další den':'Hotovo',()=>{audio.packSound('page');to?day(to):gallery(.3);title.focus({preventScroll:true})});next.focus({preventScroll:true})
  }
@@ -150,7 +182,31 @@ export function pictures(touch,audio){
  // ---- All that is laid, for looking again.
  function gallery(s=null){
   hush();id=null;show('all');const whole=placed.has(own);if(s!==null)speak(s,whole?twelve:eleven);say(whole?'Všech dvanáct je doma.':'Jedenáct jich je doma.',whole?'':'Dvanáctý si nechám. Ten má čas.')
-  all.replaceChildren(...ids.filter(x=>placed.has(x)).map(x=>{const b=document.createElement('button'),o=document.createElement('span');o.textContent=saints[x].name.split(' ')[1];b.append(card(x),o);b.setAttribute('aria-label',saints[x].name);b.onclick=()=>{audio.packSound('page');day(x);steps.replaceChildren();go('Zpět',()=>{gallery();title.focus({preventScroll:true})})};return b}))
+  all.replaceChildren(...album().map(x=>{
+   const b=document.createElement('button'),o=document.createElement('span')
+   o.textContent=saints[x].name.split(' ')[1];b.append(card(x),o);b.setAttribute('aria-label',saints[x].name)
+   b.onclick=()=>{audio.packSound('page');day(x);next.focus({preventScroll:true})}
+   return b
+  }))
+  if(!whole)all.insertAdjacentHTML('beforeend','<div class="secret" aria-label="Poslední obrázek je zatím schovaný" role="img">?</div>')
+ }
+ function album(){return ids.filter(x=>placed.has(x))}
+ function turn(step){
+  if(ui.dataset.view!=='detail')return
+  const list=album()
+  audio.packSound('page');day(list[(list.indexOf(id)+step+list.length)%list.length])
+ }
+ $('.prev').onclick=()=>turn(-1);$('.forward').onclick=()=>turn(1)
+ let start=null
+ sheet.onpointerdown=e=>{
+  if(ui.dataset.view!=='detail'||!e.isPrimary)return
+  sheet.setPointerCapture(e.pointerId);start=e
+ }
+ sheet.onpointercancel=()=>{start=null}
+ sheet.onpointerup=e=>{
+  if(start?.pointerId!==e.pointerId)return
+  const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;start=null
+  if(Math.abs(dx)>Math.max(40,Math.abs(dy)*1.5))turn(dx<0?1:-1)
  }
  next.onclick=()=>onward();close.onclick=()=>ui.close()
 
@@ -159,6 +215,7 @@ export function pictures(touch,audio){
   e.stopPropagation()
   if(e.key==='Escape'){e.preventDefault();if(!e.repeat)ui.close();return}
   const way={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!way)return
+  if(ui.dataset.view==='detail'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turn(way);return}
   e.preventDefault();const list=[...ui.querySelectorAll('button:not(.no)')].filter(b=>b.checkVisibility({visibilityProperty:true})),at=list.indexOf(document.activeElement)
   list[at<0?0:(at+way+list.length)%list.length].focus()
  }
