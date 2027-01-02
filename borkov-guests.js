@@ -8,6 +8,7 @@ import {pieces} from './summer-lads.js'
 import {crossed} from './borkov-crossed.js'
 import {lined,rim} from './borkov-fleece.js'
 import {knitted} from './borkov-verunka.js'
+import {draped} from './borkov-shawl.js'
 import {sheet} from './spring-girl.js'
 import {masonry,dice} from './brno-masonry.js'
 import {level,inside,ends} from './borkov-room.js'
@@ -79,8 +80,9 @@ export function guests(play,havelka){
  const hat=cap(),skull=havelka.root.getObjectByName('head').parent;skull.add(hat);const felt=havelka.root.getObjectByName('hat')
  const girls=[tonca,fanynka].map((a,i)=>{
   const [hips,standing,lap]=a.root.children[0].children,bust=hips.children[0],neck=bust.children.find(o=>o.position.y===113)
-  knitted(bust,standing.material,i?[0xa8743c,0xe2c48c,0x7c5228]:[0x55607e,0xa9b2c8,0x3c4560])
-  return {hips,standing,lap,hood:hood(neck.children[0],i?0xb04a38:0x3f5f86,0xe9d8b4)}
+  // It lies on their arms like the one of Verunka, as long as they do not walk.
+  const drape=draped(bust,knitted(bust,standing.material,i?[0xa8743c,0xe2c48c,0x7c5228]:[0x55607e,0xa9b2c8,0x3c4560]))
+  return {hips,standing,lap,drape,hood:hood(neck.children[0],i?0xb04a38:0x3f5f86,0xe9d8b4)}
  })
  const patches=washes(scene)
  for(const x of Object.values(places)){
@@ -100,7 +102,7 @@ export function guests(play,havelka){
  const pace={rezka:.49,tonca:.525,barusa:.31,fanynka:.36,havelka:.43}
  function walk(id,x,z,yaw,gone,speed,amount=1){
   const a=all[id],long=2*pace[id];if(!speed)amount=0;if(id==='havelka'){a.stand(x,z,yaw);a.walk(gone*2*PI/long*+!!amount,amount,long);return}
-  if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/long,amount);return}
+  if(kids.includes(a)){const g=girls[kids.indexOf(a)];a.stand(x,z,yaw);g.standing.visible=true;g.lap.visible=false;g.hood.visible=true;if(speed)a.walk(gone*2*PI/long,amount);else g.drape();return}
   wrapped(women.indexOf(a),true);a.stand(x,z,yaw);a.root.rotation.x=a.root.rotation.z=0;a.stroll(speed?gone:null,amount,long)
  }
  function out(){for(const a of Object.values(all)){a.work?.(null);if(women.includes(a))a.stroll(null);a.hands?.(null);a.gaze?.(null);a.root.rotation.x=a.root.rotation.z=0;a.away()}wintry()}
@@ -109,7 +111,7 @@ export function guests(play,havelka){
 
  // ---- In the room: by the door or at their places on the bench.
  function door(id,z=0,x=2.28,gone=0,amount=0){
-  const a=all[id];walk(id,x,inside.door[1]+z,-PI/2-.12,gone,amount,amount);a.root.position.y=level;if(id==='havelka')hat.visible=true
+  const a=all[id];walk(id,x,inside.door[1]+z,-PI/2-.12,gone,amount,amount);a.root.position.y=level;if(id==='havelka')wintry()
  }
  function seat(id){
   const a=all[id],x=places[id];if(id==='havelka')return
@@ -240,7 +242,7 @@ export function guests(play,havelka){
   update(dt,t,reader){
    if(!down.visible)return
    sack.update(dt)
-   if(working)for(const id of order)act(id,dt,t,reader);else for(const o of tufts)o.visible=false
+   if(working){for(const id of order)act(id,dt,t,reader);for(const g of girls)g.drape()}else for(const o of tufts)o.visible=false
    flying.forEach((f,i)=>{
     f.age+=dt;if(f.y>.015&&f.age<30){f.vy=damp(f.vy,-.17/f.hang,1.6,dt);f.y=max(.014,f.y+f.vy*dt);f.x+=(f.vx+.12*sin(f.age*2.1+f.turn))*dt;f.z+=(f.vz+.07*cos(f.age*1.7+f.turn))*dt
      if(f.x>ends[0]-.04&&f.x<ends[1]+.04&&f.z>tz-.42&&f.z<tz+.42)f.y=max(f.y,.772)}

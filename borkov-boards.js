@@ -141,8 +141,8 @@ export function straw(k,heaps,seed=9,ground=()=>0){
 // Two pieces of wood, one let into the other and held by a peg. Looks along +z.
 export function plainCross(){
  const group=new T.Group(),{board,build}=boards(33)
- board(0x7a5532,0,-.09,.017,.046,.6,.03,'y');board(0x835c37,0,.035,.02,.34,.044,.03,'x')
+ board(0x7a5532,0,-.045,.013,.03,.36,.022,'y');board(0x835c37,0,.035,.015,.205,.029,.022,'x')
  build(group)
- const peg=new T.Mesh(new T.CylinderGeometry(.0065,.0065,.006,8).rotateX(PI/2),new T.MeshStandardMaterial({color:0x3d2816,roughness:.9}));peg.position.set(0,.035,.037);group.add(peg)
+ const peg=new T.Mesh(new T.CylinderGeometry(.0045,.0045,.005,8).rotateX(PI/2),new T.MeshStandardMaterial({color:0x3d2816,roughness:.9}));peg.position.set(0,.035,.028);group.add(peg)
  return group
 }

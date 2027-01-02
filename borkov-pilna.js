@@ -38,7 +38,7 @@ export function busy({scene,root,arms,level}){
   for(let i=0;i<6;i++){const u=-.0135+.0054*i;for(let j=0;j<5;j++){const v=-.0135+.0054*j+.0027,h=o=>.0898-3.6*o*o;k.stick('plaster',0xa9a08d,[u,h(Math.hypot(u,v-.0027)),v-.0027],[u,h(Math.hypot(u,v+.0027)),v+.0027],.0011,.0011,4);if(i<5)k.stick('plaster',0x948a76,[u,h(Math.hypot(u,v))+.0007,v],[u+.0054,h(Math.hypot(u+.0054,v))+.0007,v],.0011,.0011,4)}}
   k.build(work,false)
  }
- const steel=new T.Mesh(new T.CylinderGeometry(.0012,.0007,.052,6).translate(0,-.012,0),new T.MeshStandardMaterial({color:0xe2e2de,roughness:.3,metalness:.7}));scene.add(steel)
+ const steel=new T.Mesh(new T.CylinderGeometry(.0012,.0007,.052,6).translate(0,-.012,0),new T.MeshStandardMaterial({color:0xe2e2de,roughness:.3,metalness:.7}));steel.visible=false;scene.add(steel)
  // The yarn from the last stitch to the eye of the needle, two crossed strips.
  const knots=15,cord=new T.BufferGeometry(),line=new Float32Array(knots*12),index=[]
  for(let i=0;i<knots-1;i++)for(const k of [0,2]){const a=4*i+k,b=a+4;index.push(a,a+1,b,a+1,b+1,b)}

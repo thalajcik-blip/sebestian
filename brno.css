@@ -13,18 +13,18 @@
 #bookcase .book{position:relative}
 #bookcase .book i{display:block;width:100%;height:clamp(26px,5.4dvh,44px);margin:-4px 0 0;border-bottom:4px solid #b88a52;opacity:.92}
 #bookcase .book i .spines{display:block;width:100%;height:100%;filter:none;transform:none!important;animation:none!important}
-#bookcase .book svg{width:min(100px,72%);height:auto;filter:drop-shadow(2px 4px 4px #1d10068c);transition:transform .2s}
+#bookcase .book img{width:min(112px,74%);height:auto;filter:drop-shadow(2px 4px 4px #1d10068c);transition:transform .2s}
 #bookcase .book span{display:block;font:14px/1.3 system-ui}
 #bookcase .book strong{font:600 clamp(14px,2.2dvh,17px)/1.2 Georgia,serif}
 #bookcase .book small{display:block;margin-top:3px;font:13px/1.3 system-ui;letter-spacing:0;text-transform:none;color:#f6e3bf;opacity:1}
 #bookcase .book kbd{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-right:6px;border-radius:4px;background:#2f2112;color:#fff3d6;font:700 12px system-ui}
-#bookcase.asking .book:hover:not(:disabled) svg,#bookcase.asking .book:focus-visible svg{transform:translateY(-6px) rotate(-1.5deg)}
+#bookcase.asking .book:hover:not(:disabled) img,#bookcase.asking .book:focus-visible img{transform:translateY(-6px) rotate(-1.5deg)}
 #bookcase .book:focus-visible,#bookcase .close:focus-visible{outline:3px solid #ffe49b;outline-offset:2px}
 #bookcase:not(.asking) .book{cursor:default}
 #bookcase .book:disabled{opacity:1;cursor:default}
-#bookcase .book:disabled:not(.gone) :is(svg,span){opacity:.5}
-#bookcase .book.gone>:is(svg,span){visibility:hidden}
-#bookcase .book.back svg{animation:bookBack .5s}
+#bookcase .book:disabled:not(.gone) :is(img,span){opacity:.5}
+#bookcase .book.gone>:is(img,span){visibility:hidden}
+#bookcase .book.back img{animation:bookBack .5s}
 @keyframes bookBack{30%{transform:translateY(-14px)}}
 #bookcase output{display:block;min-height:1.4em;margin-top:10px;font:italic clamp(15px,2.3dvh,18px)/1.35 Georgia,serif;color:#ffe3a6}
 #bookcase:not(.asking) output{display:none}
@@ -32,18 +32,18 @@
 #bookcase .close[hidden]{display:none}
 @media(max-width:560px){
  #bookcase .shelves{grid-template-columns:1fr 1fr}
- #bookcase .book svg{width:auto;height:min(108px,15dvh)}
+ #bookcase .book img{width:auto;height:min(108px,15dvh)}
 }
 @media(max-height:480px){
  #bookcase{width:min(860px,96vw)}
  #bookcase h2{display:none}
  #bookcase .book{flex-direction:row;padding:8px;text-align:left}
  #bookcase .book i{display:none}
- #bookcase .book svg{width:auto;height:min(74px,20dvh)}
+ #bookcase .book img{width:auto;height:min(96px,23dvh)}
  #bookcase .shelves{grid-template-columns:1fr 1fr;gap:8px}
  #bookcase output{margin-top:5px}
 }
-@media(prefers-reduced-motion:reduce){#bookcase :is(p,svg){animation:none!important;transition:none}}
+@media(prefers-reduced-motion:reduce){#bookcase :is(p,img){animation:none!important;transition:none}}
 .touch #pledgeButton{min-height:44px}
 
 /* Seven buttons of the accordion from the lowest, and the words of the song. */

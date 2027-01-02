@@ -17,6 +17,7 @@ import {name as ve} from './borkov-verunka.js'
 import {touch as spotOn} from './borkov-palms.js'
 import {hands} from './summer-hands.js'
 import {certificate} from './borkov-keepsakes.js'
+import {ahead,soon,still as painting} from './pictures.js'
 
 const {sin,cos,min,max,abs,PI,hypot,tan,sign}=Math,{smoothstep,lerp,damp,clamp}=T.MathUtils,V=T.Vector3
 const narrator='Vypravěč',mother='Paní Pilná'
@@ -256,20 +257,11 @@ export function winter(stage){
  }
  const misses={},visitors=document.createElement('div')
  visitors.id='visitors';visitors.hidden=true;visitors.setAttribute('aria-label','Pozvaní sousedé');document.body.append(visitors)
+ // Everybody who has promised to come, in small round paintings.
+ const portrait=key=>`journal-art/soused-${key}.webp`
+ ahead(invited.map(portrait),1)
  function portraits(){
-  visitors.innerHTML=invited.filter(key=>done.has(key)).map(key=>{
-   const [cloth,hair]=({rezka:['#976039','#612f1c'],tonca:['#893344','#462c22'],barusa:['#565365','#d7cabc'],fanynka:['#4c715f','#bd7333'],havelka:['#444139','#655044']})[key]
-   const man=key==='havelka',child=key==='tonca'||key==='fanynka'
-   return `<svg role="img" aria-label="${names[key]}" viewBox="0 0 52 52"><title>${names[key]}</title>
-    <circle cx="26" cy="26" r="24" fill="#ecd7ad" stroke="#674023" stroke-width="2"/>
-    <path d="M10 41 Q6 11 26 7 Q46 11 42 41 Q26 55 10 41" fill="${cloth}"/>
-    <ellipse cx="26" cy="26" rx="${child?13:12}" ry="${child?12:15}" fill="#f3bf8a"/>
-    <path d="M13 25 Q10 9 26 10 Q41 9 39 24 Q28 20 24 15 Q20 23 13 25" fill="${hair}"/>
-    ${man?'<path fill="#38281b" d="M6 20 L14 16 L16 6 H36 L38 16 L46 20Z M17 33 Q26 25 35 33 L26 32Z"/>':''}
-    <path d="M21 25v1m10-1v1" stroke="#362419" stroke-width="3" stroke-linecap="round"/>
-    <path d="M22 33q4 4 8 0" fill="none" stroke="#a2553d" stroke-width="1.5"/>
-    <circle cx="26" cy="26" r="22.5" fill="none" stroke="#ffdf92" stroke-width="2"/></svg>`
-  }).join('')
+  visitors.replaceChildren(...invited.filter(key=>done.has(key)).map(key=>{const img=painting(portrait(key));img.alt=img.title=names[key];return img}))
  }
  let grasp=0
  play.extras.push(()=>{if(grasp>0)room.pullCord(cordGrip.contact,grasp)})
@@ -298,7 +290,7 @@ export function winter(stage){
   get offer(){return phase==='walk'&&abs(x)<7.2?'Zazvonit':phase==='line'?'Přeskočit':''},get skip(){return 'Počkej, někdo jde…'},
   press(){if(phase==='walk'&&abs(x)<7.2)ring();else if(phase==='line'){audio.voices?.stop();t=line.end}},
   live:()=>phase==='line'?[0,line.who,line.text,line.voice]:undefined,
-  begin(){portraits();visitors.hidden=false;queue=invited.filter(o=>!done.has(o));last=0;coming(queue.shift())},
+  begin(){soon(invited.map(portrait));portraits();crowd.wintry();visitors.hidden=false;queue=invited.filter(o=>!done.has(o));last=0;coming(queue.shift())},
   visible(v){ask.visible(v);visitors.hidden=!v},
   finish(){visitors.hidden=true;vapor.visible=false;ask.hide();crowd.out()},
   act(dt){

@@ -13,6 +13,7 @@ import {onQuality} from './settings.js'
 import {beds} from './borkov-beds.js'
 import {glazing} from './borkov-glass.js'
 import {fieldWell} from './well-stone.js'
+import {firewood} from './firewood.js'
 
 const {sin,cos,tan,PI,abs,max,min,hypot}=Math,{lerp,smoothstep}=T.MathUtils
 // Room, hall and cowshed under one roof. The front looks south to the road.
@@ -85,6 +86,20 @@ function joinery(material,size){
 }
 const old=[0x8f8270,0x7d7060,0x9c8e79,0x85786a,0xa3947d]
 
+// A pail of oak staves with two hoops, hanging by its bail. y is its middle.
+function pail(k,wood,x,y,z){
+ const staves=17,tall=.24,top=.152,low=.12,lean=Math.atan2(top-low,tall),r=(top+low)/2
+ for(let i=0;i<staves;i++){const a=i/staves*2*PI;wood.box([0xa9875c,0x94734b,0xb3946a,0x8a6a45][i*5%4],x+r*sin(a),y,z+r*cos(a),2*PI*r/staves*.985,tall*(1-.02*(i%3)),.017,a,0,lean)}
+ k.piece(new T.CircleGeometry(low,20).rotateX(-PI/2),0x5f4630,x,y-.1,z);k.piece(new T.CircleGeometry(low,20).rotateX(PI/2),0x6d5237,x,y-.108,z)
+ // Some water stays at the bottom and keeps the wood tight.
+ k.piece(new T.CircleGeometry(.125,20).rotateX(-PI/2),0x3d4f52,x,y-.045,z)
+ for(const [h,wide] of [[-.075,.022],[.06,.02]]){const q=r+(top-low)*h/tall+.0125;k.piece(new T.CylinderGeometry(q+.0015,q-.0015,wide,26,1,true),0x3f3a35,x,y+h,z)}
+ for(const s of [-1,1]){k.box(0x3f3a35,x+s*(top+.004),y+.095,z,.009,.075,.032);k.piece(new T.TorusGeometry(.013,.004,5,10).rotateY(PI/2),0x3f3a35,x+s*(top+.01),y+.128,z)}
+ // The bail is a half ring, the rope is tied to its top.
+ k.piece(new T.TorusGeometry(top+.006,.0055,6,22,PI).scale(1,.88,1),0x46403a,x,y+.128,z)
+ for(const [h,q] of [[.262,.016],[.279,.013]])k.piece(new T.TorusGeometry(q,.008,6,12).rotateX(PI/2),0xb7a072,x,y+h,z)
+}
+
 // leaves is the material of the crowns. The group stands at the height y.
 export function pastouska(root,y,leaves){
  const yard=new T.Group(),axe=new T.Group();root.add(yard);yard.add(axe)
@@ -133,7 +148,7 @@ export function pastouska(root,y,leaves){
  for(const z of [front,back]){wood.box(0x6d5b48,mid,wall+.05,z,long+.5,.16,.16);for(let i=0;i<=18;i++)wood.box(old[i%5],west-.2+i*(long+.4)/18,wall-.02,z+(z===front?.24:-.24),.1,.1,.52,0,0,z===front?.5:-.5)}
  const over=.52,half=deep/2+over,thick=.34,run=half/cos(pitch),ridge=peak+thick/(2*cos(pitch))-.03
  const slabs=[1,-1].map(s=>[mid,ridge-half/2*tan(pitch),axis+s*half/2,long+.95,thick,run,4,'ffffff',s*pitch,false,'thatch-z'])
- const straw=new T.Color(),moss=new T.Color(.36,.62,.4)
+ const straw=new T.Color(),moss=new T.Color(.36,.62,.4);let straws
  thatch((g,m)=>{
   // Grey with age, darker at the eaves and mossy in patches, most on the shady side.
   const p=g.attributes.position,c=g.attributes.color
@@ -142,7 +157,7 @@ export function pastouska(root,y,leaves){
    straw.setRGB(.52*worn,.66*worn,.98*worn).lerp(moss,.72*f)
    c.setXYZ(i,c.getX(i)*straw.r,c.getY(i)*straw.g,c.getZ(i)*straw.b)
   }
-  const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;yard.add(o)
+  straws=m;const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;yard.add(o)
  },slabs)
  // Crossed poles ride on the ridge and hold the straw against the wind.
  for(let i=0;i<10;i++){const px=west+.1+i*(long-.2)/9+.1*(rand()-.5);for(const s of [-1,1])k.stick([0x6f6252,0x7f725f][i%2],[px+s*.03,ridge+.42,axis-s*.2],[px+s*.05,ridge-.36,axis+s*.62],.026,.021)}
@@ -260,17 +275,20 @@ export function pastouska(root,y,leaves){
   for(const s of [-1,1])wood.box(0x75644f,x+s*.86,.8,z,.12,1.6,.12,0,-.03*s)
   k.stick(0x84694a,[x-1,1.42,z],[x+1,1.42,z],.075);k.stick(0x4b4640,[x+1,1.42,z],[x+1,1.16,z],.014);k.stick(0x4b4640,[x+1,1.16,z],[x+1.18,1.16,z],.014)
   for(let i=0;i<7;i++)k.piece(new T.TorusGeometry(.083,.011,5,14).rotateY(PI/2),0xb7a072,x-.09+i*.027,1.42,z)
-  k.stick(0xb7a072,[x+.02,1.36,z],[x+.02,1.12,z],.009);k.piece(new T.CylinderGeometry(.14,.115,.23,14),0x8f7049,x+.02,.98,z);for(const h of [.9,1.05])k.piece(new T.TorusGeometry(h>1?.138:.126,.007,5,18).rotateX(PI/2),0x4d4841,x+.02,h,z)
+  k.stick(0xb7a072,[x+.02,1.36,z],[x+.02,1.215,z],.009);pail(k,wood,x+.02,.945,z)
   wood.box(0x8b7a62,x-1.2,.24,z+.5,.95,.07,.36,.3);for(const s of [-1,1])k.box(0x8a8072,x-1.2+s*.32,.1,z+.5-s*.1,.16,.21,.3,0,.3)
  }
  {
   // A little roof leans on the shed over the split logs.
   const px=east+.5
+  const logs=[]
   for(let r=0;r<7;r++)for(let i=0;i<15;i++){
    if(r===6&&(i<4||i>11))continue
-   const b=front-.7-i*.235-(r%2)*.11,h=.12+r*.185,q=.088+.02*rand(),tone=[0x7a6146,0x6b543c,0x846a4e][(i+r)%3],cut=[0xd2ab74,0xc19a62,0xdbb986][(i*2+r)%3],spin=rand()*6,g=new T.CylinderGeometry(q,q,.78,rand()<.5?3:7).rotateX(spin*0).rotateZ(PI/2)
-   k.piece(g,tone,px,h,b);k.piece(new T.CircleGeometry(q*.9,rand()<.5?3:7).rotateY(PI/2).rotateX(spin),cut,px+.393,h,b)
+   // Four numbers a log, or everything after the stack would move.
+   const [a,b,c,d]=[rand(),rand(),rand(),rand()],part=(i*3+r*5)%7<3?1:(i+r*2)%3?.25:.5,radius=(part===1?.098:part===.5?.118:.142)+.014*a
+   logs.push({x:px+.07*(c-.5),y:.115+r*.182+.012*(d-.5),z:front-.7-i*.235-(r%2)*.11,r:radius,part,turn:b*2*PI,length:.76+.05*(d-.5),shade:.86+.26*c,seed:1+i*1.7+r*3.3})
   }
+  firewood(yard,logs)
   for(const b of [front-.35,front-4.2])wood.box(0x6f6151,east+1.12,.86,b,.1,1.72,.1)
   for(let i=0;i<19;i++)wood.box(old[(i*2)%5],east+.6,1.86,front-.32-i*.22,1.36,.03,.21,0,-.24)
   // The block with its axe. Chapter V hides it and sets the one from woodpile.js.
@@ -348,7 +366,7 @@ export function pastouska(root,y,leaves){
  const shut=on=>{leaf[0].visible=!on;leaf[1].visible=on;green.position.z=on?-.37:0}
  // From inside nothing of the painted light and darkness may stand in the way.
  const within=on=>{pane.visible=dark.visible=!on}
- return {root:yard,pane,within,glass,shut,bloom,axe,bare(on){pear.visible=fruit.visible=!on},beds:flowers.season,chimney:[chimney[0],y+ridge+1,chimney[1]],
+ return {root:yard,lime,straw:straws,pane,within,glass,shut,bloom,axe,bare(on){pear.visible=fruit.visible=!on},beds:flowers.season,chimney:[chimney[0],y+ridge+1,chimney[1]],
   // Where no grass grows: under the walls, at the well, the kennel and the wood.
   built:(a,b)=>a>west-.3&&a<east+1.3&&b<front+.35&&b>back-.3||hypot(a-at.well[0],b-at.well[1])<.95||abs(a-at.kennel[0])<.5&&abs(b-at.kennel[1])<.7||hypot(a-9.4,b+10.7)<1.15||abs(a-at.garden[0])<4.9&&abs(b-at.garden[1])<1.3}
 }

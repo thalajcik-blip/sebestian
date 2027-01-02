@@ -267,7 +267,7 @@ export function parlour(scene){
  for(let i=0;i<44;i++)marks.spot(age()*5.6-2.8,.006,age()*4.6-2.3,.3+age(),.2+.6*age(),i%4?0x4a3520:0xc7ab7c,.05+.1*age()*(i%4?1:.4),age()*PI)
  for(const [x,z,w,d,a] of [[(left+right)/2,bz,2.7,1.7,.75],[mid,tz,long+.55,1.2,.5],[tx,-deep+.24,3,.7,.55],[ox,oz,2.3,2.6,.7],[1.95,2.2,1.5,.9,.6],[.02,-1.2,.6,.6,.45],[0,-deep,6.4,.6,.4],[-wide,0,.6,5.2,.4],[wide,0,.6,5.2,.4]])marks.spot(x,.008,z,w,d,0x1d120a,a)
  // The cross, the candle and the mouth of the oven leave their trace on the lime.
- marks.spot(-wide+.004,1.78,bz+.012,.13,.78,0x2a1a0e,.5,PI/2,true);marks.spot(-wide+.005,1.88,bz+.012,.46,.13,0x2a1a0e,.5,PI/2,true)
+ marks.spot(-wide+.004,1.805,bz+.009,.09,.48,0x2a1a0e,.5,PI/2,true);marks.spot(-wide+.005,1.885,bz+.009,.29,.09,0x2a1a0e,.5,PI/2,true)
  marks.spot(candle[0],1.75,-deep+.004,.7,1.2,0x4a3a2a,.16,0,true);marks.spot(ox-.518,1.17,oz+.2,.62,.36,0x1d140d,.55,-PI/2,true)
  for(const x of [left,right])for(const z of [near,back])marks.spot(x,.01,z,.32,.28,0x271804,.8)
  for(const a of [-1,1])for(const b of [-1,1])marks.spot(mid+a*(long/2-.115),.009,tz+b*.3,.29,.26,0x211505,.9)

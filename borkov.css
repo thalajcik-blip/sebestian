@@ -1,6 +1,8 @@
 /* Chapter V. The dialogs come from chapters II and IV. */
 #bookcase .shelves{grid-template-columns:repeat(3,1fr)}
 @media(max-height:460px) and (orientation:landscape){#bookcase .shelves{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px) and (min-height:600px){#bookcase .book img{width:min(150px,76%)}}
+@media(max-height:460px) and (orientation:landscape){#bookcase .book img{height:min(150px,34dvh)}}
 /* His own books stand behind a loose board. */
 #bookcase .book[hidden],#bookcase .board[hidden]{display:none}
 #bookcase .board{grid-column:span var(--n);display:flex;align-items:center;justify-content:center;gap:8px;margin:0;min-height:96px;color:#fff3d6;font:600 clamp(15px,2.3dvh,18px)/1.2 Georgia,serif;letter-spacing:0;text-transform:none;border:0;border-radius:4px;cursor:pointer;box-shadow:0 3px 8px #1d100670,inset 0 0 0 2px #c79a5e55;background:repeating-linear-gradient(91deg,#0000 0 17px,#5b3a1a30 18px 20px),linear-gradient(#a67c4c,#83592f)}
@@ -75,12 +77,12 @@ body .choice.row[aria-label="Verunka"]:is(.choice,#answers){
 
 #tones .repeatPhrase{display:inline-flex;width:auto;height:auto;min-height:34px;padding:5px 13px;margin-top:6px;border:1px solid #e6bc76;border-radius:20px;background:#412910;color:#fff4dc;font:600 14px system-ui;letter-spacing:0;text-transform:none}
 #tones .repeatPhrase[hidden]{display:none}
-#bookcase.asking .book:is(:hover,:focus-visible,:active):enabled>svg{transform:translateY(-10px) scale(1.09) rotate(-2deg);filter:drop-shadow(3px 10px 6px #21110090)}
-#bookcase.asking .book.back>svg{animation:reshelve .48s ease-out}
+#bookcase.asking .book:is(:hover,:focus-visible,:active):enabled>img{transform:translateY(-10px) scale(1.09) rotate(-2deg);filter:drop-shadow(3px 10px 6px #21110090)}
+#bookcase.asking .book.back>img{animation:reshelve .48s ease-out}
 @keyframes reshelve{from{transform:translateY(-10px) scale(1.09) rotate(-2deg)}to{transform:none}}
-#visitors{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none}
+#visitors{position:fixed;z-index:2;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:none}
 #visitors[hidden]{display:none}
-#visitors svg{width:clamp(34px,9vw,54px);filter:drop-shadow(0 2px 3px #20130080)}
+#visitors img{box-sizing:border-box;width:clamp(38px,11vw,62px);aspect-ratio:1;border:2px solid #674023;border-radius:50%;background:#e6ecf0;box-shadow:0 0 0 1.5px #ffdf92,0 3px 6px #20130080}
 #tones{bottom:max(83px,calc(env(safe-area-inset-bottom) + 71px))}
 @media(min-height:461px){
  #tones>div{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}

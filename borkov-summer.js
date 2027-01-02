@@ -7,6 +7,7 @@ import * as T from 'three'
 import {accordion} from './accordion.js'
 import {song} from './brno-song.js'
 import {openCase,bookDialog} from './brno-books.js'
+import {slice,crusty} from './bread.js'
 import {choice} from './summer-choice.js'
 import {me} from './summer-scenes.js'
 import {dog} from './dog.js'
@@ -25,9 +26,9 @@ const {sin,cos,atan2,hypot,abs,min,max,PI,floor,random}=Math,{smoothstep,lerp}=T
 const narrator='Vypravěč',mother='Paní Pilná',look=(a,b)=>atan2(b[0]-a[0],b[1]-a[1])
 export const books=[
  // The only one for sale has been left over from Brno. His own stand behind a board.
- {id:'rady',name:'Rady pro hospodáře',about:'O poli, dobytku a včelách.',color:0x86592c},
- {id:'trpelivost',name:'O trpělivosti v nemoci',about:'Rady a modlitby pro ty, kdo leží.',color:0x5d4a6b,own:true},
- {id:'cesta',name:'Kniha o Svaté zemi',about:'Cesta přes moře až do Jeruzaléma. U každé zastávky příběh.',color:0x2f6072,own:true,worn:true}
+ {id:'rady',name:'Rady pro hospodáře',about:'O poli, dobytku a včelách.',color:0x5d3524},
+ {id:'trpelivost',name:'O trpělivosti v nemoci',about:'Rady a modlitby pro ty, kdo leží.',color:0x3d2a3b,own:true},
+ {id:'cesta',name:'Kniha o Svaté zemi',about:'Cesta přes moře až do Jeruzaléma. U každé zastávky příběh.',color:0x274d5f,own:true,worn:true}
 ]
 // ---- Memories, still without their paintings.
 export const memories={
@@ -170,7 +171,9 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  // ---- Cameras in the room, kept between its walls.
  const view=(a,b,push=0,reach=1.35)=>{shot([a[0],level+a[1],a[2]],[b[0],level+b[1],b[2]],push,reach);room.keep(cam)
   // Over his shoulder on a tall screen the camera would look out of his head.
-  if(player.root.userData.floor&&cam.position.distanceTo(eyes.set(pos.x,level+1.26,pos.z))<.62)player.root.visible=false}
+  if(player.root.userData.floor&&cam.position.distanceTo(eyes.set(pos.x,level+1.26,pos.z))<.62)player.root.visible=false
+  // The same while he stands: a tall screen moves the camera back into him.
+  else if(!player.root.userData.floor&&hypot(cam.position.x-pos.x,cam.position.z-pos.z)<.42)player.root.visible=false}
  // Faces stay in the upper half, the words are below them.
  const her=[-2.29,.98,1.86],his=[inside.floor[0],.98,inside.floor[1]]
  // A slow push that comes to rest, for a shot may wait for the player.
@@ -261,9 +264,10 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
   pozor.stand(d.x,d.z,d.yaw);if(d.state!=='guard')pozor.alert(0)
   pozor.update(dt)
  })
- // A piece of bread between the fingers.
- const bread=new T.Mesh(new T.IcosahedronGeometry(.034,1).scale(1.25,.7,1),new T.MeshStandardMaterial({color:0x9b6a3a,roughness:.95}));bread.visible=false;scene.add(bread)
- {const p=bread.geometry.attributes.position;for(let i=0;i<p.count;i++){const k=1+.16*sin(i*7.3);p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k)}bread.geometry.computeVertexNormals()}
+ // A piece broken off a round loaf. Its crumb looks to the camera and its tip
+ // to the dog, who takes it, chews and swallows it in three bites.
+ const bread=new T.Mesh(slice(0,1.25,.118,.1).translate(.057,-.01,-.041).rotateY(-2.195),crusty());bread.castShadow=true;bread.visible=false;scene.add(bread)
+ const taken=2.35,fingers=new V(),snout=new V()
 
  // Teeth in his trousers: the dog walks backwards and leads him to the gate.
  let trail=null,gone=0,growled=0,quip=false,meal=null
@@ -297,18 +301,23 @@ export function summer({play,yard,season:country,light,touch,audio,done,store,re
  ]
  scenes.ticho=called
  scenes.chleba=[
-  {end:3.6,begin(){d.state='eat';paws.hidden=true;d.barks=false;const h=look([pos.x,pos.z],[d.x,d.z]);player.root.rotation.y=h;pozor.wag(.8)
+  {end:4.7,begin(){d.state='eat';paws.hidden=true;d.barks=false;const h=look([pos.x,pos.z],[d.x,d.z]);player.root.rotation.y=h;pozor.wag(.8)
     audio.voices?.effects.start('bread-tear',.02,[0,1.1])},
-   view(){const h=player.root.rotation.y;shot([pos.x+.5*sin(h)+1.65*cos(h),.95,pos.z+.5*cos(h)-1.65*sin(h)],[pos.x+.5*sin(h),.62,pos.z+.5*cos(h)],.02*play.time,1.3)},
+   // From the side of the hand with the bread, the stick is on the other one.
+   view(){const h=player.root.rotation.y,f=smoothstep(play.time,1,2.1)*(1-.5*smoothstep(play.time,taken+.35,taken+1.7)),far=.55+.05*f;shot([pos.x+far*sin(h)-1.5*cos(h),lerp(1.12,.86,f),pos.z+far*cos(h)+1.5*sin(h)],[pos.x+far*sin(h),lerp(.92,.66,f),pos.z+far*cos(h)],.02*play.time,1.3)},
    walk(dt,delta){
-    const t=play.time,h=look([pos.x,pos.z],[d.x,d.z]),low=smoothstep(t,.3,1.3),up=smoothstep(t,2.3,3.4)
-    hand.set(pos.x+.52*sin(h)-.1*cos(h),lerp(1.02,.56,low),pos.z+.52*cos(h)+.1*sin(h));bread.visible=t>.5&&t<1.85;bread.position.copy(hand).y-=.03
-    if(t<3.5)player.reach(pos,hand,.75*low*(1-up),0,h)
+    const t=play.time,h=look([pos.x,pos.z],[d.x,d.z]),low=smoothstep(t,1.15,2.1),up=smoothstep(t,taken+.35,taken+1.5),f=smoothstep(t,0,.7)
+    hand.set(pos.x+.5*sin(h)-.12*cos(h),lerp(1.04,.58,low),pos.z+.5*cos(h)+.12*sin(h))
+    if(t<4)player.reach(pos,hand,.62*low*(1-up),0,h)
+    // Out of his fingers into the mouth of the dog.
+    fingers.set(hand.x+.075*sin(h),hand.y-.035,hand.z+.075*cos(h));pozor.mouth(snout);snout.y-=.012
+    const given=smoothstep(t,taken-.12,taken+.1),bites=[2.95,3.35,3.75].filter(a=>t>a).length
+    bread.visible=f>.3&&bites<3;bread.position.lerpVectors(fingers,snout,given);bread.rotation.set(0,h,-.5+.25*given,'YXZ');bread.scale.setScalar(1-.27*bites)
    },
    act(dt,t){
     const h=player.root.rotation.y;turnTo(pos.x,pos.z,dt)
-    if(t>.6&&t<1.9)run(pos.x+.82*sin(h),pos.z+.82*cos(h),1.4,dt,.03);d.look=hand
-    if(t>1.8&&growled!==99){growled=99;meal=voice.eat(1)}
+    if(t>.6&&t<taken)run(pos.x+1.16*sin(h),pos.z+1.16*cos(h),1.4,dt,.03);d.look=t<taken?bread.position:null
+    if(t>taken+.1&&growled!==99){growled=99;meal=voice.eat(1)}
    },finish(){meal?.(.8);bread.visible=false;d.look=null}},
   ...called
  ]

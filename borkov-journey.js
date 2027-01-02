@@ -10,7 +10,7 @@ import {level,inside} from './borkov-room.js'
 import {touch as spotOn} from './borkov-palms.js'
 import {pictureMap,picturesReady} from './pictures.js'
 
-const {sin,cos,PI,min,max,hypot,abs}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
+const {sin,cos,PI,min,max,hypot,abs,floor}=Math,{smoothstep,lerp,clamp,damp}=T.MathUtils,V=T.Vector3
 const bz=inside.bed[1],size=.52
 // On the sheet x runs to the east (her right), y to the north and z to her eyes,
 // in metres from its middle. The paper bows a little between her hands.
@@ -36,10 +36,10 @@ const chime=.5,said=s=>chime+s.voice[2]-s.voice[1]+.2
 // The second sentence follows at once, only in Jerusalem after a long silence.
 // Without a recording it stays as long as it takes to read.
 const gap=s=>s.id==='jeruzalem'?1.9:.35,further=s=>s.moreVoice?s.moreVoice[2]-s.moreVoice[1]+1.7:1.4+s.more.split(' ').length/2.4
+// Where she waves. Nobody does in Jerusalem or in a storm.
+const waves=new Set(['nazaret','betlem','jordan'])
 const start=[.1,.45],ink='#4a3322'
 const canvas=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;return m}
-let seed=1864;const rand=()=>(seed=seed*16807%2147483647)/2147483647
-const river=[[.79,.74],[.76,.66],[.8,.58],[.77,.5],[.81,.42],[.78,.34],[.8,.27]]
 
 const path=(c,pts,close)=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()}
 // A painting faded to brown ink on the paper of the map.
@@ -50,78 +50,29 @@ function faded(image){
  for(let i=0;i<d.length;i+=4){const f=min(1,.12+(1-(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255)*.95);d[i]=lerp(238,74,f);d[i+1]=lerp(221,51,f);d[i+2]=lerp(182,34,f)}
  g.putImageData(data,0,0);return c
 }
-const chart=(c,W,paintings)=>{
+const chart=(c,W,paintings,base)=>{
  const p=(u,v)=>[u*W,(1-v)*W]
- c.fillStyle='#e9d6ab';c.fillRect(0,0,W,W)
- for(let i=0;i<900;i++){const x=rand()*W,y=rand()*W,r=4+38*rand();c.globalAlpha=.03+.035*rand();c.fillStyle=rand()<.5?'#b58d50':'#fff3d2';c.beginPath();c.ellipse(x,y,r,r*(.5+.5*rand()),rand()*3,0,7);c.fill()}
- c.globalAlpha=1
- // The sea in the west with its shaded shore.
- const shore=[[.3,1.02],[.27,.93],[.2,.86],[.22,.76],[.25,.66],[.2,.55],[.2,.42],[.16,.3],[.15,.17],[.09,.08],[.07,-.02]].map(q=>p(...q))
- const coast=()=>{c.beginPath();c.moveTo(-40,-40);c.lineTo(...shore[0]);for(let i=1;i<shore.length-1;i++){const [x,y]=shore[i],[a,b]=shore[i+1];c.quadraticCurveTo(x,y,(x+a)/2,(y+b)/2)}c.lineTo(-40,W+40);c.closePath()}
- coast();c.fillStyle='#8fb0b4';c.fill();c.save();coast();c.clip();for(const [w,a] of [[60,.12],[34,.16],[14,.3]]){c.strokeStyle='#3f6f7c';c.globalAlpha=a;c.lineWidth=w;coast();c.stroke()}
- c.globalAlpha=.4;c.lineWidth=2;c.strokeStyle='#40656e';for(let i=0;i<26;i++){const x=rand()*W*.2,y=rand()*W;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+9,y-8,x+18,y);c.quadraticCurveTo(x+27,y+8,x+36,y);c.stroke()}c.restore()
- c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=3;coast();c.stroke()
- // Fields and groves washed over the plain.
- for(const [u,v,a,b,col] of [[.38,.9,.13,.06,'#a3ad62'],[.5,.8,.1,.07,'#b3b269'],[.62,.93,.12,.05,'#9fac63'],[.93,.6,.07,.16,'#c9a85f'],[.32,.38,.07,.12,'#b9b268'],[.9,.1,.1,.09,'#cda864'],[.31,.06,.12,.05,'#b7ab62']]){const [x,y]=p(u,v),g=c.createRadialGradient(0,0,0,0,0,1);c.save();c.translate(x,y);c.scale(a*W,b*W);g.addColorStop(0,col+'c0');g.addColorStop(.7,col+'70');g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
- // Two ranges of hills, the far ones first.
- for(let i=0;i<13;i++)for(const s of [-1,1]){
-  const v=.505-.04*i+.008*rand(),u=.5+s*(.118+.02*(i%2?1:-1)+.008*(rand()-.5)),[x,y]=p(u,v),h=34+20*rand(),w=25+9*rand()
-  c.fillStyle='#d8bd86';c.beginPath();c.moveTo(x-w,y+8);c.quadraticCurveTo(x-w*.4,y-h*.5,x,y-h);c.quadraticCurveTo(x+w*.5,y-h*.4,x+w,y+8);c.closePath();c.fill()
-  c.globalAlpha=.5;c.fillStyle='#8c6a44';c.beginPath();c.moveTo(x,y-h);c.quadraticCurveTo(x+w*.5,y-h*.4,x+w,y+8);c.lineTo(x+w*.12,y+6);c.closePath();c.fill();c.globalAlpha=1
-  c.strokeStyle=ink;c.lineWidth=2.2;c.beginPath();c.moveTo(x-w,y+8);c.quadraticCurveTo(x-w*.4,y-h*.5,x,y-h);c.quadraticCurveTo(x+w*.5,y-h*.4,x+w,y+8);c.stroke()
- }
- // Lake, river and the salt sea.
- const water=(u,v,a,b)=>{const [x,y]=p(u,v);c.beginPath();for(let i=0;i<=30;i++){const t=i/30*2*PI,k=1+.09*sin(t*3+u*9)+.05*sin(t*7);c.lineTo(x+a*W*k*cos(t),y+b*W*k*sin(t))}c.closePath();c.fillStyle='#7ea6b2';c.fill();c.strokeStyle=ink;c.lineWidth=2.6;c.stroke()}
- c.strokeStyle=ink;c.lineWidth=13;c.lineJoin=c.lineCap='round';const flow=()=>{c.beginPath();river.forEach(([u,v],i)=>{const q=p(u,v);if(!i)return c.moveTo(...q);const b=p(...river[min(i+1,river.length-1)]);c.quadraticCurveTo(...q,(q[0]+b[0])/2,(q[1]+b[1])/2)});c.stroke()};flow();c.strokeStyle='#7ea6b2';c.lineWidth=8;flow()
- water(.81,.85,.085,.105);water(.8,.17,.05,.1)
+ c.fillStyle='#f3e6c6';c.fillRect(0,0,W,W)
+ // The painted sheet: sea, hills, lake and river lie where the walk expects them.
+ if(base)c.drawImage(base,0,0,W,W)
  // The ship that brought her.
  {const [x,y]=p(...start);c.save();c.translate(x-46,y-58);c.strokeStyle=ink;c.lineWidth=3;c.fillStyle='#a87948';c.beginPath();c.moveTo(2,52);c.lineTo(78,52);c.quadraticCurveTo(70,74,56,74);c.lineTo(22,74);c.quadraticCurveTo(8,70,2,52);c.fill();c.stroke();path(c,[[40,52],[40,2]]);c.stroke();c.fillStyle='#f6ecd0';for(const s of [-1,1]){c.beginPath();c.moveTo(40+s*3,6);c.quadraticCurveTo(40+s*30,26,40+s*30,46);c.lineTo(40+s*3,46);c.closePath();c.fill();c.stroke()}c.restore()}
  // The five places before she comes to them, their names and a border.
  for(const [i,s] of stops.entries()){
   const [x,y]=p(...s.art),[w,h]=s.wide.map(q=>q*W),image=paintings[i].image
-  if(image)c.drawImage(faded(image),x-w/2,y-h/2,w,h)
+  // The hills and the plain shine through a painting, the blue lake would darken it.
+  if(image){if(s.id!=='jezero')c.globalCompositeOperation='multiply';c.drawImage(faded(image),x-w/2,y-h/2,w,h);c.globalCompositeOperation='source-over'}
   const [a,b]=p(...s.at);c.fillStyle='#9c2f24';c.beginPath();c.arc(a,b,9,0,7);c.fill();c.strokeStyle='#f7ecd0';c.lineWidth=3;c.stroke()
-  c.font=`italic 600 ${s.id==='jeruzalem'?40:35}px Georgia,serif`;c.textAlign='center';c.lineWidth=6;c.strokeStyle='#efe0bb';const words=s.id==='jezero'?['Genezaretské','jezero']:[s.name]
+  c.font=`italic 600 ${s.id==='jeruzalem'?40:35}px Georgia,serif`;c.textAlign='center';c.lineWidth=6;c.strokeStyle='#f4e8ca';const words=s.id==='jezero'?['Genezaretské','jezero']:[s.name]
   words.forEach((t,i)=>{const [tx,ty]=[x,y+h*.5+30+i*33];c.strokeText(t,tx,ty);c.fillStyle='#3b2517';c.fillText(t,tx,ty)})
  }
- c.strokeStyle='#8a3a28';c.lineWidth=7;c.strokeRect(14,14,W-28,W-28);c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(25,25,W-50,W-50)
- // Dirt along the folds and deckled edges.
- for(let i=0;i<4;i++){
-  c.save();c.translate(W/2,W/2);c.rotate(i*PI/2);c.translate(-W/2,-W/2)
-  const g=c.createLinearGradient(0,0,0,W*.07)
-  g.addColorStop(0,'#80512380');g.addColorStop(1,'#b7832c00')
-  c.fillStyle=g;c.fillRect(0,0,W,W*.07)
-  for(let j=0;j<90;j++){c.fillStyle='#77492522';c.fillRect((j*91.81%100)*W/100,4+12*sin(j*14),8,12)}
-  c.restore()
- }
- // Creases of a sheet that was folded into a book.
- for(const f of [.25,.5,.75])for(const [a,b] of [[1,0],[0,1]]){const g=a?c.createLinearGradient(f*W-9,0,f*W+9,0):c.createLinearGradient(0,f*W-9,0,f*W+9);g.addColorStop(0,'#6b4c2a00');g.addColorStop(.5,'#6b4c2a42');g.addColorStop(.52,'#fff6dc52');g.addColorStop(1,'#fff6dc00');c.fillStyle=g;a?c.fillRect(f*W-9,0,18,W):c.fillRect(0,f*W-9,W,18)}
 }
-// The paper girl: two steps and a rest on the ground, with a white edge.
-const paper=()=>canvas(768,320,c=>{
- const figure=k=>{
-  const line=(color,w,...q)=>{c.strokeStyle=color;c.lineWidth=w;c.lineCap=c.lineJoin='round';path(c,q);c.stroke()},body=edge=>{
-   const e=edge?15:0,col=v=>edge?'#fbf3dc':v,sit=k===2,y=sit?74:0
-   line(col('#6b4a2c'),7+e,...sit?[[196,300],[60,284]]:[[176-8*k,96],[196+10*k,300]]);if(!sit)line(col('#6b4a2c'),8+e,[160-8*k,98],[190-8*k,93])
-   if(sit)line(col('#d9a27e'),17+e,[150,268],[204,282],[222,274]);else{line(col('#d9a27e'),14+e,[116,244],[k?132:104,298],[k?146:118,300]);line(col('#d9a27e'),14+e,[138,244],[k?122:146,k?290:298],[k?134:160,k?294:300])}
-   c.fillStyle=c.strokeStyle=col('#4d5f78');c.lineWidth=e+2;path(c,sit?[[96,212],[150,212],[196,262],[188,292],[84,292]]:[[100,152],[148,152],[172,262],[82,262]],true);c.fill();c.stroke()
-   c.fillStyle=c.strokeStyle=col('#8c5a4c');path(c,[[94,92+y],[152,92+y],[162,150+y],[126,168+y],[88,150+y]],true);c.fill();c.stroke()
-   line(col('#8c5a4c'),20+e,[146,106+y],...sit?[[160,206],[176,236]]:[[162,128],[172-6*k,112]])
-   c.fillStyle=c.strokeStyle=col('#e8b592');c.beginPath();c.ellipse(130,58+y,27,31,0,0,7);c.fill();c.stroke()
-   c.fillStyle=c.strokeStyle=col('#7d4c26');c.beginPath();c.moveTo(154,36+y);c.quadraticCurveTo(120,12+y,98,42+y);c.quadraticCurveTo(88,80+y,104,96+y);c.quadraticCurveTo(112,66+y,124,48+y);c.closePath();c.fill();c.stroke();line(col('#7d4c26'),13+e,[102,84+y],[92,128+y])
-   if(!edge){c.fillStyle='#3a2415';c.beginPath();c.arc(142,56+y,3.4,0,7);c.fill();line('#a8533f',3,[139,72+y],[148,70+y]);line('#c23a34',7,[90,120+y],[96,126+y])}
-  }
-  body(true);body(false)
- }
- for(let k=0;k<3;k++){c.save();c.translate(k*256,6);figure(k);c.restore()}
-})
-
 export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
  const root=new T.Group();root.visible=false;scene.add(root)
  const paintings=stops.map(s=>pictureMap('journal-art/borkov-map-'+s.id+'.webp',8))
- const drawn=canvas(1024,1024,()=>{}),n=40,sheet=new T.PlaneGeometry(1,1,n,n),p=sheet.attributes.position
+ const base=pictureMap('journal-art/borkov-map-sheet.webp',8),drawn=canvas(1536,1536,()=>{}),n=40,sheet=new T.PlaneGeometry(1,1,n,n),p=sheet.attributes.position
  // The game waits for the paintings, so the map is whole before anybody sees it.
- picturesReady().then(()=>{const c=drawn.image;chart(c.getContext('2d'),c.width,paintings);drawn.needsUpdate=true})
+ picturesReady().then(()=>{const c=drawn.image.getContext('2d');c.scale(1.5,1.5);chart(c,1024,paintings,base.image);drawn.needsUpdate=true})
  const map=new T.Mesh(sheet,new T.MeshStandardMaterial({map:drawn,roughness:.95,side:T.DoubleSide,emissive:0xffffff,emissiveMap:drawn,emissiveIntensity:.16}));map.receiveShadow=true;let open=1;map.frustumCulled=false;root.add(map)
  // Unfolds from the middle, f from 0 to 1, with its creases still high.
  function unfold(f){
@@ -155,11 +106,15 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
   }
   if(guide.count)guide.instanceMatrix.needsUpdate=true
  }
- const cut=paper();cut.repeat.set(1/3,1)
- const tall=.088,pupil=new T.Mesh(new T.PlaneGeometry(tall*.8,tall).translate(0,tall*.47,0),new T.MeshStandardMaterial({map:cut,alphaTest:.5,side:T.DoubleSide,roughness:.9,emissive:0xffffff,emissiveMap:cut,emissiveIntensity:.32}));pupil.frustumCulled=false;root.add(pupil)
+ // The paper girl, eight pictures of 256 points: four of a step with the crutch,
+ // then standing, a blink, a rest on the ground and a wave. Her feet are at .06
+ // of the height of each and her body a little left of the middle.
+ const cut=pictureMap('journal-art/borkov-map-girl.webp',8);cut.repeat.set(1/4,1/2)
+ const pose=k=>cut.offset.set((k&3)/4,k<4?.5:0)
+ const tall=.094,pupil=new T.Mesh(new T.PlaneGeometry(tall,tall).translate(tall*.03,tall*.44,0),new T.MeshStandardMaterial({map:cut,alphaTest:.5,side:T.DoubleSide,roughness:.9,emissive:0xffffff,emissiveMap:cut,emissiveIntensity:.24}));pupil.frustumCulled=false;root.add(pupil)
  const shade=patch(0,0,.05,new T.MeshBasicMaterial({map:canvas(64,64,c=>{const g=c.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'#1a0f06b0');g.addColorStop(1,'#1a0f0600');c.fillStyle=g;c.fillRect(0,0,64,64)}),transparent:true,depthWrite:false}),0);shade.geometry=new T.PlaneGeometry(.059,.026)
  // A straw from the floor, seven and twenty centimetres of it.
- const reed=.29,straw=new T.Mesh(new T.CylinderGeometry(.0026,.0013,reed,7).translate(0,reed/2,0),new T.MeshStandardMaterial({color:0xd8b458,roughness:.75,emissive:0x5a4212,emissiveIntensity:.5}));straw.frustumCulled=false;scene.add(straw)
+ const reed=.29,straw=new T.Mesh(new T.CylinderGeometry(.0026,.0013,reed,7).translate(0,reed/2,0),new T.MeshStandardMaterial({color:0xd8b458,roughness:.75,emissive:0x5a4212,emissiveIntensity:.5}));straw.frustumCulled=false;straw.visible=false;scene.add(straw)
  const spot=patch(0,0,.05,new T.MeshBasicMaterial({map:halo,color:0x2f4f7a,transparent:true,depthWrite:false}),0);spot.geometry=new T.PlaneGeometry(.026,.026);spot.renderOrder=5
 
  // ---- The walk. goal is the finger on the map.
@@ -334,9 +289,10 @@ export function journey({scene,cam,room,girl,audio,voice,touch,hint,area}){
    }
    if(phase==='walk')drawGuide()
    rings.forEach((o,i)=>{if(o.visible)o.material.opacity=.55+.4*sin(clock*4)})
-   const [x,y]=place(...at),z=bow(...at),stride=walked/.042,step=going>0?Math.floor(stride)%2:0;cut.offset.x=(rest>0?2:step)/3
+   const [x,y]=place(...at),z=bow(...at),stride=walked/.07,halt=phase==='stop'&&since>1.1&&since<2.9&&waves.has(stops[next].id)
+   pose(rest>0?6:going>0?floor(stride*2)&3:halt?7:clock%3.4>3.24?5:4)
    // The paper girl leans on the sheet and stands out from it a little.
-   pupil.position.set(x,y+(going?.0025*abs(sin(stride*PI)):0),z+.005);pupil.rotation.set(.16,0,going?.05*sin(stride*PI):0);pupil.scale.x=facing;shade.position.set(x,y-.001,z+.004)
+   pupil.position.set(x,y+(going?.0025*abs(sin(stride*PI)):0),z+.005);pupil.rotation.set(.16,0,going?.05*sin(stride*PI):0);pupil.scale.x=facing;shade.position.set(x,y-.001,z+.004);shade.scale.x=rest>0?1.5:1
    hold(dt)
   }
  }

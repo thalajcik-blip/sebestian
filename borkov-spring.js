@@ -174,7 +174,8 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  ]
  const place2=[.72,.42]
  const enter=()=>[
-  {end:3.8,cut:'in',begin(){put(2.3,.86,-PI/2,level);girl.hold('book',false);late.book('otevrena');girl.watch(null);crowd.feel('listen')},view:()=>plenty(),
+  // They greet each other the old way, and the whole room turns to the door.
+  {...talk([me,'Pozdrav vás Pán Bůh, sousedé!',.1,['spring-greeting',0,2.36,-2]],[names.rezka,'Dej to Pán Bůh!',.15,['spring-greeting',2.4,3.82,-2.5]],[names.havelka,'Dejž to Pán Bůh.',.2,['spring-greeting',3.9,5.45,.5]],[names.fanynka,'To je on! Ten s almárkou!',.5,['spring-greeting',5.58,7.86,-5]]),cut:'in',begin(){put(2.3,.86,-PI/2,level);girl.hold('book',false);late.book('otevrena');girl.watch(null);crowd.feel('listen')},view:who=>who===names.rezka?by('rezka',.01*play.time):who===names.havelka?view([.2,1.5,-.6],[farmer[0],1.42,farmer[1]],.006*play.time,1.3):who===names.fanynka?view([places.fanynka-.14,1.16,-1.46],[places.fanynka+.03,1.06,-2.2],.006*play.time,1.3):plenty(),
    walk(dt,delta){const f=min(1,.62*play.time),x=lerp(2.3,place2[0],smoothstep(f,0,1)),z=lerp(.86,place2[1],smoothstep(f,0,1));delta.set(x-pos.x,0,z-pos.z);pos.x=x;pos.z=z}},
   // The bench is full, the ledge too, and on the stool sits a sack. Only the
   // low one by her bed has been left for him.
@@ -224,9 +225,9 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
  }
  const why=()=>[
   {end:.1,cut:'out',pose:sits,view:()=>plenty(.03),finish(){homeward()}},
-  {end:6.2,cut:'inout',silent:true,skip:'Přeskočit',act(dt,t){leaving(dt,t)},view:()=>fromRoad(.05*play.time)},
+  {end:6.4,cut:'inout',silent:true,skip:'Přeskočit',lines:[[3.7,narrator,'Sousedé se rozešli domů.',['spring-homeward',.1,2.1,2]]],live(){return play.time>3.7&&play.time<5.9?this.lines[0]:undefined},act(dt,t){leaving(dt,t)},view:()=>fromRoad(.05*play.time)},
   // The same cottage in the evening, its yard is empty and the window lit.
-  {end:3.8,cut:'inout',silent:true,skip:'Přeskočit',begin(){for(const [id] of goers)all[id].away();for(const a of small)a.away();light.set(hour='navecer');yard.glow(1)},view:()=>fromRoad(.31+.05*play.time,true),finish(){indoors('navecer');seated()}},
+  {end:5.9,cut:'inout',silent:true,skip:'Přeskočit',lines:[[1,narrator,'A ve světnici zůstali jen ti, kdo si ještě měli co říct.',['spring-homeward',2.5,6.45,2]]],live(){return play.time>1&&play.time<5.2?this.lines[0]:undefined},begin(){for(const [id] of goers)all[id].away();for(const a of small)a.away();light.set(hour='navecer');yard.glow(1)},view:()=>fromRoad(.31+.05*play.time,true),finish(){indoors('navecer');seated()}},
   {end:2.6,cut:'in',silent:true,pose:sits,view:two},
   {...talk([me,'Slíbil jsem ti Vánoce, Verunko. A nepřišel jsem.',1,['answer',0,4.32,5.6]],[ve,'Já vím. Bylo mi smutno. A pak jsem zazvonila.',1.2,['answer',4.45,8.4,3.7]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
   {...talk([me,'Slíbil jsem ti, že na něco přijdeme. K čemu tu jsi.',1.1,['answer',8.5,12.52,2.9]],[ve,'Oni mají ruce. Já mám oči.',.9,['answer',12.62,14.98,1.3]],[me,'A dohromady jste celý člověk.',1.2,['answer',15.06,17.64,6.2]]),pose:sits,view:who=>who===ve?views.ona():views.on()},
@@ -318,18 +319,45 @@ export function spring({play,summer,late,yard,season,light,touch,audio,done,stor
   for(const [i,[x,z]] of kids.entries()){const [,upright,lap]=small[i].root.children[0].children;small[i].stand(x,z,0);upright.visible=true;lap.visible=false}
  }
  // Everybody looks at him and nods once as he goes by.
- function nodding(){
+ // Who talks with him looks up again once he stands.
+ let onWay=1,was=0
+ function nodding(dt=.016){
+  onWay=damp(onWay,+(gone!==was),5,dt);was=gone
   for(const [id,x,z] of folk){
-   const a=all[id],far=hypot(pos.x-x,pos.z-z),nod=far<3.1?.42*sin(PI*smoothstep(far,3.1,1.5)):0;dim.set(pos.x,1.5-nod,pos.z)
+   const a=all[id],far=hypot(pos.x-x,pos.z-z),nod=far<3.1?.42*onWay*sin(PI*smoothstep(far,3.1,1.5)):0;dim.set(pos.x,1.5-nod,pos.z)
    if(a.gaze)a.gaze(dim,1);else a.work({hands:[hand(a,-.07,1.0,.2).clone(),hand(a,.07,1.0,.2).clone()],at:dim.clone(),heed:.9,only:'arms'})
   }
   for(const a of small)a.gaze(dim.set(pos.x,1.4,pos.z),1)
  }
  function along(dt,delta){gone=min(long,gone+stride*dt);trail.getPointAt(gone/long,spot);delta.set(spot.x-pos.x,0,spot.z-pos.z);pos.x=spot.x;pos.z=spot.z}
+ // Where he stops on the trail to talk, found by its place along the road.
+ const reach=x=>{for(let i=400;i--;){trail.getPointAt(i/400,spot);if(spot.x>x)return i/400*long}return 0}
+ const halts={first:reach(-2.3),next:reach(-5.15),last:reach(-6.5)}
+ // He walks as far as the halt and then turns to whoever speaks.
+ const upTo=(halt,to)=>({walk(dt,delta){if(gone<halt)along(Math.min(dt,(halt-gone)/stride),delta);else delta.set(0,0,0)},
+  face(dt){if(gone<halt-.01)return;const [x,z]=to(),r=player.root.rotation,d=atan2(x-pos.x,z-pos.z)-r.y;r.y+=atan2(sin(d),cos(d))*(1-Math.exp(-5*dt))}})
+ const spotOf=id=>folk.find(f=>f[0]===id).slice(1,3),nearOnes=[-2.55,1.65]
  const passing={skip:'Přeskočit závěr',walk:along,singing:sings}
+ // A word by the road: he comes up, stops and turns to them. `lead` is the silence
+ // before the first line, while he still walks.
+ const bye=(halt,to,lead,more,lines,view)=>{
+  const stop=upTo(halt,to),said=talk(...lines),start=said.end
+  for(const l of said.lines)l[0]+=lead
+  return {...more,skip:'Přeskočit závěr',lines:said.lines,end:start+lead,walk:stop.walk,act(dt){nodding(dt);stop.face(dt);turnTo(pos.x,pos.z,dt)},view}
+ }
  const home=()=>[
-  {...passing,end:6.4,cut:'in',act(dt,t){if(t>3.6&&since<0)since=0;singing(dt);nodding();turnTo(pos.x,pos.z,dt)},view:()=>shot([-1.15,1.5,-3.6],[pos.x-.1,1.15,pos.z],0,1.2)},
-  {...passing,end:8.4,begin(){gone=max(gone,13.4)},act(dt){singing(dt);nodding();turnTo(pos.x,pos.z,dt)},view:()=>shot([-9.6,1.62,5.0],[lerp(-1.2,-4.6,smoothstep(play.time,0,8)),1.2,2.6],.012*play.time,1.25)},
+  {...passing,end:6.4,cut:'in',act(dt,t){nodding();turnTo(pos.x,pos.z,dt)},view:()=>shot([-1.15,1.5,-3.6],[pos.x-.1,1.15,pos.z],0,1.2)},
+  bye(halts.first,()=>nearOnes,1.0,{begin(){gone=max(gone,halts.first-1.7)}},
+   [[names.rezka,'S Pánem Bohem, pane Kubínku! A příště přijďte na koláče.',.15,['spring-farewell',0,4.2,-2.5]],[names.fanynka,'A přinesete zase nějaký příběh?',.15,['spring-farewell',4.27,6.66,.5]],[me,'Ten už máte. Vypráví ho Verunka.',.4,['spring-farewell',6.67,9.85,-1]]],
+   who=>who===names.fanynka?shot([-1.72,1.12,2.75],[-2.14,.98,1.5],.01*play.time,1.3):who===me?shot([-1.6,1.42,1.15],[pos.x,1.42,pos.z],.01*play.time,1.3):shot([-.55,1.5,2.95],[-2.6,1.25,2.0],.02*play.time,1.25)),
+  bye(halts.next,()=>play.time<3.6?spotOf('barusa'):spotOf('tonca'),1.4,{begin(){gone=max(gone,halts.first)}},
+   [[names.barusa,'Ať vás nohy nesou.',.35,['spring-farewell',9.88,11.68,1]],[names.tonca,'Děkujem za tu knížku.',.5,['spring-farewell',11.76,13.5,2.5]]],
+   who=>who===names.tonca?shot([-7.0,1.42,3.1],[-5.8,1.25,2.05],.01*play.time,1.3):shot([-6.5,1.5,4.1],[-4.9,1.2,2.0],.02*play.time,1.25)),
+  // Havelka only finds his words when the old man is past him.
+  bye(halts.last,()=>spotOf('havelka'),.9,{begin(){gone=max(gone,halts.next)}},
+   [[names.havelka,'Tak... šťastnou cestu. A kdyby něco, tak jsem doma.',.5,['spring-farewell',13.52,18.72,0]],[me,'S Pánem Bohem, sousedé.',1,['spring-farewell',18.84,20.98,5]]],
+   who=>who===me?shot([-4.9,1.5,2.75],[pos.x,1.4,pos.z],.01*play.time,1.25):shot([-5.3,1.55,3.6],[-3.9,1.42,5.0],.012*play.time,1.3)),
+  {...passing,end:8.4,begin(){gone=max(gone,halts.last);since=0},act(dt){singing(dt);nodding();turnTo(pos.x,pos.z,dt)},view:()=>shot([-13.4,1.62,5.2],[lerp(-5.2,-8.4,smoothstep(play.time,0,8)),1.2,2.7],.012*play.time,1.25)},
   // Her voice comes from the open window.
   {...passing,end:3.6,act(dt){singing(dt);nodding()},view:()=>shot([at.window[0]+.9,1.62,at.window[1]+2.5],[at.window[0],1.38,at.window[1]],.03*play.time,1.2)},
   // The road home. Behind him one lit window, ahead his village in the haze.

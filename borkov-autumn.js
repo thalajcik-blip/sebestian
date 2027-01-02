@@ -57,7 +57,7 @@ export function autumn({play,summer,yard,light,touch,audio,done,store,refresh,te
  const volume=summer.volume(),open=new T.Group();scene.add(open);open.visible=volume.visible=false
  {
   const k=masonry(),page=(s,lift)=>{const g=new T.PlaneGeometry(.118,.17,12,1).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const f=p.getX(i)/.118+.5;p.setXYZ(i,s*(.002+f*.116),.006+lift*max(0,sin(PI*min(1,f*1.15)))**.8*(1-.55*f)+.002,p.getZ(i))}g.computeVertexNormals();return g}
-  for(const s of [-1,1]){k.box('wood',0x2b6f9c,s*.064,.002,0,.126,.004,.18);k.put('plaster',page(s,.026),0xe9dcb8);k.put('plaster',page(s,.021),0xcdbc92);const sheet=page(s,.026)
+  for(const s of [-1,1]){k.box('wood',0x274d5f,s*.064,.002,0,.126,.004,.18);k.put('plaster',page(s,.026),0xe9dcb8);k.put('plaster',page(s,.021),0xcdbc92);const sheet=page(s,.026)
    const ink=document.createElement('canvas');ink.width=256;ink.height=384
    const c=ink.getContext('2d');c.fillStyle='#ecd9af';c.fillRect(0,0,256,384)
    c.fillStyle='#833e28';c.font='bold 53px Georgia';c.fillText(s<0?'A':'V',28,73)

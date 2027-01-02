@@ -105,6 +105,8 @@ function cutMap(){
 let materials
 // Also worn by the standing trees, see orchard.js.
 export const oakBark=()=>matter()[0]
+// The sawn end with its heart at (.48, .47) of the picture.
+export const oakCut=()=>matter()[1]
 function matter(){
  if(materials)return materials
  const [map,relief]=barkMaps(),face=cutMap()
